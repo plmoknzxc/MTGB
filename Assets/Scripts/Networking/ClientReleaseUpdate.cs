@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -16,11 +17,26 @@ internal sealed class ClientReleaseUpdate
     const string Repository="plmoknzxc/MTGB";
     const string ReleasesApi="https://api.github.com/repos/"+Repository+"/releases";
     static readonly HttpClient Client=new HttpClient {Timeout=TimeSpan.FromSeconds(30)};
+    const string MirrorRoot="https://39.96.209.123/updates/";
+    const string MirrorCertificate="E55BC83CD2896FEC987EA5CBF21956E3A747A8222016C30A21337AC66A9F3ECA";
+    static readonly Lazy<HttpClient> Mirror=new Lazy<HttpClient>(() => {
+        var handler=new HttpClientHandler {AllowAutoRedirect=false};
+        // Mono can pass a relative request URI during the handshake. This handler is used
+        // only for the fixed mirror origin, with redirects disabled and an exact leaf pin.
+        handler.ServerCertificateCustomValidationCallback=(request,certificate,chain,errors)=>{
+            if(certificate==null || DateTime.UtcNow<certificate.NotBefore.ToUniversalTime() ||
+               DateTime.UtcNow>certificate.NotAfter.ToUniversalTime())return false;
+            using var hash=SHA256.Create();
+            return BitConverter.ToString(hash.ComputeHash(certificate.RawData)).Replace("-","")==MirrorCertificate;
+        };
+        return new HttpClient(handler){Timeout=TimeSpan.FromSeconds(15)};
+    });
     static readonly Regex StableTag=new Regex(@"^v?(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$");
     internal const string FileList="ClientProgramFiles.txt";
     internal readonly Version Version;
     internal readonly string Url,Digest;
     internal readonly long Size;
+    bool mirrorFirst;
 
     ClientReleaseUpdate(Version version,string tag,JObject asset)
     {
@@ -50,12 +66,45 @@ internal sealed class ClientReleaseUpdate
 
     internal static async Task<ClientReleaseUpdate> CheckAsync(Version installed,CancellationToken token,HttpClient transport=null)
     {
+        ClientReleaseUpdate release;
+        try{
+            release=await CheckGithub(installed,token,transport??Client).ConfigureAwait(false);
+        }catch(Exception ex) when(IsRemoteFailure(ex) && !token.IsCancellationRequested){
+            return await CheckMirror(installed,token,transport).ConfigureAwait(false);
+        }
+        if(release==null || release.HasPackage)return release;
+        try{
+            var alternate=await CheckMirror(installed,token,transport).ConfigureAwait(false);
+            return alternate!=null && alternate.Version>=release.Version && alternate.HasPackage ? alternate : release;
+        }catch(Exception ex) when(IsRemoteFailure(ex) && !token.IsCancellationRequested){
+            return release;
+        }
+    }
+
+    static bool IsRemoteFailure(Exception ex)=>ex is HttpRequestException || ex is TaskCanceledException ||
+        ex is TimeoutException || ex is Newtonsoft.Json.JsonException || ex is InvalidDataException;
+
+    static async Task<ClientReleaseUpdate> CheckMirror(Version installed,CancellationToken token,HttpClient transport)
+    {
+        using var response=await (transport??Mirror.Value).GetAsync(MirrorRoot+"releases.json",token).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var page=JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
+        if(page.Count==0)throw new InvalidDataException("服务器版本清单为空。");
+        var release=Newest(page,installed,null);
+        if(release!=null)release.mirrorFirst=true;
+        return release;
+    }
+
+    static async Task<ClientReleaseUpdate> CheckGithub(Version installed,CancellationToken token,HttpClient transport)
+    {
         ClientReleaseUpdate newest=null;
         for(int page=1;;page++){
             using var req=new HttpRequestMessage(HttpMethod.Get,ReleasesApi+"?per_page=100&page="+page.ToString(CultureInfo.InvariantCulture));
             req.Headers.UserAgent.ParseAdd("MTGB/"+installed);
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
-            using var response=await (transport??Client).SendAsync(req,token).ConfigureAwait(false);
+            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            using var response=await transport.SendAsync(req,timeout.Token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             var releases=JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
             newest=Newest(releases,installed,newest);
@@ -66,35 +115,66 @@ internal sealed class ClientReleaseUpdate
     internal async Task PrepareAsync(string stage,string[] programEntries,IProgress<string> progress,CancellationToken token,HttpClient transport=null)
     {
         string zip=Path.Combine(stage,"client.zip");
-        using(var request=new HttpRequestMessage(HttpMethod.Get,Url)){
+        try{
+            await Download(zip,mirrorFirst,progress,token,transport).ConfigureAwait(false);
+        }catch(Exception ex) when(IsRemoteFailure(ex) && !token.IsCancellationRequested){
+            File.Delete(zip);
+            progress.Report(mirrorFirst?"服务器下载中断，正在切换至 GitHub…":"GitHub 下载中断，正在切换至游戏服务器…");
+            await Download(zip,!mirrorFirst,progress,token,transport).ConfigureAwait(false);
+        }
+        token.ThrowIfCancellationRequested();
+        progress.Report("正在准备安装文件…");
+        await Task.Run(()=>Extract(zip,Path.Combine(stage,"payload"),Version,programEntries,token),token).ConfigureAwait(false);
+        File.Delete(zip);
+    }
+
+    async Task Download(string zip,bool mirror,IProgress<string> progress,CancellationToken token,HttpClient transport)
+    {
+        string source=mirror?"游戏服务器":"GitHub";
+        string url=mirror?MirrorRoot+"v"+Version+"/"+AssetName:Url;
+        progress.Report("正在连接"+source+"…");
+        using(var request=new HttpRequestMessage(HttpMethod.Get,url)){
             request.Headers.UserAgent.ParseAdd("MTGB-Updater/2");
-            using var response=await (transport??Client).SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token).ConfigureAwait(false);
+            using var headers=CancellationTokenSource.CreateLinkedTokenSource(token);
+            headers.CancelAfter(TimeSpan.FromSeconds(10));
+            using var response=await (transport??(mirror?Mirror.Value:Client)).SendAsync(request,HttpCompletionOption.ResponseHeadersRead,headers.Token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             using var input=await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
             using var file=new FileStream(zip,FileMode.CreateNew,FileAccess.Write,FileShare.None,65536,true);
             using var sha=SHA256.Create();
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
+            using var abort=timeout.Token.Register(input.Dispose);
             byte[] buffer=new byte[131072];
-            long received=0;int previous=-1;
+            long received=0;
+            var timer=Stopwatch.StartNew();
+            long lastReport=-1000,windowStart=0,windowBytes=0;
             while(true){
-                timeout.CancelAfter(TimeSpan.FromSeconds(60));
-                int n=await input.ReadAsync(buffer,0,buffer.Length,timeout.Token).ConfigureAwait(false);
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                int n;
+                try { n=await input.ReadAsync(buffer,0,buffer.Length,timeout.Token).ConfigureAwait(false); }
+                catch(ObjectDisposedException) when(timeout.IsCancellationRequested){token.ThrowIfCancellationRequested();throw new TimeoutException("下载连接超时。");}
+                catch(IOException ex) when(!token.IsCancellationRequested){throw new HttpRequestException("下载连接中断。",ex);}
+                catch(OperationCanceledException) when(!token.IsCancellationRequested){throw new TimeoutException("下载连接超时。");}
                 if(n==0)break;
                 received+=n;
                 if(received>Size)throw new InvalidDataException("更新包超过发布大小。");
                 sha.TransformBlock(buffer,0,n,buffer,0);
                 await file.WriteAsync(buffer,0,n,token).ConfigureAwait(false);
-                int percent=(int)(received*100/Size);
-                if(previous!=percent){previous=percent;progress.Report("正在下载更新包  "+percent+"%");}
+                long elapsed=timer.ElapsedMilliseconds;
+                if(elapsed-lastReport>=250 || received==Size){
+                    progress.Report(string.Format("{0}  {1:F1}%\n已下载 {2:F1} / {3:F1} MiB",source,100d*received/Size,received/1048576d,Size/1048576d));
+                    lastReport=elapsed;
+                }
+                if(!mirror && elapsed-windowStart>=20000 && received<Size){
+                    if(received-windowBytes<128*1024)throw new TimeoutException("GitHub 下载速度过慢。");
+                    windowStart=elapsed;windowBytes=received;
+                }
             }
             sha.TransformFinalBlock(Array.Empty<byte>(),0,0);
             string actual="sha256:"+BitConverter.ToString(sha.Hash).Replace("-","");
             if(received!=Size || !string.Equals(actual,Digest,StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("更新包校验失败，请重新下载。");
         }
-        progress.Report("正在准备安装文件…");
-        await Task.Run(()=>Extract(zip,Path.Combine(stage,"payload"),Version,programEntries,token),token).ConfigureAwait(false);
-        File.Delete(zip);
     }
 
     internal static void Extract(string zip,string payload,Version expected,string[] programEntries,CancellationToken token)

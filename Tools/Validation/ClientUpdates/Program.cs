@@ -44,6 +44,23 @@ try{
     async Task Reject<T>(Func<Task> act,string check) where T:Exception {
         try{await act();}catch(T){Console.WriteLine("PASS "+check);return;}throw new Exception(check);
     }
+    var visits=new List<string>();
+    using var backupDownload=new HttpClient(new Reply(req=>{
+        visits.Add(req.RequestUri.Host);
+        if(req.RequestUri.Host=="github.com")throw new HttpRequestException("GitHub unavailable");
+        return new ByteArrayContent(bytes);
+    }));
+    await newer.PrepareAsync(temp.CreateSubdirectory("fallback-download").FullName,roots,new Progress<string>(),token,backupDownload);
+    Require(visits.SequenceEqual(new[]{"github.com","39.96.209.123"}),"download falls back to the verified server package");
+    visits.Clear();
+    using var backupVersion=new HttpClient(new Reply(req=>{
+        visits.Add(req.RequestUri.Host);
+        if(req.RequestUri.Host=="api.github.com")throw new HttpRequestException("GitHub API unavailable");
+        return req.RequestUri.AbsolutePath.EndsWith("releases.json")?new StringContent(second.ToString()):new ByteArrayContent(bytes);
+    }));
+    var mirrored=await ClientReleaseUpdate.CheckAsync(installed,token,backupVersion);
+    await mirrored.PrepareAsync(temp.CreateSubdirectory("fallback-version").FullName,roots,new Progress<string>(),token,backupVersion);
+    Require(mirrored.Version==wanted && visits.SequenceEqual(new[]{"api.github.com","39.96.209.123","39.96.209.123"}),"server version check and download when GitHub is offline");
     var bad=Entry("v2.10.0");bad["assets"][0]["digest"]="sha256:"+new string('0',64);
     var wrong=ClientReleaseUpdate.Newest(new JArray(bad),installed,null);
     string rejected=temp.CreateSubdirectory("rejected").FullName;

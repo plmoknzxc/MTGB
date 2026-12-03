@@ -175,6 +175,21 @@ for ($i = 0; $i -lt 15; $i++) {
 
     static void InstallTo(string target)
     {
+        FileStream installLock;
+        try
+        {
+            installLock = new FileStream(Path.Combine(target, ".mtgb-install.lock"), FileMode.OpenOrCreate,
+                FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose);
+        }
+        catch (IOException ex)
+        {
+            throw new IOException("无法锁定安装目录。如果游戏正在安装更新，请等它完成，关闭游戏后再试。", ex);
+        }
+        using (installLock) InstallLocked(target);
+    }
+
+    static void InstallLocked(string target)
+    {
         string scratch = Path.Combine(Path.GetTempPath(), "MTGB-update-" + Guid.NewGuid().ToString("N"));
         string root = Path.GetFullPath(scratch) + Path.DirectorySeparatorChar;
         Directory.CreateDirectory(scratch);

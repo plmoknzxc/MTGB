@@ -1,6 +1,7 @@
 """Build the cumulative Windows asset consumed by the in-game update checker."""
 import argparse
 import hashlib
+import json
 import os
 import re
 import tempfile
@@ -8,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 
-def pack(client, destination):
+def pack(client, destination, mirror_manifest=False):
     client = client.resolve(strict=True)
     data = client / "MTGB_Data"
     version = (data / "mtgb-version.txt").read_text(encoding="utf-8-sig").strip()
@@ -45,6 +46,14 @@ def pack(client, destination):
         with pending.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         os.replace(pending, package)
+        if mirror_manifest:
+            asset = {"name": package.name, "state": "uploaded", "size": package.stat().st_size,
+                     "digest": "sha256:" + digest}
+            release = {"tag_name": "v" + version, "draft": False, "prerelease": False, "assets": [asset]}
+            with tempfile.NamedTemporaryFile(dir=destination, suffix=".tmp", mode="w", encoding="utf-8",
+                                             delete=False) as manifest:
+                json.dump([release], manifest)
+            os.replace(manifest.name, destination / "releases.json")
         print(f"v{version}  {package}  {package.stat().st_size} bytes  sha256:{digest}")
     finally:
         pending.unlink(missing_ok=True)
@@ -54,5 +63,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("client", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--mirror-manifest", action="store_true",
+                        help="Also write releases.json for the game's HTTPS update mirror")
     args = parser.parse_args()
-    pack(args.client, args.destination)
+    pack(args.client, args.destination, args.mirror_manifest)
