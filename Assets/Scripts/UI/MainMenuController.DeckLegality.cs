@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,7 +9,8 @@ public sealed partial class MainMenuController
     private bool legalitySubscribed;
     private Dropdown deckFormatDropdown;
     private Dropdown deckBracketDropdown;
-    private readonly System.Collections.Generic.List<string> deckFormatOptions = new System.Collections.Generic.List<string>();
+    private Dropdown deckVariantDropdown;
+    private Dropdown deckBanlistDropdown;
 
     private void CreateDeckFormatControl()
     {
@@ -33,42 +35,72 @@ public sealed partial class MainMenuController
         deckBracketDropdown.onValueChanged=new Dropdown.DropdownEvent();
         deckBracketDropdown.captionText.GetComponent<PreferenceText>().Literal=true;
         deckBracketDropdown.itemText.GetComponent<PreferenceText>().Literal=true;
+        deckVariantDropdown=Instantiate(deckBracketDropdown,mainDeckCountText.transform,false);
+        deckVariantDropdown.name="CommanderVariantDropdown";
+        deckVariantDropdown.onValueChanged=new Dropdown.DropdownEvent();
+        deckVariantDropdown.template.GetComponentInChildren<Toggle>(true).gameObject.AddComponent<DeckFormatReselect>();
+        deckVariantDropdown.onValueChanged.AddListener(_ => ApplyFormatChoice());
+        deckBanlistDropdown=Instantiate(deckBracketDropdown,mainDeckCountText.transform,false);
+        deckBanlistDropdown.name="CommanderBanlistDropdown";
+        deckBanlistDropdown.onValueChanged=new Dropdown.DropdownEvent();
+        deckBanlistDropdown.onValueChanged.AddListener(_ => ApplyFormatChoice(true));
         deckBracketDropdown.onValueChanged.AddListener(value=>{
             if(currentDeck?.format!="commander" || currentDeck.commanderBracket==value)return;
             currentDeck.commanderBracket=value;
             SaveDeckFormatMetadata();
+            RefreshBracketCounts();
             RefreshDeckSortControls();
             OnDeckLegalityChanged();
         });
         deckFormatDropdown.template.GetComponentInChildren<Toggle>(true).gameObject.AddComponent<DeckFormatReselect>();
-        deckFormatDropdown.onValueChanged.AddListener(index=>{
-            if(currentDeck==null||index<0||index>=deckFormatOptions.Count)return;
-            string format = deckFormatOptions[index];
-            GamePreferences.SetDeckFormat(format);
-            OnDeckLegalitySelectionChanged();
-            cardDetailsView?.RefreshLegalitySettings();
-            RefreshDeckFormatControl();
-
-            var draft = CollectionSearchDraft();
-            draft.Format = format == "none" ? 0 : Array.IndexOf(DeckFormatLegality.Keys, format) + 1;
-            draft.Status = 0; // Playable, including cards restricted to one copy.
-            ApplyAdvancedSearch(draft);
-        });
+        deckFormatDropdown.onValueChanged.AddListener(_ => ApplyFormatChoice());
         RefreshDeckFormatControl();
+    }
+
+    private void ApplyFormatChoice(bool banlistChanged=false)
+    {
+        if(currentDeck==null)return;
+        string family=CommanderFormatMenu.DeckFamilies[deckFormatDropdown.value];
+        string variant=CommanderFormatMenu.Variants[deckVariantDropdown.value];
+        string format=CommanderFormatMenu.Format(family,variant);
+        GamePreferences.SetDeckFormat(format);
+        bool unbanned=family=="commander" && deckBanlistDropdown.value==1;
+        if(unbanned) GamePreferences.SetDeckBanlist(DeckFormatLegality.NoBanlist);
+        else if(family=="commander" && (GamePreferences.DeckBanlist==DeckFormatLegality.NoBanlist || banlistChanged && deckBanlistDropdown.value==0))
+            GamePreferences.SetDeckBanlist(DeckFormatLegality.Latest(format));
+        OnDeckLegalitySelectionChanged();
+        cardDetailsView?.RefreshLegalitySettings();
+        var draft = CollectionSearchDraft();
+        draft.Format = format=="none" ? 0 : Array.IndexOf(DeckFormatLegality.Keys,format)+1;
+        draft.CommanderNoBanlist = unbanned;
+        draft.Status = 0;
+        ApplyAdvancedSearch(draft);
     }
 
     private void RefreshDeckFormatControl()
     {
         if(deckFormatDropdown==null)return;
-        deckFormatOptions.Clear();
-        deckFormatOptions.AddRange(DeckFormatLegality.Keys);
         string selected=GamePreferences.DeckFormat;
-        if(Array.IndexOf(DeckFormatLegality.Keys,selected)>=0&&!deckFormatOptions.Contains(selected))deckFormatOptions.Add(selected);
         deckFormatDropdown.ClearOptions();
-        deckFormatDropdown.AddOptions(deckFormatOptions.ConvertAll(key=>GamePreferences.T(DeckFormatLegality.FormatName(key))));
-        deckFormatDropdown.SetValueWithoutNotify(Mathf.Max(0,deckFormatOptions.IndexOf(selected)));
+        deckFormatDropdown.AddOptions(Array.ConvertAll(CommanderFormatMenu.DeckFamilies,CommanderFormatMenu.FamilyLabel).ToList());
+        deckFormatDropdown.SetValueWithoutNotify(Mathf.Max(0,Array.IndexOf(CommanderFormatMenu.DeckFamilies,CommanderFormatMenu.Family(selected))));
         deckFormatDropdown.RefreshShownValue();
         deckFormatDropdown.interactable=currentDeck!=null;
+        bool commander=DeckCommander.IsFormat(selected);
+        deckVariantDropdown.gameObject.SetActive(commander);
+        deckVariantDropdown.ClearOptions();
+        deckVariantDropdown.AddOptions(Array.ConvertAll(CommanderFormatMenu.Variants,CommanderFormatMenu.VariantLabel).ToList());
+        string variant=commander ? selected : "commander";
+        deckVariantDropdown.SetValueWithoutNotify(Array.IndexOf(CommanderFormatMenu.Variants,variant));
+        deckVariantDropdown.RefreshShownValue();
+        deckBanlistDropdown.gameObject.SetActive(commander);
+        var lists=CommanderFormatMenu.BanlistOptions.ToList();
+        string saved=GamePreferences.DeckBanlist;
+        bool historical=commander && saved!=DeckFormatLegality.Current && saved!=DeckFormatLegality.NoBanlist && saved!=DeckFormatLegality.Latest(selected);
+        if(historical)lists.Add(saved);
+        deckBanlistDropdown.ClearOptions();
+        deckBanlistDropdown.AddOptions(lists);
+        deckBanlistDropdown.SetValueWithoutNotify(commander && saved==DeckFormatLegality.NoBanlist ? 1 : historical ? 2 : 0);
         bool showBracket=currentDeck?.format=="commander";
         deckBracketDropdown.gameObject.SetActive(showBracket);
         if(showBracket)
@@ -91,8 +123,10 @@ public sealed partial class MainMenuController
             width=Mathf.Max(width,text.cachedTextGeneratorForLayout.GetPreferredWidth(option.text,settings)/text.pixelsPerUnit+56);
         var popup=dropdown.template;
         popup.anchorMin=popup.anchorMax=Vector2.zero;popup.pivot=new Vector2(0,1);
-        popup.anchoredPosition=new Vector2(0,-6);
-        popup.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Min(headerWidth,Mathf.Ceil(width)));
+        float popupWidth=Mathf.Min(headerWidth,Mathf.Ceil(width));
+        float available=headerWidth-((RectTransform)dropdown.transform).anchoredPosition.x;
+        popup.anchoredPosition=new Vector2(Mathf.Min(0,available-popupWidth),-6);
+        popup.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,popupWidth);
     }
 
     private void ApplyDeckLegalitySelection()
@@ -120,6 +154,7 @@ public sealed partial class MainMenuController
             SaveDeckFormatMetadata();
             if(enteringCommander)StartCoroutine(AdaptCommanderSideboard(currentDeck));
         }
+        RefreshDeckFormatControl();
         RefreshDeckGrids();
     }
 

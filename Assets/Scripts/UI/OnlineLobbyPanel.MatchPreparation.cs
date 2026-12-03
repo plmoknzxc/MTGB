@@ -130,8 +130,9 @@ public sealed partial class OnlineLobbyPanel
             sideboardBackdropVisible=betweenGames;
         }
         if(betweenGames)StyleSideboardPage();
-        foreach (string name in new[] { "Title", "ConnectionBadge", "ConnectionBadgePlate", "HeaderBand" })
-            contentGroup.transform.Find(name).gameObject.SetActive(!betweenGames);
+        if (roomHeaderElements != null)
+            foreach (var element in roomHeaderElements)
+                element.SetActive(!betweenGames);
         int chooser = service?.LobbyState?.playDrawChooserSeat ?? 0;
         if (playDrawOverlay == null) return;
         // The authoritative choice now lives over the battlefield scene.

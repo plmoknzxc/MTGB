@@ -20,6 +20,7 @@ public sealed class FourCombatCardDrag : MonoBehaviour, IBeginDragHandler, IDrag
     {
         if (e.pointerPress!=null && e.pointerPress!=gameObject && e.pointerPress.GetComponentInParent<Button>()!=GetComponent<Button>())return;
         if (ghost != null || e.button != PointerEventData.InputButton.Left || live?.Invoke() != true) return;
+        if (!BattlefieldCardDragCapture.Begin(this)) return;
         e.eligibleForClick = false;
         pointer = e;
         ghost = Instantiate((RectTransform)transform, board, false);
@@ -49,7 +50,7 @@ public sealed class FourCombatCardDrag : MonoBehaviour, IBeginDragHandler, IDrag
         hits ??= new List<RaycastResult>();
         hits.Clear();
         EventSystem.current.RaycastAll(pointer,hits);
-        return hits.Count > 0 ? hits[0].gameObject.transform : null;
+        return BattlefieldCardDragCapture.DropHit(hits)?.transform;
     }
 
     private void Update()
@@ -81,6 +82,7 @@ public sealed class FourCombatCardDrag : MonoBehaviour, IBeginDragHandler, IDrag
     private void OnDisable() => Cancel();
     private void Cancel()
     {
+        BattlefieldCardDragCapture.Release(this);
         if (ghost == null) return;
         Destroy(ghost.gameObject);
         ghost = null;

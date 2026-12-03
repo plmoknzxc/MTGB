@@ -17,6 +17,8 @@ public final class CombatKeywordFixture {
                 for(int seat=1;seat<=2;seat++)
                     StateBranchFixture.setup(ForgeBridge.game.getRegisteredPlayers().get(seat-1),ForgeBridge.config.getAsJsonObject(seat==1?"own":"other"));
             }
+            if (ForgeBridge.config.has("ixalanBlessing"))
+                BridgePartyIxalan.grant(ForgeBridge.game.getRegisteredPlayers().get(0),ForgeBridge.config.get("ixalanBlessing").getAsInt());
             if (ForgeBridge.config.has("startAtNight")) ForgeBridge.game.setDayTime(true);
             if (ForgeBridge.config.has("privateExileFixture")) {
                 var players=ForgeBridge.game.getRegisteredPlayers();

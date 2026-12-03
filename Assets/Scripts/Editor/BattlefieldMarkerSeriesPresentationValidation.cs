@@ -40,7 +40,7 @@ public static class BattlefieldMarkerSeriesPresentationValidation
                 var fieldBounds=view.players.SelectMany(p=>p.battlefield).Select(c=>GameObject.Find("Card_"+c.id)).Where(g=>g!=null).Select(g=>Bounds(g.GetComponent<RectTransform>())).ToArray();
                 foreach(var player in view.players){
                     var plate=CanvasRoot.Find(player.seat==1?"PlayerPlate":"OpponentPlate");bool own=player.seat==1;var counter=plate.Find("PlayerCounters");var states=player.effectMarkers.Where(c=>!string.IsNullOrEmpty(c.helperArtName)&&c.markerKind!="delayed").Take(3).ToArray();
-                    Check(plate.Find("Sub").GetComponent<Text>().text.EndsWith(player.handCount.ToString()),"BO1 shows score");
+                    Check(!plate.Find("Sub").gameObject.activeSelf,"BO1 shows a subtitle");
                     foreach(var state in states){var root=GameObject.Find("Card_"+state.id).GetComponent<RectTransform>();var image=root.Find("Visual/Border/Face").GetComponent<Image>();Check(Vector2.Distance(root.rect.size,new Vector2(96,126))<.1f&&image.preserveAspect&&image.sprite!=null&&image.transform.Find("Illustration")==null,"State not enlarged/full");var local=plate.InverseTransformPoint(root.position);Check(Mathf.Abs(local.y-(own?200:-200))<.1f,"State row offset");var bounds=Bounds(root);var countBounds=Bounds((RectTransform)counter);Check(own?bounds.yMin-countBounds.yMax>=5:countBounds.yMin-bounds.yMax>=5,"State overlaps counters");Check(!bounds.Overlaps(Bounds((RectTransform)plate)),"State overlaps avatar");}
                     var emblem=GameObject.Find("Card_"+player.emblems[0].id).GetComponent<RectTransform>();Check(Mathf.Abs(plate.InverseTransformPoint(emblem.position).y-(own?314:-314))<.1f,"Emblem not mirrored");
                     foreach(var state in states){var image=GameObject.Find("Card_"+state.id).transform.Find("Visual/Border/Face").GetComponent<Image>();Check(image.canvasRenderer.GetMesh().bounds.size.y>100,"Visible state sprite still small");var stateRect=Bounds(GameObject.Find("Card_"+state.id).GetComponent<RectTransform>());Check(fieldBounds.All(r=>!r.Overlaps(stateRect)),"State overlaps permanent area");}
@@ -66,11 +66,11 @@ public static class BattlefieldMarkerSeriesPresentationValidation
                 }
                 Property(service,"LocalSeat",2);packet.viewHash+="/seat2";Tick(ui);yield return Frame();CheckScore(2,1,0);
                 series.player2Wins=1;Tick(ui);yield return Frame();CheckScore(2,1,1);
-                series.bestOf=1;Tick(ui);yield return Frame();foreach(var plate in new[]{ownPlate,opponentPlate})Check(!plate.Find("Sub").GetComponent<Text>().text.Contains(" · "),"BO1 retained wins");
+                series.bestOf=1;Tick(ui);yield return Frame();foreach(var plate in new[]{ownPlate,opponentPlate})Check(!plate.Find("Sub").gameObject.activeSelf&&!plate.Find("SeriesWins").gameObject.activeSelf,"BO1 retained wins");
                 Check(view.players.All(p=>p.battlefield.Length==575&&p.battlefield.Select(c=>c.id).Distinct().Count()==575),"Density identity changed");
             }
         }finally{serviceField.SetValue(ui,originalService);ui.enabled=wasEnabled;GamePreferences.SetLanguage(originalLocale);UnityEngine.Object.Destroy(owner);}
     }
-    static void CheckScore(int local,int one,int two){foreach(int seat in new[]{1,2}){var text=CanvasRoot.Find((seat==local?"PlayerPlate":"OpponentPlate")+"/Sub").GetComponent<Text>();int n=seat==1?one:two;string ending=GamePreferences.Language=="zh-CN"?" · 胜 "+n:GamePreferences.Language=="ja-JP"?" · 勝利 "+n:" · Wins "+n;Check(text.text.EndsWith(ending),"Wrong seat wins: "+text.text);Check(text.preferredWidth<=text.rectTransform.rect.width+.1f&&text.preferredHeight<=text.rectTransform.rect.height+.1f&&!text.resizeTextForBestFit,"BO3 text clipped/scaled");}}
+    static void CheckScore(int local,int one,int two){foreach(int seat in new[]{1,2}){var row=CanvasRoot.Find((seat==local?"PlayerPlate":"OpponentPlate")+"/SeriesWins");int wins=seat==1?one:two;Check(row.gameObject.activeSelf&&row.GetComponentsInChildren<Image>().Count(i=>i.color.r>.9f)==wins,"Wrong seat wins");}}
 }
 #endif

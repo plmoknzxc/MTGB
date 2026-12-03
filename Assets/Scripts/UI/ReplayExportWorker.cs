@@ -56,15 +56,18 @@ public sealed class ReplayExportWorker : MonoBehaviour
             throw new IOException("Invalid video quality settings.");
         Publish("starting");
         if(!ReplayVideoEncoder.TryFind(out string ffmpeg))throw new FileNotFoundException("FFmpeg is unavailable.");
-        var load=Task.Run(()=>ReplayRepository.Load(request.replay));
+        using var loadCancel=new System.Threading.CancellationTokenSource();
+        var load=Task.Run(()=>ReplayRepository.Load(request.replay,loadCancel.Token));
         float deadline=Time.realtimeSinceStartup+90;
         while(!GamePreferences.Ready||!load.IsCompleted) {
             if(File.Exists(request.cancel)) {
+                loadCancel.Cancel();
                 // Let the owned file read close before removing the job copy.
                 while(!load.IsCompleted)yield return null;
+                if(load.Status==TaskStatus.RanToCompletion)load.Result.ReleaseCache();
                 Publish("cancelled",GamePreferences.T("已取消导出"));yield break;
             }
-            if(Time.realtimeSinceStartup>deadline)throw new TimeoutException("Replay export initialization timed out.");
+            if(!GamePreferences.Ready&&Time.realtimeSinceStartup>deadline)throw new TimeoutException("Replay export initialization timed out.");
             yield return null;
         }
         var replay=load.GetAwaiter().GetResult();
@@ -114,14 +117,14 @@ public sealed class ReplayExportWorker : MonoBehaviour
             }
             encoder=new ReplayVideoEncoder(ffmpeg,request.output,pixels.width,pixels.height,request.fps,request.overwrite);
             Time.captureFramerate=request.fps;
-            int count=(int)Math.Ceiling((replay.Duration+2)*request.fps);
+            long count=(long)Math.Ceiling((replay.Duration+2)*request.fps);
             var renderRequest=new RenderPipeline.StandardRequest{destination=target};
             var worldRequest=new RenderPipeline.StandardRequest{destination=worldTarget};
             // A camera-space canvas picks up its target size on the next player
             // frame. Placing raised HUD panels before then locks in a stale Z scale.
             yield return null;
             Canvas.ForceUpdateCanvases();
-            for(int i=0;i<count;i++) {
+            for(long i=0;i<count;i++) {
                 if(File.Exists(request.cancel)){Publish("cancelled",GamePreferences.T("已取消导出"));yield break;}
                 int frame=ReplayRepository.FrameAt(replay,Math.Min(replay.Duration,(double)i/request.fps));
                 if(frame!=last) {
@@ -149,12 +152,12 @@ public sealed class ReplayExportWorker : MonoBehaviour
                 var write=encoder.Write(buffer);
                 while(!write.IsCompleted)yield return null;
                 write.GetAwaiter().GetResult();
-                if(i%request.fps==0)Publish("rendering",percent:i*100/count);
+                if(i%request.fps==0)Publish("rendering",percent:(int)(i*100/count));
             }
             var finish=encoder.Finish();while(!finish.IsCompleted)yield return null;finish.GetAwaiter().GetResult();
             Publish("completed",percent:100);
         }finally {
-            encoder?.Dispose();Destroy(pixels);Time.captureFramerate=rate;
+            replay.ReleaseCache();encoder?.Dispose();Destroy(pixels);Time.captureFramerate=rate;
             if(worldTarget!=null){
                 uiCamera.targetTexture=null;
                 uiCamera.GetUniversalAdditionalCameraData().renderType=CameraRenderType.Overlay;

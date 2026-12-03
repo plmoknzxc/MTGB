@@ -64,7 +64,8 @@ public static class ForgeBuildMenu
         if (report.summary.result != BuildResult.Succeeded)
             throw new InvalidOperationException("Forge release player build failed.");
         // The client hosts the same headless Forge engine as the dedicated server.
-        CopyRuntimeTo(root, dedicatedServer: true);
+        CopyRuntimeTo(root, dedicatedServer: true, includeRogueCampaign: true);
+        CopyTree(Path.Combine(ForgeCardCatalog.Root, "source"), Path.Combine(root, "ForgeRuntime", "source"));
         CopyVideoToolsTo(root);
         ReplayVideoExportJob.EditorWorkerExecutable=Path.Combine(root,"MTGB.exe");
         Debug.Log("MTGB release player built: " + root);
@@ -123,7 +124,7 @@ public static class ForgeBuildMenu
 
     private static readonly string[] ServerResourceFolders = { "ai", "blockdata", "cardsfolder", "defaults", "editions", "effects", "formats", "licenses", "lists", "setlookup", "tokenscripts" };
 
-    public static void CopyRuntimeTo(string root, string linuxJavaRoot = null, bool dedicatedServer = false)
+    public static void CopyRuntimeTo(string root, string linuxJavaRoot = null, bool dedicatedServer = false, bool includeRogueCampaign = false)
     {
         ForgeCatalogStoreBuild.EnsureBuilt();
         string runtime = Path.Combine(root, "ForgeRuntime");
@@ -141,13 +142,15 @@ public static class ForgeBuildMenu
         foreach (string directory in dedicatedServer ? (linuxJavaRoot == null ? new[] { "classes", "lib", "jre" } : new[] { "classes", "lib" })
             : linuxJavaRoot == null ? new[] { "classes", "lib", "assets", "jre", "source" } : new[] { "classes", "lib", "assets" })
             CopyTree(Path.Combine(ForgeCardCatalog.Root, directory), Path.Combine(runtime, directory));
+        var resourceFolders = includeRogueCampaign ? ServerResourceFolders.Concat(new[] { "rogue" }).ToArray() : ServerResourceFolders;
         if (dedicatedServer)
         {
-            foreach (string folder in ServerResourceFolders)
+            foreach (string folder in resourceFolders)
                 CopyTree(Path.Combine(ForgeCardCatalog.Root, "assets", "res", folder), Path.Combine(runtime, "assets", "res", folder));
             string languages = Path.Combine(runtime, "assets", "res", "languages");
             Directory.CreateDirectory(languages);
-            File.Copy(Path.Combine(ForgeCardCatalog.Root, "assets", "res", "languages", "en-US.properties"), Path.Combine(languages, "en-US.properties"), true);
+            foreach (string file in RuntimeLanguages(includeRogueCampaign))
+                File.Copy(Path.Combine(ForgeCardCatalog.Root, "assets", "res", "languages", file), Path.Combine(languages, file), true);
             foreach (string name in new[] { "LICENSE.txt", "README.txt" })
                 File.Copy(Path.Combine(ForgeCardCatalog.Root, "assets", name), Path.Combine(runtime, "assets", name), true);
         }
@@ -158,7 +161,7 @@ public static class ForgeBuildMenu
             if (linuxJavaRoot != null) CopyTree(linuxJavaRoot, Path.Combine(runtime, "jre"));
             var manifest = JsonUtility.FromJson<RuntimeManifest>(File.ReadAllText(Path.Combine(runtime, "files.json")));
             var files = new List<RuntimeFile>(manifest.files.Where(file => !file.path.StartsWith("jre/", StringComparison.Ordinal)
-                && (!dedicatedServer || !file.path.StartsWith("assets/", StringComparison.Ordinal) || IncludeServerResource(file.path))));
+                && (!dedicatedServer || !file.path.StartsWith("assets/", StringComparison.Ordinal) || IncludeServerResource(file.path, resourceFolders, includeRogueCampaign))));
             foreach (string file in Directory.GetFiles(Path.Combine(runtime, "jre"), "*", SearchOption.AllDirectories).OrderBy(path => path, StringComparer.Ordinal))
                 files.Add(new RuntimeFile { path = "jre/" + file.Substring(Path.Combine(runtime, "jre").Length + 1).Replace('\\', '/'), sha256 = Hash(file) });
             File.WriteAllText(Path.Combine(runtime, "files.json"), JsonUtility.ToJson(new RuntimeManifest { files = files.ToArray() }));
@@ -174,8 +177,12 @@ public static class ForgeBuildMenu
             if (File.Exists(source)) File.Copy(source, Path.Combine(root, "Decks", name), true);
         }
     }
-    private static bool IncludeServerResource(string path)
-        => path == "assets/res/languages/en-US.properties" || ServerResourceFolders.Any(folder => path.StartsWith("assets/res/" + folder + "/", StringComparison.Ordinal));
+    private static readonly string[] EngineLanguages = { "en-US.properties" };
+    private static readonly string[] CampaignLanguages = { "en-US.properties", "cardnames-zh-CN.txt" };
+    private static string[] RuntimeLanguages(bool campaign) => campaign ? CampaignLanguages : EngineLanguages;
+    private static bool IncludeServerResource(string path, string[] folders, bool campaign)
+        => RuntimeLanguages(campaign).Any(file => path == "assets/res/languages/" + file)
+            || folders.Any(folder => path.StartsWith("assets/res/" + folder + "/", StringComparison.Ordinal));
     private static string Hash(string path)
     {
         using (var stream = File.OpenRead(path))

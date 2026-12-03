@@ -17,8 +17,8 @@ public static class OnlineRoomFormatValidation
             var catalog = CardDatabaseRepository.LoadAll();
             var deck = DeckRepository.CreateDefaultDeck(catalog);
             var method = typeof(OnlineMatchService).GetMethod("ValidateDeck", BindingFlags.Instance | BindingFlags.NonPublic);
-            bool Accept(DeckDefinition value, string format)
-                => (bool)method.Invoke(service, new object[] { value, new OnlineRoomConfig { formatId = format }, null });
+            bool Accept(DeckDefinition value, string format, bool noBanlist=false)
+                => (bool)method.Invoke(service, new object[] { value, new OnlineRoomConfig { formatId = format, noCommanderBanlist=noBanlist }, null, null });
             Require(Accept(deck, "none") && Accept(deck, "legacy"), "Legal deck rejected");
             Require(!Accept(deck, "standard"), "Off-format deck accepted");
             Require(!Accept(deck, "commander") && !Accept(deck, "invalid"), "Unsupported format accepted");
@@ -51,8 +51,8 @@ public static class OnlineRoomFormatValidation
             var paper = catalog.First(c => c.cardName == "Clifftop Retreat" && c.setCode != "YEOE" && !c.forgeAmbiguous);
             var alchemyReprint = catalog.First(c => c.cardName == "Clifftop Retreat" && c.setCode == "YEOE" && !c.forgeAmbiguous);
             Require(legality.Get(alchemy, "duelcommander", DeckFormatLegality.Current) == "not_legal"
-                && legality.Get(alchemy, "duelcommander", DeckFormatLegality.NoBanlist) == "not_legal",
-                "Digital-only Alchemy card appeared legal in Duel Commander");
+                && legality.Get(alchemy, "duelcommander", DeckFormatLegality.NoBanlist) == "legal",
+                "Duel current and full-pool ban-list choices were conflated");
             var editorLegality = new DeckFormatLegality();
             var editorRefresh = editorLegality.Refresh("duelcommander", DeckFormatLegality.Current, catalog);
             while (editorRefresh.MoveNext()) { }
@@ -68,6 +68,13 @@ public static class OnlineRoomFormatValidation
             var alchemyDeck = new DeckDefinition { format = "duelcommander", cards = new() { Entry("Plains", 98), Entry("Key to the Archive") }, commanders = new() { Entry("Isamaru, Hound of Konda") }, sideboard = new() };
             Require(!Accept(alchemyDeck, "duelcommander") && Accept(alchemyDeck, "brawl"),
                 "Duel/Brawl authority did not distinguish Alchemy legality");
+            foreach (string rule in new[] { "duelcommander", "commander", "brawl" })
+            {
+                var unbanned = new DeckDefinition { format=rule, cards=new() { Entry("Forest",98), Entry("Black Lotus") }, commanders=new() { Entry("Azusa, Lost but Seeking") } };
+                Require(!Accept(unbanned,rule) && Accept(unbanned,rule,true), rule + ": N/A did not independently lift the card list");
+                unbanned.cards[0].count--;
+                Require(!Accept(unbanned,rule,true), rule + ": N/A accepted 99 cards");
+            }
             var restricted = JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(deck));
             var recall = catalog.First(card => card.cardName == "Ancestral Recall" && !card.forgeAmbiguous);
             restricted.cards.Add(new DeckEntry { cardId = recall.cardID, setCode = recall.setCode, collectorNumber = recall.CollectorNumber, count = 2 });

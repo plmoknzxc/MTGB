@@ -55,6 +55,17 @@ public sealed partial class ForgeBattlefieldController
                 return entry.copied ? TapPaymentText("复制触发式异能", "Copy triggered ability", "誘発型能力をコピー")
                     : TapPaymentText("触发异能", "Trigger ability", "能力が誘発");
             case "spell":
+                // Older replays may only carry the origin on the public cast event.
+                string from = entry.copied ? null : entry.castFrom;
+                if (!entry.copied && string.IsNullOrEmpty(from) && entry.id > 0)
+                    from = view?.notices?.LastOrDefault(n => n.kind == "cast" && n.stackId == entry.id)?.fromZone;
+                if (!string.IsNullOrEmpty(from)) {
+                    string zone = NoticeZone(from);
+                    string spellType = StackSpellCategory(entry.source);
+                    return entry.source?.faceDown == true
+                        ? TapPaymentText($"从{zone}面朝下施放", $"Cast face down from {zone}", $"{zone}から裏向きで唱える")
+                        : TapPaymentText($"从{zone}施放{spellType}", $"Cast {spellType.ToLowerInvariant()} from {zone}", $"{zone}から{spellType}を唱える");
+                }
                 if (entry.source?.faceDown == true)
                     return entry.copied ? TapPaymentText("复制面朝下的咒语", "Copy face-down spell", "裏向きの呪文をコピー")
                         : TapPaymentText("面朝下施放", "Cast face down", "裏向きで唱える");
@@ -90,11 +101,20 @@ public sealed partial class ForgeBattlefieldController
         who.GetComponent<PreferenceText>().Literal=true;
         float nameTop=16+Mathf.Max(order.rectTransform.rect.height,who.rectTransform.rect.height);
         var name=RedesignStackText(top,"CompactTitle",title,29,HudText,left,nameTop,available,MenuTypography.Face.Heading);
+        if(item.source!=null && IsCommanderEventMarker(item.source) && name.preferredWidth>available){
+            int fittedSize=Mathf.FloorToInt(29*(available-1)/name.preferredWidth);
+            if(fittedSize>=25)
+                name=RedesignStackText(top,"CompactTitle",title,fittedSize,HudText,left,nameTop,available,MenuTypography.Face.Heading);
+        }
+        MenuTypography.OutlineOnArt(order);
+        MenuTypography.OutlineOnArt(who);
+        MenuTypography.OutlineOnArt(name);
         float titleBottom=nameTop+name.rectTransform.rect.height;
         Text sourceCount=null;
         if(incoming.Length>1){
             sourceCount=RedesignStackText(top,"TargetSourceCount",StackTargetSourceCount(incoming.Length),16,HudText,left,titleBottom+2,available,MenuTypography.Face.Control);
             sourceCount.gameObject.SetActive(true);
+            MenuTypography.OutlineOnArt(sourceCount);
             titleBottom+=sourceCount.rectTransform.rect.height+2;
         }else if(top.Find("TargetSourceCount") is Transform previousCount)previousCount.gameObject.SetActive(false);
         var thumb=item.tile.Find("AbilityIllustration")?.GetComponent<RawImage>();
@@ -116,13 +136,15 @@ public sealed partial class ForgeBattlefieldController
             name.rectTransform.anchoredPosition+=offset;
             if(sourceCount!=null)sourceCount.rectTransform.anchoredPosition+=offset;
             Sprite illustration=null;
-            if(item.source!=null && !item.source.faceDown)TryBattlefieldArt(item.source,out illustration);
+            bool standaloneIllustration=false;
+            if(item.source!=null && !item.source.faceDown)ResolveBattlefieldArt(item.source,out illustration,out standaloneIllustration);
             // The type bar sits higher on printed planeswalker frames.
             string printedType=item.source?.originalType;
             bool walkerFrame=string.IsNullOrWhiteSpace(printedType)
                 ? item.source?.planeswalker==true : printedType.Contains("Planeswalker");
             var artRegion=walkerFrame ? new Rect(.07f,.525f,.86f,.355f) : new Rect(.07f,.45f,.86f,.43f);
-            CardArtCrop.Fill(thumb,illustration,artRegion,1f);
+            if(standaloneIllustration)CardArtCrop.Fill(thumb,illustration,new Rect(0,0,1,1));
+            else CardArtCrop.Fill(thumb,illustration,artRegion,1f);
             thumb.color=illustration!=null?Color.white:HudInk;
         }
 
@@ -135,6 +157,7 @@ public sealed partial class ForgeBattlefieldController
         float wrap=bodyWidth-12;
         float y=LayoutRedesignStackEffect(info,entry,fallback,0,wrap,ability);
         if(y>0)y+=5;
+        float listTop=y;
         int links=0;
         foreach(var target in entry?.targets??Array.Empty<ForgeStackTarget>()){
             if(target==null)continue;
@@ -151,6 +174,7 @@ public sealed partial class ForgeBattlefieldController
         }
         for(int i=links;info.Find("Link"+i) is Transform extra;i++)extra.gameObject.SetActive(false);
         bool hasBody=y>0;
+        details.SetTargetList(listTop,y,links>0);
         details.gameObject.SetActive(hasBody);
         float visible=Mathf.Min(y,Mathf.Max(72,RedesignStackEntryHeight+24-textTop));
         float height=Mathf.Max(artHeight+20,textTop+visible+9);
@@ -198,6 +222,7 @@ public sealed partial class ForgeBattlefieldController
         float height=Mathf.Max(34,Mathf.Max(target.rectTransform.rect.height,label.rectTransform.rect.height)+8);
         RedesignPlace(link,Vector2.up,Vector2.up,new Vector2(0,-top),new Vector2(width,height));
         void Center(Text text,float x,float w){
+            MenuTypography.OutlineOnArt(text);
             text.alignment=TextAnchor.MiddleLeft;
             RedesignPlace(text.rectTransform,Vector2.up,Vector2.up,new Vector2(x,0),new Vector2(w,height));
         }

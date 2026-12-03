@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import urllib.request
 import zipfile
 
@@ -65,6 +66,7 @@ def main():
     spec.loader.exec_module(patches)
     definitions = json.loads((ROOT / "Tools/ForgeBridge/NativePatches.json").read_text(encoding="utf8"))
     asset_patches = patches.apply_asset_patches(RUNTIME, definitions)
+    subprocess.run([sys.executable, str(ROOT / "Tools/ForgeBridge/Build-RogueCommander.py")], check=True)
     # Use Forge's original lookup builder offline; headless startup reads the verified cache.
     subprocess.run([str(RUNTIME / "jre/bin/java.exe"), "-Xmx384m", "-XX:ActiveProcessorCount=2",
                     "-cp", str(RUNTIME / "classes") + ";" + str(RUNTIME / "lib/*"),
@@ -88,6 +90,10 @@ def main():
         subprocess.run(["git", "-C", str(UPSTREAM), "archive", "--format=zip", "--output=" + str(forge_source),
                         config["revision"]], check=True, creationflags=subprocess.CREATE_NO_WINDOW)
     shutil.copytree(ROOT / "Tools/ForgeBridge/java", source / "bridge", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "ThirdParty/Forge/RogueCommander", source / "RogueCommander", dirs_exist_ok=True)
+    shutil.copy2(ROOT / "Assets/StreamingAssets/CardTranslations/zh-CN.rogue.txt", source / "RogueCommander")
+    shutil.copy2(ROOT / "Assets/StreamingAssets/CardTranslations/zh-CN.supplement.txt", source / "RogueCommander")
+    shutil.copy2(ROOT / "Tools/ForgeBridge/Build-RogueCommander.py", source)
     shutil.copytree(ROOT / "Tools/ForgeBridge/card-scripts", source / "card-scripts", dirs_exist_ok=True)
     native_source=ROOT/".tools/native-patches/src"
     if native_source.exists():shutil.copytree(native_source,source/"native-patches",dirs_exist_ok=True)
@@ -98,6 +104,8 @@ def main():
     (source / "origins.json").write_text(json.dumps({
         "forgeRevision": config["revision"], "forgeRepository": "https://github.com/Card-Forge/forge",
         "forgeSourceSha256": sha(forge_source), "javaBinaryUrl": JRE_URL, "javaBinarySha256": JRE_SHA256,
+        "rogueCommanderRevision": "154fbc3cae08ba640b6d909ba9f4ccc023d0bc2b",
+        "rogueCommanderSourceSha256": sha(source / "RogueCommander/upstream.zip"),
         "nativePatchesSha256": sha(ROOT / "Tools/ForgeBridge/NativePatches.json"),
         "bridgeSourcesSha256": {p.relative_to(ROOT / "Tools/ForgeBridge/java").as_posix(): sha(p)
                                 for p in sorted((ROOT / "Tools/ForgeBridge/java").rglob("*.java"))},

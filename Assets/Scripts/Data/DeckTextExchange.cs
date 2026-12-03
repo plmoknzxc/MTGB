@@ -49,13 +49,23 @@ public sealed class DeckTextExchange
         matches=inSet.Where(c=>Regex.Replace(c.CollectorNumber,@"[a-zA-Z]+$","")==number).ToList();
         return matches.Count==1?matches[0]:null;
     }
-    public DeckTextExchange(IEnumerable<CardDefinition> cards)
+    readonly IReadOnlyDictionary<string,string> chineseNames;
+    string ChineseName(string name)
     {
+        if(chineseNames==null)return name;
+        if(chineseNames.TryGetValue(name,out var translated))return translated;
+        return name.Contains(" // ") ? string.Join(" // ",name.Split(new[]{" // "},StringSplitOptions.None)
+            .Select(face=>chineseNames.TryGetValue(face,out var local)?local:face)) : name;
+    }
+    public DeckTextExchange(IEnumerable<CardDefinition> cards,IReadOnlyDictionary<string,string> chineseNames=null)
+    {
+        this.chineseNames=chineseNames;
         foreach(var card in cards.Where(c=>c!=null && !c.forgeAmbiguous).OrderBy(c=>c.PrintingKey,StringComparer.OrdinalIgnoreCase))
         {
             if(string.IsNullOrEmpty(card.PrintingKey))continue;
             if(!printings.ContainsKey(card.PrintingKey))printings.Add(card.PrintingKey,card);
             AddName(card.cardName,card);
+            if(chineseNames!=null)AddName(ChineseName(card.cardName),card);
             if(card.cardName.Contains(" // "))AddName(card.cardName.Split(new[]{" // "},StringSplitOptions.None)[0],card);
             if(!legacy.TryGetValue(card.cardID,out var list))legacy[card.cardID]=list=new List<CardDefinition>();
             list.Add(card);
@@ -85,6 +95,10 @@ public sealed class DeckTextExchange
             string line=lines[i].Trim();
             if(line.Length==0){if(total>0 && section==0)gap=true;continue;}
             if(line.StartsWith("#name ",StringComparison.OrdinalIgnoreCase)){deck.name=line.Substring(6).Trim();continue;}
+            if(native && line.StartsWith("#main-order ",StringComparison.OrdinalIgnoreCase))
+            {deck.mainOrder=line.Substring(12).Split(',').ToList();continue;}
+            if(native && line.StartsWith("#sideboard-order ",StringComparison.OrdinalIgnoreCase))
+            {deck.sideboardOrder=line.Substring(17).Split(',').ToList();continue;}
             if(line.StartsWith("#format ",StringComparison.OrdinalIgnoreCase))
             {
                 string value=line.Substring(8).Trim().ToLowerInvariant();
@@ -168,13 +182,16 @@ public sealed class DeckTextExchange
                 continue;
             }
             total+=count;if(total>1000){result.Errors.Add("卡组总张数超过 1000，未导入。");break;}
-            var entries=sb || section==1?deck.sideboard:section==2?deck.commanders:deck.cards;
+            var entries=sb?deck.sideboard:section switch{
+                1=>deck.sideboard,2=>deck.commanders,4=>deck.attractions,5=>deck.contraptions,_=>deck.cards};
             var entry=entries.FirstOrDefault(e=>e.PrintingKey.Equals(card.PrintingKey,StringComparison.OrdinalIgnoreCase));
             if(entry==null){entry=new DeckEntry{setCode=card.setCode,collectorNumber=card.CollectorNumber,cardId=card.cardID,count=0};entries.Add(entry);}
             entry.count+=count;
         }
         if(DeckCompanion.Has(deck)&&!deck.sideboard.Any(e=>e.PrintingKey==deck.companion.PrintingKey))deck.sideboard.Add(DeckCompanion.Copy(deck.companion));
         if(total==0 && result.Errors.Count==0)result.Errors.Add("未找到卡牌条目。");
+        if(!DeckCopyOrder.IsValid(deck.cards,deck.mainOrder,1000) || !DeckCopyOrder.IsValid(deck.sideboard,deck.sideboardOrder,1000))
+            result.Errors.Add("逐张排列与牌表中的数量不一致。");
         // Preserve quantities, including draft/casual lists. Format legality belongs to match validation.
         deck.commanderBracket=DeckCommander.EffectiveBracket(deck.format,deck.commanderBracket);
         if(result.Errors.Count==0)result.Deck=deck;
@@ -188,10 +205,15 @@ public sealed class DeckTextExchange
             case "sideboard":case "side":case "!side":case "#side":case "备牌":case "サイドボード":section=1;return true;
             case "commander":case "#commander":case "!commander":case "指挥官":case "統率者":section=2;return true;
             case "companion":case "#companion":case "行侣":case "同伴":case "相棒":section=3;return true;
+            case "#attractions":section=4;return true;
+            case "#contraptions":section=5;return true;
             default:section=0;return false;
         }
     }
-    public string Export(DeckDefinition deck,Format format)
+    public string Export(DeckDefinition deck,Format format) =>
+        ExportText(deck,format,entry=>printings.TryGetValue(entry.PrintingKey,out var card)?card:null);
+
+    public static string ExportText(DeckDefinition deck,Format format,Func<DeckEntry,CardDefinition> resolve)
     {
         if(deck==null)throw new ArgumentException("没有卡组。");
         if(format==Format.MTGB)return DeckRepository.SerializeLineDeck(deck);
@@ -202,7 +224,8 @@ public sealed class DeckTextExchange
         {
             foreach(var entry in entries)
             {
-                if(!printings.TryGetValue(entry.PrintingKey,out var card))throw new ArgumentException("无法导出未识别的卡牌："+entry.PrintingKey);
+                var card=resolve(entry);
+                if(card==null)throw new ArgumentException("无法导出未识别的卡牌："+entry.PrintingKey);
                 if(card.customContent)throw new ArgumentException(format+" 不支持 DIY 卡牌："+card.cardName);
                 lines.Add(entry.count+" "+card.cardName+(format==Format.MTGA?" ("+card.setCode+") "+card.CollectorNumber:""));
             }

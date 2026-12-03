@@ -8,10 +8,17 @@ public sealed partial class OnlineLobbyPanel
     // Room servers send the canonical card name inside the rejection text.
     private static readonly Regex RoomCardRejection = new Regex(
         @"^卡牌 (?<card>.+?) (?:不符合房间赛制(?: (?<format>.+))?|(?<pool>不属于法禁的纸牌卡池))。$");
+    private static readonly Regex TeamCardRejection = new Regex(
+        @"^双头巨人同队的两位玩家不能同时使用《(?<card>.+)》。$");
 
     private static string LocalizeDeckRejection(string reason)
     {
         if (string.IsNullOrEmpty(reason)) return string.Empty;
+        var team = TeamCardRejection.Match(reason);
+        if (team.Success)
+            return string.Format(DeckCompanion.Text("双头巨人同队的两位玩家不能同时使用《{0}》。",
+                "In Two-Headed Giant, only one teammate may use {0}.", "双頭巨人戦ではチーム内で《{0}》を使えるのは1人だけです。"),
+                GamePreferences.CardFaceName(team.Groups["card"].Value));
         var match = RoomCardRejection.Match(reason);
         if (!match.Success) return GamePreferences.T(reason);
 
@@ -59,9 +66,8 @@ public sealed partial class OnlineLobbyPanel
             seatBadges[i].raycastTarget=false;
             seatStates[i].transform.SetParent(seatBadges[i].transform,false);
             Place(seatStates[i].rectTransform,Vector2.zero,new Vector2(188,42));
-            seatStates[i].alignment=TextAnchor.MiddleCenter;
-            PreferenceText.SetSize(seatStates[i],20);
-            seatStates[i].fontStyle=FontStyle.Bold;
+            seatStates[i].alignment=TextAnchor.MiddleRight;
+            PreferenceText.SetSize(seatStates[i],17);
         }
         var observers=AddPanel(summary,"SpectatorCountBadge",Vector2.zero,new Vector2(228,46),LobbyField);
         observers.raycastTarget=false;
@@ -92,6 +98,8 @@ public sealed partial class OnlineLobbyPanel
         heading.color=accent;
     }
 
+    private GameObject[] roomHeaderElements;
+
     private void StyleRoomPages()
     {
         var header=contentGroup.transform;
@@ -103,8 +111,10 @@ public sealed partial class OnlineLobbyPanel
         var title=header.Find("Title").GetComponent<Text>();
         title.color=MenuVisualTheme.ArchivePaper;
         MenuTypography.Use(title,MenuTypography.Face.Heading);
+        MenuTypography.OutlineOnArt(title);
         MenuTypography.Use(connectionBadgeText,MenuTypography.Face.Control);
         var badgePlate=MenuVisualTheme.Detail(header,"ConnectionBadgePlate",new Color32(12,25,37,238));
+        roomHeaderElements = new[] { title.gameObject, connectionBadgeText.gameObject, badgePlate.gameObject, rule.gameObject };
         Place(badgePlate.rectTransform,new Vector2(659,433),new Vector2(242,48));
         badgePlate.transform.SetSiblingIndex(connectionBadgeText.transform.GetSiblingIndex());
         connectionBadgeText.alignment=TextAnchor.MiddleCenter;
@@ -146,7 +156,7 @@ public sealed partial class OnlineLobbyPanel
         StyleRoomSection(setup,setup.Find("Heading").GetComponent<Text>(),MenuVisualTheme.MainAccent);
         StyleRoomSection(rules,rules.Find("Heading").GetComponent<Text>(),MenuVisualTheme.SideAccent);
         StyleRoomInset(connectionStatusText.transform.parent.GetComponent<Image>(),MenuVisualTheme.Recess);
-        foreach(var toggle in new[]{customContentToggle,anteToggle,noShuffleToggle})
+        foreach(var toggle in new[]{customContentToggle,anteToggle,noShuffleToggle,skipDeckCheckToggle})
         {
             StyleRoomInset(toggle.GetComponent<Image>(),MenuVisualTheme.ArchivePanel);
             var box=toggle.transform.Find("Background").GetComponent<Image>();
@@ -178,10 +188,17 @@ public sealed partial class OnlineLobbyPanel
         foreach(var name in seatNames)
         {
             var seat=name.transform.parent;
-            StyleRoomInset(seat.GetComponent<Image>(),MenuVisualTheme.Recess);
-            EnsureRoomFrame(seat.GetComponent<Image>());
+            var surface = seat.GetComponent<Image>();
+            surface.GetComponent<Outline>().enabled = false;
+            var baseline = MenuVisualTheme.Detail(seat,"SeatBaseline",MenuVisualTheme.Etching);
+            baseline.raycastTarget = false;
+            baseline.rectTransform.anchorMin = Vector2.zero;
+            baseline.rectTransform.anchorMax = Vector2.right;
+            baseline.rectTransform.offsetMin = new Vector2(12,0);
+            baseline.rectTransform.offsetMax = new Vector2(-12,1);
             var number=seat.Find("SeatNumber").GetComponent<Text>();
-            number.color=MenuVisualTheme.MainAccent;
+            number.color=MenuVisualTheme.Stone;
+            PreferenceText.SetSize(number,21);
             MenuTypography.Use(number,MenuTypography.Face.Heading);
         }
         StyleRoomInset(spectatorCount.transform.parent.GetComponent<Image>(),MenuVisualTheme.ArchivePanel);
@@ -197,6 +214,7 @@ public sealed partial class OnlineLobbyPanel
         StyleRoomInset(spectatorPrivacy.GetComponent<Image>(),MenuVisualTheme.Recess);
         spectatorPrivacy.transform.Find("SpectatorPrivacyTitle").GetComponent<Text>().color=MenuVisualTheme.LibraryAccent;
         BuildPlayerRoomSurface(prep);
+        BindRoomSeatSelection();
     }
 
     private void RefreshSpectatorControls(OnlineMatchService service)
@@ -215,13 +233,12 @@ public sealed partial class OnlineLobbyPanel
         spectatorPrivacy.SetActive(spectator);
         deckDropdown.interactable=!spectator&&!ready&&!submittingRoomDeck&&availableDecks.Count>0;
         var prep=(RectTransform)readyButton.transform.parent;
-        prep.Find("Heading").GetComponent<Text>().text=spectator?"观战席":"选择出战牌组";
-        deckDropdown.gameObject.SetActive(!spectator);
-        deckNotice.gameObject.SetActive(!spectator);
-        readyButton.gameObject.SetActive(!spectator);
+        var heading = prep.Find("Heading").GetComponent<Text>();
+        heading.text = spectator ? GamePreferences.T("观战席") : GamePreferences.T("选择出战牌组");
         bool playerView = !spectator && service?.HasJoinedLobby == true;
         SetRoomRoleLayout(playerView, (RectTransform)summary, prep);
-        if(!spectator)RefreshDeckNotice(playerView);
+        RefreshSeatInspector(service, playerView, heading);
+        if(deckNotice.gameObject.activeSelf)RefreshDeckNotice(playerView);
         float buttonTop = playerView ? LayoutPlayerRoomFooter() : prep.rect.height - 90f;
         float deckWidth = playerView ? RoomDeckWidth : 648;
         float buttonGap = playerView ? 20 : 32;
@@ -276,14 +293,13 @@ public sealed partial class OnlineLobbyPanel
         var badge=seatBadges[index];
         badge.gameObject.SetActive(player!=null);
         if(player==null)return;
-        var accent=confirmed?MenuVisualTheme.LibraryAccent:MenuVisualTheme.Stone;
-        badge.color=Color.Lerp(MenuVisualTheme.Recess,accent,confirmed ? .32f : .09f);
-        badge.GetComponent<Outline>().effectColor=confirmed?accent:MenuVisualTheme.Etching;
+        badge.color=Color.clear;
+        badge.GetComponent<Outline>().enabled=false;
         var state=seatStates[index];
         state.text=confirmed ? GamePreferences.T("已准备") : player.hasDeck
             ? DeckCompanion.Text("已提交 · 未准备","Submitted · Not ready","提出済 · 準備前") : GamePreferences.T("未准备");
-        state.color=confirmed?MenuVisualTheme.ArchivePaper:MenuVisualTheme.Stone;
-        state.resizeTextForBestFit=true; state.resizeTextMinSize=14; state.resizeTextMaxSize=Mathf.RoundToInt(20*GamePreferences.TextScale);
+        state.color=confirmed ? Color.Lerp(MenuVisualTheme.Silver, new Color(.53f,.83f,.65f), .8f) : MenuVisualTheme.Stone;
+        state.resizeTextForBestFit=true; state.resizeTextMinSize=14; state.resizeTextMaxSize=Mathf.RoundToInt(17*GamePreferences.TextScale);
     }
 
     private static void ApplySideboardPalette(Transform root)
@@ -312,19 +328,4 @@ public sealed partial class OnlineLobbyPanel
         }
     }
 
-    private static void EnsureRoomFrame(Image image)
-    {
-        var outline=image.GetComponent<Outline>();if(outline!=null)outline.enabled=false;
-        for(int side=0;side<4;side++) {
-            string name="RoomFrame"+side;
-            var edge=image.transform.Find(name) as RectTransform;
-            if(edge==null){edge=new GameObject(name,typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();edge.SetParent(image.transform,false);}
-            bool horizontal=side<2,far=side%2==0;
-            edge.anchorMin=horizontal?new Vector2(0,far?1:0):new Vector2(far?0:1,0);
-            edge.anchorMax=horizontal?new Vector2(1,far?1:0):new Vector2(far?0:1,1);
-            edge.pivot=horizontal?new Vector2(.5f,far?1:0):new Vector2(far?0:1,.5f);
-            edge.sizeDelta=horizontal?new Vector2(0,1.5f):new Vector2(1.5f,0);edge.anchoredPosition=Vector2.zero;
-            var graphic=edge.GetComponent<Image>();graphic.color=MenuVisualTheme.Etching;graphic.raycastTarget=false;edge.SetAsLastSibling();
-        }
-    }
 }

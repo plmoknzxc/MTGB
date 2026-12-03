@@ -40,6 +40,7 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
     TextMeshPro stats, countLabel, status, fees, title;
     Vector3[] corners = new Vector3[4];
     readonly List<Renderer> textRenderers = new();
+    static readonly int WorldGlyphAA=Shader.PropertyToID("_WorldGlyphAA");
     sealed class ExileLayer
     {
         public MeshRenderer frame,image,printedName;
@@ -47,15 +48,92 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
     }
     ExileLayer firstExile,secondExile;
     float appliedOpacity=-1;
+    const float RestingTapAngle=-12f;
     float tappedVisual,appliedTappedVisual=-1;
+    float tapAngle, tapStartAngle, tapStartWeight, tapVelocity, tapStartVelocity;
+    double tapStartedAt;
+    bool tapInitialized, targetTapped;
     MeshRenderer tappedIndicator;
     int appliedHandOrder;
     bool poseInitialized,previousLift;
     Vector2 displayedCenter;
     Transform fieldMotionSpace;
     Vector3 displayedLocalCenter;
+    RectTransform pileMergeTarget;
+    internal RectTransform PileViewport { get; set; }
+    Rect lastPileViewport;
+    Rect PileViewportLayout => new Rect(PileViewport.anchoredPosition,PileViewport.rect.size);
+    internal int PileFanLayer {get;set;}
+    bool pileMergeTapped, pilePositionReady;
+    Vector2 pileStart, pileGoal, pileVelocity, pileStartVelocity;
+    double pileStarted;
+    float pileDuration;
+    float pileScreenWidth;
+    internal UnityEngine.UI.Button PileButton {get;set;}
+    internal bool AtPile(BattlefieldWorldCard destination)
+    {
+        return pileScreenWidth>0 && TryGetFieldCenter(out var here) && destination.TryGetFieldCenter(out var there)
+            && (here-there).sqrMagnitude < Mathf.Pow(pileScreenWidth*.085f,2)
+            && Mathf.Abs(tapAngle-destination.tapAngle)<3f;
+    }
+
+    internal void SetPileCount(int count)
+    {
+        count=Mathf.Max(1,count);
+        if(representedCount==count)return;
+        representedCount=count;
+        if(count==1)countLabel.text=string.Empty;
+        else BindCountBadge(count,false);
+    }
+
+    internal bool HitPileBadge(Ray ray,out float distance)
+    {
+        distance=0;
+        if(PileButton==null || !PileButton.interactable || !countPlate.enabled || representedCount<=1)return false;
+        var badge=countPlate.transform;
+        if(!new Plane(badge.forward,badge.position).Raycast(ray,out distance))return false;
+        Vector3 point=badge.InverseTransformPoint(ray.GetPoint(distance));
+        return Mathf.Abs(point.x)<=.5f && Mathf.Abs(point.y)<=.5f;
+    }
+    internal void SetPileMergeTarget(RectTransform target,bool tapped)
+    {
+        pileMergeTarget=target;pileMergeTapped=tapped;
+    }
+    internal bool TryGetFieldCenter(out Vector2 center)
+    {
+        center=fieldMotionSpace!=null && (PileViewport==null || PileViewportLayout==lastPileViewport)
+            ?(Vector2)fieldMotionSpace.TransformPoint(displayedLocalCenter):displayedCenter;
+        return poseInitialized;
+    }
+
+    Vector2 PileCenter(Transform parent,Vector2 screenTarget,float width)
+    {
+        Vector2 goal=parent.InverseTransformPoint(screenTarget);
+        double now=Time.unscaledTimeAsDouble;
+        // Packing the support lane can move the scroll content by several
+        // card widths. Start from the last rendered pose when its frame changes.
+        // Ordinary scrolling still follows the content in the same frame.
+        if(PileViewport!=null && PileViewportLayout!=lastPileViewport){
+            lastPileViewport=PileViewportLayout;
+            pilePositionReady=false;
+        }
+        if(!pilePositionReady || fieldMotionSpace!=parent || (pileGoal-goal).sqrMagnitude>.16f){
+            bool sameSpace=pilePositionReady&&fieldMotionSpace==parent;
+            Vector2 from=sameSpace?(Vector2)displayedLocalCenter:poseInitialized||hasPriorTap
+                ?(Vector2)parent.InverseTransformPoint(displayedCenter):goal;
+            Vector2 delta=goal-from;
+            float cardWidth=Mathf.Max(1,parent.InverseTransformVector(Vector3.right*width).magnitude);
+            pileDuration=Mathf.Lerp(.18f,.32f,Mathf.Clamp01(delta.magnitude/(2*cardWidth)));
+            pileStartVelocity=sameSpace?Vector2.ClampMagnitude(pileVelocity,2*delta.magnitude/pileDuration):Vector2.zero;
+            pileStart=from;pileGoal=goal;pileStarted=now;pilePositionReady=true;
+        }
+        float t=Mathf.Clamp01((float)(now-pileStarted)/pileDuration),u=1-t;
+        Vector2 travel=pileGoal-pileStart;
+        pileVelocity=travel*(6*t*u/pileDuration)+pileStartVelocity*(u*(1-3*t));
+        return parent.TransformPoint(t>=1?goal:pileStart+travel*(t*t*(3-2*t))+pileStartVelocity*(pileDuration*t*u*u));
+    }
     bool hasPriorTap;
-    private const float StackLandingDuration=.32f;
+    private const float StackLandingDuration=.22f;
     private float stackLandingElapsed=StackLandingDuration,stackLandingWidth;
     private Vector2 stackLandingOrigin;
     private Vector3 landingHitOffset;
@@ -88,6 +166,7 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         displayedCenter=screenCenter;
         fieldMotionSpace=null;
         tappedVisual=previouslyTapped?1:0;
+        tapInitialized=false;
         hasPriorTap=true;
     }
     Rect clipBounds;
@@ -149,7 +228,9 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         stats = Label("Current stats",new Vector3(.25f,-.61f,-.014f),new Vector2(.47f,.19f),2.35f,TextAlignmentOptions.Center);
         countLabel = Label("Group count",new Vector3(-.33f,-.62f,-.016f),new Vector2(.32f,.18f),2.1f,TextAlignmentOptions.Center);
         status = Label("State",new Vector3(0,.66f,-.016f),new Vector2(.98f,.19f),1.7f,TextAlignmentOptions.Center);
-        fees = Label("Current costs",new Vector3(0,.79f,-.018f),new Vector2(1,.18f),1.05f,TextAlignmentOptions.Right);
+        // The glow writes depth at -.035. Keep the mana glyphs in front of the resting fan,
+        // but within its depth band so an enlarged card still covers its neighbours.
+        fees = Label("Current costs",new Vector3(0,.79f,-.10f),new Vector2(1,.18f),1.05f,TextAlignmentOptions.Right);
         title = Label("Unavailable art",Vector3.back*.02f,new Vector2(.9f,.7f),2.4f,TextAlignmentOptions.Center);
         statsPlate=Surface("Stats backing",new Vector3(.25f,-.61f,-.01f),new Vector2(.48f,.20f),new Color(.035f,.05f,.06f));
         countPlate=Surface("Count backing",new Vector3(-.33f,-.62f,-.012f),new Vector2(.33f,.19f),new Color(.035f,.05f,.06f));
@@ -191,7 +272,7 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         text.spriteAsset=CardSymbolText.Atlas;
         labels.Add(text);return text;
     }
-    public void Bind(ForgeCardView value, Sprite art, bool inHand, int count, int slot, Color accent, string cost, string secondaryCost, string state,BattlefieldWorldCosts costs=null,bool emphasizeFrame=false,BattlefieldWorldActionHint actionHint=BattlefieldWorldActionHint.None,float handBrightness=1,BattlefieldExilePreview exile=default)
+    public void Bind(ForgeCardView value, Sprite art, bool inHand, int count, int slot, Color accent, string cost, string secondaryCost, string state,BattlefieldWorldCosts costs=null,bool emphasizeFrame=false,BattlefieldWorldActionHint actionHint=BattlefieldWorldActionHint.None,float handBrightness=1,BattlefieldExilePreview exile=default,bool standaloneIllustration=false)
     {
         ResetCompactLayout();
         this.handBrightness=handBrightness;
@@ -236,7 +317,14 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         status.text=value.faceDown?"":state;
         status.color=value.attacking?new Color(1,.43f,.3f):new Color(.66f,.83f,.93f);
         // Hidden objects never receive a cost/name projection.
-        fees.text=hand&&!value.faceDown?Symbols(cost)+(secondaryCost!=null?"  /  "+Symbols(secondaryCost):""):"";
+        fees.text="";
+        if(hand&&!value.faceDown){
+            bool landWithoutCost=value.land&&(string.IsNullOrWhiteSpace(cost)||string.Equals(cost,"no cost",StringComparison.OrdinalIgnoreCase));
+            if(landWithoutCost)
+                fees.text=string.Equals(secondaryCost,"no cost",StringComparison.OrdinalIgnoreCase)?"":Symbols(secondaryCost);
+            else
+                fees.text=Symbols(cost)+(secondaryCost!=null?"  /  "+Symbols(secondaryCost):"");
+        }
         costData=hand&&!value.faceDown?costs:null;
         if(costArt!=art||patchKey!=costData?.PatchKey){
             costArt=art;patchKey=costData?.PatchKey;
@@ -250,7 +338,7 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
                 cover.GetPropertyBlock(properties);properties.SetTexture("_MainTex",costTextures[i]);properties.SetFloat("_Radius",0);cover.SetPropertyBlock(properties);
             }
         }
-        BindCompactFace(value,art,inHand,accent,emphasizeFrame);
+        BindCompactFace(value,art,inHand,accent,emphasizeFrame,standaloneIllustration);
         BindCountBadge(count,inHand);
         BindSagaChapters(value);
         BindWorldBadges(value);
@@ -263,6 +351,13 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         AlignLoyaltyGlyphs();
         textRenderers.Clear();
         foreach(var text in labels)textRenderers.AddRange(text.GetComponentsInChildren<Renderer>());
+        foreach(var renderer in textRenderers)
+        {
+            if(renderer.sharedMaterial==null||!renderer.sharedMaterial.HasProperty(WorldGlyphAA))continue;
+            renderer.GetPropertyBlock(properties);
+            properties.SetFloat(WorldGlyphAA,inHand?0:1);
+            renderer.SetPropertyBlock(properties);
+        }
         appliedOpacity=-1;
     }
     bool HasMarkedDamage => !hand&&card!=null&&card.creature&&!card.faceDown&&card.damage>0;
@@ -359,6 +454,40 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         return true;
     }
     public bool AcceptPoint(Vector2 point)=>clipBounds.Contains(point)&&(!hand||pointer.IsRaycastLocationValid(point,table.HudCamera));
+    void UpdateTapPose(bool tapped)
+    {
+        if(!tapInitialized){
+            targetTapped=hasPriorTap?tappedVisual>.5f:tapped;
+            tappedVisual=targetTapped?1f:0f;
+            tapAngle=targetTapped?RestingTapAngle:0f;
+            tapStartedAt=double.NegativeInfinity;
+            tapVelocity=0;
+            tapInitialized=true;
+        }
+        if(tapped!=targetTapped){
+            targetTapped=tapped;
+            tapStartAngle=tapAngle;
+            tapStartWeight=tappedVisual;
+            tapStartVelocity=tapVelocity;
+            tapStartedAt=Time.unscaledTimeAsDouble;
+        }
+        if(double.IsNegativeInfinity(tapStartedAt))return;
+        bool pile=pointer.TrackPileMotion;
+        float duration=pile?(tapped?.23f:.20f):(tapped?.34f:.30f);
+        float t=Application.isPlaying?Mathf.Clamp01((float)(Time.unscaledTimeAsDouble-tapStartedAt)/duration):1;
+        float endAngle=tapped?RestingTapAngle:0;
+        float endWeight=tapped?1f:0f;
+        tappedVisual=Mathf.SmoothStep(tapStartWeight,endWeight,t);
+        // A single wrist turn with a soft settle. Carry velocity through an
+        // immediate undo so the card can decelerate before changing direction.
+        float delta=endAngle-tapStartAngle, u=1-t;
+        float accent=pile?0:(tapped?.78f:.34f)*delta;
+        float arc=16*t*t*u*u;
+        tapAngle=Mathf.SmoothStep(tapStartAngle,endAngle,t)+accent*arc+tapStartVelocity*duration*t*u*u;
+        tapVelocity=(6*t*u*delta+32*t*u*(1-2*t)*accent)/duration+tapStartVelocity*u*(1-3*t);
+        if(t>=1)tapStartedAt=double.NegativeInfinity;
+    }
+
     public void SyncPose()
     {
         if(Anchor==null){ReleasePreviewObject(gameObject);return;}
@@ -368,9 +497,8 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         visible&=opacity>.01f;Interactive&=visible;
         if(hand&&GameSettingsPanel.IsOpen)visible=Interactive=false;
         if(card==null||pose==null)visible=Interactive=false;
-        float tapTarget=!hand&&card?.tapped==true?1:0;
         float step=Application.isPlaying?Mathf.Min(Time.unscaledDeltaTime,.05f):1;
-        tappedVisual=!poseInitialized&&!hasPriorTap?tapTarget:Mathf.MoveTowards(tappedVisual,tapTarget,step/.32f);
+        UpdateTapPose(pileMergeTarget!=null?pileMergeTapped:!hand&&card?.tapped==true);
         foreach(var r in surfaces)r.enabled=visible;
         SyncCompactVisibility(visible);
         SyncActionHintVisibility(visible);
@@ -391,7 +519,7 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         bool returning=pose.localPosition.sqrMagnitude>.25f||(pose.localScale-Vector3.one).sqrMagnitude>.0001f;
         bool activeHand=hand&&(pointer.IsHovered||pointer.IsCastingDrag);
         Lifted=activeHand||hand&&returning;
-        int handOrder=activeHand?34:Lifted?33:0;
+        int handOrder=activeHand?34:Lifted?33:hand?ForgeBattlefieldController.HandFaceLayer:0;
         InputOrder=handOrder;
         clipBounds=(!hand?SeatViewport:null)??new Rect(0,0,Screen.width,Screen.height);
         for(Transform t=Anchor;t!=null;t=t.parent){
@@ -411,7 +539,7 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         float pixels=Vector3.Distance(corners[0],corners[3]);
         float displayAspect=aspect+(compactFace?compactHeaderHeight:0);
         // Shortening the body must not enlarge the card to refill its old slot.
-        float fittingAspect=compactFace&&!card.room?(card.battle?displayAspect:1.26f):displayAspect;
+        float fittingAspect=compactFace&&!card.room&&!table.duelFieldSizing?(card.battle?displayAspect:1.26f):displayAspect;
         float width=hand?pixels:Mathf.Min(pixels,Vector3.Distance(corners[0],corners[1])/fittingAspect);
         if(!hand && table.fitFieldCardsToCell){
             // Reserve the tilted footprint in both states so tapping rotates the
@@ -422,7 +550,7 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
             float cellHeight=Vector3.Distance(corners[0],corners[1]);
             width=Mathf.Min(pixels/(cosine*face.x+sine*face.y),cellHeight/(sine*face.x+cosine*face.y));
         }
-        else if(!hand&&compactFace&&!card.room)width*=.92f;
+        else if(!hand&&compactFace&&!card.room)width*=table.duelFieldSizing?.98f:.92f;
         else if(!hand&&card.creature)width*=1.18f;
         Quaternion rotation;
         landingHitOffset=Vector3.zero;
@@ -436,7 +564,12 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         }else{
             var parent=Anchor.parent;
             bool landing=stackLandingElapsed<StackLandingDuration;
-            if(!landing&&Anchor!=pose&&Application.isPlaying&&(poseInitialized||hasPriorTap)){
+            if(!landing&&pointer.TrackPileMotion&&Application.isPlaying&&parent!=null){
+                pileScreenWidth=width;
+                if(pileMergeTarget!=null)center=pileMergeTarget.TransformPoint(pileMergeTarget.rect.center);
+                center=PileCenter(parent,center,width);
+            }
+            else if(!landing&&Anchor!=pose&&Application.isPlaying&&(poseInitialized||hasPriorTap)){
                 // Pan, zoom and row scrolling move the layout immediately. Ease only the
                 // card's motion within that layout, or its arrival from another zone.
                 Vector2 previous=fieldMotionSpace!=null&&fieldMotionSpace==parent
@@ -448,9 +581,9 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
             if(parent!=null)displayedLocalCenter=parent.InverseTransformPoint(center);
             if(landing){
                 float t=stackLandingElapsed/StackLandingDuration;
-                float travel=Mathf.SmoothStep(0,1,t);
-                float lift=Mathf.Min(Screen.height*.035f,Vector2.Distance(stackLandingOrigin,center)*.10f);
-                center=Vector2.Lerp(stackLandingOrigin,center,travel)+Vector2.up*(4*t*(1-t)*lift);
+                float travel=ForgeUiMotion.CardTravel(t);
+                float lift=Mathf.Min(Screen.height*.01f,Vector2.Distance(stackLandingOrigin,center)*.025f);
+                center=Vector2.Lerp(stackLandingOrigin,center,travel)+Vector2.up*(4*travel*(1-travel)*lift);
                 width=Mathf.Lerp(Mathf.Clamp(stackLandingWidth,width*.46f,width*1.35f),width,travel);
                 stackLandingElapsed+=step;
             }
@@ -467,15 +600,22 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
                 attackLift=Mathf.Sin(Mathf.PI*t);
                 attackLungeElapsed += step;
             }
-            float tapArc=Mathf.Sin(Mathf.PI*tappedVisual);
-            float height=.045f+order*.0007f+.12f*tapArc+.18f*attackLift;
+            float height=.045f+order*.0007f+.18f*attackLift;
+            if(PileFanLayer>0){
+                // Put the whole next face above the previous name, rim and
+                // footer, which themselves have depth in the world prefab.
+                float worldWidth=Vector3.Distance(table.TablePoint(center,height),table.TablePoint(center+Vector2.right*width,height));
+                height+=PileFanLayer*.065f*worldWidth;
+            }
             transform.position=table.TablePoint(center,height);
             if(landing || combatAdvance!=0 || lunging)landingHitOffset=table.TablePoint(displayedCenter,height)-transform.position;
-            float angle=-12*Mathf.SmoothStep(0,1,tappedVisual);
-            rotation=Quaternion.Euler(90-9*tapArc-7*attackLift,0,0)*Quaternion.AngleAxis(angle,Vector3.forward);
+            rotation=Quaternion.Euler(90-7*attackLift,0,0)*Quaternion.AngleAxis(tapAngle,Vector3.forward);
             width=Vector3.Distance(table.TablePoint(center-Vector2.right*width*.5f,height),table.TablePoint(center+Vector2.right*width*.5f,height));
         }
-        transform.rotation=!poseInitialized||previousLift!=Lifted?rotation:Quaternion.Slerp(transform.rotation,rotation,1-Mathf.Exp(-18*Time.unscaledDeltaTime));
+        // Field rotation already follows timed tap and combat curves. A second
+        // interpolation here makes the card keep turning after those curves end.
+        transform.rotation=hand&&poseInitialized&&previousLift==Lifted&&!pointer.IsCastingDrag
+            ?Quaternion.Slerp(transform.rotation,rotation,1-Mathf.Exp(-18*Time.unscaledDeltaTime)):rotation;
         if(!hand&&compactFace)transform.position-=transform.rotation*(Vector3.up*(compactHeaderHeight*.5f*width));
         poseInitialized=true;previousLift=Lifted;
         // The HUD uses pixels in X/Y. Card parts must stay inside their own depth
@@ -520,8 +660,8 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         for(int i=0;i<surfaces.Count;i++){
             var r=surfaces[i];r.gameObject.layer=layer;
             // Alpha name vignettes must composite after the opaque illustration.
-            r.sortingOrder=Lifted?handOrder:r==actionHintSurface||r==tappedIndicator?2:r==compactHeader||r==compactNameRule||r==compactFoot||r==compactBody?1:0;
-            r.sharedMaterial=r==shadow?(Lifted?table.LiftShadow:table.Shadow):(Lifted?table.LiftPaper:table.Paper);
+            r.sortingOrder=hand?handOrder:r==actionHintSurface||r==tappedIndicator?2:r==compactHeader||r==compactNameRule||r==compactFoot||r==compactBody?1:0;
+            r.sharedMaterial=r==shadow?(hand?table.LiftShadow:table.Shadow):(Lifted?table.LiftPaper:table.Paper);
             r.GetPropertyBlock(properties);var color=colors[i];color.a*=deathDissolve?Mathf.Min(1,opacity*6):opacity;
             properties.SetFloat("_DeathDissolve",deathDissolve?1-Mathf.Pow(opacity,1f/3f):0);
             if(r==tappedIndicator)color.a*=tappedVisual;
@@ -534,7 +674,12 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
                 surfaceClip+=new Vector4(exileOffsets.z,exileOffsets.w,exileOffsets.z,exileOffsets.w);
             properties.SetVector("_ClipRect",surfaceClip);r.SetPropertyBlock(properties);
         }
-        foreach(var renderer in textRenderers)if(renderer!=null){renderer.gameObject.layer=layer;renderer.sortingOrder=Lifted?handOrder:2;}
+        foreach(var renderer in textRenderers)if(renderer!=null){
+            renderer.gameObject.layer=layer;
+            // TMP renders the mana sprites on child submeshes, separate from digits and punctuation.
+            renderer.sortingOrder=hand&&!Lifted&&renderer.transform.IsChildOf(fees.transform)
+                ?ForgeBattlefieldController.WorldHandCostLayer:hand?handOrder:2;
+        }
         // The black type face must composite after its wider white silhouette.
         if(compactFace&&compactKind!=null&&compactKind.GetComponent<Renderer>() is Renderer kindRenderer)
             kindRenderer.sortingOrder=Lifted?handOrder+1:3;

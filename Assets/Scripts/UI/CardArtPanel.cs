@@ -15,6 +15,8 @@ public sealed class CardArtPanel : MonoBehaviour
     private RectTransform grid;
     private Text title, status, pageLabel;
     private Button apply, clear, previous, next;
+    private Button localArt;
+    private Action openLocalArt;
     private int page, generation;
     private bool busy;
     private bool selectedNeedsDownload;
@@ -73,7 +75,7 @@ public sealed class CardArtPanel : MonoBehaviour
         pageLabel=Label(transform,"Page",17); Bottom(pageLabel.rectTransform,140,144,350,34);
         status=Label(transform,"Status",17); status.horizontalOverflow=HorizontalWrapMode.Wrap;
         var sr=status.rectTransform; sr.anchorMin=new Vector2(0,0);sr.anchorMax=new Vector2(1,0);sr.pivot=new Vector2(0,0);sr.offsetMin=new Vector2(20,64);sr.offsetMax=new Vector2(-20,134);
-        clear=Button(transform,"恢复默认",()=> {CardArtPreferences.Clear(card);changed?.Invoke();RenderPage();}); Bottom((RectTransform)clear.transform,20,18,226,38);
+        clear=Button(transform,"恢复默认",()=> {CardArtPreferences.Clear(card);ClearLocalFaces();changed?.Invoke();RenderPage();}); Bottom((RectTransform)clear.transform,20,18,226,38);
         apply=Button(transform,"设为偏好",DownloadAndApply); Bottom((RectTransform)apply.transform,-252,18,232,38,true);
         foreach (var action in new[] { close, previous, next, clear, apply })
         {
@@ -96,6 +98,10 @@ public sealed class CardArtPanel : MonoBehaviour
             title.verticalOverflow = VerticalWrapMode.Truncate;
             galleryHint=hint;
             HeaderRow(hint.rectTransform,45,29);
+            hint.rectTransform.offsetMax += Vector2.left * 98;
+            localArt=Button(transform,"本地异画",()=>openLocalArt?.Invoke());
+            Top((RectTransform)localArt.transform,-104,42,94,34,true);
+            MenuVisualTheme.StyleDeckTool(localArt);
             PreferenceText.SetSize(hint,14);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             BuildGalleryList(scrollbar);
@@ -191,8 +197,10 @@ public sealed class CardArtPanel : MonoBehaviour
 
     private void OnRectTransformDimensionsChange()=>ResizeGallery();
 
-    public async void Show(CardDefinition source, Action onChanged)
+    public async void Show(CardDefinition source, Action onChanged, Action onLocalArt = null)
     {
+        openLocalArt=onLocalArt;
+        if(localArt!=null) localArt.interactable=onLocalArt!=null && !source.forgeAmbiguous && PrintingKeyUtility.TryGetPrinting(source,out _,out _);
         if(card==source && isActiveAndEnabled && cancellation!=null && !cancellation.IsCancellationRequested)return;
         Close(); gameObject.SetActive(true); transform.SetAsLastSibling();
         card=source;changed=onChanged;selected=null;page=0;
@@ -253,7 +261,7 @@ public sealed class CardArtPanel : MonoBehaviour
             var fit=image.gameObject.AddComponent<AspectRatioFitter>();fit.aspectMode=AspectRatioFitter.AspectMode.FitInParent;fit.aspectRatio=VersionAspect;
             var label=button.GetComponentInChildren<Text>();PreferenceText.SetSize(label,embedded?14:15);label.alignment=TextAnchor.MiddleCenter;
             label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=new Vector2(1,.15f);label.rectTransform.offsetMin=label.rectTransform.offsetMax=Vector2.zero;
-            bool installed=CardImageLibrary.TryLoadExact(version,0,out var sprite);
+            bool installed=CardImageLibrary.TryLoadOfficial(version,0,out var sprite);
             string availability=CardArtPreferences.Get(card)==version.PrintingKey?"当前偏好":installed?"已下载":downloader.CanDownload(version)?"未下载":"暂无图片来源";
             if(embedded)
             {
@@ -343,13 +351,14 @@ public sealed class CardArtPanel : MonoBehaviour
             choice.Item2.effectDistance=highlighted?new Vector2(3,-3):new Vector2(1,-1);
             choice.Item2.GetComponent<Button>().interactable=!busy;
         }
-        clear.interactable=!busy && !string.IsNullOrEmpty(CardArtPreferences.Get(card));
+        bool local = HasLocalFace();
+        clear.interactable=!busy && (local || !string.IsNullOrEmpty(CardArtPreferences.Get(card)));
         bool available=selected!=null&&downloader.CanDownload(selected);
         apply.interactable=!busy && selected!=null&&available;
         bool installed=selected!=null && CardImageLibrary.TryLoadExact(selected,0,out _);
         selectedNeedsDownload=available && !installed;
         RefreshActionCaptions();
-        if(!busy) status.text=selected==null?"当前偏好："+(string.IsNullOrEmpty(CardArtPreferences.Get(card))?GamePreferences.T("默认卡图"):CardArtPreferences.Get(card)):
+        if(!busy) status.text=selected==null?"当前偏好："+(local?"本地异画":string.IsNullOrEmpty(CardArtPreferences.Get(card))?GamePreferences.T("默认卡图"):CardArtPreferences.Get(card)):
             "已选："+selected.PrintingKey+(installed?" · 已下载":available?" · 点击下方按钮下载并使用":" · 暂无图片来源，请选择其他版本");
     }
 
@@ -365,12 +374,38 @@ public sealed class CardArtPanel : MonoBehaviour
                 await downloader.DownloadAsync(version,new Progress<CardArtDownloadService.Progress>(p=> {if(this!=null && request==generation) status.text=$"正在下载 {p.PrintingKey} · {p.Fraction:P0}";}),token);
             token.ThrowIfCancellationRequested();
             if(this==null || request!=generation) return;
-            CardArtPreferences.Set(card,version);changed?.Invoke();busy=false;RenderPage();
+            CardArtPreferences.Set(card,version);ClearLocalFaces();changed?.Invoke();busy=false;RenderPage();
             status.text="正在使用："+version.PrintingKey+" · 可取消偏好恢复默认";
         }
         catch(OperationCanceledException) { }
         catch(Exception error) {if(this!=null && request==generation) {busy=false;UpdateSelection();status.text="下载失败，可重试："+error.Message;}}
         finally {if(this!=null && request==generation) {busy=false;previous.interactable=page>0;next.interactable=versions!=null && (page+1)*6<versions.Count;}}
+    }
+
+    internal void RefreshLocalSelection()
+    {
+        if (isActiveAndEnabled && versions!=null && !busy) UpdateSelection();
+    }
+
+    private IEnumerable<int> Faces()
+    {
+        yield return 0;
+        if (card.forgeSplitType is "Transform" or "Modal") yield return 1;
+        if (card.features!=null)
+            foreach (var feature in card.features)
+                if (feature!=null && feature.faceIndex>0) yield return feature.faceIndex;
+    }
+
+    private bool HasLocalFace()
+    {
+        foreach (int face in Faces()) if (CardArtImportService.TryGetPath(card,face,out _)) return true;
+        return false;
+    }
+
+    private void ClearLocalFaces()
+    {
+        foreach (int face in Faces())
+            if (CardArtImportService.TryGetPath(card,face,out _)) CardArtImportService.Select(card,face,null);
     }
 
     private void StopThumbnails() {if(thumbnailRequest!=null) {thumbnailRequest.Abort();thumbnailRequest.Dispose();thumbnailRequest=null;}StopAllCoroutines();foreach(var texture in thumbnails) if(texture!=null) Destroy(texture);thumbnails.Clear();}

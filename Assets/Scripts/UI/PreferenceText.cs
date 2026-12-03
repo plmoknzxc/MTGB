@@ -11,6 +11,8 @@ public sealed class PreferenceText : MonoBehaviour
     public bool Literal;
     public bool KeepVerticalBounds;
     public bool FitSingleLineHeight;
+    internal bool OverArtwork;
+    internal bool MediumInk;
     [SerializeField] MenuTypography.Face menuFace;
     Text text;
     TMP_Text tmp;
@@ -120,6 +122,7 @@ public sealed class PreferenceText : MonoBehaviour
                 var font=menuFace==MenuTypography.Face.Default ? GamePreferences.TmpFont : MenuTypography.Sdf(menuFace);
                 if(font!=null)tmp.font=font;
             }
+            if(OverArtwork || MediumInk) MenuTypography.ApplyInk(tmp, OverArtwork, MediumInk);
         }
     }
 }

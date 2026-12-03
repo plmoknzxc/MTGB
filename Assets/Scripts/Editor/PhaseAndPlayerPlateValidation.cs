@@ -128,15 +128,18 @@ public sealed class PhaseAndPlayerPlateValidation
                     var name=authored.Find(plate+"/Name").GetComponent<Text>();var display=authored.Find(plate+"/Name/ScrollingName").GetComponent<Text>();var hand=authored.Find(plate+"/Sub").GetComponent<Text>();var row=(RectTransform)authored.Find(plate+"/SeriesWins");
                     var mesh=display.cachedTextGenerator.verts;float ymin=mesh.Min(x=>x.position.y),ymax=mesh.Max(x=>x.position.y);var local=display.rectTransform.rect;
                     Check(display.text==name.text&&display.preferredWidth<=name.rectTransform.rect.width&&ymin>=local.yMin-1&&ymax<=local.yMax+1,language+"/"+scale+" "+plate+" full normal name mesh inside viewport");
-                    Check(hand.fontSize==Mathf.RoundToInt(16*scale)&&hand.preferredWidth<=hand.rectTransform.rect.width,language+"/"+scale+" "+plate+" larger hand count fits 127");
-                    steps.Add("DEBUG plate "+language+"/"+scale+" actual="+GamePreferences.Language+"/"+GamePreferences.TextScale+" font="+hand.fontSize+" width="+hand.preferredWidth+" rect="+hand.rectTransform.rect+" name="+display.text+" diamonds="+row.gameObject.activeSelf);
-                    Check(row.Cast<Transform>().Count(t=>t.gameObject.activeSelf)==2&&row.gameObject.activeSelf&&!Bounds(hand.rectTransform,authored).Overlaps(Bounds(row,authored)),language+"/"+scale+" "+plate+" two BO3 diamonds separate from hand count");
+                    Check(!hand.gameObject.activeSelf,language+"/"+scale+" "+plate+" BO3 score is icon-only");
+                    Check(row.Cast<Transform>().Count(t=>t.gameObject.activeSelf)==2&&row.gameObject.activeSelf&&!Bounds(name.rectTransform,authored).Overlaps(Bounds(row,authored)),language+"/"+scale+" "+plate+" two BO3 diamonds clear of player name");
                     int wins=plate=="PlayerPlate"?1:2;Check(row.GetComponentsInChildren<Image>().Count(x=>x.color.r>.9f)==wins,language+"/"+scale+" "+plate+" lights exact wins");
                 }
                 ScreenCapture.CaptureScreenshot(output+"/plate-"+language+"-"+scale+".png");yield return new WaitForEndOfFrame();
             }
-            owner.LobbyState.series.bestOf=5;
-            foreach(int wins in new[]{0,1,2,3}){owner.LobbyState.series.player1Wins=wins;Present(Priority("MAIN1"));var row=authored.Find("PlayerPlate/SeriesWins");Check(row.GetComponentsInChildren<Image>().Count(x=>x.color.r>.9f)==wins,"BO5 diamond count "+wins);}
+            var commander=Priority("MAIN1");commander.formatId="duelcommander";commander.players[0].commanderCastCounts=new[]{1,2};
+            Present(commander);
+            var score=(RectTransform)authored.Find("PlayerPlate/SeriesWins");
+            var tax=authored.Find("PlayerPlate/CommanderTax").GetComponent<Text>();
+            Check(score.gameObject.activeSelf&&tax.gameObject.activeSelf&&tax.text.EndsWith("+2 / +4")&&!Bounds(tax.rectTransform,authored).Overlaps(Bounds(score,authored))
+                &&!Bounds((RectTransform)authored.Find("PlayerPlate/Name"),authored).Overlaps(Bounds(score,authored)),"Duel Commander BO3 shows wins clear of the name and partner taxes");
             owner.LobbyState.series.bestOf=1;Present(Priority("MAIN1"));Check(!authored.Find("PlayerPlate/SeriesWins").gameObject.activeSelf,"BO1 has no series markers");
             owner.LobbyState.players[0].displayName="很长的玩家名字 Long player name 123456789";Present(Priority("MAIN1"));yield return null;
             var marquee=authored.Find("PlayerPlate/Name").GetComponent<PlayerNameMarquee>();marquee.OnPointerEnter(new PointerEventData(EventSystem.current));yield return new WaitForSecondsRealtime(.7f);

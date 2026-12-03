@@ -82,7 +82,7 @@ public sealed partial class ForgeBattlefieldController
 
     private readonly Dictionary<string, string> redesignStackDetailKeys = new();
 
-    private ScrollRect PrepareRedesignStackDetails(RectTransform row)
+    private ForgeStackDetailScrollRect PrepareRedesignStackDetails(RectTransform row)
     {
         var viewport = row.Find("CompactDetails") as RectTransform;
         if (viewport == null) {
@@ -94,7 +94,7 @@ public sealed partial class ForgeBattlefieldController
             createdScroll.horizontal = false; createdScroll.movementType = ScrollRect.MovementType.Clamped;
             createdScroll.scrollSensitivity = 32;
         }
-        return viewport.GetComponent<ScrollRect>();
+        return viewport.GetComponent<ForgeStackDetailScrollRect>();
     }
 
     private float LayoutRedesignStackEffect(RectTransform parent, ForgeStackItem entry, string fallback, float top, float width, bool inlineAbility=false)
@@ -112,13 +112,17 @@ public sealed partial class ForgeBattlefieldController
         source.supportRichText = true;
         source.GetComponent<PreferenceText>().Literal = true;
         var text = SymbolizeStackLabel(source); text.raycastTarget = false;
+        var binding = text.GetComponent<PreferenceText>();
+        binding.MediumInk = true;
+        binding.OverArtwork = HudTheme != null;
+        binding.Apply();
         text.overflowMode = TMPro.TextOverflowModes.Overflow;
         float fullHeight = Mathf.Ceil(text.GetPreferredValues(text.text, width, Mathf.Infinity).y) + 4;
         source.rectTransform.sizeDelta = new Vector2(width, fullHeight);
         return fullHeight;
     }
 
-    private void LayoutRedesignStackDetails(ScrollRect scroll, string identity, float left, float top, float width, float fullHeight,float visibleHeight)
+    private void LayoutRedesignStackDetails(ForgeStackDetailScrollRect scroll, string identity, float left, float top, float width, float fullHeight,float visibleHeight)
     {
         var viewport = scroll.viewport;
         var content = scroll.content;
@@ -131,8 +135,8 @@ public sealed partial class ForgeBattlefieldController
         RedesignPlace(content, new Vector2(0, 1), new Vector2(0, 1), Vector2.zero, new Vector2(width - 12, fullHeight));
         RedesignPlace(viewport, new Vector2(0, 1), new Vector2(0, 1), new Vector2(left, -top), new Vector2(width, visibleHeight));
         bool overflow = fullHeight > visibleHeight + 1;
-        scroll.enabled = overflow; scroll.StopMovement();
-        viewport.GetComponent<Image>().raycastTarget = overflow;
+        scroll.enabled = overflow || scroll.HasTargetList; scroll.StopMovement();
+        viewport.GetComponent<Image>().raycastTarget = scroll.enabled;
         content.anchoredPosition = new Vector2(0, same ? Mathf.Clamp(previousOffset, 0, Mathf.Max(0, fullHeight - visibleHeight)) : 0);
         if (scroll.verticalScrollbar == null) AddStackScrollIndicator(content, 10);
         scroll.verticalScrollbar.gameObject.SetActive(overflow);

@@ -51,8 +51,9 @@ public sealed partial class ForgeBattlefieldController
         return ChoiceManaSymbols(label);
     }
     private static bool IsManaProductionChoice(ForgeRequest request)=>request!=null
-        && (request.message??"").EndsWith("Select Mana to Produce",StringComparison.Ordinal)
-        && (request.options?.Length??0)>0 && request.options.All(o=>ChoiceManaSymbols(o.label,request)!=null);
+        && (request.message=="ManaColor" || (request.message??"").EndsWith("Select Mana to Produce",StringComparison.Ordinal))
+        && request.options?.Any(o=>o.id!="cancel")==true
+        && request.options.All(o=>o.id=="cancel" || ChoiceManaSymbols(o.label,request)!=null);
 
     private ForgeCardView AbilityChoiceSource()
     {
@@ -103,9 +104,10 @@ public sealed partial class ForgeBattlefieldController
             && view.request.options.Any(o=>o.id.StartsWith("player:",StringComparison.Ordinal));
         if(view?.awaitingInput!=true || view.request.selectionPurpose=="optionalReplacement" || view.request.selectionPurpose=="costConfirmation" || (!playerVote&&view.request.kind!="dialog"&&view.request.kind!="ChooseNumber"&&view.request.kind!="ChooseModes"&&view.request.kind!="ChooseOptions"&&view.request.kind!="InputConfirm") || IsCardPickerRequest)return false;
         bool manaProduction=IsManaProductionChoice(view.request);
+        int manaCancel=manaProduction?PresentedCancelOption:-1;
         bool valueChoice=!manaProduction&&(view.request.kind=="InputConfirm"||RandomChoiceTitle()!=null);
         var options=view.request.options.Where(o=>playerVote?o.id.StartsWith("player:",StringComparison.Ordinal):
-            (view.request.selectionPurpose!="costScalar" || o.id!="ok"&&o.id!="cancel") && (manaProduction||valueChoice||o.id!="cancel" && o.id!="ok" && !RepresentedOnBoard(o.id))).ToArray();
+            (view.request.selectionPurpose!="costScalar" || o.id!="ok"&&o.id!="cancel") && (manaProduction?o.id!="cancel":valueChoice||o.id!="cancel" && o.id!="ok" && !RepresentedOnBoard(o.id))).ToArray();
         if(options.Length==0)return false;
         bool sectorChoice=IsSectorChoice(view.request);
         var source=sectorChoice?SectorChoiceSource(view.request):AbilityChoiceSource();
@@ -126,7 +128,11 @@ public sealed partial class ForgeBattlefieldController
         }
         long captured=requestId;
         choiceDismiss.GetComponent<Image>().color=new Color(.015f,.025f,.04f,.32f);
-        choiceDismiss.GetComponent<ForgeChoiceDismiss>().Dismiss=()=>{if(!manaProduction&&!valueChoice&&canAct && !submitted && OptionIndex("cancel")>=0)Choose(OptionIndex("cancel"),captured);};
+        choiceDismiss.GetComponent<ForgeChoiceDismiss>().Dismiss=()=>{
+            if(manaProduction){
+                if(manaCancel>=0 && requestId==captured)TryCancelPresentedChoice();
+            }else if(!valueChoice && canAct && !submitted && OptionIndex("cancel")>=0)Choose(OptionIndex("cancel"),captured);
+        };
         choiceDismiss.gameObject.SetActive(true);choiceDismiss.SetAsLastSibling();
         if(landChoiceMenu==null)landChoiceMenu=Panel(surface,"CardAbilityChoices",Vector2.zero,Vector2.zero,Color.clear);
         landChoiceMenu.SetParent(surface,false);
@@ -164,7 +170,7 @@ public sealed partial class ForgeBattlefieldController
             PresentNumericChoices(options,source,anchor,captured);return true;
         }
         int columns=Math.Min(options.Length,cards?3:6);
-        bool hasFooter=!manaProduction&&view.request.options.Any(o=>o.id=="ok");
+        bool hasFooter=manaCancel>=0 || !manaProduction&&view.request.options.Any(o=>o.id=="ok");
         float width=Mathf.Min(surface.rect.width-64,sectorChoice?420:cards?columns*232+24:mana?columns*44+24:228);
         float height=cards?Mathf.Min(432,surface.rect.height-80):(mana?96:104)+(hasFooter?32:0);
         landChoiceMenu.sizeDelta=new Vector2(width,height);
@@ -179,7 +185,7 @@ public sealed partial class ForgeBattlefieldController
         string manaTitle=tapMana?TapPaymentText("横置产费","Tap for mana","タップしてマナを出す"):TapPaymentText("选择法术力","Choose mana","マナを選択");
         var title=Label(landChoiceMenu,"Title",groupTitle??(sectorChoice?sectorTitle:mana?manaTitle:confirmation?"是否执行？":TapPaymentText("选择异能或施放方式","Choose ability or spell","能力や唱え方を選択")),new Vector2(0,height/2-(cards?20:16)),new Vector2(width,26),cards?21:17,Color.white);
         title.raycastTarget=false;
-        string name=source?.name??"";
+        string name=GamePreferences.CardFaceName(source?.name??"");
         if(!sectorChoice && source!=null && catalog.TryGetValue(source.printingKey??"",out var definition))name=GamePreferences.CardName(definition);
         if(options.All(o=>o.withoutManaCost))name=TapPaymentText("无需支付法术力费用","Without paying its mana cost","マナ・コストを支払わずに唱える");
         if(sectorChoice) {
@@ -237,13 +243,15 @@ public sealed partial class ForgeBattlefieldController
             var tile=Panel(content,"Option_"+index,Vector2.zero,size,option.selected?Gold:new Color(.25f,.48f,.57f));
             tile.anchorMin=tile.anchorMax=tile.pivot=new Vector2(0,1);
             tile.anchoredPosition=new Vector2(i*cellWidth+(cellWidth-size.x)*.5f,-4);
-            tile.GetComponent<Image>().sprite=cards?AbilityShape():mana?IntegratedUiUtility.Circle(96):IntegratedUiUtility.RoundedRect(112,36,7);
+            tile.GetComponent<Image>().sprite=cards?IntegratedUiUtility.SlicedRoundedRect(8):mana?IntegratedUiUtility.Circle(96):IntegratedUiUtility.RoundedRect(112,36,7);
+            if(cards)tile.GetComponent<Image>().type=Image.Type.Sliced;
             var button=tile.gameObject.AddComponent<Button>();button.targetGraphic=tile.GetComponent<Image>();
             button.onClick.AddListener(()=>Choose(index,captured));button.interactable=canAct&&!submitted&&!option.disabled;
             tile.gameObject.AddComponent<CanvasGroup>().alpha=button.interactable?1f:.45f;
             var colors=button.colors;colors.normalColor=Color.white;colors.highlightedColor=new Color(1.3f,1.8f,2);colors.pressedColor=Gold;colors.disabledColor=new Color(.35f,.35f,.35f);button.colors=colors;
             var inner=Panel(tile,"Face",Vector2.zero,size-Vector2.one*5,new Color(.055f,.085f,.11f));
             inner.GetComponent<Image>().sprite=tile.GetComponent<Image>().sprite;inner.GetComponent<Image>().raycastTarget=false;
+            if(cards)inner.GetComponent<Image>().type=Image.Type.Sliced;
             if(mana) {
                 var symbol=CardSymbolText.Create(inner,"Mana",26,Color.white);IntegratedUiUtility.Place(symbol.rectTransform,Vector2.zero,new Vector2(size.x-6,size.y-6));
                 symbol.alignment=TMPro.TextAlignmentOptions.Center;symbol.text=CardSymbolText.Format(ChoiceManaSymbols(option.label,view.request));
@@ -252,8 +260,7 @@ public sealed partial class ForgeBattlefieldController
             else {var text=Label(inner,"Answer",sectorChoice?SectorChoiceLabel(option.label):RequestOptionLabel(option),Vector2.zero,size-Vector2.one*4,19,Paper);text.raycastTarget=false;if(sectorChoice){PreferenceText.SetSize(text,19);text.resizeTextForBestFit=false;}}
         }
         content.anchoredPosition=new Vector2(-choiceScrollOffset,0);scroll.Configure(cellWidth);
-        // Dismissible choices use outside-click/right-click; keep only an actual engine confirmation.
-        var footer=view.request.options.Where(o=>!manaProduction&&o.id=="ok"&&!HasTargetChoice).ToArray();
+        var footer=view.request.options.Where(o=>o.id=="cancel"&&manaCancel>=0 || !manaProduction&&o.id=="ok"&&!HasTargetChoice).ToArray();
         for(int i=0;i<footer.Length;i++) {
             int action=OptionIndex(footer[i].id);
             var close=Button(landChoiceMenu,footer[i].id=="cancel"?"Cancel":"Confirm",footer[i].id=="cancel"?"取消":"确认",new Vector2((i-(footer.Length-1)*.5f)*(cards?182:120),-height/2+(cards?24:19)),new Vector2(cards?166:106,cards?42:28),()=>Choose(action,captured),new Color(.14f,.2f,.26f));
@@ -452,7 +459,7 @@ public sealed partial class ForgeBattlefieldController
             description=AbilityEffectText(source,description);
         }
         if(!casting&&option.faceKind=="activation") {
-            if(!keyword.Success)title=TapPaymentText("激活异能","Activate ability","能力起動");
+            if(!keyword.Success || title=="施放")title=TapPaymentText("启动异能","Activate ability","起動型能力");
             var entry=DeckKeywordGlossary.All.FirstOrDefault(e=>string.Equals(e.English,keyword.Value,StringComparison.OrdinalIgnoreCase));
             // Granted keywords need not occur in this card's printed rules.
             // Reuse the glossary only for an exact native reminder, including
@@ -467,7 +474,7 @@ public sealed partial class ForgeBattlefieldController
             if(!string.IsNullOrEmpty(option.modeCost))
                 cost=option.modeCost+Regex.Replace(cost,@"\{(?![TQE]\})[^{}]+\}","").Trim();
         }
-        if(title=="施放")title=TapPaymentText("施放","Cast","唱える");
+        if(title=="施放")title=casting && source.creature?TapPaymentText("施放生物","Cast creature","クリーチャーを唱える"):TapPaymentText("施放","Cast","唱える");
         float top=size.y/2;
         var heading=Label(face,"Mode",title,new Vector2(0,top-19),new Vector2(size.x-18,28),20,Color.white);heading.raycastTarget=false;
         if(grouping){PreferenceText.SetSize(heading,17);heading.resizeTextForBestFit=false;heading.rectTransform.sizeDelta=new Vector2(size.x-18,Mathf.Max(28,heading.preferredHeight+4));}
@@ -506,7 +513,9 @@ public sealed partial class ForgeBattlefieldController
             var strip=Panel(face,"FaceNameStrip",new Vector2(0,top-artTop-artHeight+10),new Vector2(size.x-16,24),new Color(.03f,.04f,.05f,.92f));strip.GetComponent<Image>().raycastTarget=false;
             var name=Label(strip,"FaceName",GamePreferences.CardFaceName(source.name),Vector2.zero,new Vector2(size.x-24,22),14,Paper);name.resizeTextForBestFit=true;name.resizeTextMinSize=10;name.resizeTextMaxSize=14;
         }
-        float effectHeight=size.y-artHeight-artTop-56;
+        bool hasStats=casting&&source.creature;
+        float footerHeight=hasStats || !string.IsNullOrEmpty(cost)?Mathf.Max(46,Mathf.Ceil(31*GamePreferences.TextScale)+10):8;
+        float effectHeight=size.y-artHeight-artTop-footerHeight-8;
         var effect=Panel(face,"EffectPanel",new Vector2(0,top-artTop-6-artHeight-effectHeight/2),new Vector2(size.x-16,effectHeight),new Color(.86f,.88f,.84f));effect.GetComponent<Image>().raycastTarget=false;
         float typeHeight=casting?20:0;
         if(casting){var type=Label(effect,"Type",VisibleCardType(source),new Vector2(0,effectHeight*.5f-12),new Vector2(size.x-30,20),11,new Color(.16f,.2f,.21f));type.resizeTextForBestFit=true;type.resizeTextMinSize=9;type.resizeTextMaxSize=11;}
@@ -524,14 +533,17 @@ public sealed partial class ForgeBattlefieldController
         body.rectTransform.sizeDelta=new Vector2(size.x-38,textHeight);effectContent.sizeDelta=new Vector2(size.x-28,textHeight);
         if(textHeight>effectHeight-12-typeHeight)AddStackScrollIndicator(effectContent);
         float statsWidth=0;
-        if(casting&&source.creature){
+        float footerY=-top+footerHeight*.5f;
+        if(hasStats){
             var stats=Label(face,"CreatureStats",source.power+"/"+source.toughness,Vector2.zero,new Vector2(42,28),18,Paper);stats.fontStyle=FontStyle.Bold;
             statsWidth=Mathf.Max(42,stats.preferredWidth+4);stats.rectTransform.sizeDelta=new Vector2(statsWidth,Mathf.Max(28,stats.preferredHeight+4));
-            stats.rectTransform.anchoredPosition=new Vector2(size.x*.5f-6-statsWidth*.5f,-top+29);
+            stats.rectTransform.anchoredPosition=new Vector2(size.x*.5f-10-statsWidth*.5f,footerY);
         }
         if(!string.IsNullOrEmpty(cost)) {
-            if(cost.Contains("{")){var symbols=CardSymbolText.Create(face,"Cost",25,Paper);IntegratedUiUtility.Place(symbols.rectTransform,new Vector2(statsWidth>0?-(statsWidth+8)*.5f:0,-top+29),new Vector2(size.x-22-(statsWidth>0?statsWidth+8:0),34));symbols.alignment=TMPro.TextAlignmentOptions.Center;symbols.text=CardSymbolText.Format(cost);}
-            else {var value=Label(face,"Cost",PrintedCostText(source,cost),new Vector2(0,-top+29),new Vector2(size.x-22,34),26,Gold);value.raycastTarget=false;}
+            float costWidth=size.x-20-(hasStats?statsWidth+8:0);
+            var costPos=new Vector2(-size.x*.5f+10+costWidth*.5f,footerY);
+            if(cost.Contains("{")){var symbols=CardSymbolText.Create(face,"Cost",20,Paper);IntegratedUiUtility.Place(symbols.rectTransform,costPos,new Vector2(costWidth,footerHeight-6));symbols.alignment=TMPro.TextAlignmentOptions.MidlineLeft;symbols.enableAutoSizing=true;symbols.fontSizeMax=symbols.fontSize;symbols.fontSizeMin=11;symbols.text=CardSymbolText.Format(cost);}
+            else {var value=Label(face,"Cost",PrintedCostText(source,cost),costPos,new Vector2(costWidth,footerHeight-6),18,Gold);value.alignment=TextAnchor.MiddleLeft;value.raycastTarget=false;}
         }
     }
     private void PresentSpreeChoices(ForgeCardView source,Vector2 anchor,long captured) => PresentModeCards(source,captured,true);

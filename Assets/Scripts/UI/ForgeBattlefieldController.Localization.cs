@@ -24,8 +24,8 @@ public sealed partial class ForgeBattlefieldController
     {
         if(CompletedSingleCardOption(view?.request)>=0)return "";
         if(string.IsNullOrEmpty(message))return message;
-        if(view?.request?.kind=="InputSelectTargets")
-            message=string.Join("\n",message.Replace("\r","").Split('\n').Select(TargetInstructionText));
+        if(view?.request?.kind is "InputSelectTargets" or "SelectStackTarget")
+            message=FormatTargetSummary(message);
         if(IsCommanderPerpetualReset)return TapPaymentText(
             "主将回统帅区时，如何处理永久改动？",
             "How should this commander's perpetual changes be handled?",
@@ -181,8 +181,31 @@ public sealed partial class ForgeBattlefieldController
         }
         return GamePreferences.NativeText(string.Join("\n",lines));
     }
-    // TargetRestrictions also accepts capitalized subtype lists and an
-    // explicit graveyard qualifier. Unknown restrictions remain intact.
+    private string FormatTargetSummary(string message)
+    {
+        var lines=message.Replace("\r","").Split('\n');
+        var result=new System.Collections.Generic.List<string>();
+        for(int i=0;i<lines.Length;i++) {
+            string line=lines[i].TrimEnd();
+            if(!line.StartsWith("Targeted:",StringComparison.Ordinal)) {
+                if(line.Length>0 || i+1>=lines.Length || !lines[i+1].StartsWith("Select ",StringComparison.Ordinal))result.Add(line);
+                continue;
+            }
+            var names=new System.Collections.Generic.List<string>();
+            string inline=line.Substring("Targeted:".Length).Trim().TrimEnd(',');
+            if(inline.Length>0)names.Add(GamePreferences.NativeText(inline));
+            while(i+1<lines.Length && !lines[i+1].StartsWith("Parent Targeted:",StringComparison.Ordinal)
+                && !Regex.IsMatch(lines[i+1],@"^\(\d+ more can be targeted\)")) {
+                string identity=lines[++i].Trim();
+                if(identity.Length>0)names.Add(GamePreferences.NativeText(identity));
+            }
+            if(names.Count>0)result.Add(TapPaymentText("已选目标：","Selected targets: ","選択した対象：")
+                +string.Join(TapPaymentText("、",", ","、"),names));
+        }
+        return string.Join("\n",result);
+    }
+
+    // Unknown target restrictions remain intact.
     private string TargetInstructionText(string text)
     {
         string original=text;
@@ -203,6 +226,16 @@ public sealed partial class ForgeBattlefieldController
         if(library.Success)return string.Format(System.Globalization.CultureInfo.InvariantCulture,
             GamePreferences.T("Select up to {0} cards from your library"),library.Groups[1].Value);
         if(text=="Select any target")return TapPaymentText("选择任意一个目标。",text,"対象１つを選ぶ。");
+        var graveCards=Regex.Match(text??"", @"^Select (?<optional>up to )?(?<n>one|two|three|four|five|six|seven|eight|nine|ten|\d+) target cards? (?:in|from) graveyards?\.?$",RegexOptions.IgnoreCase);
+        if(graveCards.Success) {
+            string count=graveCards.Groups["n"].Value.ToLowerInvariant();
+            string[] numbers={"","one","two","three","four","five","six","seven","eight","nine","ten"};
+            int n=Array.IndexOf(numbers,count);
+            if(n>0)count=n.ToString();
+            bool atMost=graveCards.Groups["optional"].Success;
+            return TapPaymentText($"从坟墓场中选择{(atMost?"至多 ":"")}{count} 张目标牌。",original,
+                $"墓地からカード{(atMost?"最大":"")}{count}枚を対象に選ぶ。");
+        }
         if(text=="Select target non-outlaw creature. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws. Everyone else is fair game.)")
             return TapPaymentText("选择目标非狂徒生物。（杀手、佣兵、海盗、浪客和邪术师是狂徒。除此之外概不设限。）",text,"無法者でないクリーチャー１体を対象に選ぶ。（暗殺者、傭兵、海賊、ならず者、邪術師は無法者である。それ以外はすべて対象にできる。）");
         var target=Regex.Match(text??"",@"^Select (?<optional>up to one )?(?<other>other )?target (?<types>[A-Za-z ,/]+?)(?<zone> (?:card )?(?:in|from) (?<owner>your|an opponent's|a) graveyard)?$");

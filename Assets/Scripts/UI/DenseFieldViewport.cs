@@ -37,6 +37,9 @@ public sealed class DenseFieldViewport : MonoBehaviour
         if(scroll==null||scroll.content==null)return;
         foreach(Transform child in scroll.content) {
             if(!child.gameObject.activeSelf||!child.name.StartsWith("Card_"))continue;
+            // A retiring face travels to its new pile after its old slot has
+            // disappeared. Keep its last visibility and its input disabled.
+            if(child.TryGetComponent<ForgeBattlefieldCardPointer>(out var pointer)&&!pointer.enabled)continue;
             var rect=(RectTransform)child;
             float min=float.PositiveInfinity,max=float.NegativeInfinity;
             Extend(rect,ref min,ref max);

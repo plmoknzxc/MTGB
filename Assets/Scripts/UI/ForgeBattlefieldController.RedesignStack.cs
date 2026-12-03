@@ -102,6 +102,14 @@ public sealed partial class ForgeBattlefieldController
     private void SelectRedesignStack(ForgeStackItem entry)
     {
         if (entry == null) return;
+        if (!GamePreferences.HoverCardDetails) {
+            var item=stackCards.Values.FirstOrDefault(candidate=>candidate.entry?.id==entry.id);
+            if(item?.source!=null){
+                hoveredStack=null;
+                sidebarCollapsed=false;
+                ShowStackHover(item);
+            }
+        }
         if (IsTargeting && !UsesTargetWindow) { Choose(OptionIndex("stack:" + entry.id), requestId); return; }
         redesignSelectedStack = redesignSelectedStack == entry.id ? 0 : entry.id;
         inspectedStackTargets = redesignSelectedStack == 0 ? null : entry.targets;
@@ -125,6 +133,7 @@ public sealed partial class ForgeBattlefieldController
         float y = 16 + who.rectTransform.rect.height + titleHeight;
         y += LayoutRedesignStackEffect(info, entry, effectFallback, y, textWidth) + 6;
         string targets = string.Join("\n", (entry?.targets ?? Array.Empty<ForgeStackTarget>()).Select(t => TapPaymentText("↳ 指向 ", "↳ Targets ", "↳ 対象：") + RedesignTargetName(t,out _)));
+        float listTop=y;
         var targetText = RedesignStackText(info, "CompactTargets", targets, 18, new Color(.75f, .79f, .75f), 0, y, textWidth);
         targetText.supportRichText = true;
         targetText.GetComponent<PreferenceText>().Literal = true;
@@ -141,6 +150,7 @@ public sealed partial class ForgeBattlefieldController
             label.gameObject.SetActive(true); y += label.rectTransform.rect.height + 8;
         }
         float height = Mathf.Min(RedesignStackEntryHeight,Mathf.Max(artWidth*335/240+20,y+26));
+        details.SetTargetList(listTop,y,targets.Length>0 || incoming.Length>0);
         LayoutRedesignStackDetails(details, key, textLeft, 12, detailsWidth, y + 2,height-24);
         return height;
     }
@@ -202,6 +212,8 @@ public sealed partial class ForgeBattlefieldController
             RedesignPlace(heading.rectTransform,Vector2.up,Vector2.up,new Vector2(left,-6),new Vector2(headingWidth,52));
             float directionX=left+headingWidth+space;
             var direction=RedesignStackText(column,"CompactDirection",directionText,18,HudMuted,directionX,6,right-directionX,MenuTypography.Face.Control);
+            MenuTypography.OutlineOnArt(heading);
+            MenuTypography.OutlineOnArt(direction);
             direction.alignment=TextAnchor.MiddleLeft;
             direction.rectTransform.sizeDelta=new Vector2(right-directionX,52);
             var hairline=column.Find("HeaderTextDivider") as RectTransform;
@@ -286,7 +298,7 @@ public sealed partial class ForgeBattlefieldController
             if (HudTheme!=null) DuelSurface(row,BattlefieldHudGraphic.Surface.Entry,owner,entry!=null&&entry.id==redesignSelectedStack);
             item.glow.transform.SetAsLastSibling();
             row.SetAsLastSibling(); top += height + (i < count - 1 ? 10 : 0);
-            ShowRedesignElement(row,new Vector2(24,0),interactive:!stackCollapsed);
+            BattlefieldUiTransition.On(row).Place(row.anchoredPosition,row.sizeDelta,1,Vector2.zero,!stackCollapsed,seconds:.13f);
         }
         // Small stacks occupy only their rows. The limit creates scrolling,
         // never an empty panel below the last object.
@@ -313,6 +325,10 @@ public sealed partial class ForgeBattlefieldController
         RedesignPlace(redesignStackControls, StackDockAnchor, StackDockAnchor, StackDockPosition, new Vector2(width, header));
         SetOverlayLayer(redesignStackControls,HudTheme!=null ? ReadingLayerOffset+1 : 4,true);
         redesignStackControls.gameObject.SetActive(count > 0);
+        bool canScroll = !stackCollapsed && needsScrollbar;
+        headerImage.raycastTarget = canScroll;
+        JournalPageScroll.ForwardWheel(column.gameObject, canScroll ? scroll : null);
+        JournalPageScroll.ForwardWheel(redesignStackControls.gameObject, canScroll ? scroll : null);
         foreach (var button in new[] { stackCollapseButton, stackViewButton }) {
             button.transform.SetParent(redesignStackControls, false);
             var image = button.GetComponent<Image>();
@@ -335,7 +351,7 @@ public sealed partial class ForgeBattlefieldController
             var slide=column.GetComponent<BattlefieldStackSlide>()??column.gameObject.AddComponent<BattlefieldStackSlide>();
             slide.SetCollapsed(stackCollapsed);
         }
-        ShowRedesignElement(column,new Vector2(0,-14),interactive:!stackCollapsed||IsFourPlayerScene,horizontal:foldUp);
+        ShowRedesignElement(column,Vector2.zero,interactive:!stackCollapsed||IsFourPlayerScene,horizontal:foldUp);
         // On its first activation Unity registers the nested canvas with its parent.
         // Set its sorting order afterwards so the visible stack receives the first click.
         SetOverlayLayer(column,HudTheme!=null?ReadingLayerOffset:3,true);

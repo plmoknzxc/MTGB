@@ -40,7 +40,7 @@ public sealed partial class ForgeBattlefieldController
             return;
         }
         image.sprite=IntegratedUiUtility.SlicedRoundedRect(8);image.type=Image.Type.Sliced;
-        image.color=Color.Lerp(HudRaised,chosen?HudAccent:HudEdge,chosen?.13f:selectable||targeted?.075f:.018f);
+        image.color=Color.Lerp(HudRaised,chosen?HudAccent:HudEdge,chosen?.34f:selectable||targeted?.075f:.018f);
         var edge=RedesignStackFrame(tile,8,targeted?Color.Lerp(HudInk,HudTheme.MainAccent,.65f):Color.Lerp(HudInk,HudTheme.LibraryAccent,.45f));
         edge.Thickness=targeted?1.45f:1f;
         edge.enabled=!chosen&&(targeted||selectable);
@@ -48,7 +48,7 @@ public sealed partial class ForgeBattlefieldController
     private void PresentPickerCost(RectTransform tile,string cost,float width,float hintHeight,float height)
     {
         var line=CardSymbolText.Create(tile,"PickerManaCost",16,HudText);
-        line.text=CardSymbolText.Format(TapPaymentText("费用  ","Cost  ","コスト  ")+cost);
+        line.text=CardSymbolText.Format(cost);
         line.alignment=TMPro.TextAlignmentOptions.MidlineRight;line.enableAutoSizing=true;
         line.fontSizeMax=line.fontSize;line.fontSizeMin=11;
         RedesignPlace(line.rectTransform,Vector2.up,Vector2.up,new Vector2((tile.rect.width-width)/2,-8-hintHeight),new Vector2(width,height-4));
@@ -58,8 +58,10 @@ public sealed partial class ForgeBattlefieldController
         bool own=player.seat==seat;
         string plate=own?"PlayerPlate":"OpponentPlate";
         var anchor=own?Vector2.zero:new Vector2(0,1);
-        ArenaPlace(plate,anchor,own?new Vector2(205,72):new Vector2(205,-120),new Vector2(342,92));
-        ArenaPlace(path,anchor,own?new Vector2(205,144):new Vector2(205,-192),new Vector2(342,44));
+        bool fourLocal=IsFourPlayerScene && own;
+        float plateWidth=fourLocal?422:342, centerX=34+plateWidth*.5f;
+        ArenaPlace(plate,anchor,new Vector2(centerX,own?72:-120),new Vector2(plateWidth,92));
+        ArenaPlace(path,anchor,new Vector2(centerX,own?144:-192),new Vector2(plateWidth,44));
         var node=(RectTransform)Node(path);
         var shell=Node(plate).parent.Find(plate+"WithZones") as RectTransform;
         if(shell==null) {
@@ -69,15 +71,15 @@ public sealed partial class ForgeBattlefieldController
             shell.gameObject.AddComponent<Outline>().effectColor=new Color(.3f,.4f,.48f,.5f);
         }
         shell.anchorMin=shell.anchorMax=anchor;
-        shell.anchoredPosition=own?new Vector2(205,96):new Vector2(205,-144);
-        shell.sizeDelta=new Vector2(342,140);
+        shell.anchoredPosition=new Vector2(centerX,own?96:-144);
+        shell.sizeDelta=new Vector2(plateWidth,140);
         var portraitArt=Node(plate+"/Avatar").GetComponentInChildren<PlayerAvatarGraphic>();
         if(portraitArt!=null){
             var member=service?.LobbyState?.players?.FirstOrDefault(p=>p.seat==player.seat);
             bool local=own && service?.IsSpectator!=true && replayPlayerNames==null;
             string avatar=local?GamePreferences.AvatarId:member?.avatarId;
             if(!PlayerAvatarGraphic.Valid(avatar))avatar=member?.isAi==true||player.seat!=1?PlayerAvatarGraphic.RivalId:PlayerAvatarGraphic.DefaultId;
-            portraitArt.SetAvatar(IsFourPlayerScene ? FourPlayerPortrait(player.seat) : avatar);
+            portraitArt.SetAvatar(IsFourPlayerScene ? FourPlayerPortrait(player.seat) : avatar,battlefieldBadge:HudTheme!=null);
         }
         if (HudTheme != null)
         {
@@ -92,13 +94,17 @@ public sealed partial class ForgeBattlefieldController
             portraitArt.rectTransform.offsetMin=portraitArt.rectTransform.offsetMax=Vector2.zero;
             var targetButton=Node(plate).GetComponent<Button>();
             DuelSurface(portrait.rectTransform,BattlefieldHudGraphic.Surface.Portrait,targetButton.interactable?HudAccent:identity,targetButton.interactable);
-            portrait.rectTransform.anchoredPosition=new Vector2(-132,0);
-            portrait.rectTransform.sizeDelta=new Vector2(82,82);
+            // Fill the spare space beside the name, keeping the original 82px hand-browser hit area.
+            float extraRadius=fourLocal?6:4;
+            float shiftX=fourLocal?-3:2;
+            portrait.rectTransform.anchoredPosition=new Vector2((fourLocal?-165:-132)+shiftX,0);
+            portrait.rectTransform.sizeDelta=Vector2.one*(82+2*extraRadius);
+            portrait.raycastPadding=new Vector4(extraRadius-shiftX,extraRadius,extraRadius+shiftX,extraRadius);
             Node(plate+"/FactionBar").gameObject.SetActive(false);
             Node(plate+"/Edge").gameObject.SetActive(false);
             var lifeRule=(RectTransform)Node(plate+"/Divider");
             lifeRule.gameObject.SetActive(true);
-            lifeRule.anchoredPosition=new Vector2(66,0);
+            lifeRule.anchoredPosition=new Vector2(fourLocal?75:66,0);
             lifeRule.sizeDelta=new Vector2(1,53);
             lifeRule.GetComponent<Image>().color=Color.Lerp(HudInk,HudMuted,.40f);
         }
@@ -116,22 +122,26 @@ public sealed partial class ForgeBattlefieldController
         ((RectTransform)node.Find("BarDivider")).anchoredPosition=new Vector2(0,own?-23:23);
         if(HudTheme!=null){
             var rule=(RectTransform)node.Find("BarDivider");
-            rule.sizeDelta=new Vector2(326,1);
+            rule.sizeDelta=new Vector2(plateWidth-16,1);
             rule.GetComponent<Image>().color=Color.Lerp(HudInk,HudMuted,.44f);
         }
         // Known hand browsing is read-only. Targeting still owns clicks on
         // the player plate while an authoritative player choice is active.
-        var handLabel=SceneText(plate+"/Sub");
-        var handBrowser=handLabel.GetComponent<Button>()??handLabel.gameObject.AddComponent<Button>();
-        handBrowser.targetGraphic=handLabel;handBrowser.transition=Selectable.Transition.None;handBrowser.onClick.RemoveAllListeners();
-        handBrowser.interactable=player.handCount>0&&!IsTargeting&&!IsDeclaringAttack&&SelectionHand==null;
-        handLabel.raycastTarget=handBrowser.interactable;handBrowser.onClick.AddListener(()=>OpenZoneBrowser(player.seat,"手牌"));
-        if(IsFourPlayerScene && own){
+        if(!IsFourPlayerScene){
+            var portrait=Node(plate+"/Avatar").GetComponent<Image>();
+            var browser=portrait.GetComponent<Button>()??portrait.gameObject.AddComponent<Button>();
+            browser.transition=Selectable.Transition.None;
+            browser.onClick.RemoveAllListeners();
+            browser.enabled=player.handCount>0&&!Node(plate).GetComponent<Button>().interactable&&!IsTargeting&&!IsDeclaringAttack&&SelectionHand==null;
+            portrait.raycastTarget=browser.enabled;
+            if(browser.enabled)browser.onClick.AddListener(()=>OpenZoneBrowser(player.seat,"手牌"));
+        }
+        if(fourLocal){
+            if(HudTheme==null)((RectTransform)Node(plate+"/Avatar")).anchoredPosition=new Vector2(-165,0);
+            var handLabel=SceneText(plate+"/Sub");
+            var handBrowser=handLabel.GetComponent<Button>()??handLabel.gameObject.AddComponent<Button>();
+            handBrowser.transition=Selectable.Transition.None;
             handLabel.text=FourCommanderNames(player);
-            bool pair=player.commanders?.Length>1;
-            var rect=handLabel.rectTransform;
-            rect.anchoredPosition=new Vector2(-10,pair?-12:-18);
-            rect.sizeDelta=new Vector2(156,pair?53:30);
             handLabel.horizontalOverflow=HorizontalWrapMode.Wrap;
             handLabel.color=HudText;
             handLabel.resizeTextForBestFit=true;
@@ -143,14 +153,6 @@ public sealed partial class ForgeBattlefieldController
             handBrowser.interactable=CanBrowseZone(player,"指挥官")&&!IsTargeting&&!IsDeclaringAttack;
             handLabel.raycastTarget=handBrowser.interactable;
             handBrowser.onClick.AddListener(()=>OpenZoneBrowser(player.seat,"指挥官"));
-            var tax=Node(plate).Find("CommanderTax");
-            var destination=FourLocalPager().Find("Tax").GetComponent<Text>();
-            bool relocate=pair && tax!=null && tax.gameObject.activeSelf;
-            destination.gameObject.SetActive(relocate);
-            if(relocate){
-                destination.text=tax.GetComponent<Text>().text;
-                tax.gameObject.SetActive(false);
-            }
         }
         PresentZonePile(player,path,"牌库",0,player.libraryCount);
         var grave=ZoneCards(player,"坟场");var exile=ZoneCards(player,"放逐");
@@ -180,15 +182,15 @@ public sealed partial class ForgeBattlefieldController
             // Share a single row by actual caption width. Long locales may reduce
             // the enlarged text together, without wrapping individual entries.
             float textWidth=labels.Sum(l=>l.preferredWidth),padding=entries.Length*10;
-            if(textWidth+padding>342){
+            if(textWidth+padding>plateWidth){
                 // Floor the final pixel size; rounding it up can push the last
                 // entry outside the row after localization or a three-digit count.
-                float baseSize=Mathf.Max(1,Mathf.Floor(labels[0].fontSize*(342-padding)/textWidth))/GamePreferences.TextScale;
+                float baseSize=Mathf.Max(1,Mathf.Floor(labels[0].fontSize*(plateWidth-padding)/textWidth))/GamePreferences.TextScale;
                 foreach(var label in labels)PreferenceText.SetSize(label,baseSize);
             }
             var sizes=labels.Select(l=>l.preferredWidth+10).ToArray();
-            float total=sizes.Sum(),compression=Mathf.Min(1,342/total);
-            float spare=Mathf.Max(0,(342-total)/entries.Length),left=-171;
+            float total=sizes.Sum(),compression=Mathf.Min(1,plateWidth/total);
+            float spare=Mathf.Max(0,(plateWidth-total)/entries.Length),left=-plateWidth*.5f;
             for(int i=0;i<entries.Length;i++){
                 float width=sizes[i]*compression+spare;
                 var root=entries[i];root.sizeDelta=new Vector2(width,40);root.anchoredPosition=new Vector2(left+width*.5f,0);left+=width;
@@ -208,7 +210,7 @@ public sealed partial class ForgeBattlefieldController
         }
         // Ante uses the same fixed row. Omit the decorative icons to keep four captions legible.
         var widths=entries.Select(e=>e.Find("ZoneEntry/ZoneCaption").GetComponent<Text>().preferredWidth+(ante||command?12:32)).ToArray();
-        float extra=Mathf.Max(0,(342-widths.Sum())/entries.Length),cursor=-widths.Sum()*.5f-extra*entries.Length*.5f;
+        float extra=Mathf.Max(0,(plateWidth-widths.Sum())/entries.Length),cursor=-widths.Sum()*.5f-extra*entries.Length*.5f;
         for(int i=0;i<entries.Length;i++){
             var root=entries[i];float width=widths[i]+extra;root.sizeDelta=new Vector2(width,40);root.anchoredPosition=new Vector2(cursor+width*.5f,0);cursor+=width;
             var face=(RectTransform)root.Find("ZoneEntry");face.sizeDelta=new Vector2(width-2,40);

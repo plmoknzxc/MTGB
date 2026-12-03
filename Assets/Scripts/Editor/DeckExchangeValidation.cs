@@ -22,7 +22,8 @@ public static class DeckExchangeValidation
             var mountain=new CardDefinition{cardName="Mountain",setCode="10E",collectorNumber=376,cardID=1};
             var shock=new CardDefinition{cardName="Shock",setCode="10E",collectorNumber=232,cardID=2};
             var split=new CardDefinition{cardName="Fire // Ice",setCode="MH2",collectorNumberText="290a",cardID=3};
-            var codec=new DeckTextExchange(new[]{mountain,shock,split});codec.AddAlias("Mountain","山脉");codec.AddAlias("Shock","ショック");
+            var names=new Dictionary<string,string>{{"Mountain","山脉"},{"Shock","电震"},{"Fire","热火"},{"Ice","寒冰"}};
+            var codec=new DeckTextExchange(new[]{mountain,shock,split},names);codec.AddAlias("Shock","ショック");
             var original=codec.Import("#name 转换测试\r\n#main\r\n20 10E/376\r\n5 10E/232\r\n!side\r\n2 MH2/290a");Check(original.Success,"Native import failed");
             foreach(DeckTextExchange.Format f in Enum.GetValues(typeof(DeckTextExchange.Format)))
             {var round=codec.Import(codec.Export(original.Deck,f));Check(round.Success && Contents(round.Deck)==Contents(original.Deck),"Round trip lost entries: "+f);}

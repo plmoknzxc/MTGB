@@ -15,6 +15,11 @@ public static class DeckTokenLinks
     private static Dictionary<string,string[]> japaneseAliases;
     private static readonly Dictionary<string,string> Types = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase)
     {
+        {"Attendee","与会者"},{"Balloon","气球"},{"Blinkmoth","光蛾"},{"Camarid","卡马利"},{"Caribou","驯鹿"},
+        {"Deserter","逃兵"},{"Fighter","斗士"},{"Glass","玻璃"},{"Gorilla","大猩猩"},{"Graveborn","墓生"},
+        {"Llama","美洲驼"},{"Mindless-One","无心者"},{"Orb","法球"},{"Pentavite","分节"},{"Pincher","钳手"},
+        {"Prism","棱镜"},{"Sculpture","雕像"},{"Serf","农奴"},{"Splinter","碎裂"},{"Stained","彩绘"},
+        {"Teddy","泰迪"},{"Tetravite","四分节"},{"Triskelavite","三分节"},
         {"Treasure","珍宝"},{"Food","食品"},{"Clue","线索"},{"Blood","血滴"},{"Map","地图"},{"Powerstone","魔力石"},
         {"Incubator","抚育器"},{"Gold","黄金"},{"Junk","废料"},{"Copy","复制品"},{"Army","军队"},
         {"Zombie","灵俑"},{"Orc","半兽人"},{"Goblin","鬼怪"},{"Shaman","祭师"},{"Elemental","元素"},
@@ -167,7 +172,11 @@ public static class DeckTokenLinks
         GamePreferences.Language=="ja-JP"?TranslateJapanese(name):Translate(name);
     public static string GeneratedTokenName(string name)
     {
-        if(GamePreferences.Language=="en-US"||!name.EndsWith(" Token",StringComparison.Ordinal))return null;
+        if(GamePreferences.Language=="en-US")return null;
+        // These proper token names come from the localized source-card rules.
+        if(name=="Cadet")return GamePreferences.Language=="ja-JP"?TranslateJapanese(name):"学员";
+        if(name=="Mishra's Warform")return GamePreferences.Language=="ja-JP"?"ミシュラの戦機":"米斯拉的战形械";
+        if(!name.EndsWith(" Token",StringComparison.Ordinal))return null;
         string type=name.Substring(0,name.Length-6);
         string translated=GamePreferences.Language=="ja-JP"?TranslateJapanese(type):Translate(type);
         if(translated==type&&GamePreferences.IsCardIdentity(type))translated=GamePreferences.CardFaceName(type);

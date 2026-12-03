@@ -10,45 +10,87 @@ public sealed partial class ForgeBattlefieldController
     private Vector2 battlefieldPanOrigin;
     private bool draggingBattlefield;
     private float handFitScale=1, handFitOffset;
+    private readonly System.Collections.Generic.List<Rect> duelCornerFootprints=new();
 
     private void FitFieldBetweenHands()
     {
         if(worldTable==null||cardsRoot==null)return;
         // Each quadrant already reserves the hand and seat banners in its cell geometry.
         if(IsFourPlayerScene)return;
-        float lowest=0,highest=0,lowestNearFooter=float.PositiveInfinity;
+        float lowest=0,highest=0;
+        duelCornerFootprints.Clear();
+        bool usesSeatColumn=false;
         float phaseLeft=surface.rect.xMin+DuelFieldFooterLeft-16;
         bool reservePhase=IsDuelTable;
-        void Include(float bottomEdge,float topEdge,float rightEdge){
+        bool reservePuzzle=IsDuelTable && PuzzleToolbarHeight>0;
+        float puzzleLeft=reservePuzzle?surface.rect.xMax+puzzleEditorTools.anchoredPosition.x-puzzleEditorTools.rect.width-16:0;
+        void Include(float bottomEdge,float topEdge,float leftEdge,float rightEdge){
             lowest=Mathf.Min(lowest,bottomEdge);
             highest=Mathf.Max(highest,topEdge);
-            if(reservePhase&&rightEdge>=phaseLeft)lowestNearFooter=Mathf.Min(lowestNearFooter,bottomEdge);
+            if(leftEdge<surface.rect.xMin+400)usesSeatColumn=true;
+            if((reservePhase&&rightEdge>=phaseLeft)||(reservePuzzle&&rightEdge>=puzzleLeft))
+                duelCornerFootprints.Add(UnityEngine.Rect.MinMaxRect(leftEdge,bottomEdge,rightEdge,topEdge));
         }
         foreach(var pair in arenaCards){
             var item=pair.Value;
             if(item.root.parent!=cardsRoot || item.card?.zone!="Battlefield" || !retainedCards.Contains(pair.Key))continue;
             var footprint=FieldFootprint(item,pair.Key.StartsWith("Your",System.StringComparison.Ordinal));
-            Include(item.restingPosition.y+footprint.yMin,item.restingPosition.y+footprint.yMax,item.restingPosition.x+footprint.xMax);
+            Include(item.restingPosition.y+footprint.yMin,item.restingPosition.y+footprint.yMax,
+                item.restingPosition.x+footprint.xMin,item.restingPosition.x+footprint.xMax);
         }
         foreach(var lane in denseFieldRows.Values){
             if(lane==null||!lane.gameObject.activeInHierarchy)continue;
             var viewport=lane.viewport;
             var min=cardsRoot.InverseTransformPoint(viewport.TransformPoint(viewport.rect.min));
             var max=cardsRoot.InverseTransformPoint(viewport.TransformPoint(viewport.rect.max));
-            Include(min.y,max.y,max.x);
+            Include(min.y,max.y,min.x,max.x);
         }
         // Clicking a permanent tucks the hand. The HUD changes pose over the field
         // without changing the camera or moving a permanent away from the pointer.
-        float ownHeight=RedesignHandTrayHeight-RedesignHandTrayLower;
-        float otherHeight=RedesignOpponentHandStrip+(otherSourceTabs!=null?otherSourceTabs.rect.height:36)+8;
+        float ownHeight=IsDuelTable && ownFan.slots.Count==0?0:RedesignHandTrayHeight-RedesignHandTrayLower;
+        float otherHeight=IsDuelTable && opponentFan.slots.Count==0?0:RedesignOpponentHandStrip+(otherSourceTabs!=null?otherSourceTabs.rect.height:36)+8;
         float bottom=surface.rect.yMin+ownHeight+16,top=surface.rect.yMax-otherHeight-16;
+        if(IsDuelTable && sidebarCollapsed && usesSeatColumn){
+            void ClearSeat(RectTransform rect,bool own){
+                if(rect==null || !rect.gameObject.activeInHierarchy)return;
+                var edge=rect.TransformPoint(own?rect.rect.max:rect.rect.min);
+                float y=surface.InverseTransformPoint(edge).y;
+                if(own)bottom=Mathf.Max(bottom,y+12);else top=Mathf.Min(top,y-12);
+            }
+            void ReserveSeat(string name,bool own){
+                var plate=(RectTransform)Node(name);
+                ClearSeat(plate,own);
+                var counters=plate.Find("PlayerCounters") as RectTransform;
+                if(counters!=null && counters.childCount>0)ClearSeat(counters,own);
+                ClearSeat(own?manaPoolRow:publicManaPoolRow,own);
+            }
+            ReserveSeat("PlayerPlate",true);
+            ReserveSeat("OpponentPlate",false);
+        }
         float scale=Mathf.Clamp((top-bottom)/Mathf.Max(1,highest-lowest),.25f,1);
         float phaseTop=surface.rect.yMin+DuelFieldFooterTop+16;
-        if(lowestNearFooter<highest)
-            scale=Mathf.Min(scale,Mathf.Clamp((top-phaseTop)/(highest-lowestNearFooter),.25f,1));
-        float minimum=bottom-lowest*scale;
-        if(!float.IsPositiveInfinity(lowestNearFooter))minimum=Mathf.Max(minimum,phaseTop-lowestNearFooter*scale);
-        float displacement=Mathf.Clamp(0,minimum,Mathf.Max(minimum,top-highest*scale));
+        float puzzleBottom=surface.rect.yMax-PuzzleToolbarHeight-16;
+        // A card can clear a corner panel to its left or below/above it.
+        // Evaluate overlap at the displayed scale before reserving its height.
+        bool Fits(float size,out float min,out float max){
+            min=bottom-lowest*size;max=top-highest*size;
+            foreach(var rect in duelCornerFootprints){
+                float right=rect.xMax*size;
+                if(reservePhase&&right>=phaseLeft)min=Mathf.Max(min,phaseTop-rect.yMin*size);
+                if(reservePuzzle&&right>=puzzleLeft)max=Mathf.Min(max,puzzleBottom-rect.yMax*size);
+            }
+            return min<=max+.01f;
+        }
+        if(!Fits(scale,out float minimum,out float maximum)){
+            float lo=.25f,hi=scale;
+            for(int i=0;i<10;i++){
+                float mid=(lo+hi)*.5f;
+                if(Fits(mid,out _,out _))lo=mid;else hi=mid;
+            }
+            scale=lo;
+            Fits(scale,out minimum,out maximum);
+        }
+        float displacement=Mathf.Clamp(0,minimum,Mathf.Max(minimum,maximum));
         if(Mathf.Approximately(scale,handFitScale)&&Mathf.Abs(displacement-handFitOffset)<.1f)return;
         handFitScale=scale;handFitOffset=displacement;
         ApplyBattlefieldView();

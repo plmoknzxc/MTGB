@@ -2,12 +2,12 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-public sealed partial class MainMenuController
+public sealed partial class MainMenuController : IDeckTileActions
 {
-    private static void BindTileArt(Image face,CardDefinition card,bool fullSize=false)
+    internal static void BindTileArt(Image face,CardDefinition card)
     {
         Sprite art;
-        bool hasArt=fullSize ? CardImageLibrary.TryLoadFullCard(card,out art) : CardImageLibrary.TryLoadThumbnail(card,out art);
+        bool hasArt=CardImageLibrary.TryLoadThumbnail(card,out art);
         face.sprite=hasArt ? art : CardVisualStyle.LoadFrame(card);
         face.color=face.sprite==null ? GetFallbackColor(card) : Color.white;
         var label=face.transform.Find("FallbackText")?.GetComponent<Text>();

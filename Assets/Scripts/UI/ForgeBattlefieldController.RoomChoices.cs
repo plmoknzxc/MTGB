@@ -48,7 +48,7 @@ public sealed partial class ForgeBattlefieldController
                     r.width*.92f/sprite.texture.width,r.height*.465f/sprite.texture.height);
             } else {
                 art.color=Color.clear;
-                var fallback=Label(tile,"MissingDoorArt",card.currentRules,new Vector2(0,14-nameHeight/2),new Vector2(cellWidth-32,artHeight),15,Paper);
+                var fallback=Label(tile,"MissingDoorArt",PrintedRuleText(card,card.currentRules),new Vector2(0,14-nameHeight/2),new Vector2(cellWidth-32,artHeight),15,Paper);
                 fallback.raycastTarget=false;fallback.resizeTextForBestFit=false;
             }
             string action=unlocked?TapPaymentText("锁定","Lock","閉じる"):TapPaymentText("解锁","Unlock","開放");

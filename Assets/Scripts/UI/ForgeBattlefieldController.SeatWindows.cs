@@ -133,11 +133,8 @@ public sealed partial class ForgeBattlefieldController
         Place("Next",width-34,pageY,32,30);
         if(page.own){
             Header(56);
-            var tax=(RectTransform)plate.Find("Tax");
-            bool compact=width<475 && tax.gameObject.activeSelf;
-            FourSeatPlace((RectTransform)plate.Find("Name"),18,compact?11:0,130,32);
-            FourSeatPlace((RectTransform)plate.Find("Count"),148,compact?11:0,46,32);
-            FourSeatPlace(tax,compact?18:184,compact?-13:0,140,24);
+            FourSeatPlace((RectTransform)plate.Find("Name"),18,0,130,32);
+            FourSeatPlace((RectTransform)plate.Find("Count"),148,0,46,32);
             return 56;
         }
 

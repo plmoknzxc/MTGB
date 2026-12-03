@@ -127,7 +127,7 @@ public final class ForgeBridge {
             BridgeController controller=new BridgeController(slave,this,(PlayerControllerHuman)master.getController());
             Gui handler=new Gui(guiFor((PlayerControllerHuman)master.getController()).seat);
             handler.controller=controller;
-            controller.setGui((IGuiGame)Proxy.newProxyInstance(IGuiGame.class.getClassLoader(),new Class<?>[]{IGuiGame.class},handler));
+            controller.setGui(handler.proxy());
             controlGuis.add(handler);
             return controller;
         }
@@ -194,6 +194,7 @@ public final class ForgeBridge {
             return super.chooseSingleEntityForEffect(values,reveal,ability,title,optional,targeted,params);
         }
         @Override public Player chooseStartingPlayer(boolean firstGame){
+            if(campaign!=null){var first=super.chooseStartingPlayer(firstGame);openingFirstSeat=getGame().getPlayers().indexOf(first)+1;return first;}
             int seat=config.get("firstPlayerSeat").getAsInt();
             if(seat<1||seat>getGame().getPlayers().size())throw new IllegalArgumentException("Invalid first player seat");
             openingFirstSeat=seat;
@@ -398,16 +399,13 @@ public final class ForgeBridge {
             // Keep only the exact native ordering candidates, including a Meld
             // original that has just left the hidden linked-card container.
             Gui gui=guiFor(this);Map<Integer,Card> previous=new HashMap<>(gui.choiceObjects);
-            boolean previousBottomOrder=gui.bottomDigOrder;
-            Integer position=destination==ZoneType.Library?digLibraryPosition(source):null;
-            gui.bottomDigOrder=position!=null&&position<0;
             for(Card card:cards)gui.choiceObjects.put(card.getId(),card);
             try {
                 var ordered=super.orderMoveToZoneList(cards,destination,source);
                 if(destination==ZoneType.Library&&ordered!=null)libraryKnowledge.orderedMove(gui.seat,new ArrayList<>(ordered),source);
                 return ordered;
             }
-            finally{gui.choiceObjects.clear();gui.choiceObjects.putAll(previous);gui.bottomDigOrder=previousBottomOrder;}
+            finally{gui.choiceObjects.clear();gui.choiceObjects.putAll(previous);}
         }
         @Override public boolean confirmAction(forge.game.spellability.SpellAbility ability,
             PlayerActionConfirmMode mode,String message,List<String> options,Card cardToShow,Map<String,Object> params) {
@@ -450,10 +448,24 @@ public final class ForgeBridge {
             try {return super.chooseEntitiesForEffect(values,min,max,reveal,ability,title,targeted,params);}
             finally {gui.choiceObjects.clear();gui.choiceObjects.putAll(previous);}
         }
-                forge.game.spellability.SpellAbility preparedMana;
-                byte preparedColor;
                 @Override public List<forge.game.spellability.SpellAbility> chooseSpellAbilityToPlay() {
-                    preparedMana=null;guiFor(this).spreeModes.clear();return super.chooseSpellAbilityToPlay();
+                    Gui gui=guiFor(this);
+                    gui.preparedMana=null;
+                    gui.spreeModes.clear();
+                    var result=super.chooseSpellAbilityToPlay();
+                    if(gui.undoFloatingMana){
+                        gui.undoFloatingMana=false;
+                        if(game.getStack().canUndoFloatingMana(getPlayer()))game.getStack().undo();
+                        return List.of();
+                    }
+                    if(result==null && game.getStack().canUndo(getPlayer()))game.getStack().clearUndoStack();
+                    return result;
+                }
+
+                @Override public boolean playChosenSpellAbility(forge.game.spellability.SpellAbility ability) {
+                    boolean played=super.playChosenSpellAbility(ability);
+                    if(played && ability.isLandAbility())game.getStack().clearUndoStack();
+                    return played;
                 }
                 @Override public forge.game.spellability.SpellAbility getAbilityToPlay(Card host, List<forge.game.spellability.SpellAbility> abilities, forge.util.ITriggerEvent event) {
                     if(abilities.stream().anyMatch(a->a.isTrigger()))return super.getAbilityToPlay(host,abilities,event);
@@ -491,24 +503,18 @@ public final class ForgeBridge {
                         if(modes==null){choiceGui.inputRevision++;return null;}
                         choiceGui.spreeModes.put(host.getId(),modes.stream().map(m->Integer.toString(chosen.getAdditionalAbilityList("Choices").indexOf(m))).toList());
                     }
-                    if(preparedMana!=null && preparedMana.getHostCard()==host && chosen.isManaAbility()) {preparedMana=chosen;return chosen;}
-                    preparedMana=null;
-                    // Ordinary any-color mana: obtain a cancellable intent BEFORE paying costs.
-                    // The engine still performs the activation and mana production normally.
-                    if(chosen!=null && chosen.isManaAbility() && chosen.getManaPart()!=null
-                        && chosen.getManaPart().getOrigProduced().equals("Any") && !chosen.hasParam("ManaRestriction")) {
-                        Gui gui=guiFor(this); {
-                            List<Object> colors=new ArrayList<>(forge.card.ColorSet.fromMask(31).getOrderedColors());colors.add(null);
-                            Object result=gui.modal("ManaColor",colors,false);
-                            if(result==null){gui.inputRevision++;return null;}
-                            preparedMana=chosen;preparedColor=((forge.card.MagicColor.Color)result).getColorMask();
-                        }
+                    // The payment input prepares the chosen ability after it
+                    // calculates which colors the spell can use.
+                    if(!(getInputQueue().getInput() instanceof InputPayMana) && !choiceGui.prepareManaColor(chosen)){
+                        choiceGui.inputRevision++;
+                        return null;
                     }
                     return chosen;
                 }
                 @Override public byte chooseColor(String message, forge.game.spellability.SpellAbility ability, forge.card.ColorSet colors) {
-                    if(preparedMana==ability && colors.hasAnyColor(preparedColor)) {
-                        preparedMana=null;return preparedColor;
+                    Gui gui=guiFor(this);
+                    if(gui.preparedMana==ability && colors.hasAnyColor(gui.preparedColor)) {
+                        gui.preparedMana=null;return gui.preparedColor;
                     }
                     return super.chooseColor(message,ability,colors);
                 }
@@ -556,6 +562,7 @@ public final class ForgeBridge {
                     return new CardCollection();
                 }
                 @Override public Player chooseStartingPlayer(boolean isFirstGame) {
+                    if(campaign!=null){var first=super.chooseStartingPlayer(isFirstGame);openingFirstSeat=game.getPlayers().indexOf(first)+1;return first;}
                     // The existing room owns the first-player policy for each game.
                     int seat = config.get("firstPlayerSeat").getAsInt();
                     if (seat < 1 || seat > game.getPlayers().size()) throw new IllegalArgumentException("Invalid first player seat");
@@ -641,6 +648,7 @@ public final class ForgeBridge {
         List<Object> orderedAbilities=new ArrayList<>();
         List<Object> allocations=new ArrayList<>();
         List<Object> piles=new ArrayList<>();
+        List<String> committedTargetIds;
         int minCount, maxCount, reservedLifePayment;
         String selectionPurpose, remainingManaCost, paymentMode;
         int selectedValue, requiredValue;
@@ -705,6 +713,13 @@ public final class ForgeBridge {
     static Object base(Object proxy, Method method, Object[] args, String assets) throws Throwable {
         String n=method.getName();
         if(n.equals("getAssetsDir")) return assets;
+        if(campaign!=null && n.equals("createAudioClip")) return new forge.sound.NoSoundClip();
+        if(campaign!=null && n.equals("startAltSoundSystem")) return null;
+        if(campaign!=null && n.equals("createLayeredImage")) return null;
+        if(campaign!=null && n.equals("showImageDialog")){
+            campaign.notice(String.valueOf(args[2]),String.valueOf(args[1]));
+            return null;
+        }
         if(n.equals("getCurrentVersion") || n.equals("getUserAgent")) return "MTGB-Forge";
         if(n.equals("isRunningOnDesktop")) return true;
         if(n.equals("isGuiThread")) return Thread.currentThread().getName().equals("mtgb-ui");
@@ -812,7 +827,6 @@ public final class ForgeBridge {
             return false;
         }
         forge.game.spellability.SpellAbility optionalCostAbility;
-        boolean bottomDigOrder;
         Player votingPlayer;
         forge.game.spellability.SpellAbility votingAbility;
         void publish(Pending request){request.gui=this;ForgeBridge.publish(request);}
@@ -824,6 +838,9 @@ public final class ForgeBridge {
         final Map<Integer,List<String>> spreeModes=new HashMap<>();
         Input shownInput;
         long inputRevision, publishedInputRevision=-1;
+        volatile boolean undoFloatingMana;
+        forge.game.spellability.SpellAbility preparedMana;
+        byte preparedColor;
         String message="";
         boolean ok, cancel;
         String okLabel="OK", cancelLabel="Cancel";
@@ -836,8 +853,55 @@ public final class ForgeBridge {
         Input targetDraftInput;
         GameEntity targetDraft;
         Gui(int seat) { this.seat=seat; }
+        IGuiGame proxy() {
+            return (IGuiGame)Proxy.newProxyInstance(IGuiGame.class.getClassLoader(),
+                new Class<?>[]{IGuiGame.class,InputPayMana.ManaActivationPreview.class},this);
+        }
+
+        boolean prepareManaColor(forge.game.spellability.SpellAbility ability) {
+            if(preparedMana!=null && preparedMana.getId()==ability.getId() && preparedMana.getHostCard()==ability.getHostCard()){
+                preparedMana=ability;
+                return true;
+            }
+            preparedMana=null;
+            var mana=ability.getManaPart();
+            if(!ability.isManaAbility() || mana==null || ability.hasParam("Chooser")
+                || ability.hasParam("Defined") || ability.hasParam("Optional") || ability.usesTargeting())return true;
+
+            // Use the native color set, including the commander's identity and
+            // the express choice supplied by InputPayMana for this payment.
+            String produced=mana.getOrigProduced();
+            var available=forge.card.ColorSet.WUBRG;
+            String express=mana.getExpressChoice();
+            if(produced.equals("Any")) {
+                if(!express.isEmpty()){
+                    int mask=0;
+                    for(char symbol:express.toCharArray())mask|=forge.card.MagicColor.fromName(symbol);
+                    if(mask!=0)available=forge.card.ColorSet.fromMask(mask);
+                }
+            }else if(mana.isComboMana() && !produced.contains("Different")
+                && ability.getParamOrDefault("Amount","1").equals("1") && !ability.hasParam("Each")){
+                available=forge.card.ColorSet.fromNames(mana.getComboColors(ability).split(" "));
+                if(!express.isEmpty())return true; // Native combo uses a single express color or its first fallback.
+            }else return true;
+            if(available.countColors()<2)return true;
+
+            int originalSource=interactionSourceCardId;
+            interactionSourceCardId=ability.getHostCard().getId();
+            List<Object> colors=new ArrayList<>(available.getOrderedColors());
+            colors.add(null);
+            try {
+                Object result=modal("ManaColor",colors,false);
+                if(result==null)return false;
+                preparedMana=ability;
+                preparedColor=((forge.card.MagicColor.Color)result).getColorMask();
+                return true;
+            }finally{interactionSourceCardId=originalSource;}
+        }
+
         @Override public Object invoke(Object proxy, Method method, Object[] a) throws Throwable {
             String n=method.getName();
+            if(n.equals("prepareManaColor"))return prepareManaColor((forge.game.spellability.SpellAbility)a[0]);
             if(n.equals("setSelection")) {
                 forge.gamemodes.match.Selection selection = (forge.gamemodes.match.Selection)a[0];
                 synchronized(ForgeBridge.class) {
@@ -918,7 +982,7 @@ public final class ForgeBridge {
                 if(values.stream().allMatch(v -> v instanceof forge.game.replacement.ReplacementEffectView))
                     return orderReplacementEffects(values,a[5]==null?List.of():(List<?>)a[5],min,max);
                 var selected=selectCards(a[0]+"\n"+a[1],values,min,max,List.of(),true);
-                if(bottomDigOrder)Collections.reverse(selected);
+                // PlayerControllerHuman converts displayed deck order to movement order.
                 return new IGuiGame.OrderResult<>(selected,false);
             }
             if(n.equals("showOptionDialog")) return modalIndex(n+": "+a[0], (List<?>)a[3]);
@@ -1254,6 +1318,7 @@ public final class ForgeBridge {
                 request.sourceCardId=interactionSourceCardId;
                 for(Card c:game.getCardsInGame())if(c.getId()==interactionSourceCardId)request.sourceCard=card(c);
                 if(targeting!=null) {
+                    if(!retargeting)request.committedTargetIds=committedTargetIds(targeting,true);
                     request.sourceCardId=targeting.getHostCard().getId();request.sourceCard=card(targeting.getHostCard());
                     var presentation=BridgeAbilityText.targetingPresentation(targeting);
                     request.abilityText=presentation.getDescription();
@@ -1435,7 +1500,7 @@ public final class ForgeBridge {
                 final int j=i; Object value=values.get(i);
                 String id=value instanceof forge.game.spellability.StackItemView stack ? "stack:"+stack.getId() : value==null?"cancel":"choice:"+i;
                 options.add(new Option(id,value==null?"取消":display==null?String.valueOf(value):display.apply(value),() -> {
-                    if(value==null)cancelManualPayment(this);
+                    if(value==null && !title.equals("ManaColor"))cancelManualPayment(this);
                     answer.complete(index ? j : value);
                 }));
             }
@@ -1587,8 +1652,14 @@ public final class ForgeBridge {
                 if(inp instanceof InputChooseStartingHand)g.inputRevision++;
             }));
             if(singleTarget && g.targetDraft!=null)opts.add(new Option("reset-targets","重选",() -> {g.targetDraft=null;g.inputRevision++;}));
-            // Expose undo, not the human desktop client's yield-until-end-of-turn shortcut.
-            if(g.cancel && (!(inp instanceof InputPassPriority) || g.controller.canUndoLastAction())
+            // The desktop undo can rewind any action. MTGB priority undo is
+            // limited to an unspent, reversible mana activation.
+            if(inp instanceof InputPassPriority priority && game.getStack().canUndoFloatingMana(g.controller.getPlayer()))
+                opts.add(new Option("undo-mana","Undo mana",() -> {
+                    g.undoFloatingMana=true;
+                    priority.restartPrompt();
+                }));
+            if(g.cancel && !(inp instanceof InputPassPriority)
                 && (!(inp instanceof InputAttack) || !game.getCombat().getAttackers().isEmpty()))
                 opts.add(new Option("cancel",g.cancelLabel,() -> g.controller.getInputProxy().selectButtonCancel()));
             if(inp instanceof InputAttack attack) addAttackOptions(g,attack,opts);
@@ -1603,6 +1674,7 @@ public final class ForgeBridge {
                     for(Card c:game.getCardsIn(z)) {
                         // Priority proposals need one coherent native action, rather
                         // than combining permissions from one mode with another's cost.
+                        if (z==ZoneType.Command && c.isImmutable() && c.getName().equals("Planar Dice") && c.getOwner()!=g.controller.getPlayer()) continue;
                         ForgeActionLegality.Prediction prediction=inp instanceof InputPassPriority
                             ?ForgeActionLegality.predict(c,g.controller.getPlayer()):null;
                         String activate=prediction!=null?(prediction.selectable()?"Priority action":null):inp.getActivateAction(c);
@@ -1803,6 +1875,7 @@ public final class ForgeBridge {
                 try {
                     Field field=InputSelectTargets.class.getDeclaredField("sa");field.setAccessible(true);
                     var ability=(forge.game.spellability.SpellAbility)field.get(inp);
+                    if(!g.retargeting)request.committedTargetIds=committedTargetIds(ability,false);
                     if(!singleTarget) {
                         Field fixed=InputSelectTargets.class.getDeclaredField("numTargets");fixed.setAccessible(true);
                         Integer count=(Integer)fixed.get(inp);
@@ -1959,12 +2032,26 @@ public final class ForgeBridge {
             view.put("canRespond",canRespond);
             view.put("attackStateKnown",true);
             view.put("hasLegalAttackers",game.getPhaseHandler().getPlayerTurn()!=null
-                &&game.getPhaseHandler().getPlayerTurn().getCreaturesInPlay().stream().anyMatch(forge.game.combat.CombatUtil::canAttack));
+                &&game.getPhaseHandler().getPlayerTurn().getSharedTeam().stream().anyMatch(member->member.getCreaturesInPlay().stream().anyMatch(forge.game.combat.CombatUtil::canAttack)));
             view.put("restartRevision",restartRevision);
             view.put("phase",String.valueOf(game.getPhaseHandler().getPhase()));
             view.put("dayTime",game.getDayTime()==null?"":game.isDay()?"day":"night");
-            view.put("globalEffects",game.getDayTime()==null?List.of():List.of(Map.of("id",-2000001,"name",game.isDay()?"Day":"Night","helperArtName",game.isDay()?"Day":"Night","effectMarker",true,"markerKind","game","zone","Command","currentType","Game state","currentRules",game.isDay()?"当前为白昼。":"当前为黑夜。")));
+            List<Object> tableEffects=new ArrayList<>(game.getDayTime()==null?List.of():List.of(Map.of("id",-2000001,"name",game.isDay()?"Day":"Night","helperArtName",game.isDay()?"Day":"Night","effectMarker",true,"markerKind","game","zone","Command","currentType","Game state","currentRules",game.isDay()?"当前为白昼。":"当前为黑夜。")));
             view.put("turn", game.getPhaseHandler().getTurn());
+            view.put("twoHeadedGiant",game.getRules().hasAppliedVariant(GameType.TwoHeadedGiant));
+            boolean planes = game.getRules().hasSharedPlanarDeck() || campaign != null && game.getRules().hasAppliedVariant(GameType.Planechase);
+            view.put("planechase",planes);
+            if (planes) {
+                var activePlanes = game.getActivePlanes()==null ? List.of() : game.getActivePlanes().stream().map(ForgeBridge::card).toList();
+                tableEffects.addAll(activePlanes);
+                view.put("planarCards",activePlanes);
+                for (Card effect : acting.getCardsIn(ZoneType.Command)) if (effect.getName().equals("Planar Dice") && effect.isImmutable()) {
+                    view.put("planarDieId",effect.getId());
+                    view.put("planarDieCost",game.getPhaseHandler().getPlanarDiceSpecialActionThisTurn(acting));
+                    break;
+                }
+            }
+            view.put("globalEffects",tableEffects);
             if(config.has("commanderEvent") && !config.get("commanderEvent").isJsonNull()) {
                 String event=config.get("commanderEvent").getAsString();
                 if(!event.isEmpty()) {
@@ -1995,6 +2082,8 @@ public final class ForgeBridge {
                 BridgeAbilityText.project(entry,item.getSpellAbility());
                 entry.put("kind",item.getSpellAbility().isSpell()?"spell":item.getSpellAbility().isTrigger()?"trigger":"ability");
                 entry.put("copied",item.getSpellAbility().isCopied());
+                if(item.getSpellAbility().isSpell() && !item.getSpellAbility().isCopied() && source.getCastFrom()!=null)
+                    entry.put("castFrom",source.getCastFrom().getZoneType().name());
                 entry.put("hasPaymentReceipt",true);
                 entry.put("payment",ForgeStackPayment.project(item.getSpellAbility()));
                 entry.put("controllerSeat",game.getRegisteredPlayers().indexOf(item.getActivatingPlayer())+1);
@@ -2130,7 +2219,7 @@ public final class ForgeBridge {
                 for(Card c:p.getCardsIn(ZoneType.Command)) if(!c.isEmblem() && (c.isImmutable() || c.getType().isDungeon())) {
                     // Native bookkeeping (prepared permissions, static carriers,
                     // etc.) is represented on its actual card, not as an empty marker.
-                    if(!c.getRenderForUI())continue;
+                    if(!c.getRenderForUI() || c.isImmutable() && c.getName().equals("Planar Dice") && game.getRules().hasSharedPlanarDeck())continue;
                     // Native keyword bookkeeping has no public card artwork. Its
                     // protection-only/empty text is represented by the typed state
                     // below; retain mixed/non-protection containers unchanged.
@@ -2609,6 +2698,10 @@ public final class ForgeBridge {
     static void receive(JsonObject o) {
         String type=o.get("type").getAsString();
         if(type.equals("shutdown")) { send(envelope("bye")); System.exit(0); }
+        if (campaign != null && type.equals("rogue-choice")) {
+            if (SESSION.equals(o.get("session").getAsString())) campaign.answer(o);
+            return;
+        }
         if(type.equals("concede")) {
             int seat=o.get("seat").getAsInt();
             if(!SESSION.equals(o.get("session").getAsString()) || seat<1 || seat>guis.size()) throw new IllegalArgumentException("Invalid concede");
@@ -2774,6 +2867,20 @@ public final class ForgeBridge {
             || input instanceof InputSelectCardToRemoveCounter
             || input instanceof InputConfirm;
     }
+    // Earlier clauses are locked by Forge. Keep their visual endpoints separate
+    // from the selectable options and the min/max of the current clause.
+    static List<String> committedTargetIds(SpellAbility current,boolean includeCurrent) {
+        Set<String> ids=new LinkedHashSet<>();
+        for(var part=includeCurrent?current:current.getParent();part!=null;part=part.getParent()) {
+            for(var target:part.getTargets()) {
+                if(target instanceof Player player)ids.add("player:"+player.getId());
+                else if(target instanceof Card card)ids.add("card:"+card.getId());
+                else if(target instanceof SpellAbility spell)
+                    for(var item:game.getStack())if(item.getSpellAbility()==spell){ids.add("stack:"+item.getId());break;}
+            }
+        }
+        return ids.isEmpty()?null:new ArrayList<>(ids);
+    }
     static Set<GameEntity> selectedTargets(Input input) {
         try {
             Field field=InputSelectTargets.class.getDeclaredField("targets");field.setAccessible(true);
@@ -2807,8 +2914,21 @@ public final class ForgeBridge {
         int winner=0;
         for(Gui gui:guis) if(game.getOutcome().isWinner(gui.controller.getPlayer().getRegisteredPlayer())) winner=gui.seat;
         if(puzzleObjective!=null) winner=puzzleObjective.winner(winner);
-        Map<String,Object> message=envelope("ended"); message.put("winnerSeat",winner); message.put("views",views()); message.put("matchRemovals",matchRemovals.snapshot()); message.put("matchOwnership",seriesOwnership.snapshot(winner)); send(message);
+        Map<String,Object> message=envelope("ended"); message.put("winnerSeat",winner); message.put("views",views()); message.put("matchRemovals",matchRemovals.snapshot()); message.put("matchOwnership",seriesOwnership.snapshot(winner));
+        if (campaign == null) send(message);
+        else new Thread(() -> {
+            try { campaign.afterBattle(game); send(message); }
+            catch (Throwable failure) { fatal(failure); }
+        }, "mtgb-campaign-result").start();
     }
+    interface Campaign {
+        List<RegisteredPlayer> prepare() throws Exception;
+        GameRules rules();
+        void answer(JsonObject message);
+        void notice(String title,String body);
+        void afterBattle(Game game);
+    }
+    static Campaign campaign;
     public static void main(String[] args) throws Exception {
         run(args,null);
     }
@@ -2834,8 +2954,17 @@ public final class ForgeBridge {
             Runtime.getRuntime().addShutdownHook(new Thread(()->shuffleAudit.close("shutdown"),"mtgb-audit-close"));
         }
         String assets=new File(args[0]).getCanonicalPath().replace('\\','/')+"/";
-        if(Boolean.getBoolean("mtgb.bridge.lazyCatalog"))
+        FutureTask<List<JsonObject>> registrations = null;
+        if(campaign != null || Boolean.getBoolean("mtgb.bridge.lazyCatalog")) {
             System.setProperty("mtgb.bridge.cardNameIndex",assets+"res/cardsfolder/mtgb-name-index.bin");
+        }
+        if(Boolean.getBoolean("mtgb.bridge.lazyCatalog") && campaign == null) {
+            var catalogPath = java.nio.file.Path.of(assets).resolve("../catalog.jsonl").normalize();
+            registrations = new FutureTask<>(() -> ForgeCatalog.readRegistrations(catalogPath, config));
+            Thread reader = new Thread(registrations, "mtgb-opening-catalog");
+            reader.setDaemon(true);
+            reader.start();
+        }
         GuiBase.setInterface((IGuiBase)Proxy.newProxyInstance(IGuiBase.class.getClassLoader(),new Class<?>[]{IGuiBase.class},(p,m,a)->base(p,m,a,assets)));
         Thread input=new Thread(() -> {
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(System.in,StandardCharsets.UTF_8))) {
@@ -2850,8 +2979,10 @@ public final class ForgeBridge {
             prefs.setPref(FPref.UI_SHOW_ACTIONABLE_HIGHLIGHTS,true); return null;
         });
         MyRandom.setRandom(new Random(config.get("seed").getAsInt()));
-        catalog=Boolean.getBoolean("mtgb.bridge.lazyCatalog")
-            ? ForgeCatalog.registeredPrintings(java.nio.file.Path.of(args[0]).resolve("../catalog.jsonl").normalize(),config)
+        // The campaign supplies native RegisteredPlayers. Keep the full Forge card pool
+        // for rewards, but skip the printing-key map used only by submitted decks.
+        catalog=campaign != null ? Collections.emptyMap() : registrations != null
+            ? ForgeCatalog.resolveRegistrations(registrations.get())
             : ForgeCatalog.printings();
         List<RegisteredPlayer> players=new ArrayList<>();
         forge.gamemodes.puzzle.Puzzle puzzle = null;
@@ -2880,9 +3011,18 @@ public final class ForgeBridge {
         int seatCount=decks.size();
         BridgeCommanderEvent event=new BridgeCommanderEvent(config.has("commanderEvent")&&!config.get("commanderEvent").isJsonNull()?config.get("commanderEvent").getAsString():"",BridgeMatchFormat.id(),config.get("firstPlayerSeat").getAsInt());
         commanderActivity=event;
-        if(seatCount!=(BridgeMatchFormat.id().equals("commander")?4:2))throw new IllegalArgumentException("Unexpected number of player decks for this room");
+        boolean giant = BridgeMatchFormat.enabled("twoHeadedGiant");
+        if (giant && BridgeMatchFormat.commanders() && !BridgeMatchFormat.id().equals("commander"))
+            throw new IllegalArgumentException("This commander format is for two players");
+        if(seatCount!=(giant || BridgeMatchFormat.id().equals("commander")?4:2))throw new IllegalArgumentException("Unexpected number of player decks for this room");
         mulliganCounts=new int[seatCount];mulliganHandSizes=new int[seatCount];mulliganKept=new boolean[seatCount];
+        Set<Integer> botSeats = new HashSet<>();
+        if (config.has("aiSeats") && config.get("aiSeats").isJsonArray())
+            for (JsonElement bot : config.getAsJsonArray("aiSeats")) botSeats.add(bot.getAsInt());
+        else if (config.has("aiSeat") && config.get("aiSeat").getAsInt() > 0)
+            botSeats.add(config.get("aiSeat").getAsInt());
         for(int seat=1;seat<=seatCount;seat++) {
+            if (campaign != null) break;
             JsonObject source=decks.get(seat-1).getAsJsonObject();
             Deck deck=new Deck("MTGB Player "+seat);
             loadSection(deck.getMain(),source.getAsJsonArray("cards"));
@@ -2890,16 +3030,20 @@ public final class ForgeBridge {
             if(source.has("commanders"))loadSection(deck.getOrCreate(forge.deck.DeckSection.Commander),source.getAsJsonArray("commanders"));
             loadAuxiliarySection(deck,source,"attractions",forge.deck.DeckSection.Attractions,10);
             loadAuxiliarySection(deck,source,"contraptions",forge.deck.DeckSection.Contraptions,15);
-            boolean ai=config.has("aiSeat")&&config.get("aiSeat").getAsInt()==seat;
-            RegisteredPlayer registered=BridgeMatchFormat.register(deck).setPlayer(ai?new BridgeAiPlayer("Forge AI"):new BridgePlayer("Player "+seat));
+            boolean ai=botSeats.contains(seat);
+            RegisteredPlayer registered=BridgeMatchFormat.register(deck).setPlayer(ai?new BridgeAiPlayer(seatCount == 2 ? "Forge AI" : "Forge AI " + seat):new BridgePlayer("Player "+seat));
             if (localPuzzle != null) registered.setStartingHand(0);
             registered.setStartingLife(BridgeMatchFormat.startingLife(config.get("startingLife").getAsInt()));
             event.register(registered,seat);
+            if (giant) registered.setTeamNumber(seat <= 2 ? 1 : 2);
+            if (seat == 1 && BridgeMatchFormat.enabled("planechase")) registered.setPlanes(BridgeMatchFormat.communalPlanes());
             players.add(registered);
         }
+        if (campaign != null) players.addAll(campaign.prepare());
         if(registrationHook!=null)registrationHook.accept(players);
-        GameRules rules=event.rules(localPuzzle == null ? GameType.Constructed : GameType.Puzzle); rules.setGamesPerMatch(1);
-        BridgeMatchFormat.apply(rules);
+        GameRules rules=campaign == null ? event.rules(localPuzzle == null ? GameType.Constructed : GameType.Puzzle) : campaign.rules();
+        rules.setGamesPerMatch(1);
+        if (campaign == null) BridgeMatchFormat.apply(rules);
         rules.setPlayForAnte(config.has("useAnte") && config.get("useAnte").getAsBoolean());
         Match match=new Match(rules,players,"Unity bridge proof"); game=match.createGame();
         for(int i=0;i<seatCount;i++)libraryOrder.register(game.getPlayers().get(i),decks.get(i).getAsJsonObject());
@@ -2914,7 +3058,7 @@ public final class ForgeBridge {
             // Keep both seat projections without replacing the native AI mind.
             handler.controller=player.getController() instanceof PlayerControllerHuman human?human:new BridgeController(game,player,new BridgePlayer(player.getName()));
             if (localPuzzle != null && i == 0) ((BridgeController)handler.controller).puzzleSolver = true;
-            handler.controller.setGui((IGuiGame)Proxy.newProxyInstance(IGuiGame.class.getClassLoader(),new Class<?>[]{IGuiGame.class},handler));
+            handler.controller.setGui(handler.proxy());
             guis.add(handler);
         }
         if(config.has("inspectCompanions")){

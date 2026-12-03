@@ -39,10 +39,25 @@ public static class ReplayValidation
                 Check(ReplayRepository.FrameAt(copy, -1) == 0 && ReplayRepository.FrameAt(copy, double.MaxValue) == copy.frames.Count - 1, "Timeline boundaries");
                 string root = Path.GetFullPath(Path.Combine(".tools", "replay-validation", Guid.NewGuid().ToString("N")));
                 SamplePath = ReplayRepository.Save(copy, directory: root);
+                string commandFile=Path.Combine(root,"commands.mtgbr");
+                File.WriteAllBytes(commandFile,bytes);
+                var preview=ReplayRepository.ReadPreview(commandFile);
+                var commands=ReplayRepository.Load(commandFile);
+                try{Check(preview.duration==commands.Duration && commands.FrameCount==replay.FrameCount && commands.winnerSeat==2,"Command file preview, seek cache and winner");}
+                finally{commands.ReleaseCache();}
                 string duplicate = ReplayRepository.Save(copy, directory: root);
                 Check(duplicate != SamplePath && duplicate.EndsWith(" (1).mtgbr"), "Duplicate overwrote replay");
                 Check(ReplayRepository.Load(SamplePath).winnerSeat == 2, "Saved winner");
+                Check(ReferenceEquals(preview, ReplayRepository.ReadPreview(commandFile, true)), "Command preview was read twice");
+                var replaced = Path.Combine(root, "replacement.mtgbr");
+                File.WriteAllBytes(replaced, bytes);
+                var originalTime = File.GetLastWriteTimeUtc(replaced);
+                ReplayRepository.ReadPreview(replaced);
                 bytes[0] = 0; Reject(() => ReplayRepository.Decode(bytes));
+                File.WriteAllBytes(replaced, bytes);
+                File.SetLastWriteTimeUtc(replaced, originalTime.AddSeconds(2));
+                Reject(() => ReplayRepository.ReadPreview(replaced));
+                File.Delete(replaced);
                 copy.version = 99; Reject(() => ReplayRepository.Encode(copy)); copy.version = 1;
                 copy.frames[1].time = -1; Reject(() => ReplayRepository.Encode(copy));
                 Finish("PASS: real Forge recording, immutable states, two viewpoints, per-game metadata, compressed roundtrip, filenames, duplicate suffix, seeking and invalid file rejection. " + SamplePath);

@@ -34,8 +34,9 @@ public sealed partial class ForgeBattlefieldController
         float width=Mathf.Min(1000,surface.rect.width-40),height=Mathf.Min(690,surface.rect.height-40);
         selectionPanel=Panel(cardSelectionOverlay,"PileSelection",Vector2.zero,new Vector2(width,height),Ink);
         if(HudTheme!=null)StyleZoneSheet(selectionPanel);
-        Label(selectionPanel,"Title",TapPaymentText("选择一堆牌","Choose a pile","束を選択"),new Vector2(0,height/2-29),new Vector2(width-40,52),24,Paper);
-        Label(selectionPanel,"Instruction",TapPaymentText("选择整堆，再确认。","Select a whole pile, then confirm.","束全体を選んでから確定。"),new Vector2(0,height/2-74),new Vector2(width-40,40),18,Paper);
+        var title=Label(selectionPanel,"Title",TapPaymentText("选择一堆牌","Choose a pile","束を選択"),new Vector2(0,height/2-29),new Vector2(width-40,52),24,Paper);
+        if(HudTheme!=null)MenuTypography.OutlineOnArt(title);
+        Label(selectionPanel,"Instruction",TapPaymentText("点击明牌查看详情。选择整堆后确认。","Click a visible card for details. Select a pile, then confirm.","表向きのカードをクリックして詳細を表示。束を選んでから確定。"),new Vector2(0,height/2-74),new Vector2(width-40,40),18,Paper);
         long captured=request.requestId;float columnWidth=(width-56)/2,columnHeight=height-160;
         foreach(var pile in request.piles??Array.Empty<ForgePileView>()) {
             int index=Array.FindIndex(request.options,o=>o.id=="pile:"+pile.pileId);
@@ -66,15 +67,15 @@ public sealed partial class ForgeBattlefieldController
                     art.anchorMin=art.anchorMax=new Vector2(.5f,1);
                     // Inspectable exile stays face down in the engine. Only this
                     // recipient's supplied known face is used for its pile preview.
-                    var shown=card;
-                    if(card.faceDown&&!string.IsNullOrEmpty(card.knownFacePrintingKey)) {
-                        shown=ServerSnapshotJson.Copy(card);
-                        shown.faceDown=false;shown.name=card.knownFaceName;shown.printingKey=card.knownFacePrintingKey;
-                        shown.currentRules=card.knownFaceRules;
-                    }
+                    var shown=KnownExileCastingFace(card);
                     TryBattlefieldArt(shown,out var sprite);var image=art.GetComponent<Image>();image.sprite=sprite;image.preserveAspect=true;image.color=sprite==null?Ink:Color.white;
-                    if(sprite==null)Label(art,"MissingArt",TapPaymentText("缺失卡图","Missing card image","カード画像なし"),Vector2.zero,new Vector2(artWidth-12,92),16,Paper);
-                    var name=Label(art,"CardName",GamePreferences.CardFaceName(shown.name),Vector2.zero,new Vector2(cell-12,42),16,Paper);
+                    string caption=shown.faceDown?GamePreferences.T("牌背"):GamePreferences.CardFaceName(shown.name);
+                    if(sprite==null)Label(art,"MissingArt",caption,Vector2.zero,new Vector2(artWidth-12,92),16,Paper);
+                    var name=Label(art,"CardName",caption,Vector2.zero,new Vector2(cell-12,42),16,Paper);
+                    if(!shown.faceDown){
+                        var inspect=art.gameObject.AddComponent<Button>();inspect.targetGraphic=image;inspect.transition=Selectable.Transition.None;
+                        inspect.onClick.AddListener(()=>ShowReviewDetail(shown));
+                    }
                     name.supportRichText=false;
                     float nameHeight=Mathf.Max(42,Mathf.Ceil(name.preferredHeight));
                     name.rectTransform.sizeDelta=new Vector2(cell-12,nameHeight);

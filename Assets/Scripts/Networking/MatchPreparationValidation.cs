@@ -68,16 +68,16 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         var manifest=(OnlineContentManifest)typeof(OnlineMatchService).GetField("localManifest",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(service);
         p.net.OnClientConnectedCallback+=id=> {
             p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.MessageName,(sender,reader)=> {
-                reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);
+                reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);OnlineEnvelopeCodec.Decode(e);
                 if(e.type==OnlineProtocol.Welcome)p.welcome=JsonUtility.FromJson<OnlineWelcomeMessage>(e.payload);
                 if(e.type==OnlineProtocol.Lobby)p.lobby=JsonUtility.FromJson<OnlineLobbyState>(e.payload);
-                if(e.type==OnlineProtocol.MatchEnded)p.ended=JsonUtility.FromJson<OnlineMatchEndedMessage>(e.payload);
+                if(e.type==OnlineProtocol.MatchEnded)p.ended=ServerSnapshotJson.Deserialize<OnlineMatchEndedMessage>(e.payload);
                 if(e.type==OnlineProtocol.Error)p.error=e.payload;
                 if(e.type==OnlineProtocol.ActionRejected)p.rejection=e.payload;
                 if(e.type==OnlineProtocol.ReplayChunk)p.replay=true;
-                if(e.type==OnlineProtocol.StartMatch)p.view=JsonUtility.FromJson<OnlineStartMatchMessage>(e.payload).view;
-                if(e.type==OnlineProtocol.StateUpdate)p.view=JsonUtility.FromJson<OnlineStateUpdateMessage>(e.payload).view;
-                if(e.type==OnlineProtocol.ResyncState)p.view=JsonUtility.FromJson<OnlineResyncMessage>(e.payload).view;
+                if(e.type==OnlineProtocol.StartMatch)p.view=ServerSnapshotJson.Deserialize<OnlineStartMatchMessage>(e.payload).view;
+                if(e.type==OnlineProtocol.StateUpdate)p.view=ServerSnapshotJson.Deserialize<OnlineStateUpdateMessage>(e.payload).view;
+                if(e.type==OnlineProtocol.ResyncState)p.view=ServerSnapshotJson.Deserialize<OnlineResyncMessage>(e.payload).view;
                 if(p.view!=null&&(e.type==OnlineProtocol.StartMatch||e.type==OnlineProtocol.ResyncState))
                     p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
@@ -91,6 +91,21 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         while(!condition()&&Time.realtimeSinceStartup<end)yield return null;
     }
     void Update(){if(Time.frameCount%150==0)foreach(var p in probes)if(p.net.IsConnectedClient)p.Send(OnlineProtocol.Heartbeat,new OnlineHeartbeatMessage());}
+    static DeckEntry Lands(string name, int count)
+    {
+        var land = CardDatabaseRepository.LoadAll().First(card => card.cardName == name);
+        return new DeckEntry { setCode = land.setCode, collectorNumber = land.CollectorNumber, count = count };
+    }
+
+    static DeckDefinition LandDeck(string name) =>
+        new DeckDefinition { name = name, cards = new List<DeckEntry> { Lands(name, 60) } };
+
+    static bool HoldsOpeningHand(Probe player, string name)
+    {
+        var hand = player.view?.forge?.players?.FirstOrDefault(p => p.seat == player.welcome.seat)?.hand;
+        return hand?.Length == 7 && hand.All(card => card.name == name);
+    }
+
     IEnumerator Validate()
     {
         service=OnlineMatchService.EnsureInstance();
@@ -108,9 +123,10 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         var first=Connect("Player A","create");yield return Wait(()=>first.welcome!=null);
         var second=Connect("Player B","join");yield return Wait(()=>second.welcome!=null);
         Check(first.welcome?.seat==1&&second.welcome?.seat==2,"Player admission failed");
-        var forest=CardDatabaseRepository.LoadAll().First(c=>c.cardName=="Forest");
-        var deck=new DeckDefinition{name="Validation",cards=new List<DeckEntry>{new DeckEntry{setCode=forest.setCode,collectorNumber=forest.CollectorNumber,count=60}}};
-        first.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});second.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
+        var deck=LandDeck("Forest");
+        deck.sideboard.Add(Lands("Island",1));
+        first.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
+        second.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=LandDeck("Swamp")});
         yield return Wait(()=>first.lobby.players.Count(p=>p.hasDeck)==2);
         first.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});second.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
         yield return Wait(()=>first.lobby.players.Count(p=>p.ready)==2);
@@ -126,12 +142,28 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         Check(first.view?.forge?.players?.Length==2,"Game did not start after choice");
         yield return Wait(()=>other.view?.forge?.awaitingInput==true,10);
         Check(other.view.forge.awaitingInput,"Chosen first player did not receive first mulligan decision");
+        yield return Wait(()=>HoldsOpeningHand(first,"Forest") && HoldsOpeningHand(second,"Swamp"));
+        Check(HoldsOpeningHand(first,"Forest") && HoldsOpeningHand(second,"Swamp"),"Original competitors saw the wrong opening hands");
         var registry=(OnlineRoomRegistry)typeof(OnlineMatchService).GetField("roomRegistry",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(service);
         var room=registry.Rooms.Single();
         Check(room.series.nextChooserSeat==chooser,"Draw chooser state lost");
-        typeof(OnlineMatchService).GetMethod("EndRoomMatch",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(service,new object[]{room,1,"Validation result",false});
-        yield return Wait(()=>first.lobby.series.betweenGames);
+        yield return Wait(()=>room.members.Values.All(player=>player.sceneReady));
+        second.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=second.view.matchId,requestId=1,
+            action=new GameAction{type=GameActionType.Concede,playerId=2}});
+        yield return Wait(()=>first.ended!=null && second.ended!=null && first.lobby.series.betweenGames,30);
+        Check(first.ended?.winnerSeat==1 && second.ended?.winnerSeat==1 && first.lobby.series.betweenGames,
+            "Concession did not advance both clients to sideboarding: "+second.rejection);
+        first.Send<object>(OnlineProtocol.LeaveReview,null);
+        second.Send<object>(OnlineProtocol.LeaveReview,null);
         first.view=null;second.view=null;
+        first.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=LandDeck("Mountain")});
+        first.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
+        yield return Wait(()=>first.error!=null && !room.members[1].HasAcceptedDeck);
+        Check(first.error!=null && !room.members[1].HasAcceptedDeck && !room.members[1].ready,"Unregistered sideboard cards accepted");
+        deck.cards[0].count=59;
+        deck.cards.Add(Lands("Island",1));
+        deck.sideboard[0]=Lands("Forest",1);
+        first.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
         first.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
         yield return new WaitForSecondsRealtime(.3f);Check(room.playDrawChooserSeat==0,"Started before both ready");
         second.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
@@ -145,8 +177,36 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         second.Send(OnlineProtocol.ChoosePlayDraw,new OnlinePlayDrawMessage{firstPlayerSeat=2});
         yield return Wait(()=>second.view?.forge?.players?.Length==2,65);
         Check(room.match!=null&&room.series.gameNumber==2&&!room.series.betweenGames,"Next game did not start automatically");
+        Check(room.members[1].deck.cards.Any(c=>c.PrintingKey==deck.cards[1].PrintingKey && c.count==1)
+            && room.members[1].deck.sideboard.Single().PrintingKey==deck.cards[0].PrintingKey,"Game two did not use the legal sideboard swap");
+        yield return Wait(()=>room.members.Values.All(player=>player.sceneReady));
+        first.ended=null;second.ended=null;
+        second.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=second.view.matchId,requestId=2,
+            action=new GameAction{type=GameActionType.Concede,playerId=2}});
+        yield return Wait(()=>first.ended?.series?.finished==true && second.ended?.series?.finished==true,30);
+        Check(first.ended?.series?.player1Wins==2 && second.ended?.series?.player2Wins==0 && room.series.finished,"BO3 did not finish 2-0");
+        string oldMatch=second.view.matchId;
+        first.Send<object>(OnlineProtocol.LeaveReview,null);
+        second.Send<object>(OnlineProtocol.LeaveReview,null);
+        first.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=LandDeck("Mountain")});
+        second.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=LandDeck("Plains")});
+        first.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
+        second.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
+        yield return Wait(()=>first.lobby.players.Count(p=>p.ready)==2);
+        first.Send<object>(OnlineProtocol.RequestStartMatch,null);
+        yield return Wait(()=>first.lobby.playDrawChooserSeat>0 && second.lobby.playDrawChooserSeat==first.lobby.playDrawChooserSeat);
+        chooser=first.lobby.playDrawChooserSeat;
+        Check((chooser==1 || chooser==2) && !first.lobby.series.finished && first.lobby.series.gameNumber==1
+            && second.lobby.series.player1Wins==0 && first.lobby.series.player2Wins==0,"Rematch retained the old score or skipped the new opening choice");
+        choosing=chooser==1?first:second;
+        choosing.Send(OnlineProtocol.ChoosePlayDraw,new OnlinePlayDrawMessage{firstPlayerSeat=1});
+        yield return Wait(()=>HoldsOpeningHand(first,"Mountain") && HoldsOpeningHand(second,"Plains"),65);
+        Check(HoldsOpeningHand(first,"Mountain") && HoldsOpeningHand(second,"Plains") &&
+            first.view.matchId!=oldMatch && first.view.matchId==second.view.matchId &&
+            first.view.forge.firstPlayerSeat==1 && second.view.forge.firstPlayerSeat==1,
+            "Rematch did not use both new decks and the chosen first player");
         var drawSeries=new OnlineSeriesState{bestOf=3,nextChooserSeat=2};drawSeries.RecordGameResult(0);Check(drawSeries.nextChooserSeat==2,"Draw changed chooser");
-        File.WriteAllText(Output,"PASS: closed-host timeout/recovery; absent room rejection; real UDP BO3 choice; no opening hand before choice; wrong player rejected; chosen player first mulligan; both-ready auto advance; previous loser chooses; cancel/re-ready; automatic game 2; drawn game preserves chooser.");
+        File.WriteAllText(Output,"PASS: two UDP clients; opening choice and private hands; illegal replacement rejected; legal sideboarding; cancel/re-ready; 2-0 series; same-room rematch starts 0-0; seven Mountains and seven Plains; both views agree on first player.");
     }
 }
 #endif

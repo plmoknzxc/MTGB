@@ -90130,6 +90130,7 @@
 {"key":"TRK/223","name":"Warp Speed","colors":16,"identity":18,"manaValue":3.0,"games":7,"legalityMask":1,"rarity":"uncommon","setName":"Star Trek","artist":"Raymond Swanland","released":20261113,"layout":"normal"}
 {"key":"TRK/224","name":"Xenobotanist","colors":16,"identity":16,"manaValue":2.0,"games":7,"legalityMask":0,"rarity":"common","setName":"Star Trek","artist":"Marta Nael","released":20261113,"layout":"normal"}
 {"key":"TRK/225","name":"Xindi Surveyors","colors":16,"identity":16,"manaValue":3.0,"games":7,"legalityMask":0,"rarity":"common","setName":"Star Trek","artist":"Joan Piqué Llorens","released":20261113,"layout":"normal"}
+{"key":"TRK/226","name":"All Good Things . . .","colors":18,"identity":18,"manaValue":5.0,"games":7,"legalityMask":1,"rarity":"rare","setName":"Star Trek","artist":"Lazare Gvimradze","released":20261113,"layout":"saga"}
 {"key":"TRK/227","name":"Borg Cube","colors":5,"identity":5,"manaValue":7.0,"games":7,"legalityMask":1,"rarity":"mythic","setName":"Star Trek","artist":"Alexander Forssberg","released":20261113,"layout":"normal"}
 {"key":"TRK/228","name":"The City on the Edge of Forever","colors":5,"identity":5,"manaValue":5.0,"games":7,"legalityMask":0,"rarity":"rare","setName":"Star Trek","artist":"Peter Diamond","released":20261113,"layout":"saga"}
 {"key":"TRK/229","name":"Cleveland Booker, Empath","colors":24,"identity":24,"manaValue":4.0,"games":7,"legalityMask":1,"rarity":"uncommon","setName":"Star Trek","artist":"Kaitlyn McCulley","released":20261113,"layout":"normal"}

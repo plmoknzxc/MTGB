@@ -1,11 +1,13 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
 using UnityEngine;
 
 /// <summary>Local per-printing artwork overrides. All methods run on Unity's main thread.</summary>
 public static class CardArtImportService
 {
-    public static string Root => Path.Combine(Application.persistentDataPath, "CustomCardImages");
+    public static string Root => Path.GetFullPath(Path.Combine(Application.persistentDataPath, "CustomCardImages"));
     public static event Action<string, int> Changed;
 
     public static string GetPath(CardDefinition card, int faceIndex = 0)
@@ -13,12 +15,12 @@ public static class CardArtImportService
         if (card == null || card.forgeAmbiguous || !PrintingKeyUtility.TryGetPrinting(card, out var set, out var number)
             || set.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || number.IndexOfAny(new[] { '/', '\\', ':' }) >= 0)
             throw new ArgumentException("需要有效且无歧义的卡牌版本。");
-        bool validFace = faceIndex == 0;
+        bool validFace = faceIndex == 0 || faceIndex == 1 && card.forgeSplitType is ("Modal" or "Transform");
         if (card.features != null)
             foreach (var feature in card.features)
                 if (feature != null && feature.faceIndex == faceIndex && faceIndex >= 0) validFace = true;
         if (!validFace) throw new ArgumentOutOfRangeException(nameof(faceIndex));
-        // One canonical file avoids stale JPG/PNG precedence when replacing formats.
+        // Existing installations may have a single override at this path.
         return PrintingKeyUtility.BuildImagePath(Root, set.ToUpperInvariant(), number, faceIndex, ".image");
     }
 
@@ -27,7 +29,38 @@ public static class CardArtImportService
         path = null;
         try { path = GetPath(card, faceIndex); }
         catch (ArgumentException) { return false; }
+        string active = PlayerPrefs.GetString(Preference(card, faceIndex), "");
+        if (active == "default") return false;
+        if (active.Length != 0)
+        {
+            if (!PrintingKeyUtility.IsSafePathSegment(active)) return false;
+            path = Path.Combine(path + ".gallery", active);
+        }
         return File.Exists(path);
+    }
+
+    private static string Preference(CardDefinition card, int faceIndex) => $"CardArt.Local.{card.PrintingKey}/{faceIndex}";
+
+    public static string[] List(CardDefinition card, int faceIndex)
+    {
+        string legacy = GetPath(card, faceIndex);
+        string directory = legacy + ".gallery";
+        var paths = Directory.Exists(directory) ? Directory.GetFiles(directory, "*.image") : Array.Empty<string>();
+        Array.Sort(paths, StringComparer.Ordinal);
+        return File.Exists(legacy) ? new[] { legacy }.Concat(paths).ToArray() : paths;
+    }
+
+    public static void Select(CardDefinition card, int faceIndex, string path)
+    {
+        string legacy = GetPath(card, faceIndex);
+        if (path != null && !List(card, faceIndex).Contains(path))
+            throw new InvalidDataException("找不到这张牌的本地异画。");
+        string key = Preference(card, faceIndex);
+        if (path == legacy || path == null && !File.Exists(legacy)) PlayerPrefs.DeleteKey(key);
+        else PlayerPrefs.SetString(key, path == null ? "default" : Path.GetFileName(path));
+        PlayerPrefs.Save();
+        CardImageLibrary.InvalidateDisplayedArtwork();
+        Changed?.Invoke(card.PrintingKey, faceIndex);
     }
 
     public static string Import(CardDefinition card, string sourceFile, int faceIndex = 0)
@@ -53,27 +86,29 @@ public static class CardArtImportService
             if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
             else UnityEngine.Object.DestroyImmediate(texture);
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(target));
+        string directory = target + ".gallery";
+        Directory.CreateDirectory(directory);
+        using (var hash = SHA256.Create())
+            target = Path.Combine(directory, BitConverter.ToString(hash.ComputeHash(bytes)).Replace("-", "") + ".image");
         string temporary = target + "." + Guid.NewGuid().ToString("N") + ".import";
         try
         {
-            File.WriteAllBytes(temporary, bytes);
-            if (File.Exists(target)) File.Replace(temporary, target, null);
-            else File.Move(temporary, target);
+            if (!File.Exists(target))
+            {
+                File.WriteAllBytes(temporary, bytes);
+                File.Move(temporary, target);
+            }
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
-        CardImageLibrary.InvalidateMissingImages();
-        Changed?.Invoke(card.PrintingKey, faceIndex);
+        Select(card, faceIndex, target);
         return target;
     }
 
     public static bool Remove(CardDefinition card, int faceIndex = 0)
     {
-        string path = GetPath(card, faceIndex);
-        if (!File.Exists(path)) return false;
+        if (!TryGetPath(card, faceIndex, out string path)) return false;
         File.Delete(path);
-        CardImageLibrary.InvalidateMissingImages();
-        Changed?.Invoke(card.PrintingKey, faceIndex);
+        Select(card, faceIndex, null);
         return true;
     }
 }

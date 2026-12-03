@@ -70,17 +70,20 @@ public sealed class ReplayBrowser : MonoBehaviour
         scenery.raycastTarget = false;
         details = ReplayWidgets.Label(plate, "选择一场对局", 0, 74, 518, 52, 21);
         details.color = MenuVisualTheme.Silver;
+        MenuTypography.OutlineOnArt(details);
         Text PlayerLabel(float y)
         {
             var player = ReplayWidgets.Label(plate, "", 0, y, 518, 55, 30);
             player.GetComponent<PreferenceText>().Literal = true;
             player.resizeTextForBestFit = true; player.resizeTextMinSize = 14; player.resizeTextMaxSize = 36;
             MenuTypography.Use(player, MenuTypography.Face.Heading);
+            MenuTypography.OutlineOnArt(player);
             return player;
         }
         for (int i = 0; i < playerLabels.Length; i++) playerLabels[i] = PlayerLabel(0);
         versus = ReplayWidgets.Label(plate, "", 0, -28, 518, 32, 16);
         MenuTypography.Use(versus, MenuTypography.Face.Control);
+        MenuTypography.OutlineOnArt(versus);
         versus.color = MenuVisualTheme.SideAccent;
         timing = ReplayWidgets.Label(info, "", 0, -61, 572, 46, 22);
         filename = ReplayWidgets.Label(info, "", 0, -126, 572, 78, 17);
@@ -99,8 +102,10 @@ public sealed class ReplayBrowser : MonoBehaviour
         GamePreferences.Changed += RefreshPresentation;
         RefreshFiles();
     }
+    private System.Threading.CancellationTokenSource playbackRead;
     private void OnDestroy()
     {
+        playbackRead?.Cancel();
         previewRead?.Cancel();
         previewRead?.Dispose();
         ReplayRepository.Changed -= RefreshFiles;
@@ -118,12 +123,19 @@ public sealed class ReplayBrowser : MonoBehaviour
     {
         try {
             files = ReplayRepository.ListFiles();
+            page = Math.Min(page, Math.Max(0, (files.Length - 1) / PageSize));
             if (selectedPath != null && Array.IndexOf(files, selectedPath) < 0) {
                 ++selectionRevision; selected = null; selectedPath = null;
                 previewRead?.Cancel();
+                playbackRead?.Cancel();
+                opening = false;
+                status.text = "";
                 ClearPreview("选择一场对局");
+            } else if (selectedPath != null && (selected == null || !selected.Matches(new FileInfo(selectedPath)))) {
+                Select(selectedPath);
+                return;
             }
-            page = Math.Min(page, Math.Max(0, (files.Length - 1) / PageSize)); RenderFiles();
+            RenderFiles();
         }
         catch (Exception e) { status.text = e.Message; }
     }
@@ -190,6 +202,7 @@ public sealed class ReplayBrowser : MonoBehaviour
     }
     public async void Select(string path)
     {
+        playbackRead?.Cancel();
         int request = ++selectionRevision;
         previewRead?.Cancel();previewRead?.Dispose();previewRead=new CancellationTokenSource();var cancellation=previewRead.Token;
         opening=false; selected = null; selectedPath = path; play.interactable = export.interactable = false;
@@ -250,13 +263,17 @@ public sealed class ReplayBrowser : MonoBehaviour
         if(opening)return;
         int request=selectionRevision;string path=selectedPath;opening=true;
         play.interactable=export.interactable=false;status.text="正在加载录像…";
+        using var reader=new System.Threading.CancellationTokenSource();playbackRead=reader;
         try{
-            var replay=await Task.Run(()=>ReplayRepository.Load(path));
-            if(this==null||request!=selectionRevision)return;
-            if(OnlineMatchService.Instance?.IsInMatch==true){status.text="请先完成当前对局。";return;}
+            IProgress<int> progress=new Progress<int>(n=>{
+                if(this!=null&&request==selectionRevision&&opening)status.text=$"正在用本地卡库重演 · {n}%";
+            });
+            var replay=await Task.Run(()=>ReplayRepository.Load(path,reader.Token,progress.Report));
+            if(this==null||request!=selectionRevision){replay.ReleaseCache();return;}
+            if(OnlineMatchService.Instance?.IsInMatch==true){replay.ReleaseCache();status.text="请先完成当前对局。";return;}
             ReplayPlayback.Open(replay,path,video);Destroy(gameObject);
         }catch(Exception e){if(this!=null&&request==selectionRevision)status.text=e.Message;}
-        finally{if(this!=null&&request==selectionRevision){opening=false;RenderFiles();}}
+        finally{if(playbackRead==reader){playbackRead=null;if(this!=null){opening=false;RenderFiles();}}}
     }
     private void ShowDeleteSelected()
     {

@@ -32,6 +32,10 @@ import java.util.*;
 public abstract class InputPayMana extends InputSyncronizedBase {
     private static final long serialVersionUID = 718128600948280315L;
 
+    public interface ManaActivationPreview {
+        boolean prepareManaColor(SpellAbility ability);
+    }
+
     protected int phyLifeToLose = 0;
 
     protected final Player player;
@@ -349,6 +353,9 @@ public abstract class InputPayMana extends InputSyncronizedBase {
         locked = true;
         game.getAction().invoke(() -> {
             try {
+                if (getController().getGui() instanceof ManaActivationPreview preview && !preview.prepareManaColor(chosen)) {
+                    return;
+                }
                 if (PlaySpellAbility.playSpellAbility(getController(), chosen.getActivatingPlayer(), chosen)) {
                     final List<AbilityManaPart> manaAbilities = chosen.getAllManaParts();
                     boolean restrictionsMet = true;

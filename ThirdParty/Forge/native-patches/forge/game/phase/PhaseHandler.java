@@ -79,7 +79,7 @@ public class PhaseHandler implements IHasForgeLog {
     private int nCombatsThisTurn = 0;
     private int nMainsThisTurn = 0;
     private int nEndOfTurnsThisTurn = 0;
-    private int planarDiceSpecialActionThisTurn = 0;
+    private final java.util.Map<Player,Integer> planarSpecialActions = new java.util.HashMap<>();
 
     private Player playerTurn = null;
     private Player playerPreviousTurn = null;
@@ -689,7 +689,7 @@ public class PhaseHandler implements IHasForgeLog {
                     final Map<AbilityKey, Object> runParams = AbilityKey.mapFromPlayer(playerTurn);
                     game.getTriggerHandler().runTrigger(TriggerType.TurnBegin, runParams, false);
                 }
-                planarDiceSpecialActionThisTurn = 0;
+                planarSpecialActions.clear();
                 // Play the End Turn sound
                 game.fireEvent(new GameEventTurnEnded());
                 game.getUndoManager().barrier("Turn Ended.");
@@ -1069,6 +1069,7 @@ public class PhaseHandler implements IHasForgeLog {
         game.setMonarchBeginTurn(game.getMonarch());
 
         if (game.getRules().hasAppliedVariant(GameType.Planechase)) {
+            game.assignPlanarController(next);
             for (Card p :game.getActivePlanes()) {
                 if (p != null) {
                     p.setController(next, 0);
@@ -1561,11 +1562,11 @@ public class PhaseHandler implements IHasForgeLog {
         onPhaseBegin();
     }
 
-    public int getPlanarDiceSpecialActionThisTurn() {
-        return planarDiceSpecialActionThisTurn;
+    public int getPlanarDiceSpecialActionThisTurn(Player player) {
+        return planarSpecialActions.getOrDefault(player, 0);
     }
-    public void incPlanarDiceSpecialActionThisTurn() {
-        planarDiceSpecialActionThisTurn++;
+    public void incPlanarDiceSpecialActionThisTurn(Player player) {
+        planarSpecialActions.merge(player, 1, Integer::sum);
     }
 
     public String debugPrintState(boolean hasPriority) {

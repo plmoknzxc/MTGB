@@ -34,6 +34,10 @@ public sealed partial class ForgeBattlefieldController
     private RectTransform fourTargetBackdrop;
     private readonly Dictionary<GameObject,bool> hiddenSelectionHandRoots=new();
 
+    private bool CardPickerCoversBattlefield => integrated && !viewingBattlefield && cardSelectionOverlay!=null && cardSelectionOverlay.gameObject.activeInHierarchy;
+    private bool BrowsingZoneCards => browsedZone!=null && cardSelectionReadOnly
+        && cardSelectionOverlay!=null && cardSelectionOverlay.gameObject.activeInHierarchy;
+
     private void RefreshSelectionHandVisibility()
     {
         if (FourSeatInputBlocked) {
@@ -41,7 +45,7 @@ public sealed partial class ForgeBattlefieldController
             draggingBattlefield = false;
             foreach (var handle in fourHandles) if (handle != null) handle.CancelDrag();
         }
-        bool targets = IsFourPlayerScene && UsesTargetWindow && stackList!=null && stackList.gameObject.activeSelf && !viewingBattlefield;
+        bool targets = (IsFourPlayerScene || crowdedDuelTargets) && UsesTargetWindow && stackList!=null && stackList.gameObject.activeSelf && !viewingBattlefield;
         if (targets && fourTargetBackdrop==null) {
             fourTargetBackdrop=Panel(surface,"TargetSelectionBackdrop",Vector2.zero,Vector2.zero,new Color(.025f,.025f,.05f,.57f));
             fourTargetBackdrop.anchorMin=Vector2.zero;fourTargetBackdrop.anchorMax=Vector2.one;
@@ -49,9 +53,13 @@ public sealed partial class ForgeBattlefieldController
             SetOverlayLayer(fourTargetBackdrop,DecisionLayerOffset-1,true);
         }
         if (fourTargetBackdrop!=null) fourTargetBackdrop.gameObject.SetActive(targets);
-        bool modal=IsRedesignLayout&&!viewingBattlefield
-            &&(cardSelectionOverlay!=null&&cardSelectionOverlay.gameObject.activeInHierarchy
-                ||fourCombatRoot!=null&&fourCombatRoot.gameObject.activeInHierarchy);
+        if(CardPickerCoversBattlefield && Node("InspectPanel").gameObject.activeSelf) {
+            Node("InspectPanel").gameObject.SetActive(false);
+            inspectedCardId=0;
+            hoveredStack=null;
+        }
+        bool modal=IsRedesignLayout&&(CardPickerCoversBattlefield ||
+            !viewingBattlefield && fourCombatRoot!=null && fourCombatRoot.gameObject.activeInHierarchy);
         if(modal){
             // Hand meshes, separate cost labels, captions and backplates live
             // in different render layers. Disable their roots together while
@@ -84,7 +92,7 @@ public sealed partial class ForgeBattlefieldController
         yield return choiceHintPanel;
         yield return handChoiceActions;
         if(handSelectionPrompt!=null)yield return handSelectionPrompt.rectTransform;
-        foreach(var window in cardNoticeWindows.Values)yield return window;
+        yield return cardNoticeWindow;
         if(targetArrow!=null)yield return targetArrow.transform as RectTransform;
         if(integrated && actionRoot!=null)yield return actionRoot.parent.parent as RectTransform;
     }
@@ -154,7 +162,7 @@ public sealed partial class ForgeBattlefieldController
         // return action, including while browsing the read-only zones.
         var passiveActionRoot=integrated&&actionRoot!=null?actionRoot.parent.parent as RectTransform:null;
         bool hasWindow=windows.Any(w=>w!=passiveActionRoot&&w!=noticeHistory&&w!=noticeToast&&w!=randomResultRoot);
-        viewBattlefieldButton.gameObject.SetActive(!endReview&&!viewingBattlefield&&(!IsRedesignLayout||hasWindow)&&windows.Length>0);
+        viewBattlefieldButton.gameObject.SetActive(!endReview&&!viewingBattlefield&&!BrowsingZoneCards&&(!IsRedesignLayout||hasWindow)&&windows.Length>0);
         returnSelectionButton.gameObject.SetActive(!endReview&&viewingBattlefield);
         if(noticeHistoryButton!=null)((RectTransform)noticeHistoryButton.transform).anchoredPosition=new Vector2(windows.Length>0?360:128,-48);
         if(viewingBattlefield)foreach(var window in windows) {
@@ -168,7 +176,7 @@ public sealed partial class ForgeBattlefieldController
     public void ViewBattlefield()
     {
         if(service?.EndReview!=null&&endDialog!=null){ContinueEndReview();return;}
-        if(viewingBattlefield||!BattlefieldWindows().Any(w=>w!=null&&w.gameObject.activeInHierarchy))return;
+        if(viewingBattlefield||BrowsingZoneCards||!BattlefieldWindows().Any(w=>w!=null&&w.gameObject.activeInHierarchy))return;
         viewingBattlefield=true;battlefieldViewContext=StackTargetContext;
         if(IsFourPlayerScene)PresentFourTargetList();
         if(IsRedesignLayout){ApplyRedesignHandOffset(opponentFan,0,true);FitFieldBetweenHands();}

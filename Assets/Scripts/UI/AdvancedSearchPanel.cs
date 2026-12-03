@@ -78,7 +78,7 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         Field(1, 7, "画师", draft.Artist, v => draft.Artist = v);
         Field(0, 8, "发行起日（YYYY-MM-DD）", draft.From, v => draft.From = v);
         Field(1, 8, "发行止日（YYYY-MM-DD）", draft.To, v => draft.To = v);
-        var format = Choice(0, 9, "赛制（本地现行禁限表）", new[] { "不限" }.Concat(DeckFormatLegality.Keys.Select(DeckFormatLegality.FormatName)).ToArray(), draft.Format, v => draft.Format = v);
+        FormatChoice();
         Choice(1, 9, "合法性", new[] { "合法", "限一", "禁止" }, draft.Status, v => draft.Status = v);
         Choice(0, 10, "卡牌版式", new[] { "不限", "普通版式", "转化双面", "模式双面", "历险", "连体", "倒转", "融合", "传纪", "职业" }, draft.Layout, v => draft.Layout = v);
         Choice(1, 10, "卡牌来源", new[] { "全部内容", "官方卡牌", "DIY 卡牌" }, draft.Source, v => draft.Source = v);
@@ -88,7 +88,7 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         message = ReplayWidgets.Label(panel, "正在读取筛选资料…", 0, -378, 1032, 42, 16);
         apply = ReplayWidgets.Button(panel, "查看结果", -358, -432, 240, Apply, true);
         MenuVisualTheme.StyleDeckTool(apply,true);
-        MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(panel, "重置条件", 0, -432, 240, () =>
+        MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(panel, "重置", 0, -432, 240, () =>
         { Destroy(panel.gameObject); read.Clear(); Build(new AdvancedCardSearch()); }));
         MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(panel, "取消", 358, -432, 240, () => Destroy(gameObject)));
         apply.interactable = false;
@@ -195,6 +195,48 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
     {
         if (setPicker == null) setPicker = SetBrowserPanel.Show(transform, target);
     }
+    void FormatChoice()
+    {
+        string selected=draft.Format>0 ? DeckFormatLegality.Keys[draft.Format-1] : null;
+        var keys=CommanderFormatMenu.DeckFamilies;
+        int initial=Array.IndexOf(keys,CommanderFormatMenu.Family(selected))+1;
+        var family=Choice(0,9,"赛制",new[]{"不限"}.Concat(keys.Select(CommanderFormatMenu.FamilyLabel)).ToArray(),initial,null);
+        var variant=Instantiate(family,content,false);
+        variant.name="Search_CommanderVariant";
+        variant.onValueChanged=new Dropdown.DropdownEvent();
+        variant.ClearOptions();
+        variant.AddOptions(CommanderFormatMenu.Variants.Select(CommanderFormatMenu.VariantLabel).ToList());
+        string rule=DeckCommander.IsFormat(selected) ? selected : "commander";
+        variant.SetValueWithoutNotify(Array.IndexOf(CommanderFormatMenu.Variants,rule));
+        var a=(RectTransform)family.transform;
+        var b=(RectTransform)variant.transform;
+        var banlist=Instantiate(variant,content,false);
+        banlist.name="Search_CommanderBanlist";
+        banlist.ClearOptions();
+        banlist.AddOptions(CommanderFormatMenu.BanlistOptions.ToList());
+        banlist.SetValueWithoutNotify(draft.CommanderNoBanlist ? 1 : 0);
+        var c=(RectTransform)banlist.transform;
+        b.anchoredPosition=new Vector2(X(0)+4,a.anchoredPosition.y);
+        b.sizeDelta=new Vector2(132,b.sizeDelta.y);
+        c.anchoredPosition=new Vector2(X(0)+163,a.anchoredPosition.y);
+        c.sizeDelta=new Vector2(166,c.sizeDelta.y);
+        void Arrange(int value) {
+            bool show=value>0 && keys[value-1]=="commander";
+            variant.gameObject.SetActive(show);
+            banlist.gameObject.SetActive(show);
+            a.anchoredPosition=new Vector2(X(0)-(show?159:0),a.anchoredPosition.y);
+            a.sizeDelta=new Vector2(show?174:492,a.sizeDelta.y);
+        }
+        family.onValueChanged.AddListener(Arrange);
+        Arrange(initial);
+        read.Add(()=>{
+            string familyKey=family.value==0 ? null : keys[family.value-1];
+            string variantKey=CommanderFormatMenu.Variants[variant.value];
+            draft.Format=Array.IndexOf(DeckFormatLegality.Keys,CommanderFormatMenu.Format(familyKey,variantKey))+1;
+            draft.CommanderNoBanlist=familyKey=="commander" && banlist.value==1;
+        });
+    }
+
     Dropdown Choice(int col, int row, string title, string[] options, int selected, Action<int> assign)
     {
         Heading(col, row, title);
@@ -212,7 +254,7 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         dropdown.itemText.GetComponent<PreferenceText>()?.SetBaseSize(18);
         dropdown.captionText.horizontalOverflow = HorizontalWrapMode.Overflow;
         DropdownChevron.Apply(dropdown);
-        read.Add(() => assign(dropdown.value));
+        if(assign!=null)read.Add(() => assign(dropdown.value));
         return dropdown;
     }
     void ColorRow(int col, int row, string title, int selected, Action<int> assign)

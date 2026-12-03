@@ -19,15 +19,20 @@ public static class CardArtImportValidation
             Require(CardImageLibrary.TryFindImagePath(card, 0, out var selected) && selected == target, "Custom priority");
             Require(!CardImageLibrary.TryFindImagePath(card, 0, out _, false), "Custom treated as downloaded official art");
             Require(CardImageLibrary.TryLoadFullCard(card, out var sprite) && sprite != null, "Custom image display");
-            CardArtImportService.Import(card, second);
-            Require(Convert.ToBase64String(File.ReadAllBytes(target)) == Convert.ToBase64String(File.ReadAllBytes(second)), "Replacement failed");
+            string other = CardArtImportService.Import(card, second);
+            Require(other != target && CardArtImportService.List(card,0).Length == 2, "Distinct variants lost");
+            Require(CardArtImportService.TryGetPath(card,0,out selected) && selected==other,"Newest not active");
+            Require(CardArtImportService.Import(card,second)==other && CardArtImportService.List(card,0).Length==2,"Duplicate file added");
             bool rejected = false;
             try { CardArtImportService.Import(card, Path.Combine(PrintingKeyUtility.ApplicationRoot, "card-images.example.json")); }
             catch (InvalidDataException) { rejected = true; }
-            Require(rejected && Convert.ToBase64String(File.ReadAllBytes(target)) == Convert.ToBase64String(File.ReadAllBytes(second)), "Invalid import replaced good art");
+            Require(rejected && CardArtImportService.TryGetPath(card,0,out selected) && selected==other, "Invalid import replaced good art");
+            CardArtImportService.Select(card,0,target);
+            Require(CardImageLibrary.TryLoadFullCard(card,out sprite) && CardImageLibrary.TryGetImageSource(sprite,out var path) && path==target,"Same-frame selection stale");
             CardArtImportService.Import(card, first, 1);
             Require(CardImageLibrary.TryLoadBackFace(card, out sprite), "Back face import");
-            Require(CardArtImportService.Remove(card) && !CardArtImportService.TryGetPath(card, 0, out _), "Remove override");
+            CardArtImportService.Select(card,0,null);
+            Require(!CardArtImportService.TryGetPath(card,0,out _) && CardArtImportService.List(card,0).Length==2,"Reset discarded collection");
             Require(CardArtImportService.TryGetPath(card, 1, out _), "Front removal affected back");
             Require(card.PrintingKey == key, "Rules identity changed");
             bool badFace = false;
@@ -37,12 +42,16 @@ public static class CardArtImportValidation
             // Test recovery on a synthetic identity whose fallback is an installed real printing.
             card.oracleID = bolt.oracleID;
             Require(CardImageLibrary.TryLoadFullCard(card, out sprite) && sprite != null, "Restore base art");
-            return "PASS: import byte preservation, priority, official status isolation, display, replacement, invalid input preservation, back face, remove, restore, face validation";
+            CardArtImportService.Select(card,0,other);
+            Require(CardImageLibrary.TryLoadFullCard(card,out sprite) && CardImageLibrary.TryGetImageSource(sprite,out path) && path==other,"Localized fallback hid selected artwork");
+            return "PASS: two variants, duplicate import, selected scan beats localized fallback, same-frame switch, invalid input preservation, exact printing, back face, reset and restore";
         }
         finally
         {
-            CardArtImportService.Remove(card, 0);
-            CardArtImportService.Remove(card, 1);
+            CardArtImportService.Select(card,0,null);
+            CardArtImportService.Select(card,1,null);
+            string fixture=Path.Combine(CardArtImportService.Root,card.setCode.ToUpperInvariant());
+            if (Directory.Exists(fixture)) Directory.Delete(fixture,true);
         }
     }
     private static void Require(bool value, string message) { if (!value) throw new Exception(message); }

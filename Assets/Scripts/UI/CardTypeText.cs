@@ -14,7 +14,7 @@ public static class CardTypeText
     private static Regex terms;
     private static readonly Dictionary<string, string> Fallback = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
         {"Artifact", "神器"}, {"Battle", "战役"}, {"Creature", "生物"}, {"Enchantment", "结界"}, {"Instant", "瞬间"},
-        {"Kindred", "亲缘"}, {"Land", "地"}, {"Planeswalker", "鹏洛客"}, {"Sorcery", "法术"},
+        {"Kindred", "亲缘"}, {"Land", "地"}, {"Plane", "时空"}, {"Phenomenon", "异象"}, {"Planeswalker", "鹏洛客"}, {"Sorcery", "法术"},
         {"Basic", "基本"}, {"Legendary", "传奇"}, {"Ongoing", "持续"}, {"Snow", "雪境"}, {"World", "世界"},
         {"Human", "人类"}, {"Elf", "妖精"}, {"Goblin", "鬼怪"}, {"Dragon", "龙"}, {"Zombie", "灵俑"},
         {"Vampire", "吸血鬼"}, {"Angel", "天使"}, {"Wizard", "法术师"}, {"Warrior", "战士"}, {"Soldier", "士兵"},

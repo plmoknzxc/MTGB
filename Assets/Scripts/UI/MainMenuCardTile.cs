@@ -10,9 +10,20 @@ public enum MainMenuCardTileZone
     Commander
 }
 
+public interface IDeckTileActions
+{
+    void BeginCardHover(MainMenuCardTile tile);
+    void EndCardHover(MainMenuCardTile tile);
+    void OnCardTileSelected(MainMenuCardTile tile);
+    void ChangeCardQuantity(MainMenuCardTile tile, int delta);
+    void BeginCardDrag(MainMenuCardTile tile, PointerEventData eventData);
+    void UpdateCardDrag(PointerEventData eventData);
+    void EndCardDrag(MainMenuCardTile tile, PointerEventData eventData);
+}
+
 public sealed class MainMenuCardTile : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    private MainMenuController controller;
+    private IDeckTileActions controller;
     private CardDefinition card;
     private MainMenuCardTileZone zone;
     private Outline outline;
@@ -66,7 +77,7 @@ public sealed class MainMenuCardTile : MonoBehaviour, IPointerEnterHandler, IPoi
         RefreshCountBadge();
     }
 
-    public void Configure(MainMenuController owner, CardDefinition cardDefinition, MainMenuCardTileZone tileZone)
+    public void Configure(IDeckTileActions owner, CardDefinition cardDefinition, MainMenuCardTileZone tileZone)
     {
         controller = owner;
         card = cardDefinition;

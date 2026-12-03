@@ -19,12 +19,13 @@ public sealed class ForgeHandFanNavigation : MonoBehaviour, IBeginDragHandler, I
     public void ConfigurePaging(RectTransform inputSpace,Action<int> onTurn)
     {Configure(inputSpace,0,null);turnPage=onTurn;}
     public void MoveBy(float distance){if(CanPan)SetOffset(Offset+distance);}
-    public void CancelDrag(){IsDragging=false;}
+    public void CancelDrag(){IsDragging=false;BattlefieldCardDragCapture.Release(this);}
     private void SetOffset(float value){Offset=Mathf.Clamp(value,-limit,limit);moved?.Invoke(Offset);}
     public void OnBeginDrag(PointerEventData data)
     {
         if(!CanBrowse||data.button is not (PointerEventData.InputButton.Left or PointerEventData.InputButton.Middle))return;
         if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(space,data.pressPosition,data.pressEventCamera,out start))return;
+        if(!BattlefieldCardDragCapture.Begin(this))return;
         startOffset=Offset;IsDragging=true;data.eligibleForClick=false;
     }
     public void OnDrag(PointerEventData data)
@@ -36,7 +37,7 @@ public sealed class ForgeHandFanNavigation : MonoBehaviour, IBeginDragHandler, I
     {
         if(!IsDragging)return;
         if(turnPage!=null){
-            IsDragging=false;data.eligibleForClick=false;
+            CancelDrag();data.eligibleForClick=false;
             if(RectTransformUtility.ScreenPointToLocalPointInRectangle(space,data.position,data.pressEventCamera,out var end)){
                 Vector2 travel=end-start;
                 if(Mathf.Abs(travel.x)>=42 && Mathf.Abs(travel.x)>Mathf.Abs(travel.y))
@@ -44,7 +45,7 @@ public sealed class ForgeHandFanNavigation : MonoBehaviour, IBeginDragHandler, I
             }
             return;
         }
-        OnDrag(data);IsDragging=false;data.eligibleForClick=false;
+        OnDrag(data);CancelDrag();data.eligibleForClick=false;
         data.pointerEnter?.GetComponentInParent<ForgeBattlefieldCardPointer>()?.OnPointerEnter(data);
     }
     private void OnDisable(){CancelDrag();}

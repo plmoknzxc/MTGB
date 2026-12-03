@@ -109,7 +109,6 @@ public sealed partial class ForgeBattlefieldController
         if(tabs==null){
             tabs=Rect(surface,other?"OtherHandSourceTabs":"HandSourceTabs",Vector2.zero,new Vector2(600,36));
             if(other)otherSourceTabs=tabs;else handSourceTabs=tabs;
-            SetOverlayLayer(tabs,HandTabLayer,true);
         }
         tabs.gameObject.SetActive(true);
         var buttons=other?otherSourceButtons:handSourceButtons;
@@ -124,8 +123,9 @@ public sealed partial class ForgeBattlefieldController
         float lane=other?RedesignOtherHandMaximumWidth:RedesignHandMaximumWidth;
         bool tide=HudTheme?.IsTidelights==true;
         if(other)redesignOtherLane=lane;else redesignOwnLane=lane;
-        SetOverlayLayer(tabs,choosingHand?DecisionLayerOffset+1:HandTabLayer,true);
-        if(!choosingHand && tabs.anchoredPosition3D.z!=0){
+        bool useDecisionCanvas=choosingHand && worldTable==null;
+        SetOverlayLayer(tabs,useDecisionCanvas?DecisionLayerOffset+1:HandTabLayer,true);
+        if(!useDecisionCanvas && tabs.anchoredPosition3D.z!=0){
             var position=tabs.anchoredPosition3D;position.z=0;tabs.anchoredPosition3D=position;
         }
         const float gap=RedesignSourceGap;
@@ -310,7 +310,7 @@ public sealed partial class ForgeBattlefieldController
             tabs.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Max(1,width-48-fan.pageTrim));
             tabs.anchoredPosition=new Vector2(RedesignHandLeft(fan.opponent)+width*.5f,y);
         }
-        if(handSourceTabs!=null)Position(handSourceTabs,ownFan,RedesignHandWidth,redesignHandExpanded?RedesignHandTrayHeight-RedesignHandTrayLower+ExpandedSourceLift-6-handSourceTabs.rect.height*.5f:24);
+        if(handSourceTabs!=null)Position(handSourceTabs,ownFan,RedesignHandWidth,redesignHandExpanded?ownTrayHeight-RedesignHandTrayLower+ExpandedSourceLift-6-handSourceTabs.rect.height*.5f:24);
         if(otherSourceTabs!=null)Position(otherSourceTabs,opponentFan,RedesignOtherHandWidth,-redesignOtherCardsBottom-4-otherSourceTabs.rect.height*.5f);
     }
 

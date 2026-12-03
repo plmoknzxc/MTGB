@@ -52,7 +52,7 @@ public sealed class ReplayPlayback : MonoBehaviour
         ReplayWidgets.Button(bar, "返回录像", -540, 24, 160, Exit);
         playText = ReplayWidgets.Button(bar, "暂停", -395, 24, 110, () => {
             Playing = !Playing;
-            if (Playing && lastFrame == Replay.frames.Count - 1) { Position = 0; Render(0,true); }
+            if (Playing && lastFrame == Replay.FrameCount - 1) { Position = 0; Render(0,true); }
         }).GetComponentInChildren<Text>();
         ReplayWidgets.Button(bar, "上一步", -275, 24, 110, () => Step(-1));
         ReplayWidgets.Button(bar, "下一步", -155, 24, 110, () => Step(1));
@@ -107,8 +107,8 @@ public sealed class ReplayPlayback : MonoBehaviour
     private void Step(int direction)
     {
         Playing = false;
-        int frame = Mathf.Clamp(lastFrame + direction, 0, Replay.frames.Count - 1);
-        Position = Replay.frames[frame].time;
+        int frame = Mathf.Clamp(lastFrame + direction, 0, Replay.FrameCount - 1);
+        Position = Replay.TimeAt(frame);
         Render(frame,true);
     }
     private void Render(int frame,bool seek)
@@ -118,9 +118,9 @@ public sealed class ReplayPlayback : MonoBehaviour
         lastFrame = frame;
         lastPresentationRevision=GamePreferences.Revision;
         board.PresentReplayFrame(Replay,frame,Seat,seek);
-        if(frame==Replay.frames.Count-1){
+        if(frame==Replay.FrameCount-1){
             string winner=Replay.winnerSeat>0?Replay.players[Replay.winnerSeat-1]:null;
-            winner=OnlineRoomConfig.WinnerLabel(Replay.frames[frame].views[0],Replay.winnerSeat,winner);
+            winner=OnlineRoomConfig.WinnerLabel(Replay.Frame(frame).views[0],Replay.winnerSeat,winner);
             stateText.text=winner==null?GamePreferences.T(Replay.reason??"对局结束"):GamePreferences.Language switch {
                 "zh-CN"=>winner+" 获胜", "ja-JP"=>winner+"の勝利", _=>winner+" wins"
             };
@@ -133,5 +133,5 @@ public sealed class ReplayPlayback : MonoBehaviour
         if (controls != null) Destroy(controls.gameObject);
         Destroy(gameObject); SceneManager.LoadScene("Main");
     }
-    private void OnDestroy() { if (Current == this) Current = null; }
+    private void OnDestroy() { Replay?.ReleaseCache(); if (Current == this) Current = null; }
 }

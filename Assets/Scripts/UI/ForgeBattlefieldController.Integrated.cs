@@ -40,8 +40,7 @@ public sealed partial class ForgeBattlefieldController
         redesignProfile = authored.GetComponent<BattlefieldRedesignLayout>();
         worldTable = authored.GetComponent<BattlefieldWorldTable>();
         if (IsRedesignLayout && service == null) previewControlMode = ForgeControlMode.On;
-        foreach (var card in CardDatabaseRepository.LoadAll())
-            if (!card.forgeAmbiguous && !catalog.ContainsKey(card.PrintingKey)) catalog.Add(card.PrintingKey, card);
+        catalog = CardDatabaseRepository.BattlefieldPrintings();
         ownHand = (RectTransform)Node("PlayerHandRoot");
         otherHand = (RectTransform)Node("OpponentHandRoot");
         stackContent = (RectTransform)Node("StackColumn/Viewport/Content");
@@ -134,6 +133,10 @@ public sealed partial class ForgeBattlefieldController
         }
         SetText("PriorityPill/Text", view?.awaitingInput==true ? view.request.kind=="InputPassPriority"?"你有优先权":"等待你完成选择" : "等待对手操作");
         if(service?.IsSpectator==true) { SetText("PriorityPill/Text","观战 · 仅公开信息"); string name=PlayerDisplayName(view?.turnSeat??0);SetNamedPlayerText(SceneText("CornerCluster/ControlRow/TurnChip/TurnLabel"),TapPaymentText(name+"的回合",name+"'s turn",name+"のターン")); }
+        if(view?.twoHeadedGiant==true && turnNumber>0){
+            string team=OnlineRoomConfig.GiantLabel(view.turnSeat);
+            SetNamedPlayerText(SceneText("CornerCluster/ControlRow/TurnChip/TurnLabel"),TapPaymentText(team+"回合",team+"'s turn",team+"のターン"));
+        }
         if(IsDeclaringAttack)SetText("PriorityPill/Text",fourPlayerScene?TapPaymentText("宣告攻击","Declare attackers","攻撃クリーチャー指定"):"拖动生物选择攻击对象");
         // The former room/status line is hidden in the compact phase dock.
         // Preserve actionable transport feedback in the existing status slot.
@@ -153,7 +156,6 @@ public sealed partial class ForgeBattlefieldController
             var playerLabel=SceneText(plate+"/Name");
             SetNamedPlayerText(playerLabel,PlayerDisplayName(p.seat),p.seat);
             SetText(plate + "/Life", p.life.ToString());
-            SetText(plate + "/Sub", PlayerSummary(p,service?.LobbyState?.series));
             PresentPlayerLife(plate);
             PresentPlayerSummary(plate,p,service?.LobbyState?.series);
             var avatar = SceneButton(plate);
@@ -199,8 +201,7 @@ public sealed partial class ForgeBattlefieldController
         if(view?.request?.selectionPurpose=="optionalReplacement")advanceButton.gameObject.SetActive(false);
         endTurnButton.gameObject.SetActive(false);
         PresentManaPaymentActions();
-        int undo=OptionIndex("cancel");
-        undoManaButton.gameObject.SetActive(service?.CurrentPuzzle==null && view?.request?.kind=="InputPassPriority" && undo>=0 && view.request.options[undo].label.StartsWith("Undo"));
+        undoManaButton.gameObject.SetActive(service?.CurrentPuzzle==null && PresentedManaUndoIndex()>=0);
         undoManaButton.GetComponentInChildren<Text>().text=TapPaymentText("撤回 Z","Undo Z","戻す Z");
         undoManaButton.onClick.RemoveAllListeners();undoManaButton.onClick.AddListener(()=>TryUndoPresentedAction());undoManaButton.interactable=canAct;
         SetText("CornerCluster/ControlRow/EndTurnButton/Finish", "");
@@ -271,6 +272,8 @@ public sealed partial class ForgeBattlefieldController
         LayoutPhaseDock();
         PresentRedesignLayout();
         if(fourPlayerScene)FinishFourPlayerScene();
+        PresentPlanechase();
+        PresentClanAction();
         redesignProfile?.SetHudVisible(view?.players?.Length >= 2);
     }
     private void PresentMulliganChoices()
@@ -376,7 +379,12 @@ public sealed partial class ForgeBattlefieldController
     private int inspectedCardId, inspectHoverRevision;
     private RectTransform inspectAnchor;
     private readonly Vector3[] inspectCorners=new Vector3[4];
-    private void LeaveInspectCard() { if(this!=null && isActiveAndEnabled)StartCoroutine(CloseInspectWhenOutside(inspectHoverRevision)); }
+    private void LeaveInspectCard()
+    {
+        if(this==null || !isActiveAndEnabled)return;
+        if(BattlefieldCardDragCapture.Active)Node("InspectPanel").gameObject.SetActive(false);
+        else StartCoroutine(CloseInspectWhenOutside(inspectHoverRevision));
+    }
     private System.Collections.IEnumerator CloseInspectWhenOutside(int revision)
     {
         yield return new WaitForSecondsRealtime(GamePreferences.HoverCardDetails?.06f:.15f);
@@ -391,7 +399,10 @@ public sealed partial class ForgeBattlefieldController
     }
     private static string CurrentLandTypeLabel(string type)=>CardTypeText.Line(type);
     private bool inspectDualFace;
-    private void InspectIntegrated(ForgeCardView card)=>InspectIntegratedCore(card,true);
+    private void InspectIntegrated(ForgeCardView card)
+    {
+        if(!CardPickerCoversBattlefield)InspectIntegratedCore(card,true);
+    }
     private void InspectIntegratedCore(ForgeCardView card,bool showBothFaces)
     {
         if(sidebarHistoryInspection&&(historyInspectCard==null||card.id!=historyInspectCard.id))
@@ -435,7 +446,7 @@ public sealed partial class ForgeBattlefieldController
         if(publicCopy)catalog.TryGetValue(card.currentArtPrintingKey??"",out copiedDefinition);
         var copiedFeature=copiedDefinition?.features?.FirstOrDefault(f=>f!=null&&f.cardName==card.name);
         string copiedType=CopyTypeText(card.currentType,copiedDefinition,copiedFeature);
-        string copiedRules=card.stateName=="EmptyRoom"?"":copiedFeature!=null?GamePreferences.FeatureRules(copiedFeature):copiedDefinition!=null?GamePreferences.CardRules(copiedDefinition):(card.currentRules??"").Replace("\\n","\n");
+        string copiedRules=card.stateName=="EmptyRoom"?"":copiedFeature!=null?GamePreferences.FeatureRules(copiedFeature):copiedDefinition!=null?GamePreferences.CardRules(copiedDefinition):PrintedRuleText(card,card.currentRules??"");
         if(publicCopy){
             copiedType=definition!=null&&copiedType!=physicalType?ColoredDetail(copiedType,ChangedBlue):SafeDetail(copiedType);
             copiedRules=definition!=null&&copiedRules!=physicalRules?ColoredDetail(copiedRules,ChangedBlue):SafeDetail(copiedRules);
@@ -444,7 +455,7 @@ public sealed partial class ForgeBattlefieldController
         SetText("InspectPanel/SetNumber", card.faceDown ? "" : card.printingKey ?? "");
         SceneText("InspectPanel/Name").font=TemplateCardFace.DisplayNameNativeFont;
         SceneText("InspectPanel/Name").supportRichText=true;
-        SetText("InspectPanel/Name", definition != null && !card.faceDown && !card.backFace && !IsPreparedSpell(card) ? GamePreferences.CardName(definition) : card.name);
+        SetText("InspectPanel/Name", definition != null && !card.faceDown && !card.backFace && !IsPreparedSpell(card) ? GamePreferences.CardName(definition) : GamePreferences.CardFaceName(card.name));
         SceneText("InspectPanel/TypeLine").supportRichText=true;
         // Live land text expands subtype mana abilities and omits printed
         // reminders. Compare it only when native types or traits really changed.
@@ -452,7 +463,7 @@ public sealed partial class ForgeBattlefieldController
             !string.IsNullOrWhiteSpace(card.originalType) && !string.IsNullOrWhiteSpace(card.currentType) &&
             !CardTypeText.Parts(card.originalType).SequenceEqual(CardTypeText.Parts(card.currentType),StringComparer.OrdinalIgnoreCase);
         SetText("InspectPanel/TypeLine", card.faceDown ? "面朝下" : publicCopy ? copiedType : typeChanged ? ChangedTypeText(card.originalType,card.currentType) : VisibleCardType(card));
-        SetText("InspectPanel/Rules", publicCopy && card.hasCopyAbilityChanges ? CopyRulesText(card,copiedDefinition,copiedFeature) : card.hasAbilityChanges ? LocalizedChangedRules(card,card.originalAbilityText,card.currentAbilityText) : card.hasCurrentLandState && card.landTypesChanged || !card.hasCurrentLandState && card.originalRules!=null && card.currentRules!=card.originalRules ? LocalizedChangedRules(card,card.originalRules,card.currentRules) : publicCopy ? copiedRules : card.backFace || IsPreparedSpell(card) || card.token ? PrintedRuleText(card,card.currentRules?.Replace("\\n", "\n")) : GamePreferences.CardRules(definition));
+        SetText("InspectPanel/Rules", publicCopy && card.hasCopyAbilityChanges ? CopyRulesText(card,copiedDefinition,copiedFeature) : card.hasAbilityChanges ? LocalizedChangedRules(card,card.originalAbilityText,card.currentAbilityText) : card.hasCurrentLandState && card.landTypesChanged || !card.hasCurrentLandState && card.originalRules!=null && card.currentRules!=card.originalRules ? LocalizedChangedRules(card,card.originalRules,card.currentRules) : publicCopy ? copiedRules : card.backFace || IsPreparedSpell(card) || card.token || definition==null ? PrintedRuleText(card,(card.currentRules??card.originalRules)?.Replace("\\n", "\n")) : GamePreferences.CardRules(definition));
         if(specialized && !card.hasAbilityChanges && card.currentRules==card.originalRules) {
             var nativeFace=new CardFeatureDefinition { cardName=card.name,description=(card.currentRules??"").Replace("\\n","\n") };
             SetText("InspectPanel/Rules",GamePreferences.FeatureRules(nativeFace));
@@ -491,13 +502,18 @@ public sealed partial class ForgeBattlefieldController
             SetText("InspectPanel/Name",!inspectOriginalState&&card.name!=baselineName?ColoredDetail(label,ChangedBlue):SafeDetail(label));
         }
         if(card.genericEffectName)SetText("InspectPanel/Name",AbilitySourceName(card));
+        if(IsPlanarDie(card)){
+            SetText("InspectPanel/Name",TapPaymentText("时空骰","Planar die","次元ダイス"));
+            SetText("InspectPanel/TypeLine",TapPaymentText("特殊动作","Special action","特別な処理"));
+            SetText("InspectPanel/Rules",PlanarDieRules());
+        }
         var originalButton=Node("InspectPanel").Find("OriginalState")?.GetComponent<Button>();
         if(originalButton==null){
             originalButton=Button(Node("InspectPanel"),"OriginalState",TapPaymentText("原始状态","Original state","元の状態"),Vector2.zero,new Vector2(100,28),()=>{inspectOriginalState=!inspectOriginalState;InspectIntegrated(detailCard);},new Color(.12f,.16f,.2f));
             var r=(RectTransform)originalButton.transform;r.anchorMin=r.anchorMax=r.pivot=new Vector2(1,1);r.anchoredPosition=new Vector2(-16,-16);
             PreferenceText.SetSize(originalButton.GetComponentInChildren<Text>(),13);
         }
-        originalButton.gameObject.SetActive(!card.faceDown&&!card.emblem&&!card.effectMarker&&card.originalRules!=null);
+        originalButton.gameObject.SetActive(!card.faceDown&&!card.emblem&&!card.effectMarker&&!IsPlanarDie(card)&&card.originalRules!=null);
         originalButton.GetComponentInChildren<Text>().text=inspectOriginalState?TapPaymentText("返回变化","Current state","現在の状態"):TapPaymentText("原始状态","Original state","元の状態");
         var originalLabel=originalButton.GetComponentInChildren<Text>();
         PreferenceText.SetSize(originalLabel,13);

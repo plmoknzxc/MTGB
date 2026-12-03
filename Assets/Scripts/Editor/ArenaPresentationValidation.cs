@@ -333,7 +333,7 @@ public static class BattlefieldMenuValidation
         int submissions=0,concessions=0;
         var mountain=new ForgeCardView{id=600,name="Mountain",printingKey="10E/376",land=true,tapped=true};
         var state=new ForgeSeatView{seat=1,turn=2,turnSeat=1,phase="MAIN1",awaitingInput=true,
-            request=new ForgeRequest{requestId=800,seat=1,kind="InputPassPriority",options=new[]{new ForgeOption{id="ok",label="OK"},new ForgeOption{id="cancel",label="Undo"}}},
+            request=new ForgeRequest{requestId=800,seat=1,kind="InputPassPriority",options=new[]{new ForgeOption{id="ok",label="OK"},new ForgeOption{id="undo-mana",label="Undo mana"}}},
             players=new[]{new ForgePlayerView{seat=1,life=20,handCount=1,hand=new[]{new ForgeCardView{id=601,name="Mountain",printingKey="10E/376",land=true}},battlefield=new[]{mountain},graveyard=Array.Empty<string>()},
                 new ForgePlayerView{seat=2,life=20,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()}}};
         Action present=()=>ui.Present(state,1,true,_=>submissions++,()=>concessions++,"菜单与撤回验证");present();
@@ -359,11 +359,13 @@ public static class BattlefieldMenuValidation
         Require(concessions==1 && !GameSettingsPanel.IsOpen,"Concede should execute once, only after confirmation.");
         Require(ui.TryUndoPresentedAction() && submissions==1,"Available Forge undo did not submit.");
         Require(!ui.TryUndoPresentedAction() && submissions==1,"Undo submitted twice.");
-        state.request.requestId++;state.request.kind="InputPayMana";state.request.options[1].label="Cancel";present();
+        state.request.requestId++;state.request.kind="InputPayMana";state.request.options[1].id="cancel";state.request.options[1].label="Cancel";present();
         Require(!ui.TryUndoPresentedAction(),"Undo shortcut cancelled payment.");
         state.request.requestId++;state.request.kind="InputPassPriority";state.request.options[1].label="End Turn";present();
         Require(!ui.TryUndoPresentedAction(),"Undo shortcut invoked End Turn.");
         state.request.requestId++;state.request.options[1].label="Undo";present();
+        Require(!ui.TryUndoPresentedAction(),"Undo shortcut invoked the desktop action rewind.");
+        state.request.requestId++;state.request.options[1].id="undo-mana";state.request.options[1].label="Undo mana";present();
 #if ENABLE_INPUT_SYSTEM
         var gameView=Type.GetType("UnityEditor.GameView,UnityEditor");UnityEditor.EditorWindow.GetWindow(gameView).Focus();
         var keyboard=InputSystem.AddDevice<Keyboard>();

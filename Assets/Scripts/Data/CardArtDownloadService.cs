@@ -60,7 +60,7 @@ public sealed class CardArtDownloadService
     {
         Validate(card);
         if (!Faces(card).Contains(faceIndex)) throw new ArgumentOutOfRangeException(nameof(faceIndex));
-        if (useCatalogUrls) return CardArtSources.Url(card, faceIndex, PlayerPrefs.GetString("CardArt.Quality", "normal"));
+        if (useCatalogUrls) return CardArtSources.Url(card, faceIndex, PlayerPrefs.GetString("CardArt.Quality", "large"));
         string suffix = faceIndex == 0 ? "" : "_" + (faceIndex + 1);
         return new Uri(root, Uri.EscapeDataString(card.setCode.Trim().ToUpperInvariant()) + "/" +
             Uri.EscapeDataString(card.CollectorNumber + suffix + ".jpg"));

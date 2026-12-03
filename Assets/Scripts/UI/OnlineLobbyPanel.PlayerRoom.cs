@@ -12,15 +12,17 @@ public sealed partial class OnlineLobbyPanel
     private const float RoomDeckCenter = (RoomSheetWidth - RoomDeckWidth) * .5f - RoomInset;
     private const float RoomSeatsCenter = (RoomSeatsWidth - RoomSheetWidth) * .5f + RoomInset;
     private RectTransform playerRoomSurface, playerFooter, playerDivider;
+    private Button roomPlanarDeck, roomGiantRules, roomEventRules;
     private bool? showingPlayerRoom;
     private int showingSeatCapacity;
 
     private void BuildPlayerRoomSurface(RectTransform preparation)
     {
         var sheet = AddPanel(roomPageGroup.transform, "PlayerRoomSheet", Vector2.zero,
-            new Vector2(RoomSheetWidth, 540), MenuThemeCatalog.Current.DialogTint);
+            new Vector2(RoomSheetWidth, 540), MenuVisualTheme.ArchivePanel);
         sheet.raycastTarget = false;
-        sheet.sprite = MenuVisualTheme.StoneWash();
+        sheet.sprite = null;
+        sheet.color = MenuVisualTheme.ArchivePanel;
         ObsidianArenaTheme.EnsureOutline(sheet, MenuVisualTheme.Etching, new Vector2(1, -1));
         playerRoomSurface = sheet.rectTransform;
         playerRoomSurface.pivot = new Vector2(.5f, 1);
@@ -59,6 +61,11 @@ public sealed partial class OnlineLobbyPanel
         PlaceFromTop(seriesText.rectTransform, playerView ? headerLeft : 0, playerView ? RoomInset + 81 : 222, playerView ? 488 : 648, 36);
         PlaceFromTop(roomRulesText.rectTransform, playerView ? headerLeft + 690 : 0, playerView ? RoomInset + 10 : 97, playerView ? 652 : 648, 112);
         roomRulesText.color = playerView ? MenuVisualTheme.Silver : MenuVisualTheme.Muted;
+        if(playerView){
+            MenuTypography.OutlineOnArt(roomTitleText);
+            MenuTypography.OutlineOnArt(seriesText);
+            MenuTypography.OutlineOnArt(roomRulesText);
+        }
         roomRulesText.resizeTextForBestFit = playerView;
         roomRulesText.resizeTextMinSize = 14;
         roomRulesText.resizeTextMaxSize = roomRulesText.fontSize;
@@ -68,10 +75,30 @@ public sealed partial class OnlineLobbyPanel
 
         // The seat rows and deck selector start on the same baseline.
         var seatsHeading = summary.Find("PlayersLabel").GetComponent<Text>();
+        if(roomPlanarDeck == null) {
+            roomPlanarDeck = AddButton(seatsHeading.transform,"PlanarDeck",PlanarDeckBrowser.EntryLabel,
+                Vector2.zero,new Vector2(166,36),browserFont,FieldColor);
+            roomPlanarDeck.onClick.AddListener(() => PlanarDeckBrowser.Show(seatsHeading.transform));
+            MenuVisualTheme.StyleDeckTool(roomPlanarDeck);
+        }
+        if (roomGiantRules == null) {
+            roomGiantRules = AddButton(seatsHeading.transform,"GiantRules",GiantRulesDialog.Title,
+                Vector2.zero,new Vector2(180,36),browserFont,FieldColor);
+            roomGiantRules.onClick.AddListener(() => GiantRulesDialog.Show(seatsHeading.transform, OnlineMatchService.Instance?.LobbyState?.config?.formatId, OnlineMatchService.Instance?.LobbyState?.config?.skipDeckCheck == true));
+            MenuVisualTheme.StyleDeckTool(roomGiantRules);
+        }
+        if (roomEventRules == null) {
+            roomEventRules = AddButton(seatsHeading.transform, "EventRules", CommanderPartyRulesDialog.EntryLabel,
+                Vector2.zero, new Vector2(164,36), browserFont, FieldColor);
+            roomEventRules.onClick.AddListener(() => CommanderPartyRulesDialog.Show(seatsHeading.transform,
+                OnlineMatchService.Instance?.LobbyState?.config?.commanderEvent));
+            MenuVisualTheme.StyleDeckTool(roomEventRules);
+        }
         var deckHeading = preparation.Find("Heading").GetComponent<Text>();
         float seatsWidth = playerView ? RoomSeatsWidth : 648;
         PlaceFromTop(seatsHeading.rectTransform, 0, playerView ? RoomInset + 164 : 284, seatsWidth, playerView ? 48 : 36);
         MenuTypography.Use(seatsHeading, playerView ? MenuTypography.Face.Heading : MenuTypography.Face.Reading);
+        LayoutRoomRuleLinks(OnlineMatchService.Instance?.LobbyState?.config);
         PreferenceText.SetSize(seatsHeading, playerView ? 26 : 20);
         seatsHeading.color = playerView ? MenuVisualTheme.MainAccent : MenuVisualTheme.ArchivePaper;
         PlaceFromTop((RectTransform)summary.Find("PlayersPanel"), 0, playerView ? RoomInset + 228 : 332, seatsWidth, playerView ? 184 : 168);
@@ -83,16 +110,15 @@ public sealed partial class OnlineLobbyPanel
             const float gap = 12;
             float cellWidth = four ? (seatsWidth - gap) * .5f : seatsWidth;
             float cellX = four ? (i % 2 == 0 ? -1 : 1) * (cellWidth + gap) * .5f : 0;
-            float badgeWidth = four ? 96 : 164;
-            float nameLeft = -cellWidth * .5f + 58;
+            float badgeWidth = four ? 128 : 164;
+            float nameLeft = -cellWidth * .5f + 62;
             float nameRight = cellWidth * .5f - badgeWidth - 20;
             float nameX = (nameLeft + nameRight) * .5f;
             Place(seat,new Vector2(cellX,y),new Vector2(cellWidth,playerView?84:72));
-            Place((RectTransform)seat.Find("SeatNumber"),new Vector2(-cellWidth*.5f+26,0),new Vector2(44,48));
-            Place(seatNames[i].rectTransform,new Vector2(nameX,14),new Vector2(nameRight-nameLeft,36));
-            Place(seatRoles[i].rectTransform,new Vector2(nameX,-17),new Vector2(nameRight-nameLeft,27));
-            Place(seatBadges[i].rectTransform,new Vector2((cellWidth-badgeWidth)*.5f-10,0),new Vector2(badgeWidth,38));
-            Place(seatStates[i].rectTransform,Vector2.zero,new Vector2(badgeWidth-8,34));
+            Place((RectTransform)seat.Find("SeatNumber"),new Vector2(-cellWidth*.5f+31,1),new Vector2(44,42));
+            Place(seatRoles[i].rectTransform,new Vector2(nameX,-18),new Vector2(nameRight-nameLeft,26));
+            Place(seatBadges[i].rectTransform,new Vector2((cellWidth-badgeWidth)*.5f-16,-18),new Vector2(badgeWidth,26));
+            Place(seatStates[i].rectTransform,Vector2.zero,new Vector2(badgeWidth,26));
         }
         float deckWidth = playerView ? RoomDeckWidth : 648;
         PlaceFromTop(deckHeading.rectTransform, 0, playerView ? RoomInset + 164 : 31, deckWidth, playerView ? 48 : 54);
@@ -107,13 +133,30 @@ public sealed partial class OnlineLobbyPanel
         }
     }
 
+    private void LayoutRoomRuleLinks(OnlineRoomConfig config)
+    {
+        if (roomPlanarDeck == null || roomGiantRules == null || roomEventRules == null) return;
+        bool planes = config?.planechase == true;
+        float right = ((RectTransform)roomPlanarDeck.transform.parent).rect.width * .5f;
+        roomPlanarDeck.gameObject.SetActive(planes);
+        roomGiantRules.gameObject.SetActive(config?.twoHeadedGiant == true);
+        roomEventRules.gameObject.SetActive(!string.IsNullOrEmpty(config?.commanderEvent));
+        Place((RectTransform)roomPlanarDeck.transform,new Vector2(right-83,0),new Vector2(166,36));
+        Place((RectTransform)roomGiantRules.transform,new Vector2(right-90-(planes ? 178 : 0),0),new Vector2(180,36));
+        Place((RectTransform)roomEventRules.transform,new Vector2(right-82-(planes ? 178 : 0),0),new Vector2(164,36));
+    }
+
     private float LayoutPlayerRoomFooter()
     {
         var notice = deckNotice.rectTransform;
-        float endOfRows = Mathf.Max(412, -notice.anchoredPosition.y - RoomInset + notice.rect.height);
+        float endOfRows = notice.gameObject.activeSelf
+            ? Mathf.Max(412, -notice.anchoredPosition.y - RoomInset + notice.rect.height) : 412;
+        if (seatInspector.gameObject.activeSelf && aiHelp.gameObject.activeSelf)
+            endOfRows = Mathf.Max(endOfRows, -seatInspector.anchoredPosition.y - RoomInset
+                - aiHelp.rectTransform.anchoredPosition.y + aiHelp.rectTransform.rect.height);
         float dividerBottom = endOfRows;
-        if (aiControls.gameObject.activeSelf)
-            endOfRows = LayoutRoomAiRow(endOfRows + 20);
+        if (roomOptions.gameObject.activeSelf)
+            endOfRows = LayoutRoomOptions(endOfRows + 12);
         bool hasStatus = !string.IsNullOrWhiteSpace(statusText.text);
         float bandTop = endOfRows + (hasStatus ? 58 : 30);
         const float bandHeight = 98;

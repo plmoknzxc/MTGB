@@ -1357,6 +1357,8 @@ public class Player extends GameEntity implements Comparable<Player> {
      * Returns PlayerZone corresponding to the given zone of game.
      */
     public final PlayerZone getZone(final ZoneType zone) {
+        if (zone == ZoneType.PlanarDeck && game.getSharedPlanarController() != null)
+            return game.getSharedPlanarController().zones.get(zone);
         return zones.get(zone);
     }
     public void updateZoneForView(PlayerZone zone) {
@@ -2772,19 +2774,21 @@ public class Player extends GameEntity implements Comparable<Player> {
      */
     public void planeswalkTo(SpellAbility sa, final CardCollectionView destinations) {
         System.out.println(getName() + " planeswalks to " + destinations.toString());
-        game.getView().updatePlanarPlayer(getView());
+        Player controller = game.getSharedPlanarController();
+        if (controller == null) controller = this;
+        game.getView().updatePlanarPlayer(controller.getView());
 
         for (Card c : destinations) {
-            currentPlanes.add(game.getAction().moveTo(getZone(ZoneType.Command), c, sa, AbilityKey.newMap()));
+            controller.currentPlanes.add(game.getAction().moveTo(controller.getZone(ZoneType.Command), c, sa, AbilityKey.newMap()));
             planeswalkedToThisTurn.add(c);
         }
 
-        game.setActivePlanes(currentPlanes);
+        game.setActivePlanes(controller.currentPlanes);
 
         final Map<AbilityKey, Object> runParams = AbilityKey.newMap();
         runParams.put(AbilityKey.Cards, destinations);
         game.getTriggerHandler().runTrigger(TriggerType.PlaneswalkedTo, runParams, false);
-        view.updateCurrentPlaneName(currentPlanes.toString().replaceAll(" \\(.*","").replace("[",""));
+        controller.view.updateCurrentPlaneName(controller.currentPlanes.toString().replaceAll(" \\(.*","").replace("[",""));
     }
 
     /**
@@ -2812,6 +2816,30 @@ public class Player extends GameEntity implements Comparable<Player> {
     /**
      * Sets up the first plane of a round.
      */
+    public void takeSharedPlanesFrom(Player previous) {
+        if (previous == this) return;
+        PlayerZone from = previous.zones.get(ZoneType.PlanarDeck);
+        PlayerZone to = zones.get(ZoneType.PlanarDeck);
+        for (Card c : new CardCollection(from.getCards())) {
+            from.remove(c);
+            c.setOwner(this);
+            c.setController(this, 0);
+            to.add(c);
+        }
+        if (game.getActivePlanes() != null) {
+            CardCollection active = new CardCollection(game.getActivePlanes());
+            previous.currentPlanes.clear();
+            currentPlanes.clear();
+            currentPlanes.addAll(active);
+            game.setActivePlanes(currentPlanes);
+            for (Card c : active) {
+                c.setOwner(this);
+                c.setController(this, 0);
+                game.getAction().controllerChangeZoneCorrection(c);
+            }
+        }
+    }
+
     public void initPlane() {
         if (game.isGameOver())
             return;

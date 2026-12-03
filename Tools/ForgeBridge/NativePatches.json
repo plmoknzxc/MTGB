@@ -2,6 +2,36 @@
   "schema": 1,
   "patches": [
     {
+      "source": ".tools/forge-proof/upstream/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java",
+      "sourceSha256": "563f3d0994687de4cdf2af0cb685dc35cdb91e1ce83d34f1b1cca954d6a4e62b",
+      "javaPath": "forge/gamemodes/match/input/InputPayMana.java",
+      "id": "payment-mana-activation-preview",
+      "reason": "Give the MTGB bridge a cancellable choice before committing mana ability costs during manual payment.",
+      "changes": [
+        {
+          "before": "    private static final long serialVersionUID = 718128600948280315L;\n\n    protected int phyLifeToLose = 0;\n",
+          "after": "    private static final long serialVersionUID = 718128600948280315L;\n\n    public interface ManaActivationPreview {\n        boolean prepareManaColor(SpellAbility ability);\n    }\n\n    protected int phyLifeToLose = 0;\n"
+        },
+        {
+          "before": "        game.getAction().invoke(() -> {\n            try {\n                if (PlaySpellAbility.playSpellAbility(getController(), chosen.getActivatingPlayer(), chosen)) {\n",
+          "after": "        game.getAction().invoke(() -> {\n            try {\n                if (getController().getGui() instanceof ManaActivationPreview preview && !preview.prepareManaColor(chosen)) {\n                    return;\n                }\n                if (PlaySpellAbility.playSpellAbility(getController(), chosen.getActivatingPlayer(), chosen)) {\n"
+        }
+      ]
+    },
+    {
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/zone/MagicStack.java",
+      "sourceSha256": "7c39bee0d80ab94792360e39b68f882d90cbbe576c8a8b4f6546e0310564df2c",
+      "javaPath": "forge/game/zone/MagicStack.java",
+      "id": "priority-undo-floating-mana",
+      "reason": "Offer priority undo only when the latest reversible mana activation still has all of its produced mana in the player's pool.",
+      "changes": [
+        {
+          "before": "    public final boolean undo() {\n",
+          "after": "\n    public final boolean canUndoFloatingMana(Player player) {\n        if (!canUndo(player) || undoStack.isEmpty()) {\n            return false;\n        }\n        final SpellAbility ability = undoStack.peek();\n        if (!ability.isManaAbility() || !ability.isUndoable() || ability.getManaPart() == null) {\n            return false;\n        }\n        final Collection<Mana> produced = ability.getManaPart().getLastManaProduced();\n        if (produced.isEmpty()) {\n            return false;\n        }\n        final List<Mana> pool = new ArrayList<>();\n        player.getManaPool().forEach(pool::add);\n        for (Mana mana : produced) {\n            if (!pool.remove(mana)) {\n                return false;\n            }\n        }\n        return true;\n    }\n\n    public final boolean undo() {\n"
+        }
+      ]
+    },
+    {
       "id": "per-controller-target-availability",
       "reason": "Refresh per-controller eligibility as the target draft changes so all clients offer only legal additional cards.",
       "source": ".tools/forge-proof/upstream/forge-gui/src/main/java/forge/gamemodes/match/input/InputSelectTargets.java",
@@ -1016,6 +1046,10 @@
       "reason": "Duel Commander has no commander-damage loss and only the first own commander cast from Command is available from Command this game. Native actual casts/tax map and restart reset remain authoritative.",
       "changes": [
         {
+          "before": "        commanderDamage.merge(commander, damage, Integer::sum);",
+          "after": "        if (game.getRules().hasAppliedVariant(GameType.TwoHeadedGiant)) {\n            for (Player head : getSharedTeam()) head.commanderDamage.merge(commander, damage, Integer::sum);\n        } else {\n            commanderDamage.merge(commander, damage, Integer::sum);\n        }"
+        },
+        {
           "before": "        if (game.getRules().hasAppliedVariant(GameType.Commander)) {\n            for (Entry<Card, Integer> entry : getCommanderDamage()) {",
           "after": "        if (game.getRules().hasAppliedVariant(GameType.Commander) && !game.getRules().isDuelCommander()) {\n            for (Entry<Card, Integer> entry : getCommanderDamage()) {"
         },
@@ -1403,6 +1437,189 @@
           "after": "                if (soloLoki != null && playerTurn.hasLost() && playerTurn != soloLoki) {\n                    // A shared turn continues with the surviving heroes. Do not reset the stack or priority.\n                    playerTurn = teamLead(playerTurn);\n                    game.updatePlayerTurnForView();\n                }\n                refreshLokiResponseRound();"
         }
       ]
+    },
+    {
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/GameRules.java",
+      "sourceSha256": "7ad9143e5cf20f37ad1c46311a1883143279e5a5070c87d51c3cae7840a72405",
+      "javaPath": "forge/game/GameRules.java",
+      "id": "communal-planar-gamerules",
+      "reason": "Keep one planar library in order and transfer its ownership with the planar controller.",
+      "changes": [
+        {
+          "before": "    public boolean hasSharedTeamTurns()",
+          "after": "    private boolean sharedPlanarDeck;\n    public void setSharedPlanarDeck(boolean value) { sharedPlanarDeck = value; }\n    public boolean hasSharedPlanarDeck() { return sharedPlanarDeck; }\n\n    public boolean hasSharedTeamTurns()"
+        }
+      ]
+    },
+    {
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/Game.java",
+      "sourceSha256": "77552c7971a8fb379f108ba495918cbd362fea732ef62b3bae1a480a4d4f7491",
+      "javaPath": "forge/game/Game.java",
+      "id": "communal-planar-game",
+      "reason": "Keep one planar library in order and transfer its ownership with the planar controller.",
+      "changes": [
+        {
+          "before": "    public List<Card> getActivePlanes()",
+          "after": "    private Player sharedPlanarController;\n    public Player getSharedPlanarController() { return sharedPlanarController; }\n    public void assignPlanarController(Player next) {\n        if (!rules.hasSharedPlanarDeck() || next == sharedPlanarController) return;\n        Player previous = sharedPlanarController == null ? getRegisteredPlayers().get(0) : sharedPlanarController;\n        sharedPlanarController = next;\n        next.takeSharedPlanesFrom(previous);\n    }\n\n    public List<Card> getActivePlanes()"
+        },
+        {
+          "before": "        //set for Avatar\n        p.setHasLost(true);",
+          "after": "        if (rules.hasSharedPlanarDeck() && sharedPlanarController == p && getPlayers().size() > 1)\n            assignPlanarController(getNextPlayerAfter(p));\n        //set for Avatar\n        p.setHasLost(true);"
+        },
+        {
+          "before": "        return getPlayers().getCardsIn(zone);",
+          "after": "        if (zone == ZoneType.PlanarDeck && sharedPlanarController != null)\n            return sharedPlanarController.getCardsIn(zone);\n        return getPlayers().getCardsIn(zone);"
+        },
+        {
+          "before": "        final PlayerCollection players = getPlayers();\n        final int playerCount = players.size();\n        final CardCollection cards = new CardCollection(0);\n\n        for (int pi = 0; pi < playerCount; pi++) {\n            // a card is in one zone",
+          "after": "        if (zone == ZoneType.PlanarDeck && sharedPlanarController != null)\n            return sharedPlanarController.getCardsIn(zone, false);\n        final PlayerCollection players = getPlayers();\n        final int playerCount = players.size();\n        final CardCollection cards = new CardCollection(0);\n\n        for (int pi = 0; pi < playerCount; pi++) {\n            // a card is in one zone"
+        },
+        {
+          "before": "        for (int i = 0; i < playerCount; i++) {\n            cards.addAllUnique(players.get(i).getCardsIn(z));",
+          "after": "        if (z == ZoneType.PlanarDeck && sharedPlanarController != null) {\n            cards.addAllUnique(sharedPlanarController.getCardsIn(z));\n            return;\n        }\n        for (int i = 0; i < playerCount; i++) {\n            cards.addAllUnique(players.get(i).getCardsIn(z));"
+        }
+      ]
+    },
+    {
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/player/Player.java",
+      "sourceSha256": "c2f5a3c52f7f29738186c82d7c2df73d622d6463e21d1e9b14bdfa60ace43003",
+      "javaPath": "forge/game/player/Player.java",
+      "id": "communal-planar-player",
+      "reason": "Keep one planar library in order and transfer its ownership with the planar controller.",
+      "changes": [
+        {
+          "before": "        return zones.get(zone);",
+          "after": "        if (zone == ZoneType.PlanarDeck && game.getSharedPlanarController() != null)\n            return game.getSharedPlanarController().zones.get(zone);\n        return zones.get(zone);"
+        },
+        {
+          "before": "    public void initPlane() {",
+          "after": "    public void takeSharedPlanesFrom(Player previous) {\n        if (previous == this) return;\n        PlayerZone from = previous.zones.get(ZoneType.PlanarDeck);\n        PlayerZone to = zones.get(ZoneType.PlanarDeck);\n        for (Card c : new CardCollection(from.getCards())) {\n            from.remove(c);\n            c.setOwner(this);\n            c.setController(this, 0);\n            to.add(c);\n        }\n        if (game.getActivePlanes() != null) {\n            CardCollection active = new CardCollection(game.getActivePlanes());\n            previous.currentPlanes.clear();\n            currentPlanes.clear();\n            currentPlanes.addAll(active);\n            game.setActivePlanes(currentPlanes);\n            for (Card c : active) {\n                c.setOwner(this);\n                c.setController(this, 0);\n                game.getAction().controllerChangeZoneCorrection(c);\n            }\n        }\n    }\n\n    public void initPlane() {"
+        }
+      ]
+    },
+    {
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/GameAction.java",
+      "sourceSha256": "17eff192e1b1f0ddba002f305dd91c8fac7af1fd43840049198426d0b63dc29e",
+      "javaPath": "forge/game/GameAction.java",
+      "id": "communal-planar-gameaction",
+      "reason": "Keep one planar library in order and transfer its ownership with the planar controller.",
+      "changes": [
+        {
+          "before": "                first.initPlane();",
+          "after": "                game.assignPlanarController(first);\n                first.initPlane();"
+        }
+      ]
+    },
+    {
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/phase/PhaseHandler.java",
+      "sourceSha256": "eea21295ab460c34b9ba5a4fbfbe38840d1a663f0bd28e9cd336655f5c1b75c1",
+      "javaPath": "forge/game/phase/PhaseHandler.java",
+      "id": "communal-planar-phasehandler",
+      "reason": "Keep one planar library in order and transfer its ownership with the planar controller.",
+      "changes": [
+        {
+          "before": "            for (Card p :game.getActivePlanes()) {",
+          "after": "            game.assignPlanarController(next);\n            for (Card p :game.getActivePlanes()) {"
+        }
+      ]
+    },
+    {
+      "id": "individual-planar-roll-cost",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/phase/PhaseHandler.java",
+      "sourceSha256": "eea21295ab460c34b9ba5a4fbfbe38840d1a663f0bd28e9cd336655f5c1b75c1",
+      "javaPath": "forge/game/phase/PhaseHandler.java",
+      "reason": "Each player tracks their own paid planar die special actions on a shared team turn.",
+      "changes": [
+        {
+          "before": "private int planarDiceSpecialActionThisTurn = 0;",
+          "after": "private final java.util.Map<Player,Integer> planarSpecialActions = new java.util.HashMap<>();"
+        },
+        {
+          "before": "                planarDiceSpecialActionThisTurn = 0;",
+          "after": "                planarSpecialActions.clear();"
+        },
+        {
+          "before": "public int getPlanarDiceSpecialActionThisTurn() {\n        return planarDiceSpecialActionThisTurn;",
+          "after": "public int getPlanarDiceSpecialActionThisTurn(Player player) {\n        return planarSpecialActions.getOrDefault(player, 0);"
+        },
+        {
+          "before": "public void incPlanarDiceSpecialActionThisTurn() {\n        planarDiceSpecialActionThisTurn++;",
+          "after": "public void incPlanarDiceSpecialActionThisTurn(Player player) {\n        planarSpecialActions.merge(player, 1, Integer::sum);"
+        }
+      ]
+    },
+    {
+      "id": "individual-planar-roll-price",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/ability/AbilityUtils.java",
+      "sourceSha256": "423496c936555ea1a98e2213a52b139f9cc55b91d7193f49fe54a48f1624c4c9",
+      "javaPath": "forge/game/ability/AbilityUtils.java",
+      "reason": "Each player tracks their own paid planar die special actions on a shared team turn.",
+      "changes": [
+        {
+          "before": "getPlanarDiceSpecialActionThisTurn()",
+          "after": "getPlanarDiceSpecialActionThisTurn(player)"
+        }
+      ]
+    },
+    {
+      "id": "individual-planar-roll-accounting",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/ability/effects/RollPlanarDiceEffect.java",
+      "sourceSha256": "35e9ed2444c257261de1adf41e2694d4500e03ccf8af4fa20742340c0e661f41",
+      "javaPath": "forge/game/ability/effects/RollPlanarDiceEffect.java",
+      "reason": "Each player tracks their own paid planar die special actions on a shared team turn.",
+      "changes": [
+        {
+          "before": "incPlanarDiceSpecialActionThisTurn()",
+          "after": "incPlanarDiceSpecialActionThisTurn(activator)"
+        }
+      ]
+    },
+    {
+      "id": "shared-active-plane-destination",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/player/Player.java",
+      "sourceSha256": "c2f5a3c52f7f29738186c82d7c2df73d622d6463e21d1e9b14bdfa60ace43003",
+      "javaPath": "forge/game/player/Player.java",
+      "reason": "Keep active planes and their command zone associated with the planar controller, including when their teammate planeswalks.",
+      "changes": [
+        {
+          "before": "        game.getView().updatePlanarPlayer(getView());\n\n        for (Card c : destinations) {\n            currentPlanes.add(game.getAction().moveTo(getZone(ZoneType.Command), c, sa, AbilityKey.newMap()));",
+          "after": "        Player controller = game.getSharedPlanarController();\n        if (controller == null) controller = this;\n        game.getView().updatePlanarPlayer(controller.getView());\n\n        for (Card c : destinations) {\n            controller.currentPlanes.add(game.getAction().moveTo(controller.getZone(ZoneType.Command), c, sa, AbilityKey.newMap()));"
+        },
+        {
+          "before": "        game.setActivePlanes(currentPlanes);\n\n        final Map<AbilityKey, Object> runParams",
+          "after": "        game.setActivePlanes(controller.currentPlanes);\n\n        final Map<AbilityKey, Object> runParams"
+        },
+        {
+          "before": "runTrigger(TriggerType.PlaneswalkedTo, runParams, false);\n        view.updateCurrentPlaneName(currentPlanes.toString()",
+          "after": "runTrigger(TriggerType.PlaneswalkedTo, runParams, false);\n        controller.view.updateCurrentPlaneName(controller.currentPlanes.toString()"
+        }
+      ]
+    },
+    {
+      "id": "resolution-priority-after-copy",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/zone/MagicStack.java",
+      "sourceSha256": "7c39bee0d80ab94792360e39b68f882d90cbbe576c8a8b4f6546e0310564df2c",
+      "javaPath": "forge/game/zone/MagicStack.java",
+      "reason": "CR 117.3b, Forge PR 12785. Preserve priority after resolution, including when unfreezing copies, and retain MTGB shared-turn handling for actions taken with priority.",
+      "changes": [
+        {
+          "before": "        // 2012-07-21 the following comparison needs to move below the pushes but somehow screws up priority\n        // When it's down there. That makes absolutely no sense to me, so i'm putting it back for now\n        if (!(sp.isTrigger() || (sp instanceof AbilityStatic))) {\n            // when something is added we need to setPriority\n",
+          "after": "        // CR 117.3b: objects added by a resolving effect do not grant priority to their controller.\n        if (curResolving == null && !sp.isCopied() && !sp.isTrigger() && !(sp instanceof AbilityStatic)) {\n"
+        }
+      ]
+    },
+    {
+      "id": "zone-change-after-owner-departure",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/GameAction.java",
+      "sourceSha256": "17eff192e1b1f0ddba002f305dd91c8fac7af1fd43840049198426d0b63dc29e",
+      "javaPath": "forge/game/GameAction.java",
+      "reason": "CR 800.4a, Forge PR 13154. A resolving effect must not move a card whose owner has left the game.",
+      "changes": [
+        {
+          "before": "        // Rule 111.8: A token",
+          "after": "        // CR 800.4a: an object owned by a player who left the game cannot return.\n        if (c.getOwner() != null && !c.getOwner().isInGame()) {\n            return c;\n        }\n\n        // Rule 111.8: A token"
+        }
+      ]
     }
   ],
   "assetPatches": [
@@ -1533,6 +1750,40 @@
       "assetPath": "assets/res/cardsfolder/t/the_mystical_archive.txt",
       "reason": "Forge 2.0.16 lists YSOS/30 without rules. Adapted from Card-Forge/forge PR 12525 (ef1bbbd); spellbook checked against Wizards Alchemy: Strixhaven Spellbooks.",
       "changes": []
+    },
+    {
+      "id": "otj-party-garrison-mercenary",
+      "source": "Tools/ForgeBridge/card-scripts/r_1_1_mercenary.txt",
+      "sourceSha256": "86b8c18ea5f0f96e2bc1211c5400067cc5302c16f2edf175e248abb3037871be",
+      "assetPath": "assets/res/tokenscripts/r_1_1_mercenary.txt",
+      "reason": "The Commander Party Garrison creates vanilla red 1/1 Mercenaries. The normal OTJ Mercenary token has an additional tap ability.",
+      "changes": []
+    },
+    {
+      "id": "plane-great-forest-command-zone",
+      "source": ".tools/forge-proof/upstream/forge-gui/res/cardsfolder/t/the_great_forest.txt",
+      "sourceSha256": "028383be2e1156194114d9cf282777fecf9e91b74e794517cd4464259591a59b",
+      "assetPath": "assets/res/cardsfolder/t/the_great_forest.txt",
+      "reason": "Forge PR 13024. The face-up plane grants toughness-based combat damage from the command zone.",
+      "changes": [
+        {
+          "before": "CombatDamageToughness | ValidCard",
+          "after": "CombatDamageToughness | EffectZone$ Command | ValidCard"
+        }
+      ]
+    },
+    {
+      "id": "uro-mandatory-attack-trigger",
+      "source": ".tools/forge-proof/upstream/forge-gui/res/cardsfolder/u/uro_titan_of_natures_wrath.txt",
+      "sourceSha256": "d4a2a4a28b71578d74be726b3d0f0ab88537919e67482740b55a8361b778983b",
+      "assetPath": "assets/res/cardsfolder/u/uro_titan_of_natures_wrath.txt",
+      "reason": "Forge PR 13133. Life gain and draw on attack are compulsory; the following land choice remains optional.",
+      "changes": [
+        {
+          "before": "TriggerZones$ Battlefield | OptionalDecider$ You | Secondary$ True",
+          "after": "TriggerZones$ Battlefield | Secondary$ True"
+        }
+      ]
     }
   ]
 }

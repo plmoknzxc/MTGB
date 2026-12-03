@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 def normalize(value):
-    return unicodedata.normalize('NFKC', value or '').replace('’', "'").casefold().strip()
+    return unicodedata.normalize('NFKC', value or '').replace('’', "'").replace('. . .', '...').replace(' ...', '...').casefold().strip()
 def colors(values):
     return sum(1 << 'WUBRG'.index(v) for v in set(values) if v in 'WUBRG')
 

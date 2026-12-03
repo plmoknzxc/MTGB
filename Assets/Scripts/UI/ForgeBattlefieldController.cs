@@ -28,7 +28,7 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
     private Action<int> submit;
     private Action<int,int[]> submitOrder;
     private Action concede;
-    private readonly Dictionary<string, CardDefinition> catalog = new Dictionary<string, CardDefinition>();
+    private Dictionary<string, CardDefinition> catalog = new Dictionary<string, CardDefinition>();
     private readonly Dictionary<string, int> pages = new Dictionary<string, int>();
     private static readonly Color Ink = new Color(.055f, .071f, .1f, 1f);
     private static readonly Color Paper = new Color(.9f, .87f, .78f);
@@ -87,10 +87,13 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
             ResetRestartPresentation();view=null;renderedKey=null;
         }
         UpdateRedesignLayout();
-        UpdateChoiceCancelShortcut();
-        UpdateTargeting();
+        if (!BattlefieldCardDragCapture.Active)
+        {
+            UpdateChoiceCancelShortcut();
+            UpdateTargeting();
+            UpdateExpandedGroupDismissal();
+        }
         UpdateUndoShortcut();
-        UpdateExpandedGroupDismissal();
         UpdateNoticeExpiry();
         UpdateManaPoolPulse();
         UpdateWorldActionHintVisibility();
@@ -299,6 +302,13 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
         if(state==null){nameRequest=0;nameLanguageRevision=-1;pileRequest=0;selectedPileIndex=-1;ResetNotices();}
         if(seat!=localSeat&&!replayNoticesPrepared)ResetNotices();
         ObserveStackReadWindow(state,localSeat);
+        // Forge disables the remaining options when the limit is reached. Keep the
+        // same window open until this targeting decision has actually ended.
+        bool sameTargetDecision=!restarted && seat==localSeat && state?.request?.kind=="InputSelectTargets"
+            && view?.request?.kind==state.request.kind && state.request.contextId>0
+            && state.request.contextId==view.request.contextId;
+        crowdedDuelTargets=integrated && !IsFourPlayerScene && state?.awaitingInput==true
+            && (sameTargetDecision && crowdedDuelTargets || OpensCrowdedTargetWindow(state.request));
         view = state; seat = localSeat; canAct = enabledInput; submit = onChoice; submitOrder = onOrder; concede = onConcede;
         boardPreferenceKey=preferenceKey;
         requestId = state?.awaitingInput == true ? state.request.requestId : 0;
@@ -309,7 +319,6 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
         if(joiningSpectator){
             var existing=state.notices??Array.Empty<ForgeNotice>();
             lastNoticeId=existing.Select(n=>n.id).DefaultIfEmpty(0).Max();
-            dismissedCardNotices.UnionWith(existing.Where(IsCardNotice).Select(n=>n.id));
         }
         PresentNotices();
         if(decisionUpdate){
@@ -353,7 +362,9 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
     }
 
     // Combat links cross battlefield faces. Both players' trays, cards and headers cover them.
-    private const int CombatLinkLayer = 2, HandTrayLayer = 3, HandFaceLayer = 4, HandTabLayer = 5;
+    private const int CombatLinkLayer = 2, HandTrayLayer = 3, HandTabLayer = 5;
+    internal const int HandFaceLayer = 4;
+    internal const int WorldHandCostLayer = HandTabLayer + 1;
     private const int NoticeLayerOffset = 10, HandHoverLayerOffset = 29, DragArrowLayerOffset = 36,
         ReadingLayerOffset = 37, DecisionLayerOffset = 42, InspectLayerOffset = 48;
 
@@ -366,8 +377,7 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
         if (whitebox != null)
             foreach (Transform child in whitebox.transform)
                 if (child.name.Contains("Card")) child.gameObject.SetActive(false);
-        foreach (var card in CardDatabaseRepository.LoadAll())
-            if (!card.forgeAmbiguous && !catalog.ContainsKey(card.PrintingKey)) catalog.Add(card.PrintingKey, card);
+        catalog = CardDatabaseRepository.BattlefieldPrintings();
         var go = new GameObject("BattlefieldCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         go.transform.SetParent(transform, false);
         canvas = go.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 100;
@@ -627,9 +637,8 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
             view.request?.kind!="InputPassPriority" || view.request.seat!=seat)return -1;
         if(service!=null && (!service.CanSubmitRuleAction || service.ForgeView?.forge?.request?.requestId!=requestId))return -1;
         if(service?.CurrentPuzzle!=null)return service.PuzzleManaUndoIndex;
-        int index=OptionIndex("cancel");
-        return index>=0 && !view.request.options[index].disabled &&
-            view.request.options[index].label?.StartsWith("Undo",StringComparison.OrdinalIgnoreCase)==true ? index : -1;
+        int index=OptionIndex("undo-mana");
+        return index>=0 && !view.request.options[index].disabled ? index : -1;
     }
 
     public bool TryUndoPresentedAction()
@@ -679,13 +688,6 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
             string mode=PrintedRuleText(view.request.sourceCard,option.label);
             if(mode!=option.label)return mode;
         }
-        if(kind=="ChooseOptions"&&view.request.sourceCard is ForgeCardView choiceSource) {
-            string prefix=choiceSource.name+" — ";
-            if((option.label??"").StartsWith(prefix,StringComparison.Ordinal)) {
-                string raw=option.label.Substring(prefix.Length),local=GeneratedPublicRuleText(raw);
-                if(local!=raw)return GamePreferences.CardFaceName(choiceSource.name)+" — "+local;
-            }
-        }
         if(kind=="ChooseOptions"&&option.id.StartsWith("select:",StringComparison.Ordinal)) {
             string source=view.request.sourceCard?.originalName??view.request.sourceCard?.name;
             if(source=="Bronze Tablet"||source=="Tempest Efreet") {
@@ -696,8 +698,29 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
                 if(source=="Tempest Efreet"&&label.Contains("Reveal a card at random"))return TapPaymentText("随机展示手牌并交换","Reveal randomly and exchange","手札を無作為公開し交換");
             }
         }
+        if(kind=="ChooseOptions" && view.request.sourceCard is ForgeCardView choiceSource && !choiceSource.faceDown) {
+            string voted=VoteOptionLabel(option.label);
+            if(voted!=option.label)return voted;
+            string prefix=choiceSource.name+" — ";
+            if((option.label??"").StartsWith(prefix,StringComparison.Ordinal)) {
+                string source=choiceSource.originalName??choiceSource.name;
+                if(source=="Davros, Dalek Creator"&&view.request.message?.StartsWith("Villainous Choice by ",StringComparison.Ordinal)==true) {
+                    string effect=option.label==source+" — You draw a card."
+                        ?TapPaymentText("戴沃斯的操控者抓一张牌。","You draw a card.","ダヴロスのコントローラーはカード１枚を引く。")
+                        :option.label==source+" — Opponent that lost 3 or more life discards 1 card."
+                            ?TapPaymentText("本回合失去至少 3 点生命的这位对手弃一张牌。","Opponent that lost 3 or more life discards 1 card.","このターンに３点以上のライフを失ったその対戦相手はカード１枚を捨てる。"):null;
+                    if(effect!=null)return GamePreferences.CardFaceName(source)+" — "+effect;
+                }
+                return GamePreferences.CardFaceName(choiceSource.name)+" — "+NamedAbilityEffectText(choiceSource,option.label.Substring(prefix.Length));
+            }
+            string printed=PrintedRuleText(choiceSource,option.label);
+            if(printed!=option.label)return printed;
+        }
         if(kind=="dialog" && view.request.message=="one: Choose a shared type")
             return GamePreferences.NativeText(option.label);
+        if(kind=="dialog" && option.id.StartsWith("choice:",StringComparison.Ordinal) &&
+            view.request.message is "one: Choose a creature type" or "oneOrNone: Choose a creature type")
+            return CardTypeText.Term(option.label);
         if(kind=="dialog" && (view.request.message=="one: Choose a basic land type" || view.request.message=="one: Choose a land type"))
             return CardTypeText.Term(option.label);
         if(kind=="dialog" && (view.request.message=="one: Select type of counters to remove"||view.request.message=="one: Select type counters to remove"||view.request.message=="one: Select type of counters to add or remove"))

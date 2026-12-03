@@ -14,6 +14,9 @@ public sealed partial class ForgeBattlefieldController
         public string appearance;
         public string groupKey;
         public int representedCount;
+        public int arrivingCards, mergingQuantity;
+        public ArenaCard mergingInto;
+        public Coroutine mergeMotion;
         public bool faceDown;
         public ForgeCardView card;
         public Vector2 restingPosition;
@@ -23,6 +26,16 @@ public sealed partial class ForgeBattlefieldController
     private readonly Dictionary<string,ArenaCard> arenaCards=new Dictionary<string,ArenaCard>();
     private readonly HashSet<string> retainedCards=new HashSet<string>();
     private readonly HashSet<string> expandedGroups=new HashSet<string>();
+    // A hidden card still occupies its pile's visual slot. Keep that identity
+    // across snapshots, including when the visible representative changes.
+    private struct PileSlot
+    {
+        public ArenaCard face;
+        public string row;
+        public int order, topId, count;
+        public bool tapped;
+    }
+    private Dictionary<int,PileSlot> previousPileSlots=new(), currentPileSlots=new();
     private bool arenaInitialized;
     private static Font battlefieldNumeralFont;
     private int arenaViewer;
@@ -49,6 +62,9 @@ public sealed partial class ForgeBattlefieldController
             if(system!=null)system.RaycastAll(new UnityEngine.EventSystems.PointerEventData(system){position=position},hits);
             var hit=hits.Count>0?hits[0].gameObject.transform:null;
             if(hit!=null && arenaCards.Values.Any(c=>expandedGroups.Contains(c.groupKey) && (hit==c.root || hit.IsChildOf(c.root))))return;
+            var button=hit!=null?hit.GetComponentInParent<Button>():null;
+            if(button!=null && (denseFieldRows.Values.Any(r=>r is BattlefieldHorizontalScroll lane && lane.IsPageButton(button))
+                || IsFourPlayerScene && button.name is ("Previous" or "Next") && fourWindowPages.Any(p=>p.plate==button.transform.parent)))return;
         }
         CollapseExpandedGroups();
     }
@@ -61,9 +77,11 @@ public sealed partial class ForgeBattlefieldController
     private void BeginArenaPresentation()
     {
         ResetAttackSelectionIfNeeded();
+        (previousPileSlots,currentPileSlots)=(currentPileSlots,previousPileSlots);
+        currentPileSlots.Clear();
         retainedCards.Clear();
         if(groupRequest!=requestId){expandedGroups.Clear();groupRequest=requestId;}
-        if(arenaViewer!=seat) { foreach(var c in arenaCards.Values) {c.root.gameObject.SetActive(false);Destroy(c.root.gameObject);} arenaCards.Clear(); expandedGroups.Clear(); arenaViewer=seat; }
+        if(arenaViewer!=seat) { foreach(var c in arenaCards.Values) {c.root.gameObject.SetActive(false);Destroy(c.root.gameObject);} arenaCards.Clear(); previousPileSlots.Clear(); expandedGroups.Clear(); arenaViewer=seat; }
         if(arenaInitialized)return;
         arenaInitialized=true;
         Node("InspectPanel").gameObject.SetActive(false);
@@ -104,6 +122,11 @@ public sealed partial class ForgeBattlefieldController
             foreach(var graphic in Node(plate).GetComponentsInChildren<Graphic>())
                 if(graphic.transform!=Node(plate))graphic.raycastTarget=false;
             var name=SceneText(plate+"/Name");
+            if(HudTheme!=null){
+                MenuTypography.OutlineOnArt(name);
+                MenuTypography.OutlineOnArt(SceneText(plate+"/Sub"));
+                MenuTypography.OutlineOnArt(SceneText(plate+"/LifeCaption"));
+            }
             var marquee=name.GetComponent<PlayerNameMarquee>();
             if(marquee==null)marquee=name.gameObject.AddComponent<PlayerNameMarquee>();
             marquee.Initialize(name);
@@ -141,7 +164,14 @@ public sealed partial class ForgeBattlefieldController
         foreach(var key in arenaCards.Keys.Where(k=>!retainedCards.Contains(k)).ToArray())
         {
             var item=arenaCards[key];
-            if(IsRedesignLayout && view!=null && (item.root.parent==ownHand || item.root.parent==otherHand)) RetireRedesignCard(key,item);
+            if(item.pointer.TrackPileMotion && currentPileSlots.TryGetValue(item.card.id,out var pile)
+                && pile.face!=null && pile.face!=item
+                && key.StartsWith(pile.row+":",StringComparison.Ordinal) && item.root.gameObject.activeSelf)
+            {
+                if(item.root.parent!=pile.face.root.parent)item.root.SetParent(pile.face.root.parent,true);
+                RetireRedesignCard(key,item,pile.face);
+            }
+            else if(IsRedesignLayout && view!=null && (item.root.parent==ownHand || item.root.parent==otherHand)) RetireRedesignCard(key,item);
             else if(IsRedesignLayout&&view!=null&&item.card.zone=="Battlefield"&&!item.groupKey.StartsWith("markers:",StringComparison.Ordinal)&&!zoneFlights.ContainsKey(item.card.id)
                 &&(!fourPlayerScenePrepared || !fourFieldLocations.ContainsKey(item.card.id))
                 &&(!zonePoses.TryGetValue(item.card.id,out var next)||next.zone!="Battlefield") && item.root.gameObject.activeSelf)
@@ -155,7 +185,7 @@ public sealed partial class ForgeBattlefieldController
         // Let the Canvas settle once per rendered frame, rather than forcing
         // all text and layout to rebuild on every priority snapshot.
     }
-    // Visual grouping is deliberately separate from engine identity: expand before choosing a member.
+    // Grouping changes presentation only. Commands always use a native card ID.
     public static string ArenaGroupKey(ForgeCardView c)=>ArenaGroupKeyCore(c,false);
     private static string ArenaGroupKeyCore(ForgeCardView c,bool normalizeLand)
     {
@@ -181,15 +211,73 @@ public sealed partial class ForgeBattlefieldController
             if(IsRedesignLayout&&first.land&&!first.creature&&first.landPresentationKnown)simple=first.landStackable;
             bool hasCandidate=group.Any(c=>OptionIndex("card:"+c.id)>=0 || (AttackCardCandidate(c.id)||BlockCandidate(c.id)));
             if(hand || first.attacking || first.blocking || !simple || choosingIndividual && hasCandidate || expandedGroups.Contains(key))groups.AddRange(group.Select(c=>new[]{c}));
-            else groups.Add(group.ToArray());
+            else {
+                var members=group.ToArray();
+                if(worldTable!=null&&members.Length>1){
+                    // Keep the turning permanent visible when like cards regroup.
+                    // Later priority snapshots keep that same representative.
+                    int top=Array.FindIndex(members,c=>zonePoses.TryGetValue(c.id,out var prior)
+                        &&prior.zone=="Battlefield"&&prior.tapped!=c.tapped);
+                    if(IsRedesignLayout){
+                        int resting=Array.FindIndex(members,c=>previousPileSlots.TryGetValue(c.id,out var slot)
+                            &&slot.row==row&&slot.tapped==c.tapped&&slot.topId==c.id);
+                        if(resting>=0)top=resting;
+                    }
+                    if(top<0)top=Array.FindIndex(members,c=>arenaCards.ContainsKey(row+":"+c.id));
+                    if(top>0)(members[0],members[top])=(members[top],members[0]);
+                }
+                groups.Add(members);
+            }
         }
         return groups;
+    }
+    private int PriorPileSlot(ForgeCardView[] members)
+    {
+        int resting=int.MaxValue, turning=int.MaxValue;
+        foreach(var card in members){
+            if(!previousPileSlots.TryGetValue(card.id,out var slot))continue;
+            if(slot.tapped==card.tapped)
+                resting=Math.Min(resting,3*slot.order+(slot.topId==card.id?0:1));
+            else turning=Math.Min(turning,3*slot.order+2);
+        }
+        return resting!=int.MaxValue?resting:turning;
+    }
+    private void RememberPileSlots(string row,List<ForgeCardView[]> groups,int first,int end)
+    {
+        if(worldTable==null || !IsRedesignLayout)return;
+        for(int i=0;i<groups.Count;i++){
+            var group=groups[i];
+            var face=i>=first && i<end ? arenaCards[row+":"+group[0].id] : null;
+            var slot=new PileSlot{row=row,face=face,topId=group[0].id,count=group.Length,order=i,tapped=group[0].tapped};
+            foreach(var member in group)currentPileSlots[member.id]=slot;
+        }
+        // A state change can move a buried copy between two piles
+        // whose representatives both stay put. Give that copy a moving face.
+        for(int g=first;g<end;g++){
+            var group=groups[g];
+            var destination=currentPileSlots[group[0].id].face;
+            for(int i=1;i<group.Length;i++){
+                var member=group[i];
+                if(!previousPileSlots.TryGetValue(member.id,out var before)
+                    ||before.row!=row||before.face==null||before.face.root==null||!before.face.world.HasVisibleFace)continue;
+                if(!previousPileSlots.TryGetValue(group[0].id,out var priorTop)||priorTop.face==before.face)continue;
+                if(currentPileSlots.TryGetValue(before.face.card.id,out var oldTop)&&oldTop.face==destination)continue;
+                string key=row+":"+member.id;
+                if(arenaCards.ContainsKey(key)||!destination.root.gameObject.activeSelf)continue;
+                DrawArenaCard((RectTransform)destination.root.parent,member,1,key,destination.groupKey,destination.restingPosition,
+                    destination.root.sizeDelta,false,destination.restingRotation,g-first);
+                arenaCards[key].world.SeatViewport=destination.world.SeatViewport;
+                retainedCards.Remove(key);
+            }
+        }
     }
     private void LayoutArenaRow(RectTransform parent,ForgeCardView[] cards,string row)
     {
         if(row=="Hand"){LayoutPlayableHand(parent,cards);return;}
         bool hand=row=="Hand", lands=row.Contains("Lands"), support=row.Contains("Support") || row.Contains("Planeswalkers") || row.Contains("Battles"), own=row.StartsWith("Your");
         var groups=ArenaVisualGroups(cards,row);
+        bool trackPiles=IsDuelTable;
+        if(trackPiles)groups=groups.OrderBy(PriorPileSlot).ToList();
         // Support categories keep the same lane at low and high density. Walkers
         // and battles never fall back into the artifact/enchantment packing.
         if(!hand && groups.Count==0) { SetDenseArenaRowVisible(row,false);return; }
@@ -224,12 +312,14 @@ public sealed partial class ForgeBattlefieldController
             }
             groups=supportRows.SelectMany(r=>r).ToList();
         }
-        if(IsDuelTable&&!hand&&!support&&groups.Count>columns&&groups.Count<=columns*2)
+        int maxRanks=IsDuelTable&&!support&&!hand?(lands?FieldLanes(own).landRanks:FieldLanes(own).creatureRanks):2;
+        if(IsDuelTable&&!hand&&!support&&groups.Count>columns&&groups.Count<=columns*maxRanks)
             columns=(groups.Count+1)/2;
         int rows=hand?1:Mathf.CeilToInt(groups.Count/(float)columns);
         if(support)rows=supportRows.Count;
-        if(!hand && (support || rows>2 || worldTable==null&&groups.Count>12)) {
+        if(!hand && (support || rows>maxRanks || worldTable==null&&groups.Count>12)) {
             LayoutDenseArenaRow(parent,groups,row,own,lands,support,tableWidth,sideWidth,available);
+            RememberPileSlots(row,groups,0,groups.Count);
             return;
         }
         if(!hand)SetDenseArenaRowVisible(row,false);
@@ -281,6 +371,14 @@ public sealed partial class ForgeBattlefieldController
             var bounds=items.Select(item=>FieldFootprint(item,own)).ToArray();
             float[] gaps=Enumerable.Range(0,items.Length-1)
                 .Select(i=>groups[line*columns+i][0].room||groups[line*columns+i+1][0].room?8f:WorldVisibleGap(cardWidth)).ToArray();
+            // Opening a pile by hand needs a clickable strip for each
+            // copy. A full empty slot per copy pushes unrelated piles far away.
+            if(trackPiles && expandedGroups.Count>0)
+                for(int i=0;i<gaps.Length;i++)
+                    if(items[i].groupKey==items[i+1].groupKey && expandedGroups.Contains(items[i].groupKey)){
+                        gaps[i]=Mathf.Min(gaps[i],cardWidth*.46f-bounds[i].width);
+                        items[i+1].world.PileFanLayer=items[i].world.PileFanLayer+1;
+                    }
             float total=bounds.Sum(b=>b.width)+gaps.Sum();
             float left=lands
                 ?items[0].restingPosition.x+bounds[0].xMin
@@ -308,6 +406,7 @@ public sealed partial class ForgeBattlefieldController
                 }
             }
         }
+        RememberPileSlots(row,groups,0,groups.Count);
     }
     private Rect FieldFootprint(ArenaCard item,bool own)
     {
@@ -330,6 +429,9 @@ public sealed partial class ForgeBattlefieldController
         }
         if(item.root.parent!=parent)item.root.SetParent(parent,worldCard&&!hand);
         item.card=card;
+        item.pointer.TrackPileMotion=worldCard && !hand && IsRedesignLayout && card.zone=="Battlefield" &&
+            (count>1 || card.stackablePermanent || card.stackableSupport || (card.land&&!card.creature) ||
+             expandedGroups.Contains(groupKey) || previousPileSlots.TryGetValue(card.id,out var oldPile) && oldPile.count>1);
         item.restingPosition=position;item.restingRotation=rotation;
         bool denseParent=parent.parent!=null&&parent.parent.name.StartsWith("Dense_",StringComparison.Ordinal);
         item.root.anchorMin=item.root.anchorMax=new Vector2(.5f,denseParent?1:.5f);
@@ -370,10 +472,17 @@ public sealed partial class ForgeBattlefieldController
             bool created=item.world==null;
             if(created){
                 item.world=worldTable.Create(item.root,item.face,item.pointer);
-                if(!hand&&zonePoses.TryGetValue(card.id,out var prior)&&prior.zone=="Battlefield"&&prior.size!=Vector2.zero)
-                    item.world.StartFieldTransition(surface.TransformPoint(prior.position),prior.card.tapped);
+                if(item.pointer.TrackPileMotion && previousPileSlots.TryGetValue(card.id,out var slot)
+                    &&slot.face!=null && slot.face.root!=null && key.StartsWith(slot.row+":",StringComparison.Ordinal)
+                    &&slot.face.world!=null && slot.face.world.TryGetFieldCenter(out var origin))
+                    item.world.StartFieldTransition(origin,slot.tapped);
+                else if(!hand&&(!IsFourPlayerScene||!previousPileSlots.ContainsKey(card.id))
+                    &&zonePoses.TryGetValue(card.id,out var prior)&&prior.zone=="Battlefield"&&prior.size!=Vector2.zero)
+                    item.world.StartFieldTransition(surface.TransformPoint(prior.position),prior.tapped);
             }
             item.world.SetLayoutOrder(order);
+            item.world.PileViewport=denseParent?(RectTransform)parent.parent:null;
+            item.world.PileFanLayer=0;
             bool inCombat=attackSelected || card.attacking || card.blockedAttackerIds?.Length>0;
             item.world.SetCombatAdvance(IsRedesignLayout && !hand && inCombat ? (own ? 1 : -1) : 0);
             if(created||item.appearance!=appearance)BindWorldCard(item,card,count,hand,order,selected||attackSelected,actionable&&!paymentUncertain,actionHint,ExilePreview(firstExiled,secondExiled,exileCount));
@@ -537,30 +646,43 @@ public sealed partial class ForgeBattlefieldController
         if(componentHost!=null){PresentComponentFace(componentHost,hand?card:null);PresentLegacyCost(componentHost,hand?card:null);}
         item.groupKey=groupKey;
         item.representedCount=count;
+        if(item.pointer.TrackPileMotion){
+            item.world.SetPileCount(count-item.arrivingCards);
+            if(count>1 && item.world.PileButton==null){
+                var button=new GameObject(card.land&&!card.creature?"展开同名地":"展开同名牌",typeof(RectTransform),typeof(Button)).GetComponent<Button>();
+                button.transform.SetParent(item.root,false);
+                button.transition=Selectable.Transition.None;
+                button.navigation=new Navigation{mode=Navigation.Mode.None};
+                button.onClick.AddListener(()=>ExpandArenaPile(item));
+                item.world.PileButton=button;
+            }
+            if(item.world.PileButton!=null)item.world.PileButton.interactable=count>1 &&
+                !(IsFourPlayerScene && (UsesTargetWindow || IsCardPickerRequest || FourCombatDecision));
+        }
         item.button.interactable=true;item.button.onClick.RemoveAllListeners();
         Action choose=()=> {
             if(IsFourPlayerScene&&(UsesTargetWindow||IsCardPickerRequest||FourCombatDecision)){
-                if(viewingBattlefield&&!hand&&card.zone=="Battlefield"){
-                    if(!GamePreferences.HoverCardDetails)sidebarCollapsed=false;
+                if(viewingBattlefield&&!hand&&card.zone=="Battlefield"&&GamePreferences.HoverCardDetails){
                     item.pointer.InspectOnClick();
                 }
                 return;
             }
             if(!hand && view?.request?.kind=="InputBlock"){ClickBlockCard(card.id,captured);return;}
             if(!hand && view?.request?.kind=="InputAttack"){ClickAttackCard(card.id,captured);return;}
-            // A grouped permanent is a visual summary. Expand before choosing
-            // an exact member, including lands; a new native request collapses it.
-            if(count>1) {expandedGroups.Add(groupKey);groupExpandedFrame=Time.frameCount;PresentIntegrated(connectionText.text);}
+            bool useLand=IsDuelTable && card.land && !card.creature && actionable && option>=0 && !card.tapped
+                && (view.request.kind=="InputPassPriority" || view.request.kind.StartsWith("InputPayMana",StringComparison.Ordinal));
+            if(count>1 && !useLand)ExpandArenaPile(item);
             else if(actionable)Choose(option,captured);
-            else if(!hand && card.zone=="Battlefield"){
-                if(!GamePreferences.HoverCardDetails)sidebarCollapsed=false;
+            else if(!hand && card.zone=="Battlefield" && GamePreferences.HoverCardDetails){
                 item.pointer.InspectOnClick();
             }
         };
         bool dragToPlay=hand&&view?.request?.kind=="InputPassPriority";
         item.button.onClick.AddListener(()=> {
             bool revealed=IsRedesignLayout && hand && item.root.GetComponent<BattlefieldRedesignHandInput>()?.ConsumeRevealClick()==true;
-            if(hand && !card.faceDown){
+            bool inspectField=!hand && card.zone=="Battlefield" && !GamePreferences.HoverCardDetails
+                && (!UsesTargetWindow || viewingBattlefield);
+            if((hand && !card.faceDown)||inspectField){
                 if(!GamePreferences.HoverCardDetails)sidebarCollapsed=false;
                 InspectIntegrated(card);
             }
@@ -572,7 +694,7 @@ public sealed partial class ForgeBattlefieldController
                 bool dual=!card.faceDown&&catalog.TryGetValue(card.printingKey??"",out var d)
                     &&d.features?.Any(f=>f!=null&&f.faceIndex==1)==true&&d.forgeSplitType is "Modal" or "Transform" or "Meld";
                 bool puzzleCard=service?.CurrentPuzzle!=null && !card.faceDown && !string.IsNullOrEmpty(card.printingKey);
-                if(dual||puzzleCard)InspectIntegrated(card);
+                if(dual||puzzleCard||!card.faceDown&&DirectHandSelection)InspectIntegrated(card);
                 else {Node("InspectPanel").gameObject.SetActive(false);inspectedCardId=0;}
             }
             else InspectIntegrated(card);
@@ -582,6 +704,13 @@ public sealed partial class ForgeBattlefieldController
             UpdateAttackArrowAt,p=>TryChooseAttackAt(p,captured));
         item.pointer.SetLayout(position,rotation,item.face,hand,order);
 
+    }
+
+    private void ExpandArenaPile(ArenaCard item)
+    {
+        if(item.representedCount<=1 || !expandedGroups.Add(item.groupKey))return;
+        groupExpandedFrame=Time.frameCount;
+        PresentIntegrated(connectionText.text);
     }
 
     private static string StatusName(string key)

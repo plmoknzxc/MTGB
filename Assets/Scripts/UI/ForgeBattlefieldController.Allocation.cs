@@ -31,7 +31,7 @@ public sealed partial class ForgeBattlefieldController
         if(value.targetKind=="player"){
             return PlayerDisplayName(value.playerSeat);
         }
-        return GamePreferences.T(value.label);
+        return GamePreferences.NativeText(value.label);
     }
     private void PresentAllocation()
     {
@@ -67,6 +67,7 @@ public sealed partial class ForgeBattlefieldController
             var topCenter=new Vector2(.5f,1);
             var title=Label(allocationPanel,"Title","",Vector2.zero,new Vector2(width-36,48),21,Paper);
             AllocationFont(title,21);
+            if(HudTheme!=null)MenuTypography.OutlineOnArt(title);
             RedesignPlace(title.rectTransform,topCenter,topCenter,new Vector2(0,-5),new Vector2(width-36,48));
 
             // The themed header ends 58 units from the top. Measure the text below

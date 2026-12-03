@@ -13,7 +13,7 @@ public static class OnlineSpectatorView
             matchId=source.matchId, viewerSeat=spectatorSeat, appliedSequence=source.appliedSequence,
             outcome=source.outcome,
             forge=new ForgeSeatView {
-                seat=1, phase=view.phase, formatId=view.formatId,commanderEvent=view.commanderEvent,lokiSeat=view.lokiSeat,
+                seat=1, planarCards=view.planarCards, twoHeadedGiant=view.twoHeadedGiant, planechase=view.planechase, phase=view.phase, formatId=view.formatId,commanderEvent=view.commanderEvent,lokiSeat=view.lokiSeat,
                 dayTime=view.dayTime,turn=view.turn, turnSeat=view.turnSeat,
                 firstPlayerSeat=view.firstPlayerSeat,mulliganCounts=view.mulliganCounts?.ToArray(),mulliganHandSizes=view.mulliganHandSizes?.ToArray(),mulliganKept=view.mulliganKept?.ToArray(),
                 prioritySeat=view.prioritySeat, heroAfterStackSeat=view.heroAfterStackSeat, stackCount=view.stackCount,

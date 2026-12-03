@@ -13,27 +13,30 @@ public sealed class ReplayPreview
     public string[] players;
     public double duration = -1;
     public int gameNumber, bestOf;
+    internal long fileLength, lastWriteTicks;
+    internal bool Matches(FileInfo file) =>
+        file.Exists && file.Length == fileLength && file.LastWriteTimeUtc.Ticks == lastWriteTicks;
 }
 
 public static partial class ReplayRepository
 {
-    private sealed class PreviewCacheEntry
-    {
-        public long length, ticks;
-        public ReplayPreview preview;
-    }
-    private static readonly Dictionary<string,PreviewCacheEntry> previews=new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string,ReplayPreview> previews=new(StringComparer.OrdinalIgnoreCase);
 
     // Read only the small header. In particular, never deserialize card views for a preview.
     public static ReplayPreview ReadPreview(string path,bool includeLegacyDuration=false,CancellationToken cancellation=default)
     {
         cancellation.ThrowIfCancellationRequested();
         var file=new FileInfo(path);long length=file.Length,ticks=file.LastWriteTimeUtc.Ticks;
-        if(length>MaxFileBytes)throw new InvalidDataException("录像文件过大。");
+
         string key=file.FullName;
-        lock(previews)if(previews.TryGetValue(key,out var cached)&&cached.length==length&&cached.ticks==ticks
-            &&(!includeLegacyDuration||cached.preview.duration>=0))return cached.preview;
-        using var input=File.OpenRead(key);
+        lock(previews)if(previews.TryGetValue(key,out var cached)&&cached.Matches(file)
+            &&(!includeLegacyDuration||cached.duration>=0))return cached;
+        using var input=ReplayPayload.OpenRead(key);
+        if(ForgeReplayLog.IsCommand(input)){
+            using var header=new BinaryReader(input);var game=ForgeReplayLog.ReadHeader(header).game;
+            return Cache(new ReplayPreview{startedUtc=game.startedUtc,players=game.players,gameNumber=game.gameNumber,bestOf=game.bestOf,duration=game.previewDuration});
+        }
+        if(length>MaxFileBytes)throw new InvalidDataException("旧格式录像文件过大。");
         foreach(byte expected in Magic)if(input.ReadByte()!=expected)throw new InvalidDataException("这不是 MTGB 录像文件。");
         using var gzip=new GZipStream(input,CompressionMode.Decompress);
         using var bounded=new ReplayLimitStream(gzip,MaxJsonBytes);
@@ -74,10 +77,23 @@ public static partial class ReplayRepository
             ||!DateTime.TryParse(result.startedUtc,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out _)
             ||double.IsNaN(result.duration)||double.IsInfinity(result.duration)||result.duration < -1||result.duration>86400)
             throw new InvalidDataException("录像缺失内容或版本不受支持。");
-        // File replacement during a background read must not populate the cache under the new identity.
-        file.Refresh();
-        if(file.Exists&&file.Length==length&&file.LastWriteTimeUtc.Ticks==ticks)
-            lock(previews){if(previews.Count>=256)previews.Clear();previews[key]=new PreviewCacheEntry{length=length,ticks=ticks,preview=result};}
-        return result;
+        return Cache(result);
+
+        ReplayPreview Cache(ReplayPreview preview)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            preview.fileLength=length;
+            preview.lastWriteTicks=ticks;
+            lock(previews){
+                file.Refresh();
+                if (!preview.Matches(file)) return preview;
+                // A slow header-only read must not overwrite an already resolved legacy duration.
+                if(previews.TryGetValue(key,out var existing) && existing.Matches(file) && existing.duration>=0)
+                    return existing;
+                if(previews.Count>=256)previews.Clear();
+                previews[key]=preview;
+            }
+            return preview;
+        }
     }
 }

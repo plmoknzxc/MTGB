@@ -12,11 +12,11 @@ using UnityEngine;
 
 public sealed class SpectatorValidation : MonoBehaviour
 {
-    static bool four, combat;
+    static bool four, combat, teamPlanes, unrestrictedTable;
     static string commanderEvent;
     int declaredAttacker, defendingSeat, declaredBlocker;
     bool checkedDamage;
-    static string Output=>!string.IsNullOrEmpty(commanderEvent)?$".tools/room-browser/{commanderEvent}-result.txt":combat?".tools/room-browser/four-combat-result.txt":four?".tools/room-browser/four-room-result.txt":".tools/room-browser/spectator-result.txt";
+    static string Output=>unrestrictedTable?".tools/room-browser/unrestricted-giant-result.txt":teamPlanes?".tools/room-browser/table-variants-result.txt":!string.IsNullOrEmpty(commanderEvent)?$".tools/room-browser/{commanderEvent}-result.txt":combat?".tools/room-browser/four-combat-result.txt":four?".tools/room-browser/four-room-result.txt":".tools/room-browser/spectator-result.txt";
     readonly List<Probe> probes=new List<Probe>();
     OnlineMatchService service;
     sealed class Probe
@@ -46,10 +46,12 @@ public sealed class SpectatorValidation : MonoBehaviour
     public static void RunLoki() => StartValidation(true,false,OnlineRoomConfig.Loki);
     public static void RunArkenstone() => StartValidation(true,false,OnlineRoomConfig.Arkenstone);
     public static void RunNauctis() => StartValidation(true,false,OnlineRoomConfig.Nauctis);
-    static void StartValidation(bool commander,bool checkCombat=false,string mode=null)
+    public static void RunTableVariants() => StartValidation(true,table:true);
+    public static void RunUnrestrictedGiant() => StartValidation(true,table:true,unrestricted:true);
+    static void StartValidation(bool commander,bool checkCombat=false,string mode=null,bool table=false,bool unrestricted=false)
     {
         if(running || OnlineMatchService.Instance?.IsOnline==true)return;
-        four=commander;combat=checkCombat;commanderEvent=mode;running=true;
+        four=commander;teamPlanes=table;unrestrictedTable=unrestricted;combat=checkCombat;commanderEvent=mode;running=true;
         Directory.CreateDirectory(".tools/room-browser");File.WriteAllText(Output,"RUNNING");
         var runner=new GameObject("SpectatorValidation").AddComponent<SpectatorValidation>();
         DontDestroyOnLoad(runner);runner.StartCoroutine(runner.Guard(four?runner.ValidateFour():runner.Validate()));
@@ -99,7 +101,7 @@ public sealed class SpectatorValidation : MonoBehaviour
                 if(p.view!=null&&(e.type==OnlineProtocol.StartMatch||e.type==OnlineProtocol.ResyncState))
                     p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
-            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="spectator-test",roomAction=action,manifest=manifest,supportsFourSeats=four,supportsCommanderEvents=true,supportsNauctis=true,requestedRoomConfig=new OnlineRoomConfig{formatId=four?"commander":"none",commanderEvent=commanderEvent}});
+            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="spectator-test",roomAction=action,manifest=manifest,supportsFourSeats=four,supportsCommanderEvents=true,supportsNauctis=true,supportsSeriesParties=true, supportsQuestParties=true,supportsTableVariants=true,requestedRoomConfig=new OnlineRoomConfig{formatId=teamPlanes && !unrestrictedTable ? "modern" : four&&!teamPlanes?"commander":"none",commanderEvent=commanderEvent,twoHeadedGiant=teamPlanes,planechase=teamPlanes,skipDeckCheck=unrestrictedTable}});
         };
         Check(p.net.StartClient(),"Probe could not connect");return p;
     }
@@ -127,6 +129,33 @@ public sealed class SpectatorValidation : MonoBehaviour
         var deck=new DeckDefinition{name="Commander validation",format="commander",
             cards=new List<DeckEntry>{new DeckEntry{setCode="10E",collectorNumber="364",count=99}},
             commanders=new List<DeckEntry>{new DeckEntry{setCode="CHK",collectorNumber="19",count=1}}};
+        if(teamPlanes){deck.format=unrestrictedTable?"none":"modern";deck.cards[0].count=60;deck.commanders.Clear();}
+        if(teamPlanes){
+            var source=CardDatabaseRepository.LoadAll().First(c=>c.cardName=="Grizzly Bears");
+            if(unrestrictedTable){
+                deck.cards[0].count=23;
+                players[0].Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
+                yield return Wait(()=>host.error!=null);
+                Check(host.error?.Contains("invalid-deck")==true,"Dedicated server allowed a 23-card deck with client-requested bypass");
+                host.error=null;
+                var erayo=CardDatabaseRepository.LoadAll().First(c=>c.cardName=="Erayo, Soratami Ascendant");
+                deck.cards[0].count=59;
+                deck.cards.Add(new DeckEntry{setCode=erayo.setCode,collectorNumber=erayo.CollectorNumber,count=1});
+                deck.sideboard.Add(new DeckEntry{setCode=source.setCode,collectorNumber=source.CollectorNumber,count=1});
+            }
+            else {
+                var shared=new DeckDefinition{name="Team construction",format="modern",cards=new List<DeckEntry>{
+                    new DeckEntry{setCode="10E",collectorNumber="364",count=59},
+                    new DeckEntry{setCode=source.setCode,collectorNumber=source.CollectorNumber,count=1}}};
+                players[0].Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=shared});
+                yield return Wait(()=>host.lobby.players.Any(p=>p.seat==1&&p.hasDeck)||host.error!=null,90);
+                Check(host.lobby.players.Any(p=>p.seat==1&&p.hasDeck),"legal team submission failed");
+                players[1].Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=shared});
+                yield return Wait(()=>players[1].error!=null);
+                Check(players[1].error?.Contains("invalid-deck")==true,"team copy limit missed");
+                players[1].error=null;
+            }
+        }
         foreach(var p in players)p.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
         yield return Wait(()=>host.lobby.players.Count(p=>p.hasDeck)==4||players.Any(p=>p.error!=null),90);
         Check(host.lobby.players.Count(p=>p.hasDeck)==4,"Deck submission: "+string.Join(", ",players.Select(p=>p.error)));
@@ -137,6 +166,11 @@ public sealed class SpectatorValidation : MonoBehaviour
         File.WriteAllText(Output,"RUNNING: decks accepted, all ready, starting game");
         yield return Wait(()=>probes.All(p=>p.view?.forge?.players?.Length==4)||host.ended!=null,90);
         Check(probes.All(p=>p.view?.forge?.players?.Length==4),"Missing opening view: "+host.error+" "+host.ended?.reason);
+        if(teamPlanes){
+            var run=ValidateTeamPlanes(players,spectator);
+            while(run.MoveNext())yield return run.Current;
+            yield break;
+        }
         bool loki=commanderEvent==OnlineRoomConfig.Loki;
         int lokiSeat=host.view.forge.lokiSeat;
         bool checkedTeamInput=false;
@@ -144,7 +178,10 @@ public sealed class SpectatorValidation : MonoBehaviour
         foreach(var p in players){
             var v=p.view.forge;
             Check(v.seat==p.welcome.seat && v.players.All(a=>a.life==(loki?60:40) && a.commanders.Length==1),"Wrong opening seat, life or commander");
-            Check(v.players.Single(a=>a.seat==v.seat).hand.Length==7 && v.players.Where(a=>a.seat!=v.seat).All(a=>a.hand.Length==0),"Incorrect hand projection");
+            foreach(var owner in v.players){
+                bool visible=owner.seat==v.seat || loki && owner.seat!=lokiSeat && v.seat!=lokiSeat;
+                Check(owner.hand.Length==(visible?7:0),"Opening hand visibility for seat "+v.seat+" looking at "+owner.seat);
+            }
         }
         Check(spectator.view.forge.players.All(p=>p.hand.Length==0)&&spectator.view.forge.request==null,"Spectator saw hidden information");
         var keeps=new HashSet<int>();var conceded=new HashSet<int>();var handled=new HashSet<long>();
@@ -221,11 +258,63 @@ public sealed class SpectatorValidation : MonoBehaviour
             "Players and observer disagree about the eliminated seats");
         if(commanderEvent!=null){
             Check(probes.All(p=>p.ended.finalView.forge.commanderEvent==commanderEvent && p.ended.finalView.forge.lokiSeat==lokiSeat),"Final activity missing");
-            File.WriteAllText(Output,$"PASS {commanderEvent}: four UDP players and one observer, opening hands, life, roles, results and replay recipients. Loki seat={lokiSeat}, winning seat={winner}, requests={handled.Count}."+ (checkedTeamInput?" Verified simultaneous hero inputs.":""));
+            File.WriteAllText(Output,$"PASS {commanderEvent}: four UDP players and one observer, opening hands, life, roles, results and replay recipients. Loki seat={lokiSeat}, winning seat={winner}, requests={handled.Count}."+ (checkedTeamInput?" Verified only one hero can answer the current request.":""));
             yield break;
         }
         Check(!combat || checkedDamage,"Combat did not resolve");
         File.WriteAllText(Output,(combat?$"PASS: attack {declaredAttacker} against seat {defendingSeat}, block {declaredBlocker} visible on all five clients, both creatures died, four players still at 40. ":"")+"PASS: four UDP players + observer, 4 accepted decks, 4 ready, 4 private 7-card hands, 40 life, all four keep, remaining seat 4 wins, replay sent only to players. Requests: "+handled.Count);
+    }
+    IEnumerator ValidateTeamPlanes(Probe[] players,Probe observer)
+    {
+        var host=players[0];
+        var registry=(OnlineRoomRegistry)typeof(OnlineMatchService).GetField("roomRegistry",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(service);
+        bool Ready()=>registry.Rooms.Single().members.Values.Where(m=>!m.IsSpectator).All(m=>m.sceneReady);
+        yield return Wait(Ready);
+        Check(Ready(),"server did not acknowledge the four opening snapshots");
+        foreach(var p in probes){
+            var v=p.view.forge;
+            Check(v.twoHeadedGiant && v.planechase && v.players.All(a=>a.life==30),"opening variant/life");
+            foreach(var player in v.players){
+                bool teammate=p!=observer && OnlineRoomConfig.GiantTeam(player.seat)==OnlineRoomConfig.GiantTeam(p.welcome.seat);
+                Check(player.hand.Length==(teammate?7:0),"opening hand visibility for seat "+p.welcome.seat+" looking at "+player.seat);
+            }
+        }
+        var rolled=new HashSet<int>();
+        var passed=new HashSet<int>();
+        var seen=new HashSet<long>();
+        int quitter=0;
+        while(seen.Count<180 && host.ended==null){
+            Probe actor=null;
+            yield return Wait(()=>host.ended!=null || (actor=players.FirstOrDefault(p=>p.view.forge.request!=null&&!seen.Contains(p.view.forge.request.requestId)))!=null);
+            if(host.ended!=null)break;
+            Check(actor!=null,"waiting for decision: "+string.Join(", ",players.Select(p=>p.rejection??p.error)));
+            var v=actor.view.forge;var r=v.request;seen.Add(r.requestId);
+            int seat=actor.welcome.seat;
+            int Find(string key)=>Array.FindIndex(r.options,o=>!o.disabled&&o.id==key);
+            int option=Find("keep");
+            if(option<0)option=Find("ok");
+            if(option<0)option=Array.FindIndex(r.options,o=>!o.disabled);
+            if(r.kind=="InputPassPriority"){
+                passed.Add(seat);
+                if(v.phase=="MAIN1" && v.planarDieId>0 && v.planarDieCost==0 && Find("card:"+v.planarDieId)>=0 && rolled.Add(v.turn)){
+                    var names=v.planarCards.Select(c=>c.name).ToArray();
+                    bool SamePlane(Probe p)=>p.view.forge.planarCards?.Select(c=>c.name).SequenceEqual(names)==true;
+                    yield return Wait(()=>probes.All(SamePlane));
+                    Check(names.Length>0 && probes.All(SamePlane) && observer.view.forge.request==null,"public plane and private priority");
+                    if(rolled.Count==1)
+                        File.WriteAllText(".tools/room-browser/team-planes-battlefield.json",ServerSnapshotJson.Serialize(v));
+                    option=Find("card:"+v.planarDieId);
+                }else if(rolled.Count>=2 && passed.Count==4)quitter=seat;
+            }
+            Check(option>=0,"no legal choice for "+r.kind);
+            actor.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=actor.view.matchId,requestId=++actor.sequence,
+                action=new GameAction{type=quitter!=0?GameActionType.Concede:GameActionType.ConfirmChoice,playerId=seat,sourceObjectId=r.requestId,optionId=option}});
+            if(quitter!=0)break;
+        }
+        yield return Wait(()=>probes.All(p=>p.ended!=null)&&players.All(p=>p.replay),25);
+        Check(quitter!=0 && probes.All(p=>p.ended!=null&&!p.ended.aborted && p.ended.winnerSeat>0 && !OnlineRoomConfig.SeatWon(p.ended.finalView.forge,p.ended.winnerSeat,quitter)),"team result");
+        Check(probes.Select(p=>p.ended.winnerSeat).Distinct().Count()==1 && players.All(p=>p.replay)&&!observer.replay,"result/replay recipients");
+        File.WriteAllText(Output,$"PASS: 4 UDP participants and spectator, allied-only hands, 30 shared starting life, public plane, free rolls in {rolled.Count} turns, priority on all four seats, team result and replay. Decisions={seen.Count}.");
     }
     int PickFourCombat(Probe actor,int fallback)
     {

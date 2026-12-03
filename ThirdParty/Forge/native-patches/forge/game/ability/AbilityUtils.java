@@ -2749,7 +2749,7 @@ public class AbilityUtils {
         }
 
         if (sq[0].startsWith("PlanarDiceSpecialActionThisTurn")) {
-            return doXMath(game.getPhaseHandler().getPlanarDiceSpecialActionThisTurn(), expr, c, ctb);
+            return doXMath(game.getPhaseHandler().getPlanarDiceSpecialActionThisTurn(player), expr, c, ctb);
         }
 
         if (sq[0].equals("TotalTurns")) {

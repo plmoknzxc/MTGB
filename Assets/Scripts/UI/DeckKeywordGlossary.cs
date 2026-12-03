@@ -33,6 +33,7 @@ public static class DeckKeywordGlossary
     [Serializable] private sealed class Catalog { public Row[] entries; }
     private static readonly List<Entry> entries = new List<Entry>();
     private static readonly Dictionary<string,List<Entry>> terms = new Dictionary<string,List<Entry>>(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string,Entry> keywordNames = new Dictionary<string,Entry>(StringComparer.OrdinalIgnoreCase);
     private static Regex matcher;
     private static readonly Regex amassEnglish = new Regex(@"(?<![A-Za-z])amass\s+(?<type>[A-Za-z]+(?:[ -][A-Za-z]+)*)\s+(?<n>\d+|x)(?![A-Za-z])", RegexOptions.IgnoreCase|RegexOptions.CultureInvariant);
     private static readonly Regex amassChinese = new Regex(@"囤兵(?<type>[\p{IsCJKUnifiedIdeographs}]+)(?<n>\d+|[Xx])", RegexOptions.CultureInvariant);
@@ -51,12 +52,13 @@ public static class DeckKeywordGlossary
     {
         EnsureLoaded();
         string term=nativeKey.Replace('_',' ');
-        if(terms.TryGetValue(term,out var matches)){
-            foreach(var entry in matches)
-                if(string.Equals(entry.English,term,StringComparison.OrdinalIgnoreCase))return entry.Name;
-        }
+        if(keywordNames.TryGetValue(KeywordIdentity(term),out var keyword))return keyword.Name;
         return GamePreferences.NativeText(nativeKey);
     }
+
+    // Forge drops apostrophes in enum names (Doctor's companion -> DOCTORS_COMPANION).
+    // Keep punctuation intact in the rules-text matcher and in the displayed name.
+    private static string KeywordIdentity(string term)=>term.Replace("'","").Replace("’","").Replace('-',' ');
 
     private static void EnsureLoaded()
     {
@@ -72,6 +74,7 @@ public static class DeckKeywordGlossary
             entry.Aliases=row.aliases??Array.Empty<string>();
             entry.AutoDisplay=row.autoDisplay;
             entries.Add(entry);
+            keywordNames.TryAdd(KeywordIdentity(entry.English),entry);
             if(!row.autoDisplay)continue;
             AddTerm(entry.English,entry);AddTerm(entry.Chinese,entry);AddTerm(entry.Japanese,entry);
             foreach(var alias in entry.Aliases)AddTerm(alias,entry);

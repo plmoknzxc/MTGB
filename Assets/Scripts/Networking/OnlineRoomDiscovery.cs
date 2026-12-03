@@ -11,14 +11,16 @@ using UnityEngine;
 [Serializable] public sealed class OnlineRoomListing
 {
     public string roomId, hostName, format, state;
-    public int PlayerCapacity => format == "commander" ? 4 : 2;
+    public int PlayerCapacity => twoHeadedGiant || format == "commander" ? 4 : 2;
     public int players, bestOf, aiPlayers;
     public bool inMatch, lanHosted, allowCustomContent;
     public int spectators;
     public int startingLife, rulesVersion;
     public int commanderBracket;
+    public string[] sealedBoosters;
     public bool noCommanderBanlist;
-    public string commanderEvent;
+    public bool twoHeadedGiant, planechase;
+        public string commanderEvent;
     public bool useAnte;
     public bool noShuffle;
     public bool useLegacyBattlefield;
@@ -30,7 +32,8 @@ using UnityEngine;
         aiPlayers=room.members.Values.Count(m=>m.isAi),
         lanHosted=lanHosted,allowCustomContent=room.config.allowCustomContent,format=room.config.formatId,
         commanderBracket=DeckCommander.EffectiveBracket(room.config.formatId, room.config.commanderBracket),
-        noCommanderBanlist=room.config.noCommanderBanlist, commanderEvent=room.config.commanderEvent,
+        twoHeadedGiant=room.config.twoHeadedGiant, planechase=room.config.planechase,
+        sealedBoosters=room.config.sealedBoosters, noCommanderBanlist=room.config.noCommanderBanlist, commanderEvent=room.config.commanderEvent,
         bestOf=room.config.bestOf,inMatch=room.SpectatorOnly,state=room.DirectoryState,
         startingLife=room.config.startingLife,useAnte=room.config.useAnte,noShuffle=room.config.noShuffle,
         rulesVersion=3

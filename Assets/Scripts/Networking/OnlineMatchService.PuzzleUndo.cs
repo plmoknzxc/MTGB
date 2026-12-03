@@ -30,8 +30,7 @@ public sealed partial class OnlineMatchService
             return Position(board,options.Where(o=>!IsManaUndo(o)).ToArray());
         }
 
-        internal static bool IsManaUndo(ForgeOption option) =>
-            option?.id=="cancel" && !option.disabled && option.label?.StartsWith("Undo",StringComparison.OrdinalIgnoreCase)==true;
+        internal static bool IsManaUndo(ForgeOption option) => option?.id=="undo-mana" && !option.disabled;
 
         public bool Matches(ForgeSeatView board) => board.request.kind==kind &&
             board.request.sourceCardId==source && board.request.selectedCount==selected &&

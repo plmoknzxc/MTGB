@@ -12,9 +12,10 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
     float alpha, fromAlpha, targetAlpha, elapsed;
     bool initialized, horizontal = true, interactive, leaving, dragged;
     Action hidden;
-    const float Duration = .24f;
+    const float DefaultDuration = .24f;
+    float duration = DefaultDuration;
 
-    public bool IsMoving => initialized && elapsed < Duration;
+    public bool IsMoving => initialized && elapsed < duration;
     public static BattlefieldUiTransition On(RectTransform rect)
     {
         var motion=rect.GetComponent<BattlefieldUiTransition>();
@@ -22,7 +23,7 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
     }
 
     public void Place(Vector2 destination, Vector2 dimensions, float opacity, Vector2 arrival,
-        bool acceptsInput = true, bool animateHorizontal = true)
+        bool acceptsInput = true, bool animateHorizontal = true, float seconds = DefaultDuration)
     {
         rect = (RectTransform)transform;
         group = GetComponent<CanvasGroup>();
@@ -33,6 +34,7 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
         }
         horizontal = animateHorizontal; interactive = acceptsInput;
         if (leaving || targetPosition != destination || targetSize != dimensions || !Mathf.Approximately(targetAlpha, opacity)) {
+            duration = seconds;
             fromPosition = position; fromSize = size; fromAlpha = alpha;
             targetPosition = destination; targetSize = dimensions; targetAlpha = opacity; elapsed = 0;
         }
@@ -40,12 +42,13 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
         Apply();
     }
 
-    public void Hide(Vector2 departure, Action onHidden = null,float delay=0)
+    public void Hide(Vector2 departure, Action onHidden = null,float delay=0,float seconds=DefaultDuration)
     {
         if (!initialized) { gameObject.SetActive(false); onHidden?.Invoke(); return; }
         if (!gameObject.activeSelf) { onHidden?.Invoke(); return; }
         interactive = false;
         if (!leaving) {
+            duration = seconds;
             fromPosition = position; fromSize = size; fromAlpha = alpha;
             targetPosition += departure; targetAlpha = 0; elapsed = -delay; leaving = true;
             hidden = onHidden ?? (() => gameObject.SetActive(false));
@@ -59,7 +62,7 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
         rect = (RectTransform)transform;
         position = fromPosition = targetPosition = rect.anchoredPosition;
         size = fromSize = targetSize = rect.sizeDelta;
-        elapsed = Duration;
+        elapsed = duration;
     }
 
     public void StartAtCurrentPose()
@@ -82,7 +85,7 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
     public void SnapEditorPreview()
     {
         if(Application.isPlaying||!initialized)return;
-        elapsed=Duration;
+        elapsed=duration;
         position=targetPosition;size=targetSize;alpha=targetAlpha;
         Apply();
     }
@@ -91,13 +94,13 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
     void LateUpdate()
     {
         if (!initialized) return;
-        elapsed = Mathf.Min(Duration, elapsed + Mathf.Min(Time.unscaledDeltaTime,.05f));
-        float eased = 1 - Mathf.Pow(1 - Mathf.Max(0,elapsed) / Duration, 3);
+        elapsed = Mathf.Min(duration, elapsed + Mathf.Min(Time.unscaledDeltaTime,.05f));
+        float eased = 1 - Mathf.Pow(1 - Mathf.Max(0,elapsed) / duration, 3);
         position = Vector2.LerpUnclamped(fromPosition, targetPosition, eased);
         size = Vector2.LerpUnclamped(fromSize, targetSize, eased);
         alpha = Mathf.LerpUnclamped(fromAlpha, targetAlpha, eased);
         Apply();
-        if (leaving && elapsed >= Duration) {
+        if (leaving && elapsed >= duration) {
             leaving = false; var callback = hidden; hidden = null; callback?.Invoke();
         }
     }

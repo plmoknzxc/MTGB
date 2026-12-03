@@ -27,7 +27,7 @@ public static class DeckCommanderInspector
                 Directory.CreateDirectory(folder);string path=Path.Combine(folder,"inspect.json");File.WriteAllText(path,json);
                 string Quote(string s)=>"\""+s.Replace("\"","\\\"")+"\"";
                 var start=new ProcessStartInfo{FileName=Path.Combine(root,runtime.java),WorkingDirectory=Path.Combine(root,runtime.assets),UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,
-                    Arguments="-Xmx384m -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Duser.home="+Quote(folder)+" -cp "+Quote(Path.Combine(root,"classes")+Path.PathSeparator+Path.Combine(root,"lib/*"))+" mtgb.bridge.CommanderDeckInspector "+Quote(Path.Combine(root,runtime.assets))+" "+Quote(path)};
+                    Arguments="-Xmx384m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -Djava.awt.headless=true -Dfile.encoding=UTF-8 -Duser.home="+Quote(folder)+" -cp "+Quote(Path.Combine(root,"classes")+Path.PathSeparator+Path.Combine(root,"lib/*"))+" mtgb.bridge.CommanderDeckInspector "+Quote(Path.Combine(root,runtime.assets))+" "+Quote(path)};
                 Utf8ProcessIO.Configure(start);start.EnvironmentVariables["APPDATA"]=folder;start.EnvironmentVariables["LOCALAPPDATA"]=folder;
                 using var process=Process.Start(start);var output=process.StandardOutput.ReadToEndAsync();var diagnostics=process.StandardError.ReadToEndAsync();
                 if(!process.WaitForExit(25000)){process.Kill();return new Result{error="timeout"};}

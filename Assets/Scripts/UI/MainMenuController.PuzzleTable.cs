@@ -26,25 +26,16 @@ public sealed partial class MainMenuController
 
     private void EnsurePuzzleCatalog()
     {
-        if(puzzlePool!=null && puzzleCatalogLanguage==GamePreferences.Language)return;
-        puzzleDefinitions=new Dictionary<string,CardDefinition>(StringComparer.OrdinalIgnoreCase);
-        foreach(var card in cards)
-            if(!card.forgeAmbiguous && !string.IsNullOrEmpty(card.forgeSet) && !string.IsNullOrWhiteSpace(card.cardName))
-                puzzleDefinitions.TryAdd(card.cardName,card);
-        puzzlePool=puzzleDefinitions.Values.OrderBy(c=>c.cardName,StringComparer.OrdinalIgnoreCase).ToList();
+        if(puzzlePool==null){
+            puzzleDefinitions=new Dictionary<string,CardDefinition>(StringComparer.OrdinalIgnoreCase);
+            foreach(var card in cards)
+                if(!card.forgeAmbiguous && !string.IsNullOrEmpty(card.forgeSet) && !string.IsNullOrWhiteSpace(card.cardName))
+                    puzzleDefinitions.TryAdd(card.cardName,card);
+            puzzlePool=puzzleDefinitions.Values.OrderBy(c=>c.cardName,StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        if(puzzleNames!=null && puzzleCatalogLanguage==GamePreferences.Language)return;
         puzzleNames=new Dictionary<string,string>(puzzlePool.Count,StringComparer.OrdinalIgnoreCase);
         puzzleSearchTerms=new Dictionary<CardDefinition,string>(puzzlePool.Count);
-        foreach(var card in puzzlePool)
-        {
-            string display=GamePreferences.CardName(card);
-            puzzleNames.Add(card.cardName,display);
-            string terms=card.cardName+"\n"+display;
-            if(card.features!=null)
-                foreach(var face in card.features)
-                    if(face!=null && !string.IsNullOrEmpty(face.cardName) && face.cardName!=card.cardName)
-                        terms+="\n"+face.cardName+"\n"+GamePreferences.FeatureName(face);
-            puzzleSearchTerms.Add(card,terms.ToUpperInvariant());
-        }
         puzzleCatalogLanguage=GamePreferences.Language;
     }
 
@@ -62,6 +53,13 @@ public sealed partial class MainMenuController
         draft.PrepareTable();
         EnsurePuzzleCatalog();
         var pool=puzzlePool;var defs=puzzleDefinitions;var names=puzzleNames;
+        var searchTerms=puzzleSearchTerms;
+        string DisplayName(string name)
+        {
+            if(names.TryGetValue(name,out var display))return display;
+            if(!defs.TryGetValue(name,out var card))return name;
+            return names[name]=GamePreferences.CardName(card);
+        }
         bool BackRow(string name)=>defs.TryGetValue(name,out var def) && def.HasType(CardType.Land) && !def.HasType(CardType.Creature);
         draft.PrepareTableRows(BackRow);
         string original=JsonUtility.ToJson(draft);
@@ -90,7 +88,7 @@ public sealed partial class MainMenuController
         var catalog=MenuVisualTheme.ArchiveSection(root,"Catalog","卡库",-620,-3,390,670,MenuVisualTheme.LibraryAccent);
         var search=PuzzleInput(catalog,"PuzzleCardSearch","",0,205,348,80);
         ReplayWidgets.Label(catalog,"搜索卡名（中文或英文）",0,247,342,32,16);
-        string Name(PuzzleCard r)=>names.TryGetValue(r.name,out var n)?n:r.name;
+        string Name(PuzzleCard r)=>DisplayName(r.name);
         string piece=null;
         PuzzleCard selected=null;
         int catalogPage=0;
@@ -127,7 +125,7 @@ public sealed partial class MainMenuController
             reader.gameObject.SetActive(open);toolbar.gameObject.SetActive(!open);
             browse.GetComponentInChildren<Text>().text=open?"返回":"查看详情";
             status.text=open?"点选左侧卡牌查看大图，也可以直接拖牌上桌。":
-                piece!=null?"已选「"+names[piece]+"」，点击空位放置。":"悬停查看卡面，拖牌上桌或选牌后点击空位。";
+                piece!=null?"已选「"+DisplayName(piece)+"」，点击空位放置。":"悬停查看卡面，拖牌上桌或选牌后点击空位。";
             if(!open){reading=null;return;}
             reader.SetAsLastSibling();
             CatalogPage();
@@ -196,12 +194,13 @@ public sealed partial class MainMenuController
         void CatalogPage()
         {
             int last=Math.Max(0,(hits.Count-1)/hitCount);catalogPage=Mathf.Clamp(catalogPage,0,last);
-            pageLabel.text=hits.Count==0?"无匹配卡牌":$"{catalogPage+1} / {last+1}";prev.interactable=catalogPage>0;next.interactable=catalogPage<last;
+            bool waiting=hits.Count==0 && searchTerms.Count<pool.Count && !string.IsNullOrWhiteSpace(search.text);
+            pageLabel.text=hits.Count==0?(waiting?"正在搜索…":"无匹配卡牌"):$"{catalogPage+1} / {last+1}";prev.interactable=catalogPage>0;next.interactable=catalogPage<last;
             CardDefinition choice=null;
             for(int i=0;i<hitCount;i++)
             {
                 var b=results[i];int idx=catalogPage*hitCount+i;b.gameObject.SetActive(idx<hits.Count);if(idx>=hits.Count)continue;
-                var card=hits[idx];b.GetComponentInChildren<Text>().text=names[card.cardName];
+                var card=hits[idx];var display=DisplayName(card.cardName);b.GetComponentInChildren<Text>().text=display;
                 if(choice==null || piece==card.cardName)choice=card;
                 if(displayed[i]!=card)
                 {
@@ -211,11 +210,11 @@ public sealed partial class MainMenuController
                     missingArt[i].gameObject.SetActive(!found);
                 }
                 MenuVisualTheme.StyleDeckTool(b,piece==card.cardName);
-                Drag(b,names[card.cardName],(s,z,p)=>Place(card.cardName,null,s,z,p)).BindPreview(preview,card);
+                Drag(b,display,(s,z,p)=>Place(card.cardName,null,s,z,p)).BindPreview(preview,card);
             }
             if(reader.gameObject.activeSelf)
             {
-                readerEmpty.gameObject.SetActive(choice==null);
+                readerEmpty.text=waiting?"正在搜索…":"没有匹配的卡牌";readerEmpty.gameObject.SetActive(choice==null);
                 if(choice==null)readerArt.Hide();
                 else if(choice!=reading)readerArt.Show(reader,choice,reader,null,namedFaces:true,centered:true);
                 reading=choice;
@@ -226,7 +225,7 @@ public sealed partial class MainMenuController
             int slot=i;
             results[i]=PuzzleButton(catalog,"添加卡牌",i%2==0?-89:89,i<2?65:-138,170,()=>{
                 piece=hits[catalogPage*hitCount+slot].cardName;selected=null;
-                if(!reader.gameObject.activeSelf)status.text="已选「"+names[piece]+"」，点击空位放置。";
+                if(!reader.gameObject.activeSelf)status.text="已选「"+DisplayName(piece)+"」，点击空位放置。";
                 Draw();
             });
             var tile=(RectTransform)results[i].transform;tile.sizeDelta=new Vector2(170,195);
@@ -251,15 +250,35 @@ public sealed partial class MainMenuController
                 catalogPage=0;CatalogPage();return;
             }
             hits.Clear();
+            if(searchTerms.Count<pool.Count){catalogPage=0;CatalogPage();return;}
             string key=term.ToUpperInvariant();
             int exact=0;
             foreach(var card in pool)
             {
-                if(puzzleSearchTerms[card].IndexOf(key,StringComparison.Ordinal)<0)continue;
+                if(searchTerms[card].IndexOf(key,StringComparison.Ordinal)<0)continue;
                 if(string.Equals(term,card.cardName,StringComparison.OrdinalIgnoreCase) || string.Equals(term,names[card.cardName],StringComparison.OrdinalIgnoreCase))hits.Insert(exact++,card);
                 else hits.Add(card);
             }
             catalogPage=0;CatalogPage();
+        }
+        System.Collections.IEnumerator BuildSearchTerms()
+        {
+            // Publish complete search results, while the board and visible cards can already be used.
+            for(int i=searchTerms.Count;i<pool.Count;){
+                yield return null;
+                if(root==null || !root.gameObject.activeInHierarchy || searchTerms!=puzzleSearchTerms)yield break;
+                double until=Time.realtimeSinceStartupAsDouble+.002;
+                do{
+                    var card=pool[i++];
+                    string terms=card.cardName+"\n"+DisplayName(card.cardName);
+                    if(card.features!=null)
+                        foreach(var face in card.features)
+                            if(face!=null && !string.IsNullOrEmpty(face.cardName) && face.cardName!=card.cardName)
+                                terms+="\n"+face.cardName+"\n"+GamePreferences.FeatureName(face);
+                    searchTerms.Add(card,terms.ToUpperInvariant());
+                }while(i<pool.Count && ((i&31)!=0 || Time.realtimeSinceStartupAsDouble<until));
+            }
+            if(!string.IsNullOrWhiteSpace(search.text))Search();
         }
         search.onValueChanged.AddListener(_=>Search());
         void Navigate(int side,int zone)
@@ -365,7 +384,7 @@ public sealed partial class MainMenuController
             int count=battlefield?batches.Count:list?.Count??0;
             if(battlefield)index=batchNumbers[selected];
             bool grouped=battlefield&&batches[index].Count>1;
-            summary.text=selected==null?(piece==null?"点选桌上的牌进行编辑":names[piece]):Name(selected)+(sequence?(battlefield?"　批次 ":"　牌库 ")+(index+1)+"/"+count:"　×"+selected.count);
+            summary.text=selected==null?(piece==null?"点选桌上的牌进行编辑":DisplayName(piece)):Name(selected)+(sequence?(battlefield?"　批次 ":"　牌库 ")+(index+1)+"/"+count:"　×"+selected.count);
             edit.interactable=selected?.zone==0;remove.interactable=selected!=null;
             duplicate.interactable=selected!=null && draft.cards.Sum(c=>c.count)<500;
             earlier.interactable=sequence&&index>0;later.interactable=sequence&&index<count-1;
@@ -415,6 +434,7 @@ public sealed partial class MainMenuController
         PuzzleButton(root,"保存残局",376,-405,210,()=>Save(false));
         PuzzleButton(root,match != null && source != null ? "保存并重新试玩" : "保存并试玩",669,-405,265,()=>Save(true),true);
         Search();Draw();
+        if(searchTerms.Count<pool.Count)StartCoroutine(BuildSearchTerms());
     }
 
     void OpenPuzzleSettings(RectTransform root,LocalPuzzle draft)

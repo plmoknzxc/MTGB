@@ -10,11 +10,13 @@ public sealed class ReplaySavePrompt : MonoBehaviour
     private RectTransform box;
     private Text message;
     private InputField nameInput;
-    public static void Enqueue(MatchReplay replay)
+    readonly Queue<ReplayPayload> files=new();
+    public static void Enqueue(MatchReplay replay)=>Enqueue(replay,null);
+    internal static void Enqueue(MatchReplay replay,ReplayPayload file)
     {
         if (GamePreferences.AutoSaveReplays)
         {
-            try { ReplayRepository.Save(replay); return; }
+            try { Save(replay,file,ReplayRepository.DefaultName(replay));file?.Dispose();return; }
             catch (Exception e) { Debug.LogWarning("录像自动保存失败：" + e.Message); }
         }
         if (instance == null)
@@ -23,9 +25,14 @@ public sealed class ReplaySavePrompt : MonoBehaviour
             DontDestroyOnLoad(canvas.gameObject);
             instance = canvas.gameObject.AddComponent<ReplaySavePrompt>(); instance.Build();
         }
-        instance.pending.Enqueue(replay);
+        instance.pending.Enqueue(replay);instance.files.Enqueue(file);
         if (instance.pending.Count == 1) instance.ShowNext();
     }
+    private static void Save(MatchReplay replay,ReplayPayload file,string name){
+        if(file==null)ReplayRepository.Save(replay,name);
+        else ReplayRepository.SaveFile(file.Path,name,ReplayRepository.Root,true);
+    }
+    private void OnDestroy(){while(files.Count>0)files.Dequeue()?.Dispose();}
     private void Build()
     {
         var shade = ReplayWidgets.Panel(transform, "Modal", 0, 0, 1920, 1080, new Color(0, 0, 0, .75f));
@@ -51,10 +58,10 @@ public sealed class ReplaySavePrompt : MonoBehaviour
         if (pending.Count == 0) return;
         if (save)
         {
-            try { ReplayRepository.Save(pending.Peek(), nameInput.text); }
+            try { Save(pending.Peek(),files.Peek(),nameInput.text); }
             catch (Exception e) { message.text = e.Message; return; }
         }
-        pending.Dequeue();
+        pending.Dequeue();files.Dequeue()?.Dispose();
         if (pending.Count == 0) { Destroy(gameObject); instance = null; }
         else ShowNext();
     }

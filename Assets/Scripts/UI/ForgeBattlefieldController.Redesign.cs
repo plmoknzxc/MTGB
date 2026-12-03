@@ -144,6 +144,7 @@ public sealed partial class ForgeBattlefieldController
         if (!IsRedesignLayout || !integrated || view == null) return;
         UpdateBattleSidebarSlide();
         if (surface.rect.size != redesignSurfaceSize || GamePreferences.Ready && redesignPreferenceRevision != GamePreferences.Revision) { PresentIntegrated(connectionText.text); return; }
+        if (BattlefieldCardDragCapture.Active) return;
         UpdateBattlefieldViewNavigation();
 #if ENABLE_INPUT_SYSTEM
         var mouse = UnityEngine.InputSystem.Mouse.current;
@@ -155,11 +156,13 @@ public sealed partial class ForgeBattlefieldController
 
     private void HandleRedesignBattlefieldPointer(Vector2 position)
     {
-        // Picking a target, including the response-in-flight frame, is part of casting.
-        if (EventSystem.current == null || HasCastingPrompt || UsesTargetWindow) return;
+        if (EventSystem.current == null || UsesTargetWindow) return;
         redesignPointerHits.Clear();
         EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = position }, redesignPointerHits);
         var hit = redesignPointerHits.Count > 0 ? redesignPointerHits[0].gameObject.transform : null;
+        // Allow an empty table click to tuck the tray while paying. Leave clicks on
+        // mana sources and target choices to their controls without moving the field.
+        if (HasCastingPrompt && (!IsManaPaymentDecision || hit != null)) return;
         if (hit != null && (hit.IsChildOf(ownHand) || hit == ownHand || handSourceTabs != null && hit.IsChildOf(handSourceTabs))) return;
         if (hit != null && (hit.IsChildOf(otherHand) || hit == otherHand || otherSourceTabs != null && hit.IsChildOf(otherSourceTabs))) return;
         bool field = hit == null || hit.IsChildOf(cardsRoot) || hit.IsChildOf(Node("PlayerPlate")) || hit.IsChildOf(Node("OpponentPlate"));

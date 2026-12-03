@@ -2,21 +2,28 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Long rules and target lists scroll inside a stack entry. At either end,
-// the next wheel movement in that direction belongs to the enclosing stack.
 public sealed class ForgeStackDetailScrollRect : ScrollRect
 {
+    private float listTop, listBottom;
+    public bool HasTargetList => listBottom > listTop;
+
+    // Measured from the content's top, so the hit region follows the names
+    // as they scroll, including the small gaps between consecutive rows.
+    public void SetTargetList(float top,float bottom,bool hasNames)
+    {
+        listTop=top;
+        listBottom=hasNames?bottom:top;
+    }
+
     public override void OnScroll(PointerEventData data)
     {
-        float wheel=data.scrollDelta.y;
-        if(wheel!=0 && Mathf.Abs(wheel)>=Mathf.Abs(data.scrollDelta.x)){
-            float travel=content.rect.height-viewport.rect.height;
-            float remaining=travel*(wheel>0?1-verticalNormalizedPosition:verticalNormalizedPosition);
-            if(remaining<=.5f && transform.parent.GetComponentInParent<ScrollRect>() is {vertical:true} stack && stack.IsActive()){
-                stack.OnScroll(data);
-                return;
-            }
+        var camera=data.pointerCurrentRaycast.module?.eventCamera ?? data.enterEventCamera;
+        if(HasTargetList && RectTransformUtility.ScreenPointToLocalPointInRectangle(content,data.position,camera,out var point)
+            && content.rect.Contains(point) && -point.y>=listTop && -point.y<=listBottom) {
+            base.OnScroll(data);
+            return;
         }
-        base.OnScroll(data);
+        if(transform.parent.GetComponentInParent<ScrollRect>() is {vertical:true} stack && stack.IsActive())
+            stack.OnScroll(data);
     }
 }

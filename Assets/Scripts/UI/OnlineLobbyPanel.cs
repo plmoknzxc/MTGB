@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -35,6 +36,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private Toggle customContentToggle;
     private Toggle anteToggle;
     private Toggle noShuffleToggle;
+    private Toggle skipDeckCheckToggle;
+    private Text skipDeckCheckState;
     private Text noShuffleStateText;
     private Text anteStateText;
     private Text customContentStateText;
@@ -47,6 +50,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private Text deckNoticeTitle, deckNoticeReason;
     private string deckRejection, aiRejection;
     private bool submittingRoomDeck;
+    private bool SideboardEditingLocked => ready || submittingRoomDeck;
     private Text roomTitleText;
     private Text roomRulesText;
     private Text seriesText;
@@ -72,14 +76,20 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private OnlineSideboardCardTile draggedSideboardTile;
     private RectTransform sideboardDragGhost;
     private bool suppressDeckSelection;
+    private bool showingLockedDeck;
     private bool ready;
     private bool closing;
-    private string deckDirectoryRevision;
+    private Dictionary<string, (long size, long modified, DeckDefinition deck)> deckFiles;
     private float nextDeckScan;
 
-    private void Update(){if(Time.unscaledTime<nextDeckScan)return;nextDeckScan=Time.unscaledTime+1;
-        string revision=DeckRepository.DirectoryRevision();if(revision==deckDirectoryRevision)return;
-        ReloadDeckChoices();RefreshDeckSummary();Refresh();}
+    private void Update()
+    {
+        if (Time.unscaledTime < nextDeckScan) return;
+        nextDeckScan = Time.unscaledTime + 1;
+        if (!RefreshDeckFiles()) return;
+        BindDeckChoices(true);
+        Refresh();
+    }
     private void OnApplicationFocus(bool focused){if(focused)nextDeckScan=0;}
 
     private Canvas battlefieldLobbyCanvas;
@@ -117,6 +127,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
 
     public static OnlineLobbyPanel Show(MainMenuController owner, DeckDefinition deck)
     {
+        if (!Application.isPlaying) throw new InvalidOperationException("The online lobby requires Play Mode.");
         OnlineLobbyPanel panel = FindFirstObjectByType<OnlineLobbyPanel>();
         if (panel == null)
         {
@@ -133,6 +144,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         panel.selectedDeck = CloneDeck(seriesReview?.series?.finished == false && seriesReview.ownDeck != null ? seriesReview.ownDeck : OnlineMatchService.Instance?.LocalRegisteredDeck ?? profile.deck ?? deck);
         // Create can refresh before Show supplies the deck. Recapture the current
         // series pool after loading it, including any match-only removals.
+        if (OnlineMatchService.Instance?.LocalSealedPool is SealedPool activePool && !activePool.Accepts(panel.selectedDeck, out _)) panel.selectedDeck = null;
         panel.sideboardGameNumber = -1;
         panel.ReloadDeckChoices();
         panel.ready = false;
@@ -260,6 +272,10 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         panel.noShuffleToggle = AddToggle(roomCard.transform,"NoShuffleToggle","不洗切卡组",
             "按编辑器保存顺序抓牌；开局、调度和卡牌效果均不打乱牌库。",new Vector2(0f,-128f),
             new Vector2(780f,72f),font,out panel.noShuffleStateText);
+        panel.skipDeckCheckToggle = AddToggle(roomCard.transform, "SkipDeckCheck", DeckCompanion.Text("不检查卡组","Skip deck checks","デッキ検査なし"),
+            DeckCompanion.Text("允许使用不符合当前构筑规则的牌组。","Allow decks that do not meet the construction rules.","構築条件を満たさないデッキを使用できます。"),
+            Vector2.zero,new Vector2(780,72),font,out panel.skipDeckCheckState);
+        panel.skipDeckCheckToggle.onValueChanged.AddListener(_ => panel.UpdateDeckCheckOption());
         panel.noShuffleToggle.onValueChanged.AddListener(_=>panel.UpdateNoShuffleLabel());
 
         AddPanel(roomCard.transform, "Divider", new Vector2(0f, 8f), new Vector2(780f, 2f),
@@ -504,16 +520,30 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         Refresh();
     }
 
-    private void ReloadDeckChoices()
+    private bool RefreshDeckFiles()
     {
-        deckDirectoryRevision=DeckRepository.DirectoryRevision();
-        availableDecks.Clear();
-        IReadOnlyList<DeckDefinition> savedDecks = DeckRepository.LoadAll();
-        for (int i = 0; i < savedDecks.Count; i++)
-        {
-            if (savedDecks[i] != null) availableDecks.Add(CloneDeck(savedDecks[i]));
-        }
+        var files = DeckRepository.ListDeckFiles();
+        bool Unchanged(FileInfo file) => deckFiles.TryGetValue(file.FullName, out var saved)
+            && saved.size == file.Length && saved.modified == file.LastWriteTimeUtc.Ticks;
+        if (deckFiles != null && files.Length == deckFiles.Count && files.All(Unchanged)) return false;
 
+        var next = new Dictionary<string, (long, long, DeckDefinition)>(files.Length, StringComparer.Ordinal);
+        availableDecks.Clear();
+        foreach (var file in files)
+        {
+            var deck = deckFiles != null && Unchanged(file) ? deckFiles[file.FullName].deck : DeckRepository.Load(file.FullName);
+            next.Add(file.FullName, (file.Length, file.LastWriteTimeUtc.Ticks, deck));
+            if (deck != null) availableDecks.Add(deck);
+        }
+        deckFiles = next;
+        return true;
+    }
+
+    private void ReloadDeckChoices() => BindDeckChoices(RefreshDeckFiles());
+
+    private void BindDeckChoices(bool filesChanged)
+    {
+        if (OnlineMatchService.Instance?.LocalSealedPool != null) return;
         bool locked=ready || submittingRoomDeck || OnlineMatchService.Instance?.LobbyState?.series?.betweenGames==true;
         if(!locked){
             var saved=availableDecks.Find(item=>SameDeckName(item,selectedDeck))??availableDecks.FirstOrDefault();
@@ -523,22 +553,27 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
 
         if (deckDropdown == null) return;
         suppressDeckSelection = true;
-        deckDropdown.ClearOptions();
-        var options = new List<string>();
-        for (int i = 0; i < availableDecks.Count; i++)
+        bool showLocked = locked && selectedDeck != null;
+        if (filesChanged || showLocked || showingLockedDeck || deckDropdown.options.Count == 0)
         {
-            DeckDefinition deck = availableDecks[i];
-            options.Add($"{deck.name}　主牌 {DeckRepository.GetTotalCount(deck, false)} / 备牌 {DeckRepository.GetTotalCount(deck, true)}");
+            deckDropdown.ClearOptions();
+            var options = new List<string>();
+            if (showLocked) options.Add(RoomDeckOption(selectedDeck));
+            else foreach (var deck in availableDecks) options.Add(RoomDeckOption(deck));
+            if (options.Count == 0) options.Add("尚无可用牌组");
+            deckDropdown.AddOptions(options);
         }
-        if (options.Count == 0) options.Add("尚无可用牌组");
-        deckDropdown.AddOptions(options);
-        int selectedIndex = selectedDeck == null
+        if (filesChanged || aiDeckPicker.options.Count == 0) ReloadAiDeckChoices();
+        showingLockedDeck = showLocked;
+        int selectedIndex = showLocked || selectedDeck == null
             ? 0
             : Mathf.Max(0, availableDecks.FindIndex(item => SameDeckName(item, selectedDeck)));
         deckDropdown.SetValueWithoutNotify(selectedIndex);
-        ReloadAiDeckChoices();
         suppressDeckSelection = false;
     }
+
+    private static string RoomDeckOption(DeckDefinition deck) =>
+        $"{deck.name}　主牌 {DeckRepository.GetTotalCount(deck, false)} / 备牌 {DeckRepository.GetTotalCount(deck, true)}";
 
     private void OnDeckSelected(int index)
     {
@@ -560,7 +595,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     internal void BeginSideboardCardDrag(OnlineSideboardCardTile tile, PointerEventData eventData)
     {
         OnlineSeriesState series = OnlineMatchService.Instance?.LobbyState?.series;
-        if (tile == null || selectedDeck == null || series == null || !series.betweenGames || ready) return;
+        if (tile == null || selectedDeck == null || series == null || !series.betweenGames || SideboardEditingLocked) return;
         draggedSideboardTile = tile;
         tile.SetDragging(true);
 
@@ -606,7 +641,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private void MoveOneCard(DeckEntry entry, bool toSideboard)
     {
         OnlineSeriesState series = OnlineMatchService.Instance?.LobbyState?.series;
-        if (selectedDeck == null || series == null || !series.betweenGames || ready || entry == null) return;
+        if (selectedDeck == null || series == null || !series.betweenGames || SideboardEditingLocked || entry == null) return;
         if(selectedDeck.format=="duelcommander"){MoveCommanderCard(entry,toSideboard);return;}
         List<DeckEntry> source = toSideboard ? selectedDeck.cards : selectedDeck.sideboard;
         List<DeckEntry> destination = toSideboard ? selectedDeck.sideboard : selectedDeck.cards;
@@ -622,6 +657,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         destinationEntry.count++;
         entry.count--;
         if (entry.count <= 0) source.Remove(entry);
+        deckRejection = null;
         DeckCopyOrder.Synchronize(selectedDeck);
         DeckCompanion.ClearMissing(selectedDeck);
         RefreshDeckSummary();
@@ -638,26 +674,31 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
 
     private void ResetSideboardChanges()
     {
-        if (sideboardBaselineDeck == null || ready) return;
+        if (sideboardBaselineDeck == null || SideboardEditingLocked) return;
         selectedDeck = CloneDeck(sideboardBaselineDeck);
+        deckRejection = null;
         RefreshDeckSummary();
         RefreshSideboardControls(OnlineMatchService.Instance?.LobbyState?.series);
     }
 
     private OnlineRoomConfig ReadRoomConfig()
     {
+        bool isSealed = SealedPool.Supports(SetupCardFormat);
         return new OnlineRoomConfig
         {
             startingLife = int.TryParse(lifeInput.text, out int life) ? life : 20,
             firstPlayerSeat = 0,
             bestOf = formatDropdown != null && formatDropdown.value == 1 ? 3 : 1,
             formatId = SetupCardFormat,
+            sealedBoosters = isSealed ? sealedPacks.Selected : null,
+            twoHeadedGiant=teamDropdown.value==1,planechase=planarToggle.isOn,
             noCommanderBanlist = SetupNoBanlist,
             commanderEvent = OnlineRoomConfig.EventFor(SetupCardFormat,EventKeys[roomEventDropdown.value]),
             commanderBracket = DeckCommander.EffectiveBracket(SetupCardFormat, roomBracketDropdown.value),
-            minimumMainDeckSize = 60,
-            maximumSideboardSize = 15,
+            minimumMainDeckSize = isSealed ? SealedPool.Minimum : 60,
+            maximumSideboardSize = isSealed ? OnlineMessageGuard.MaxDeckCards : 15,
             allowCustomContent = customContentToggle != null && customContentToggle.isOn,
+            skipDeckCheck = !serverRoom && !isSealed && skipDeckCheckToggle.isOn,
             noShuffle = noShuffleToggle != null && noShuffleToggle.isOn,
             useAnte = anteToggle != null && anteToggle.isOn && OnlineRoomConfig.AllowsAnte(
                 SetupCardFormat,customContentToggle != null && customContentToggle.isOn),
@@ -672,9 +713,13 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         bool requestReady = !ready;
         if (requestReady)
         {
+            if (!OnlineMatchService.ValidateCommanderBracket(selectedDeck,service.LobbyState?.config,out deckRejection)) {
+                Refresh();
+                return;
+            }
             deckRejection = null;
-            submittingRoomDeck = service.LobbyState?.series?.betweenGames != true;
-            if (service.LobbyState?.series == null || service.LobbyState.series.finished || service.LobbyState.series.gameNumber <= 1) OnlineClientProfileStore.SaveDeck(profileInput.text, selectedDeck);
+            submittingRoomDeck = true;
+            if (service.LocalSealedPool == null && (service.LobbyState?.series == null || service.LobbyState.series.finished || service.LobbyState.series.gameNumber <= 1)) OnlineClientProfileStore.SaveDeck(profileInput.text, selectedDeck);
             service.SubmitDeck(selectedDeck);
             if (deckRejection != null) return;
         }
@@ -714,7 +759,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private void OnStatus(string value)
     {
         var service = OnlineMatchService.Instance;
-        if (service?.HasJoinedLobby == true && !service.IsSpectator && service.LobbyState.series?.betweenGames != true)
+        if (service?.HasJoinedLobby == true && !service.IsSpectator)
         {
             switch (service.StatusCode)
             {
@@ -750,6 +795,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         roomInput.SetTextWithoutNotify(profile.roomId);
         bool betweenGames=OnlineMatchService.Instance?.LobbyState?.series?.betweenGames==true;
         if(!betweenGames || selectedDeck==null)selectedDeck=CloneDeck(OnlineMatchService.Instance?.LocalRegisteredDeck ?? profile.deck ?? selectedDeck);
+        if (OnlineMatchService.Instance?.LocalSealedPool is SealedPool activePool && !activePool.Accepts(selectedDeck, out _)) selectedDeck = null;
         ReloadDeckChoices();
         ready = false;
         Refresh();
@@ -784,7 +830,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         SetPageVisible(roomPageGroup, joinedRoom && !betweenGames);
         SetPageVisible(sideboardPageGroup, betweenGames);
 
-        if (!joinedRoom || service.IsSpectator || betweenGames)
+        bool sideboardRoundChanged = betweenGames ? sideboardGameNumber != series.gameNumber : sideboardGameNumber >= 0;
+        if (!joinedRoom || service.IsSpectator || sideboardRoundChanged)
         {
             deckRejection = aiRejection = null;
             submittingRoomDeck = false;
@@ -792,10 +839,11 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         var local = joinedRoom ? lobby.players.Find(item => item != null && item.seat == service.LocalSeat) : null;
         ready = local?.ready == true;
         if (ready) { submittingRoomDeck = false; deckRejection = null; }
+        if (showingLockedDeck && !ready && !submittingRoomDeck && !betweenGames) BindDeckChoices(false);
 
         if (hostButton != null)
         {
-            hostButton.interactable = canStartConnection;
+            hostButton.interactable = canStartConnection && (SetupCardFormat != SealedPool.FormatId || sealedPacks.Complete);
             SetButtonLabel(hostButton, serverRoom ? "在服务器建立" : "建立局域网房间");
         }
         if (connectButton != null)
@@ -803,6 +851,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             connectButton.interactable = canStartConnection;
             SetButtonLabel(connectButton, "加入已有主机");
         }
+        SyncSealedDeck(joinedRoom ? service : null);
         if (readyButton != null)
         {
             readyButton.interactable = joinedRoom && !service.IsSpectator && selectedDeck != null && !betweenGames && !submittingRoomDeck;
@@ -821,10 +870,11 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         }
         if (sideboardReadyButton != null)
         {
-            sideboardReadyButton.interactable = betweenGames && selectedDeck != null;
-            SetButtonLabel(sideboardReadyButton, ready
-                ? "取消准备"
-                : $"准备第 {series?.gameNumber ?? 1} 局");
+            sideboardReadyButton.interactable = betweenGames && selectedDeck != null && !submittingRoomDeck;
+            string caption = ready ? "取消准备" : $"准备第 {series?.gameNumber ?? 1} 局";
+            if (submittingRoomDeck)
+                caption = DeckCompanion.Text("正在检查牌组…", "Checking deck…", "デッキ確認中…");
+            SetButtonLabel(sideboardReadyButton, caption);
         }
         if (sideboardStartButton != null)
         {
@@ -841,7 +891,6 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
 
         if (lobby?.config != null) ApplyAuthoritativeRoomConfig(lobby.config);
         RefreshFormatRules();
-        UpdateCustomContentLabel();
         RefreshRoomSummary(lobby);
         RefreshSideboardControls(series);
         if(betweenGames&&roomHost&&allPlayersReady&&lobby.playDrawChooserSeat==0&&sideboardStartRequested!=series.gameNumber){
@@ -863,11 +912,24 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             OnlineLobbyPlayer player = lobby?.players?.Find(item => item != null && item.seat == seat && item.connected);
             var nameBinding=seatNames[seat-1].GetComponent<PreferenceText>()??seatNames[seat-1].gameObject.AddComponent<PreferenceText>();
             nameBinding.Literal=player!=null;
-            seatNames[seat - 1].text = player == null ? "等待玩家加入" : player.displayName;
+            seatNames[seat - 1].text = player == null ? GamePreferences.T("空位") : player.displayName;
             string role = GamePreferences.T(lobby != null && lobby.hostSeat == seat ? "房主" : "玩家");
             if(player?.isAi==true)role="AI";
             if (player != null && localSeat == seat) role += " · "+GamePreferences.T("你");
             RefreshSeatBadge(seat - 1, player, role);
+            bool selected = seat == selectedRoomSeat;
+            var mark = seatSelectionMarks[seat - 1];
+            mark.gameObject.SetActive(selected);
+            var tile = mark.transform.parent.GetComponent<Image>();
+            tile.color = selected ? Color.Lerp(MenuVisualTheme.Recess, MenuVisualTheme.SideAccent, .17f)
+                : player == null ? Color.Lerp(MenuVisualTheme.Recess, Color.clear, .42f) : MenuVisualTheme.Recess;
+            seatNames[seat - 1].color = player == null ? MenuVisualTheme.Stone : MenuVisualTheme.ArchivePaper;
+            tile.GetComponent<Button>().enabled = showingPlayerRoom == true;
+            float width = tile.rectTransform.rect.width;
+            float left = -width * .5f + 62;
+            float right = width * .5f - 16;
+            Place(seatNames[seat - 1].rectTransform, new Vector2((left + right) * .5f, player == null ? 0 : 14),
+                new Vector2(right - left, 36));
         }
     }
 
@@ -886,6 +948,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         if (formatDropdown != null) formatDropdown.interactable = interactable;
         if (cardFormatDropdown != null) cardFormatDropdown.interactable = interactable;
         if (roomBracketDropdown != null) roomBracketDropdown.interactable = interactable;
+        if (roomVariantDropdown != null) roomVariantDropdown.interactable = interactable;
+        if (roomBanlistDropdown != null) roomBanlistDropdown.interactable = interactable;
         if (customContentToggle != null) customContentToggle.interactable = interactable;
         if (noShuffleToggle != null) noShuffleToggle.interactable = interactable;
         UpdateAnteLabel();
@@ -916,18 +980,24 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
                 : $"房间 {lobby.roomId}";
 
         OnlineRoomConfig config = lobby?.config;
+        LayoutRoomRuleLinks(config);
         if (roomRulesText != null)
         {
             if (config == null) roomRulesText.text = string.Empty;
             else
             {
-                string format = RoomFormatWithBracket(config.formatId,config.commanderBracket,config.noCommanderBanlist);
+                string format = RoomFormatWithBracket(config.formatId,config.commanderBracket,config.noCommanderBanlist,config.sealedBoosters);
                 string rules = config.formatId == "none" || string.IsNullOrEmpty(config.formatId)
-                    ? DeckCompanion.Text("不限赛制","Open format","形式制限なし")
+                    ? "N/A"
                     : config.noCommanderBanlist ? format : format + " · " + DeckCompanion.Text("现行禁限牌表","Current ban list","現行禁止制限");
+                if (SealedPool.Supports(config.formatId)) rules = format + " · 6 包 · 主牌至少 40 张";
+                rules+=TableSuffix(config.twoHeadedGiant,config.planechase);
                 if(!string.IsNullOrEmpty(config.commanderEvent))rules+=" · "+EventName(config.commanderEvent);
-                roomRulesText.text = rules+"\nBO"+config.bestOf+" · "+StartingLifeLabel(config.commanderEvent,config.startingLife)
+                if (SealedPool.Supports(config.formatId))
+                    roomRulesText.text = rules + "\n" + SealedPool.PackSummary(config.sealedBoosters) + "\nBO" + config.bestOf + " · " + StartingLifeLabel("", config.startingLife);
+                else roomRulesText.text = rules+"\nBO"+config.bestOf+" · "+StartingLifeLabel(config.commanderEvent,config.startingLife)
                     +" · "+ShuffleRuleLabel(config.noShuffle)
+                    +(config.skipDeckCheck ? " · "+DeckCompanion.Text("不检查卡组","Deck checks off","デッキ検査なし") : "")
                     +"\nDIY "+PermissionLabel(config.allowCustomContent)+AnteRuleSuffix(config.useAnte);
             }
         }
@@ -969,12 +1039,13 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         if (betweenGames && OnlineMatchService.Instance?.IsSpectator != true) RefreshSideboardCardGrids();
         RefreshSideboardQuantityControls();
         if (resetSideboardButton != null)
-            resetSideboardButton.interactable = betweenGames && !ready && sideboardBaselineDeck != null;
+            resetSideboardButton.interactable = betweenGames && !SideboardEditingLocked && sideboardBaselineDeck != null;
         if (sideboardStatusText != null)
         {
-            sideboardStatusText.text = betweenGames
-                ? "选择一张牌，在主牌与备牌之间移动；总卡池必须保持不变。"
-                : string.Empty;
+            string sideboardHelp = editingPool != null
+                ? "可在主牌与备牌间移牌，也可补充基本地。主牌至少 40 张。"
+                : "选择一张牌，在主牌与备牌之间移动；总卡池必须保持不变。";
+            sideboardStatusText.text = betweenGames ? sideboardHelp : string.Empty;
             sideboardStatusText.color = betweenGames ? MenuVisualTheme.Stone : MutedTextColor;
         }
         if (sideboardSeriesText != null)
@@ -984,6 +1055,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
                 : string.Empty;
         }
         RefreshSideboardCompanion(series);
+        RefreshSealedSideboard(betweenGames);
     }
 
     private int sideboardStartRequested=-1;
@@ -1111,12 +1183,17 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     {
         if (config == null) return;
         lifeInput?.SetTextWithoutNotify(config.startingLife.ToString());
-        cardFormatDropdown?.SetValueWithoutNotify(config.noCommanderBanlist && config.formatId=="commander" ? DeckFormatLegality.Keys.Length : Mathf.Max(0, Array.IndexOf(DeckFormatLegality.Keys, config.formatId ?? "none")));
+        string family = SealedPool.Supports(config.formatId) ? SealedPool.FormatId : CommanderFormatMenu.Family(config.formatId ?? "none");
+        cardFormatDropdown?.SetValueWithoutNotify(Mathf.Max(0,Array.IndexOf(CommanderFormatMenu.RoomFamilies,family)));
+        if(family=="commander")roomVariantDropdown?.SetValueWithoutNotify(Array.IndexOf(CommanderFormatMenu.Variants,config.formatId));
+        roomBanlistDropdown?.SetValueWithoutNotify(config.noCommanderBanlist ? 1 : 0);
+        teamDropdown?.SetValueWithoutNotify(config.twoHeadedGiant?1:0);if(planarToggle!=null)SetPlanarSwitch(config.planechase);
         roomEventDropdown?.SetValueWithoutNotify(Mathf.Max(0,Array.IndexOf(EventKeys,config.commanderEvent)));
         roomBracketDropdown?.SetValueWithoutNotify(DeckCommander.EffectiveBracket(config.formatId,config.commanderBracket));
         customContentToggle?.SetIsOnWithoutNotify(config.allowCustomContent);
         anteToggle?.SetIsOnWithoutNotify(config.useAnte);
         noShuffleToggle?.SetIsOnWithoutNotify(config.noShuffle);
+        skipDeckCheckToggle?.SetIsOnWithoutNotify(config.skipDeckCheck);
         UpdateNoShuffleLabel();
         UpdateAnteLabel();
         formatDropdown?.SetValueWithoutNotify(config.bestOf == 3 ? 1 : 0);
@@ -1125,7 +1202,9 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private void UpdateCustomContentLabel()
     {
         if (customContentStateText == null || customContentToggle == null) return;
-        customContentStateText.text = customContentToggle.isOn ? "已允许" : "已禁用";
+        customContentStateText.text = !customContentToggle.interactable && !customContentToggle.isOn
+            ? DeckCompanion.Text("关闭 · 锁定", "Off · Locked", "オフ · 固定")
+            : customContentToggle.isOn ? "已允许" : "已禁用";
         customContentStateText.color = customContentToggle.isOn
             ? MenuVisualTheme.LibraryAccent
             : MutedTextColor;
@@ -1136,10 +1215,11 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         UpdateAnteLabel();
         UpdateNoShuffleLabel();
         SetLocalizedOptions(formatDropdown, new[] { "BO1 · 一局胜负", "BO3 · 三局两胜" });
-        var names = new string[DeckFormatLegality.Keys.Length+1];
-        for (int i = 0; i < DeckFormatLegality.Keys.Length; i++) names[i] = RoomFormatLabel(DeckFormatLegality.Keys[i]);
-        names[names.Length-1]=NoBanCommanderLabel();
-        SetLocalizedOptions(cardFormatDropdown, names);
+        SetLocalizedOptions(cardFormatDropdown, Array.ConvertAll(CommanderFormatMenu.RoomFamilies,CommanderFormatMenu.FamilyLabel));
+        SetLocalizedOptions(roomVariantDropdown,Array.ConvertAll(CommanderFormatMenu.Variants,CommanderFormatMenu.VariantLabel));
+        SetLocalizedOptions(roomBanlistDropdown,CommanderFormatMenu.BanlistOptions);
+        roomBanlistLabel.text=DeckCompanion.Text("禁限牌表","Ban list","禁止リスト");
+        roomVariantLabel.text=DeckCompanion.Text("指挥官规则","Commander rules","統率者ルール");
         SetButtonLabel(createChoices.transform.Find("Lan").GetComponent<Button>(), DeckCompanion.Text("局域网","LAN","LAN"));
         SetButtonLabel(createChoices.transform.Find("Server").GetComponent<Button>(), DeckCompanion.Text("服务器","Server","サーバー"));
         roomBracketLabel.text=DeckCompanion.Text("指挥官分级","Commander bracket","統率者ブラケット");
@@ -1149,14 +1229,12 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         Refresh();
         if(roomList!=null)DrawBrowserRooms();
     }
-    private static string RoomFormatLabel(string key) => key=="none"
-        ? "N/A"
-        : GamePreferences.T(DeckFormatLegality.FormatName(key));
-
-    private static string NoBanCommanderLabel() => DeckCompanion.Text("指挥官·无禁限","Commander · no ban list","統率者・禁止なし");
-    private static string RoomFormatWithBracket(string format,int bracket,bool noBanlist=false) => format=="commander"
-        ? (noBanlist?NoBanCommanderLabel():RoomFormatLabel(format))+" · "+DeckCommander.BracketLabel(bracket)
-        : RoomFormatLabel(format);
+    private static string RoomFormatWithBracket(string format,int bracket,bool noBanlist=false,string[] sealedBoosters=null)
+    {
+        if (SealedPool.Supports(format)) return SealedPool.Title(format, sealedBoosters);
+        string label=CommanderFormatMenu.SelectionLabel(format,noBanlist);
+        return format=="commander" ? label+" · "+DeckCommander.BracketLabel(bracket) : label;
+    }
 
     private static string AnteRuleSuffix(bool enabled) => enabled
         ? " · "+DeckCompanion.Text("赌注开启","Ante enabled","アンティ有効") : "";
@@ -1164,10 +1242,11 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private void UpdateAnteLabel()
     {
         if(anteToggle==null)return;
-        bool allowed=cardFormatDropdown!=null && cardFormatDropdown.value<DeckFormatLegality.Keys.Length
+        bool allowed=cardFormatDropdown!=null && !SealedPool.Supports(SetupCardFormat)
             && OnlineRoomConfig.AllowsAnte(SetupCardFormat,customContentToggle?.isOn==true);
         anteToggle.interactable=allowed&&cardFormatDropdown.interactable;
         anteToggle.gameObject.SetActive(allowed);
+        UpdateDeckCheckOption();
         if(!allowed){
             anteToggle.SetIsOnWithoutNotify(false);
             return;
@@ -1408,7 +1487,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         return contentRect;
     }
 
-    private static Dropdown AddDropdown(
+    internal static Dropdown AddDropdown(
         Transform parent,
         string name,
         Vector2 position,
@@ -1429,8 +1508,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             new Vector2(40f, size.y), 22, font, TextAnchor.MiddleCenter, MutedTextColor);
         arrow.raycastTarget = false;
 
-        GameObject template = new GameObject("Template", typeof(RectTransform), typeof(Image),
-            typeof(ScrollRect), typeof(Canvas));
+        // Dropdown creates the popup canvas and its click blocker above the owning menu.
+        GameObject template = new GameObject("Template", typeof(RectTransform), typeof(Image), typeof(ScrollRect));
         template.transform.SetParent(root.transform, false);
         RectTransform templateRect = template.GetComponent<RectTransform>();
         templateRect.anchorMin = new Vector2(0f, 0f);
@@ -1439,9 +1518,6 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         templateRect.anchoredPosition = new Vector2(0f, -2f);
         templateRect.sizeDelta = new Vector2(0f, 210f);
         template.GetComponent<Image>().color = ObsidianArenaTheme.SurfaceRaised;
-        Canvas templateCanvas = template.GetComponent<Canvas>();
-        templateCanvas.overrideSorting = true;
-        templateCanvas.sortingOrder = 20;
 
         GameObject viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
         viewport.transform.SetParent(template.transform, false);

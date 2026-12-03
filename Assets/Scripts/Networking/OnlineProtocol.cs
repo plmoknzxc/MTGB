@@ -15,6 +15,7 @@ public static class OnlineProtocol
     public const string Lobby = "lobby";
     public const string SubmitDeck = "submit-deck";
     public const string ConfigureAi = "configure-ai";
+    public const string SetOpeningSeat = "set-opening-seat";
     public const string SetSpectator = "set-spectator";
     public const string SetReady = "set-ready";
     public const string SetAvatar = "set-avatar";
@@ -51,10 +52,16 @@ public sealed class OnlineEnvelope
 [Serializable]
 public sealed class OnlineHelloMessage
 {
+    public bool supportsVariantNoBanlist, supportsExpandedSealed;
     public string avatarId;
     public bool supportsFourSeats;
     public bool supportsCommanderEvents;
+    public bool supportsSealed;
+    public bool supportsSealedRecipes;
+    public bool supportsTableVariants;
     public bool supportsNauctis;
+    public bool supportsSeriesParties;
+    public bool supportsQuestParties;
     public string roomAction;
     public string displayName;
     public string reconnectToken;
@@ -66,8 +73,16 @@ public sealed class OnlineHelloMessage
 [Serializable]
 public sealed class OnlineWelcomeMessage
 {
+    public bool supportsVariantNoBanlist, supportsExpandedSealed;
+    public string roomFormat;
+    public SealedPool sealedPool;
     public bool supportsCommanderEvents;
+    public bool supportsSealed;
+    public bool supportsSealedRecipes;
+    public bool supportsTableVariants;
     public bool supportsNauctis;
+    public bool supportsSeriesParties;
+    public bool supportsQuestParties;
     public int playerCapacity;
     public int seat;
     public string reconnectToken;
@@ -85,6 +100,7 @@ public sealed class OnlineLobbyPlayer
 {
     public string avatarId;
     public bool isAi;
+    public string aiDeckName, aiDeckFingerprint;
     public int seat;
     public string displayName;
     public bool connected;
@@ -95,6 +111,8 @@ public sealed class OnlineLobbyPlayer
 [Serializable]
 public sealed class OnlineLobbyState
 {
+    public bool supportsOpeningSeat;
+    public bool supportsAiCheckCancellation;
     public bool aiPending;
     // Only the participating host receives the identity of the accepted AI deck.
     public string aiDeckName, aiDeckFingerprint;
@@ -115,7 +133,9 @@ public sealed class OnlineDeckMessage
 [Serializable]
 public sealed class OnlineAiMessage
 {
+    public int seat;
     public bool remove;
+    public bool cancelCheck;
     public DeckDefinition deck;
 }
 
@@ -199,6 +219,7 @@ public sealed class OnlineErrorMessage
 [Serializable]
 public sealed class OnlineMatchEndedMessage
 {
+    [NonSerialized] internal bool localPlayerConceded;
     public OnlinePlayerViewState finalView;
     public DeckDefinition ownDeck;
     public bool aborted;

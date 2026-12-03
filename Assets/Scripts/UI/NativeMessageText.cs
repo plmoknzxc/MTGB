@@ -25,15 +25,12 @@ internal static class NativeMessageText
         source = source.Trim();
         var player = Regex.Match(source, @"^Player ([0-9]+)$");
         if (player.Success) return L("玩家 " + player.Groups[1].Value, "プレイヤー" + player.Groups[1].Value);
-        string bare=Regex.Replace(source,@" \([0-9]+\)$","");
-        if (GamePreferences.IsCardIdentity(source)) return GamePreferences.CardFaceName(source);
+        if (GamePreferences.TryObjectName(source,out var objectName)) return objectName;
         var members=Regex.Split(source,@", | and ");
         if(members.Length>1) {
             var names=members.Select(Entity).ToArray();
             if(names.All(n=>n!=null))return string.Join(L("、","、"),names);
         }
-        string tokenName=DeckTokenLinks.GeneratedTokenName(bare);
-        if (tokenName!=null) return tokenName;
         return source switch
         {
             "any target" => L("任意一个目标", "対象１つ"),
@@ -68,6 +65,12 @@ internal static class NativeMessageText
     {
         translated = source;
         if(NativeGeneratedText.TryTranslate(source,out translated))return true;
+        translated=NativeGeneratedText.PublicRule(source);
+        if(translated!=source)return true;
+        if(source.StartsWith("Player ",StringComparison.Ordinal)) {
+            translated=NativeGeneratedText.SearchRule(source,seat=>L("玩家 "+seat,"プレイヤー"+seat));
+            if(translated!=source)return true;
+        }
         if (source.StartsWith("At the beginning of your next upkeep, pay ", StringComparison.Ordinal))
         {
             var pact = Regex.Match(source, @"^At the beginning of your next upkeep, pay ((?:\{[0-9WUBRG]+\})+)\. If you don['’]t, you lose the game\.\z");

@@ -85,7 +85,33 @@ public static class ReplayWidgets
         toggle.onValueChanged.AddListener(changed);
         return toggle;
     }
-    public static string TimeText(double seconds) => TimeSpan.FromSeconds(Math.Max(0, seconds)).ToString(seconds >= 3600 ? @"hh\:mm\:ss" : @"mm\:ss");
+    internal static ScrollRect VerticalScroll(Transform parent, string name, float x, float y, float width, float height, out RectTransform content)
+    {
+        var root = ReplayWidgets.Rect(parent,name,x,y,width,height);
+        var viewport = ReplayWidgets.Panel(root,"Viewport",0,0,0,0,MenuVisualTheme.Recess);
+        viewport.anchorMin = Vector2.zero; viewport.anchorMax = Vector2.one;
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var scroll = root.gameObject.AddComponent<ScrollRect>();
+        content = ReplayWidgets.Rect(viewport,"Content",0,0,width,height);
+        content.anchorMin = Vector2.up; content.anchorMax = Vector2.one; content.pivot = new Vector2(.5f,1);
+        scroll.viewport = viewport; scroll.content = content; scroll.horizontal = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 46;
+        var track = ReplayWidgets.Panel(root,"Scrollbar",0,0,20,height,Color.clear);
+        var bar = track.gameObject.AddComponent<Scrollbar>();
+        var handle = ReplayWidgets.Panel(track,"Handle",0,0,0,0,Color.white);
+        handle.anchorMin = Vector2.zero; handle.anchorMax = Vector2.one;
+        bar.handleRect = handle;
+        bar.direction = Scrollbar.Direction.BottomToTop;
+        scroll.verticalScrollbar = bar;
+        MenuVisualTheme.StyleDeckScrollbar(scroll);
+        return scroll;
+    }
+
+    public static string TimeText(double seconds)
+    {
+        var span=TimeSpan.FromSeconds(Math.Max(0,seconds));
+        return seconds>=3600?$"{(long)span.TotalHours:00}:{span.Minutes:00}:{span.Seconds:00}":span.ToString(@"mm\:ss");
+    }
 }
 
 public sealed class ReplayPreferenceToggle : MonoBehaviour

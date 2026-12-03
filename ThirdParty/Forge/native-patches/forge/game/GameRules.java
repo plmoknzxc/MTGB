@@ -132,6 +132,10 @@ public class GameRules {
     }
 
     /** Teams take turns and hold priority together (CR 805), as in Two-Headed Giant. */
+    private boolean sharedPlanarDeck;
+    public void setSharedPlanarDeck(boolean value) { sharedPlanarDeck = value; }
+    public boolean hasSharedPlanarDeck() { return sharedPlanarDeck; }
+
     public boolean hasSharedTeamTurns() {
         return appliedVariants.contains(GameType.TwoHeadedGiant);
     }

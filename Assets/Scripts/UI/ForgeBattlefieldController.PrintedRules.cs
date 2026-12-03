@@ -75,14 +75,20 @@ public sealed partial class ForgeBattlefieldController
     }
     private string PrintedRuleText(ForgeCardView source,string paragraph)
     {
-        if(source==null||source.faceDown||string.IsNullOrEmpty(paragraph))return paragraph;
+        if(source==null)return GamePreferences.RuleText(paragraph);
+        if(source.faceDown||string.IsNullOrEmpty(paragraph))return paragraph;
         if(printedRuleRevision!=GamePreferences.Revision){printedRuleCache.Clear();printedRuleRevision=GamePreferences.Revision;}
-        string key=source.printingKey+"/"+source.currentArtPrintingKey+"/"+source.name+"/"+source.originalName+"/"+source.originalRules+"/"+paragraph;
+        string key=source.printingKey+"/"+source.currentArtPrintingKey+"/"+source.name+"/"+source.originalName+"/"+source.originalRules+"/"+source.tokenSourcePrintingKey+"/"+source.effectSourcePrintingKey+"/"+paragraph;
         if(printedRuleCache.TryGetValue(key,out var text))return text;
-        text=PrintedRuleTextCore(source,paragraph);
+        string creator=source.token||source.emblem?source.tokenSourcePrintingKey:null;
+        if(string.IsNullOrEmpty(creator)&&source.effectMarker)creator=source.effectSourcePrintingKey;
+        if(!string.IsNullOrEmpty(creator)&&catalog.TryGetValue(creator,out var origin))
+            text=string.Join("\n",paragraph.Replace("\\n","\n").Split('\n').Select(line=>
+                PublishedAbilityText.FromCreator(origin,line)??PrintedRuleTextCore(source,line)));
+        else text=PrintedRuleTextCore(source,paragraph);
         // Generated tokens need not have an independent printing row. Apply
         // only complete known public templates, including keyword reminders.
-        text=string.Join("\n",(text??paragraph).Replace("\\n","\n").Split('\n').Select(GeneratedPublicRuleText));
+        text=GamePreferences.RuleText(text??paragraph);
         if(printedRuleCache.Count>=1024)printedRuleCache.Clear();printedRuleCache[key]=text;
         return text;
     }
@@ -93,7 +99,9 @@ public sealed partial class ForgeBattlefieldController
         CardFeatureDefinition feature=definition?.features?.FirstOrDefault(f=>f!=null&&f.cardName==source.name);
         if(feature==null&&definition!=null&&source.name!=definition.cardName) {
             feature=definition.features?.FirstOrDefault(f=>f!=null&&f.cardName==source.originalName);
-            if(feature==null&&source.originalName!=definition.cardName)definition=null;
+            if(feature==null&&source.copy&&!string.IsNullOrEmpty(source.currentArtPrintingKey))
+                feature=definition.features?.FirstOrDefault(f=>f!=null&&f.role==CardFeatureRole.Primary&&f.faceIndex==(source.currentArtBackFace?1:0));
+            else if(feature==null&&source.originalName!=definition.cardName)definition=null;
         }
         if(IsSpecializedFace(source)&&!string.IsNullOrEmpty(source.originalRules))
             feature=new CardFeatureDefinition{cardName=source.originalName??source.name,description=source.originalRules};
@@ -121,6 +129,7 @@ public sealed partial class ForgeBattlefieldController
             // rows use "enters the battlefield" (or "enters battlefield").
             // Normalize only this equivalent phrase; keep conditions intact.
             value=Regex.Replace(value,@"\benters (?:the )?battlefield\b","enters");
+            value=Regex.Replace(value,@"(?<=[.!?])(?=\()", " ");
             // Older native search prompts use "a Island" where the printed
             // paragraph uses "an Island". This is an article spelling change,
             // not a different card type or search restriction.

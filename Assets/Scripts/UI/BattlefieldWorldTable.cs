@@ -20,6 +20,7 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
     public bool compactBattlefieldCards=true;
     [Tooltip("Fit the visible card including its frame and tapped rotation within the assigned table cell.")]
     public bool fitFieldCardsToCell;
+    internal bool duelFieldSizing;
     [Tooltip("Use a dark engraved metal frame on compact battlefield cards. Full card scans and hand cards are unchanged.")]
     public bool darkMetalCardFrames;
     public BattlefieldWorldCard cardPrefab;
@@ -157,6 +158,9 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
         LiftPaper = new Material(Paper) { name = "Lifted card paper", renderQueue = 3000 };
         Shadow = new Material(Paper) { name = "Card contact shadow", renderQueue = 2990 };
         Shadow.SetFloat("_Shadow", 1);
+        // Contact shadows blend over the surface below. Their transparent
+        // margins must never occlude a later HUD draw.
+        Shadow.SetInt("_ZWrite", 0);
         LiftShadow = new Material(Shadow) { name = "Lifted card shadow", renderQueue = 3000 };
         Quad = new Mesh { name = "World card quad" };
         Quad.vertices = new[] { new Vector3(-.5f,-.5f), new Vector3(-.5f,.5f), new Vector3(.5f,.5f), new Vector3(.5f,-.5f) };
@@ -237,13 +241,15 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
             var camera = card.UsesHudCamera ? hudCamera : tableCamera;
             var ray=camera.ScreenPointToRay(eventData.position);
             bool faceHit=card.Hit(ray, out var hit);
+            bool badgeHit=card.HitPileBadge(ray,out float badgeDistance);
             // Keep the resting hand slot interactive while its mesh lifts away.
             // AcceptPoint already resolves fan ownership and viewport clipping.
             bool anchorHit=card.UsesHudCamera&&RectTransformUtility.RectangleContainsScreenPoint(card.Anchor,eventData.position,null);
-            if(!faceHit&&!anchorHit)continue;
+            if(!faceHit&&!anchorHit&&!badgeHit)continue;
             results.Add(new RaycastResult {
-                gameObject = card.Anchor.gameObject, module = this, distance = faceHit?hit.distance:Mathf.Abs(card.transform.position.z-ray.origin.z),
-                worldPosition = faceHit?hit.point:ray.GetPoint(Mathf.Abs(card.transform.position.z-ray.origin.z)),
+                gameObject = badgeHit?card.PileButton.gameObject:card.Anchor.gameObject, module = this,
+                distance = badgeHit?badgeDistance:faceHit?hit.distance:Mathf.Abs(card.transform.position.z-ray.origin.z),
+                worldPosition = badgeHit?ray.GetPoint(badgeDistance):faceHit?hit.point:ray.GetPoint(Mathf.Abs(card.transform.position.z-ray.origin.z)),
                 worldNormal = faceHit?hit.normal:-ray.direction, screenPosition = eventData.position,
                 index = results.Count, depth = card.Lifted ? 10000 : 1000,
                 sortingOrder = card.InputOrder

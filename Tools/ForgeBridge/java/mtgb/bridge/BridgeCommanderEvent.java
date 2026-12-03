@@ -28,10 +28,11 @@ final class BridgeCommanderEvent {
     private Card lokiGuide;
     private volatile List<Map<String,Object>> publicTricks = List.of();
     private Card stone;
+    private BridgePartyClans clans;
 
     BridgeCommanderEvent(String id, String format, int firstSeat) {
         event = id == null ? "" : id;
-        if (!event.isEmpty() && (!format.equals("commander") || !Set.of(STONE,LOKI,NAUCTIS).contains(event)
+        if (!event.isEmpty() && (!format.equals("commander") || !Set.of(STONE,LOKI,NAUCTIS,BridgePartyRings.ID,BridgePartyPizza.ID,BridgePartyClans.ID,BridgePartyFrontier.ID,BridgePartyHeroes.ID,BridgePartyIxalan.ID).contains(event)
                 || firstSeat < 1 || firstSeat > 4))
             throw new IllegalArgumentException("Unsupported Commander event or seat");
         this.firstSeat = firstSeat;
@@ -61,7 +62,13 @@ final class BridgeCommanderEvent {
     }
 
     void start(Game game) {
-        if (STONE.equals(event)) {
+        if (BridgePartyFrontier.ID.equals(event)) new BridgePartyFrontier().start(game);
+        else if (BridgePartyHeroes.ID.equals(event)) new BridgePartyHeroes().start(game);
+        else if (BridgePartyIxalan.ID.equals(event)) new BridgePartyIxalan().start(game);
+        else if (BridgePartyRings.ID.equals(event)) new BridgePartyRings().start(game);
+        else if (BridgePartyPizza.ID.equals(event)) new BridgePartyPizza().start(game);
+        else if (BridgePartyClans.ID.equals(event)) { clans=new BridgePartyClans(); clans.start(game); }
+        else if (STONE.equals(event)) {
             for (Player player : game.getPlayers()) {
                 Card guide = effect(player,"山中之心","己方生物首次对玩家造成战斗伤害时，若宝石无主，你获得阿肯宝石。",false);
                 guides.put(player,guide);
@@ -159,7 +166,7 @@ final class BridgeCommanderEvent {
         return "胜利点 "+victoryPoints.getOrDefault(p,0)+"/3。你操控的生物得+1/+1。你的结束步骤开始时抓一张牌，维持开始时获得一点胜利点。";
     }
 
-    private static Card effect(Player player,String name,String text,boolean emblem) {
+    static Card effect(Player player,String name,String text,boolean emblem) {
         Game game=player.getGame();
         Card card=new Card(game.nextCardId(),game);
         card.setName(name);
@@ -171,15 +178,15 @@ final class BridgeCommanderEvent {
         return card;
     }
 
-    private static void nativeTrigger(Card host,String filter,String text,String script) {
+    static void nativeTrigger(Card host,String filter,String text,String script) {
         attach(host,filter,text,AbilityFactory.getAbility(script,host));
     }
 
-    private static void trigger(Card host,String filter,String text,Consumer<SpellAbility> action) {
+    static void trigger(Card host,String filter,String text,Consumer<SpellAbility> action) {
         attach(host,filter,text,new EventAbility(host,action));
     }
 
-    private static final class EventAbility extends SpellAbility.EmptySa implements Cloneable {
+    static final class EventAbility extends SpellAbility.EmptySa implements Cloneable {
         private final Consumer<SpellAbility> action;
         EventAbility(Card host,Consumer<SpellAbility> action) { super(host); this.action=action; }
         @Override public void resolve() { action.accept(this); }
@@ -192,7 +199,7 @@ final class BridgeCommanderEvent {
         host.addTrigger(trigger);
     }
 
-    private static void resolve(Card host,String script,Player player) {
+    static void resolve(Card host,String script,Player player) {
         SpellAbility ability=AbilityFactory.getAbility(script,host);
         ability.setActivatingPlayer(player);
         AbilityUtils.resolve(ability);
@@ -213,6 +220,7 @@ final class BridgeCommanderEvent {
     );
 
     void writeTrickBoard(Card card, Map<String,Object> marker) {
+        if(clans!=null)clans.describe(card,marker);
         if (card == lokiGuide) marker.put("lokiTricks",publicTricks);
     }
 
@@ -234,7 +242,14 @@ final class BridgeCommanderEvent {
             lookup.put(option,trick);
         }
         if (options.isEmpty()) return;
-        SpellAbility selection=player.getController().chooseSpellAbilitiesForEffect(options,rule,"选择洛基的诡计",1,Map.of()).get(0);
+        SpellAbility selection;
+        if (player.getController() instanceof forge.ai.PlayerControllerAi) {
+            // The displayed choices are labels, not Forge API abilities the AI can evaluate.
+            var unused = options.stream().filter(o -> !lookup.get(o).script.isEmpty()).toList();
+            selection = unused.isEmpty() ? options.get(0) : unused.get(forge.util.MyRandom.getRandom().nextInt(unused.size()));
+        } else {
+            selection = player.getController().chooseSpellAbilitiesForEffect(options,rule,"选择洛基的诡计",1,Map.of()).get(0);
+        }
         Trick trick=lookup.get(selection);
         tricksUsed.add(trick.name);
         updateTrickBoard();

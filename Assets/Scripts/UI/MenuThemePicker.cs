@@ -105,7 +105,7 @@ public sealed class MenuThemePicker : MonoBehaviour
             heading.color = MenuVisualTheme.ArchivePaper;
             MenuVisualTheme.StyleArchiveDropdown(dropdown);
             MenuVisualTheme.StyleDeckScrollThumb(dropdown.template.GetComponent<ScrollRect>().verticalScrollbar);
-            motion.interactable = TidelightsMenuMotion.SupportsArtwork(styledTheme);
+            motion.interactable = styledTheme.HasMenuMotion;
             MenuVisualTheme.StylePreferenceToggle(motion);
         }
         var themes = MenuThemeCatalog.All;

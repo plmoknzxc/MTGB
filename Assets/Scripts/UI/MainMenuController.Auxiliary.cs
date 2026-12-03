@@ -74,6 +74,9 @@ public sealed partial class MainMenuController
             () => { auxiliaryAttractions = true; auxiliaryPage = 0; RenderAuxiliaryDeck(); });
         var contraptionTab = PickerButton(panel, "Contraptions", "装置", new Vector2(left+294,top-123), new Vector2(192, 44),
             () => { auxiliaryAttractions = false; auxiliaryPage = 0; RenderAuxiliaryDeck(); });
+        var planes = PickerButton(panel,"PlanarDeck",PlanarDeckBrowser.EntryLabel,
+            new Vector2(left+498,top-123),new Vector2(180,44),() => PlanarDeckBrowser.Show(panel));
+        MenuVisualTheme.StyleDeckTool(planes);
         MenuVisualTheme.StyleDeckTool(auxiliaryAttractions ? attractionTab : contraptionTab,true);
         PickerButton(panel, "ToggleRegistered", auxiliaryRegisteredOnly ? "浏览可加入的牌" : "查看已加入的牌",
             empty ? new Vector2(0,-66) : new Vector2(-left-139,top-123), new Vector2(278, 44),
@@ -100,12 +103,13 @@ public sealed partial class MainMenuController
             Place(art.rectTransform, slot+new Vector2(-121,0), new Vector2(118,165));
             PickerArt(art,card);
             art.preserveAspect = true;
+            PickerCardDetailsEntry(panel,i,art,card,slot,RenderAuxiliaryDeck);
             var name = PickerText(panel, "CardName_" + i, card == null ? GamePreferences.T("无法识别的印次") : GamePreferences.CardName(card), 20, MenuVisualTheme.ArchivePaper, TextAnchor.MiddleLeft);
             Place(name.rectTransform, slot+new Vector2(65,40), new Vector2(216,82));
             var printing = PickerText(panel, "Printing_" + i, printingKey, 16, MenuVisualTheme.Stone, TextAnchor.MiddleLeft);
             Place(printing.rectTransform, slot+new Vector2(65,-14), new Vector2(216,28));
             PickerButton(panel, "ChangeAuxiliary_" + i, auxiliaryRegisteredOnly ? "移除" : "加入",
-                slot+new Vector2(62,-56), new Vector2(206,42), () => {
+                slot+new Vector2(109,-56), new Vector2(132,42), () => {
                     bool changed = auxiliaryRegisteredOnly ? section.Remove(registered) : DeckAuxiliary.Add(currentDeck, card, cards);
                     if (changed) MarkDeckDirty();
                     RenderAuxiliaryDeck();

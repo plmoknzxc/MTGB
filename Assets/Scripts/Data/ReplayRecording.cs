@@ -4,8 +4,7 @@ using System.Linq;
 using System.IO.Compression;
 using System.Text;
 
-// Freeze each view before the authority clears its request, without retaining
-// a second object graph for every action of a long match.
+// Legacy snapshot writer used by v1 interoperability checks. Live matches record ForgeReplayLog commands.
 public sealed class MatchReplayRecorder : IDisposable
 {
     private readonly MatchReplay metadata;
@@ -95,13 +94,36 @@ public sealed class RecordedMatchReplay : IDisposable
     {
         Metadata=metadata;framesPath=path;FrameCount=count;Duration=duration;
     }
+    readonly ForgeReplayHeader commandHeader;
+    readonly ReplayPayload commandData;
+    internal RecordedMatchReplay(ForgeReplayHeader header,ReplayPayload data)
+    {
+        commandHeader=header;commandData=data;Metadata=header.game;FrameCount=header.frames;Duration=header.game.previewDuration;
+    }
+    internal ReplayPayload Prepare()
+    {
+        var result=new ReplayPayload();
+        try{
+            if(commandHeader==null){
+                var legacy=Encode();result.Stream.Write(legacy,0,legacy.Length);
+            }else{
+                if(commandData==null||FrameCount==0)throw new InvalidDataException("录像尚无可回放画面。");
+                using var writer=new BinaryWriter(result.Stream,Encoding.UTF8,true);
+                writer.Write(ForgeReplayLog.Magic);ForgeReplayLog.WriteRecord(writer,commandHeader,16*1024*1024);writer.Flush();
+                commandData.Stream.Position=0;commandData.Stream.CopyTo(result.Stream);
+            }
+            result.Stream.Flush();return result;
+        }catch{result.Dispose();throw;}
+    }
     public byte[] Encode()
     {
+        if(commandHeader!=null){using var payload=Prepare();return payload.Bytes();}
         if(framesPath==null||FrameCount==0)throw new InvalidDataException("录像尚无可回放画面。");
         return ReplayRepository.EncodeRecording(Metadata,framesPath,FrameCount);
     }
     public void Dispose()
     {
+        commandData?.Dispose();
         if(framesPath==null)return;
         string path=framesPath;framesPath=null;File.Delete(path);
     }

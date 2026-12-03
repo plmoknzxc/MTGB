@@ -39,14 +39,14 @@ def reviewed_java_sources(definitions):
 
 def apply_asset_patches(runtime,definitions):
     """Validate every source, destination and context before writing any card script."""
-    scope=(runtime/'assets/res/cardsfolder').resolve()
+    scopes=[(runtime/'assets/res'/folder).resolve() for folder in ('cardsfolder','tokenscripts')]
     staged=[]
     for fix in definitions.get('assetPatches',[]):
         original=ROOT/fix['source'];raw=original.read_bytes()
         if hashlib.sha256(raw).hexdigest()!=fix['sourceSha256']:
             raise ValueError('Pinned asset source changed; review '+fix['id'])
         target=(runtime/fix['assetPath']).resolve()
-        if not target.is_relative_to(scope) or target.suffix!='.txt':
+        if not any(target.is_relative_to(scope) for scope in scopes) or target.suffix!='.txt':
             raise ValueError('Unsafe card-script patch destination: '+fix['id'])
         content=patched_source(raw.decode('utf8'),fix).encode('utf8')
         if target.exists() and target.read_bytes() not in (raw,content):

@@ -11,7 +11,7 @@ public sealed class AdvancedCardSearch
     public string Query = "", Name = "", Rules = "", Type = "", Mana = "", Value = "", Power = "", Toughness = "", Loyalty = "", Sets = "", Artist = "", From = "", To = "";
     public int Colors, Identity, ColorMode, IdentityMode = 3, Rarity, Layout, Format, Status, Source, Sort;
     public bool Unique;
-    public bool CommanderFit, CompanionFit;
+    public bool CommanderFit, CompanionFit, CommanderNoBanlist;
     public int Games = 1;
     static readonly char[] SetSeparators = { ',', '，', ';', '；' };
     public static readonly string[] Rarities = { "", "common", "uncommon", "rare", "mythic", "special", "bonus" };
@@ -77,11 +77,15 @@ public sealed class AdvancedCardSearch
         if (from > 0 && to > 0 && from > to) throw new FormatException("日期范围无效");
         var matchesSet = CompileSetFilter(cards);
         var mana = Symbols(Mana);
+        var nameTerms = TextTerms(Name);
+        var typeTerms = TextTerms(Type);
+        var rulesTerms = TextTerms(Rules);
         var costCache = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
         var textCache = new Dictionary<string, bool>(StringComparer.Ordinal);
         int textRevision = GamePreferences.Revision;
         string format = Format == 0 ? null : DeckFormatLegality.Keys[Format - 1];
-        var legality = format == null ? null : DeckFormatLegality.ForSearch(format, cards);
+        bool noBanlist = CommanderNoBanlist && DeckCommander.IsFormat(format);
+        var legality = format == null ? null : DeckFormatLegality.ForSearch(noBanlist ? "none" : format, cards);
         return card =>
         {
             if (textRevision != GamePreferences.Revision)
@@ -92,7 +96,7 @@ public sealed class AdvancedCardSearch
             if (!MainMenuController.MatchesCollectionFilter(card, Query, Source)) return false;
             if (card.customContent || !textCache.TryGetValue(card.cardName, out bool textMatch))
             {
-                textMatch = TextMatches(card, Name, 1) && TextMatches(card, Type, 2) && TextMatches(card, Rules, 3);
+                textMatch = TextMatches(card, nameTerms, 1) && TextMatches(card, typeTerms, 2) && TextMatches(card, rulesTerms, 3);
                 if (!card.customContent) textCache[card.cardName] = textMatch;
             }
             if (!textMatch) return false;
@@ -115,7 +119,7 @@ public sealed class AdvancedCardSearch
             if (format != null)
             {
                 // Local rules can distinguish digital and paper printings of the same name.
-                string state = legality.Get(card, format, DeckFormatLegality.Current);
+                string state = legality.Get(card, format, noBanlist ? DeckFormatLegality.NoBanlist : DeckFormatLegality.Current);
                 if (Status == 0 ? state != "legal" && state != "restricted"
                     : state != (Status == 1 ? "restricted" : "banned")) return false;
             }
@@ -152,9 +156,11 @@ public sealed class AdvancedCardSearch
         return mode == 0 ? (actual & selected) != 0 : mode == 1 ? (actual & selected) == selected : mode == 2 ? actual == selected : (actual & ~selected) == 0;
     }
     static bool Contains(string text, string term) => (text ?? "").IndexOf(term.Trim(), StringComparison.OrdinalIgnoreCase) >= 0;
-    static bool TextMatches(CardDefinition card, string query, int field)
+    static string[] TextTerms(string query) => string.IsNullOrWhiteSpace(query) ? Array.Empty<string>()
+        : query.Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries);
+    static bool TextMatches(CardDefinition card, string[] terms, int field)
     {
-        foreach (string term in query.Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries))
+        foreach (string term in terms)
         {
             string original = field == 1 ? card.cardName : field == 2 ? card.supertypes + " " + card.cardTypes + " " + card.subtypes : card.description;
             bool found = Contains(original, term) || GamePreferences.MatchesCurrentCardTranslation(card, term, field);

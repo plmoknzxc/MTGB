@@ -642,6 +642,8 @@ public class Game {
         if (zone == ZoneType.Stack) {
             return getStackZone().getCards();
         }
+        if (zone == ZoneType.PlanarDeck && sharedPlanarController != null)
+            return sharedPlanarController.getCardsIn(zone);
         return getPlayers().getCardsIn(zone);
     }
 
@@ -650,6 +652,8 @@ public class Game {
             return getStackZone().getCards();
         }
 
+        if (zone == ZoneType.PlanarDeck && sharedPlanarController != null)
+            return sharedPlanarController.getCardsIn(zone, false);
         final PlayerCollection players = getPlayers();
         final int playerCount = players.size();
         final CardCollection cards = new CardCollection(0);
@@ -668,6 +672,10 @@ public class Game {
     private void addCardsIn(final CardCollection cards, final ZoneType z, final PlayerCollection players, final int playerCount) {
         if (z == ZoneType.Stack) {
             cards.addAllUnique(getStackZone().getCards());
+            return;
+        }
+        if (z == ZoneType.PlanarDeck && sharedPlanarController != null) {
+            cards.addAllUnique(sharedPlanarController.getCardsIn(z));
             return;
         }
         for (int i = 0; i < playerCount; i++) {
@@ -982,6 +990,8 @@ public class Game {
     }
 
     public void onPlayerLost(Player p) {
+        if (rules.hasSharedPlanarDeck() && sharedPlanarController == p && getPlayers().size() > 1)
+            assignPlanarController(getNextPlayerAfter(p));
         //set for Avatar
         p.setHasLost(true);
         // CR 800.4 Losing a Multiplayer game
@@ -1152,6 +1162,15 @@ public class Game {
 
     public GameRules getRules() {
         return rules;
+    }
+
+    private Player sharedPlanarController;
+    public Player getSharedPlanarController() { return sharedPlanarController; }
+    public void assignPlanarController(Player next) {
+        if (!rules.hasSharedPlanarDeck() || next == sharedPlanarController) return;
+        Player previous = sharedPlanarController == null ? getRegisteredPlayers().get(0) : sharedPlanarController;
+        sharedPlanarController = next;
+        next.takeSharedPlanesFrom(previous);
     }
 
     public List<Card> getActivePlanes() {

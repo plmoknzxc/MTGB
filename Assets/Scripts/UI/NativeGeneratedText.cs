@@ -3,7 +3,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 
 // Exact native grammars for generated text without an Oracle translation row.
-internal static class NativeGeneratedText
+internal static partial class NativeGeneratedText
 {
     static string L(string zh,string ja)=>GamePreferences.Language=="ja-JP"?ja:zh;
     internal static string ColorName(string color)
@@ -13,11 +13,11 @@ internal static class NativeGeneratedText
     }
     internal static bool TryTranslate(string source,out string text)
     {
+        if(TryCreateTokens(source,out text))return true;
         text=source switch {
             "How many counters?" => L("选择指示物数量。","カウンターの個数を選ぶ。"),
             "Transformed cards in" => L("已变化的牌","変化したカード"),
             "Behold a Dragon" => L("请援龙","ドラゴンの後見を受ける"),
-            "Commander Effect" => L("统帅区替代效应","統率領域への置換効果"),
             "If a commander would be put into its owner's hand or library from anywhere, its owner may put it into the command zone instead." =>
                 L("如果统帅将从任何地方置入其拥有者的手牌或牌库，其拥有者可以改为将它置于统帅区。","統率者がいずれかの領域からオーナーの手札やライブラリーに置かれるなら、そのオーナーは代わりにそれを統率領域に置いてもよい。"),
             "Time travel. (For each suspended card you own and each permanent you control with a time counter on it, you may add or remove a time counter.)" =>
@@ -71,6 +71,11 @@ internal static class NativeGeneratedText
         if(source==exileCost){text=L("从你手上放逐一张牌","あなたの手札にあるカード１枚を追放する");return true;}
         var payment=Regex.Match(source,@"^Select (?:a\(n\) )?(.+) to (sacrifice|discard|tap|exile) \((\d+) left\)$");
         if(payment.Success) {
+            if(payment.Groups[1].Value=="another artifact"&&payment.Groups[2].Value=="sacrifice") {
+                string remaining=payment.Groups[3].Value;
+                text=L($"选择另一个要牺牲的神器（还剩 {remaining} 个）",$"生け贄に捧げる他のアーティファクトを選択（残り {remaining} つ）");
+                return true;
+            }
             string types=TypeList(payment.Groups[1].Value);
             if(types==null) {
                 var nativeType=payment.Groups[1].Value;
@@ -114,6 +119,27 @@ internal static class NativeGeneratedText
         }
         if(source=="This creature can't block.") {text=L("此生物不能进行阻挡。","このクリーチャーではブロックできない。");return true;}
         return false;
+    }
+
+    private static readonly Regex CreateTokens=new(
+        @"^(?:(Whenever this (?:creature|token) attacks), create|Create) (a|an|one|two|three|four|five|six|seven|eight|nine|ten|X|[0-9]+) (Treasure|Food|Clue|Blood|Map|Powerstone|Gold|Junk) tokens?\.\z");
+
+    private static bool TryCreateTokens(string source,out string text)
+    {
+        text=source;
+        if(!source.StartsWith("Create ",StringComparison.Ordinal)&&!source.StartsWith("Whenever this ",StringComparison.Ordinal))return false;
+        var match=CreateTokens.Match(source);
+        if(!match.Success)return false;
+        string amount=match.Groups[2].Value switch {
+            "a" or "an" or "one"=>"1","two"=>"2","three"=>"3","four"=>"4","five"=>"5",
+            "six"=>"6","seven"=>"7","eight"=>"8","nine"=>"9","ten"=>"10",var n=>n
+        };
+        string kind=DeckTokenLinks.LocalizedSubtype(match.Groups[3].Value);
+        if(kind==match.Groups[3].Value)return false;
+        bool attacking=match.Groups[1].Success;
+        text=L((attacking?"每当此生物攻击时，":"")+"派出"+(amount=="1"?"一个":amount+"个")+kind+"衍生物。",
+            (attacking?"このクリーチャーが攻撃するたび、":"")+kind+"・トークン"+amount+"つを生成する。");
+        return true;
     }
     private static string TypeList(string source)
     {

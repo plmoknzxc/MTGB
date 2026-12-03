@@ -130,6 +130,11 @@ public class GameAction {
         boolean fromGraveyard = zoneFrom != null && zoneFrom.is(ZoneType.Graveyard);
         boolean wasFacedown = c.isFaceDown();
 
+        // CR 800.4a: an object owned by a player who left the game cannot return.
+        if (c.getOwner() != null && !c.getOwner().isInGame()) {
+            return c;
+        }
+
         // Rule 111.8: A token that has left the battlefield can't move to another zone
         if (!c.isSpell() && c.isToken() && !fromBattlefield && zoneFrom != null && !zoneFrom.is(ZoneType.Stack)
                 && (cause == null || !(cause instanceof SpellPermanent || cause.isCastFaceDown()) || !cause.isCastFromPlayEffect())) {
@@ -2441,6 +2446,7 @@ public class GameAction {
 
             //<THIS CODE WILL WORK WITH PHASE = NULL>
             if (game.getRules().hasAppliedVariant(GameType.Planechase)) {
+                game.assignPlanarController(first);
                 first.initPlane();
                 for (final Player p1 : game.getPlayers()) {
                     p1.createPlanechaseEffects(game);

@@ -11,7 +11,24 @@ public static class CardDatabaseRepository
     private static readonly List<string> loadWarnings = new List<string>();
     public static IReadOnlyList<string> LoadWarnings => loadWarnings;
     private static bool loaded;
+    internal static IReadOnlyList<CardDefinition> LoadedCatalog => loaded ? LoadedCards : null;
+    internal static int CatalogRevision { get; private set; }
     private static Dictionary<string,CardDefinition> printingIndex;
+    private static Dictionary<string, CardDefinition> battlefieldPrintings;
+
+    internal static Dictionary<string, CardDefinition> BattlefieldPrintings()
+    {
+        var cards = LoadAll();
+        return battlefieldPrintings ??= BuildBattlefieldPrintings(cards);
+    }
+
+    private static Dictionary<string, CardDefinition> BuildBattlefieldPrintings(IReadOnlyList<CardDefinition> cards)
+    {
+        var index = new Dictionary<string, CardDefinition>(cards.Count, StringComparer.Ordinal);
+        foreach (var card in cards)
+            if (card != null && !card.forgeAmbiguous) index.TryAdd(card.PrintingKey, card);
+        return index;
+    }
     private sealed class SnapshotIndex { public int Count; public Dictionary<string,CardDefinition> Cards; }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IReadOnlyList<CardDefinition>,SnapshotIndex> snapshotIndexes=new();
     // Call after replacing an owned catalog snapshot. Its entries remain immutable
@@ -43,15 +60,17 @@ public static class CardDatabaseRepository
         var warnings = new List<string>();
         var result = await Task.Run(() =>
         {
-            if (!forceReload) return ForgeCatalogStore.Load(root, warnings, cancellation);
-            var catalog = ForgeCardCatalog.Load(root, warnings, cancellation, progress, verifyRuntime: true);
-            CardFlavorCatalog.Apply(catalog, flavorPath, cancellation);
-            return catalog;
+            var catalog = forceReload
+                ? ForgeCardCatalog.Load(root, warnings, cancellation, progress, verifyRuntime: true)
+                : ForgeCatalogStore.Load(root, warnings, cancellation);
+            if (forceReload) CardFlavorCatalog.Apply(catalog, flavorPath, cancellation);
+            return (catalog, index: BuildBattlefieldPrintings(catalog));
         }, cancellation);
         cancellation.ThrowIfCancellationRequested();
         // Resume on Unity's main thread before touching caches or Unity objects.
         Clear();
-        LoadedCards.AddRange(result);
+        LoadedCards.AddRange(result.catalog);
+        battlefieldPrintings = result.index;
         loadWarnings.AddRange(warnings);
         loaded = true;
         return LoadedCards;
@@ -111,7 +130,9 @@ public static class CardDatabaseRepository
 
     public static void Clear()
     {
+        CatalogRevision++;
         printingIndex=null;
+        battlefieldPrintings=null;
         CardArtVersions.Reset();
         for (int i = 0; i < LoadedCards.Count; i++)
         {

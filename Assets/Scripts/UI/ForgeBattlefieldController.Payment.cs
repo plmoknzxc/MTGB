@@ -79,6 +79,7 @@ public sealed partial class ForgeBattlefieldController
             manaPaymentPrompt.enableAutoSizing=false;manaPaymentPrompt.raycastTarget=false;
         }
         choiceHintPanel.gameObject.SetActive(true);
+        if(IsRedesignLayout)SetOverlayLayer(choiceHintPanel,ReadingLayerOffset);
         if (HudTheme!=null){StyleHudSurface(choiceHintPanel,HudInk,HudEdge);manaPaymentPrompt.color=HudText;}
         float width=Mathf.Min(644,surface.rect.width-48);
         manaPaymentPrompt.fontSize=20*GamePreferences.TextScale;

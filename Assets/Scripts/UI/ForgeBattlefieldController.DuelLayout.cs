@@ -8,60 +8,74 @@ public sealed partial class ForgeBattlefieldController
 {
     private readonly Dictionary<string,string> counterLaneKeys=new Dictionary<string,string>();
     private static string SeriesPresentationKey(OnlineSeriesState series)=>series==null?"":series.bestOf+"/"+series.player1Wins+"/"+series.player2Wins;
-    private static string PlayerSummary(ForgePlayerView player,OnlineSeriesState series)
-    {
-        return TapPaymentText("手牌 ","Hand ","手札 ")+player.handCount;
-    }
     private void PresentPlayerSummary(string plate,ForgePlayerView player,OnlineSeriesState series)
     {
-        PresentCommanderTax(plate,player);
-        int slots=series?.bestOf==3?2:series?.bestOf==5?3:0;
-        bool showWins=slots>0;
-        var hand=SceneText(plate+"/Sub");
-        float handWidth=(showWins?144-slots*16:148)-(HudTheme!=null?9:0);
-        hand.rectTransform.anchoredPosition=new Vector2((HudTheme!=null?-82:-99)+handWidth*.5f,-21);
-        hand.rectTransform.sizeDelta=new Vector2(handWidth,30);
-        hand.alignment=HudTheme!=null?TextAnchor.MiddleLeft:TextAnchor.MiddleCenter;
-        if(HudTheme!=null)MenuTypography.Use(hand,MenuTypography.Face.Control);
-        PreferenceText.SetSize(hand,16);hand.horizontalOverflow=HorizontalWrapMode.Overflow;
+        bool four=IsFourPlayerScene;
+        bool commander=DeckCommander.IsFormat(view?.formatId)||player.commanderCastCounts is {Length:>0}
+            ||player.commanders?.Any(c=>c?.commander==true)==true;
+        const int slots=2;
+        bool showWins=!four&&series?.bestOf==3;
+        float left=four?-118:HudTheme!=null?-82:-99;
+        const float subtitleY=-19;
+        var name=SceneText(plate+"/Name").rectTransform;
+        float columnWidth=four?184:HudTheme!=null?140:148;
+        float winsWidth=slots*16;
+        bool besideName=showWins&&commander;
+        name.sizeDelta=new Vector2(besideName?columnWidth-winsWidth-8:columnWidth,four?32:name.sizeDelta.y);
+        float nameY=four?(player.commanders is {Length:>0}?23:0):commander||showWins?16:0;
+        name.anchoredPosition=new Vector2(left+name.sizeDelta.x*.5f,nameY);
+        PresentCommanderTax(plate,player,commander,left,subtitleY);
+
+        var caption=SceneText(plate+"/Sub");
+        caption.gameObject.SetActive(four);
+        if(four){
+            caption.alignment=TextAnchor.MiddleLeft;
+            caption.rectTransform.anchoredPosition=new Vector2(left+columnWidth*.5f,-18);
+            caption.rectTransform.sizeDelta=new Vector2(columnWidth,player.commanders is {Length:>1}?46:30);
+            if(HudTheme!=null)MenuTypography.Use(caption,MenuTypography.Face.Control);
+            PreferenceText.SetSize(caption,16);
+        }
         var row=Node(plate).Find("SeriesWins") as RectTransform;
+        if(!showWins){
+            if(row!=null)row.gameObject.SetActive(false);
+            return;
+        }
         if(row==null) {
-            row=Rect(Node(plate),"SeriesWins",new Vector2(22,-21),new Vector2(48,20));
-            for(int i=0;i<3;i++) {
+            row=Rect(Node(plate),"SeriesWins",Vector2.zero,new Vector2(winsWidth,20));
+            for(int i=0;i<slots;i++) {
                 var diamond=Panel(row,"Win_"+i,new Vector2(-16+i*16,0),new Vector2(9,9),Paper);
                 diamond.localRotation=Quaternion.Euler(0,0,45);
                 diamond.GetComponent<Image>().raycastTarget=false;
             }
         }
-        row.gameObject.SetActive(showWins);
-        row.sizeDelta=new Vector2(slots*16,20);row.anchoredPosition=new Vector2((HudTheme!=null?54:46)-slots*8,-21);
-        int wins=Mathf.Clamp(player.seat==1?series?.player1Wins??0:series?.player2Wins??0,0,slots);
-        for(int i=0;i<3;i++) {
-            var diamond=(RectTransform)row.Find("Win_"+i);diamond.gameObject.SetActive(i<slots);
+        row.gameObject.SetActive(true);
+        row.anchoredPosition=besideName?new Vector2(left+columnWidth-winsWidth*.5f,nameY)
+            :new Vector2(left+winsWidth*.5f,subtitleY);
+        int wins=player.seat==1?series.player1Wins:series.player2Wins;
+        for(int i=0;i<slots;i++) {
+            var diamond=(RectTransform)row.Find("Win_"+i);
             diamond.anchoredPosition=new Vector2((i-(slots-1)*.5f)*16,0);
             diamond.GetComponent<Image>().color=i<wins?new Color(.96f,.79f,.43f):new Color(.34f,.41f,.46f);
         }
     }
-    private void PresentCommanderTax(string plate,ForgePlayerView player)
+    private void PresentCommanderTax(string plate,ForgePlayerView player,bool show,float left,float y)
     {
         var parent=Node(plate);
         var label=parent.Find("CommanderTax")?.GetComponent<Text>();
-        bool show=view?.formatId is "duelcommander" or "brawl" || player.commanderCastCounts is {Length:>0};
-        var name=SceneText(plate+"/Name").rectTransform;
-        name.anchoredPosition=new Vector2(HudTheme!=null?-12:name.anchoredPosition.x,show?27:18);
-        if(HudTheme!=null)name.sizeDelta=new Vector2(140,name.sizeDelta.y);
         if(!show){if(label!=null)label.gameObject.SetActive(false);return;}
         if(label==null){
-            label=Label(parent,"CommanderTax","",new Vector2(-25,1),new Vector2(148,22),15,Gold);
+            label=Label(parent,"CommanderTax","",Vector2.zero,new Vector2(140,24),16,Gold);
             label.alignment=TextAnchor.MiddleLeft;
             label.raycastTarget=false;
-            label.resizeTextForBestFit=true;label.resizeTextMinSize=10;label.resizeTextMaxSize=15;
+            if(HudTheme!=null){MenuTypography.Use(label,MenuTypography.Face.Control);MenuTypography.OutlineOnArt(label);}
+            label.resizeTextForBestFit=true;label.resizeTextMinSize=12;label.resizeTextMaxSize=label.fontSize;
         }
         label.gameObject.SetActive(true);
-        if(HudTheme!=null){
-            label.rectTransform.anchoredPosition=new Vector2(-12,1);
-            label.rectTransform.sizeDelta=new Vector2(140,22);
-        }
+        if(IsFourPlayerScene){
+            label.alignment=TextAnchor.MiddleCenter;
+            label.rectTransform.sizeDelta=new Vector2(122,25);
+            label.rectTransform.anchoredPosition=new Vector2(144,-23);
+        }else label.rectTransform.anchoredPosition=new Vector2(left+70,y);
         var casts=player.commanderCastCounts;
         if(casts==null||casts.Length==0)casts=RecordedCommanderCasts(player);
         label.text=TapPaymentText("主将税 ","Cmdr tax ","統率者税 ")+(casts.Length==0?"—":string.Join(" / ",casts.Select(n=>"+"+(2*n))));
@@ -98,11 +112,19 @@ public sealed partial class ForgeBattlefieldController
         var caption=SceneText(plate+"/LifeCaption");
         caption.gameObject.SetActive(themed);
         if(themed){
+            MenuTypography.OutlineOnArt(life);
             caption.text=TapPaymentText("生命","Life","ライフ");
             MenuTypography.Use(caption,MenuTypography.Face.Control);
             PreferenceText.SetSize(caption,12);caption.color=HudMuted;
             caption.alignment=TextAnchor.MiddleCenter;caption.raycastTarget=false;
             caption.rectTransform.anchoredPosition=new Vector2(110,-26);caption.rectTransform.sizeDelta=new Vector2(106,23);
+        }
+        if(IsFourPlayerScene){
+            life.rectTransform.anchoredPosition=new Vector2(themed?162:144,14);
+            life.rectTransform.sizeDelta=new Vector2(themed?79:116,48);
+            life.resizeTextForBestFit=true;life.resizeTextMinSize=18;life.resizeTextMaxSize=life.fontSize;
+            caption.rectTransform.anchoredPosition=new Vector2(102,14);
+            caption.rectTransform.sizeDelta=new Vector2(40,26);
         }
     }
     // Authored paths remain stable for native target and choice bindings.
@@ -193,6 +215,102 @@ public sealed partial class ForgeBattlefieldController
                     ? TapPaymentText("让过","Pass","パス") : TapPaymentText("下一步","Next","次へ");
         }
         PresentPhaseTrack();
+    }
+    private RectTransform planarPanel;
+    private UnityEngine.UI.Button clanActionButton;
+
+    private int ClanActionOption()
+    {
+        var request = view?.request;
+        if (!canAct || submit == null || request?.kind != "InputPassPriority" || request.seat != seat ||
+            request.options == null || service?.IsSpectator == true) return -1;
+        var guide = view.players?.FirstOrDefault(p => p.seat == seat)?.effectMarkers?
+            .FirstOrDefault(card => card?.name is "光雷驿悬赏" or "英雄任务" || card?.name?.StartsWith("龙暴 · ", StringComparison.Ordinal) == true);
+        if (guide == null) return -1;
+        return Array.FindIndex(request.options, option => !option.disabled && option.id == "card:" + guide.id);
+    }
+
+    private void PresentClanAction()
+    {
+        bool available = (view?.commanderEvent is OnlineRoomConfig.Dragonstorm or OnlineRoomConfig.Frontier or OnlineRoomConfig.Heroes) && ClanActionOption() >= 0;
+        if (!available) {
+            if (clanActionButton != null) clanActionButton.gameObject.SetActive(false);
+            return;
+        }
+        if (clanActionButton == null) {
+            clanActionButton = Button(Node("CornerCluster/ControlRow"), "ActivateClan",
+                TapPaymentText("氏族异能", "Clan ability", "氏族能力"), Vector2.zero, new Vector2(218,35), () => {
+                    int option = ClanActionOption();
+                    if (option >= 0) Choose(option, view.request.requestId);
+                }, HudInk);
+            MenuVisualTheme.StyleDeckTool(clanActionButton, primary:true);
+        }
+        var label = clanActionButton.GetComponentInChildren<UnityEngine.UI.Text>(true);
+        if (label != null) label.text = view.commanderEvent switch {
+            OnlineRoomConfig.Frontier => TapPaymentText("地点悬赏", "Bounties", "賞金"),
+            OnlineRoomConfig.Heroes => TapPaymentText("招募英雄", "Recruit Hero", "英雄を募集"),
+            _ => TapPaymentText("氏族异能", "Clan ability", "氏族能力")
+        };
+        float top = PhaseDockTop;
+        if (planarPanel != null && planarPanel.gameObject.activeSelf)
+            top = Mathf.Max(top, planarPanel.anchoredPosition.y + planarPanel.rect.height / 2);
+        if (undoManaButton != null && undoManaButton.gameObject.activeSelf) {
+            var undo = (RectTransform)undoManaButton.transform;
+            top = Mathf.Max(top, undo.anchoredPosition.y + undo.rect.height / 2);
+        }
+        ((RectTransform)clanActionButton.transform).anchoredPosition = new Vector2(36, top + 28);
+        clanActionButton.gameObject.SetActive(true);
+    }
+    private Button planarRoll, planarDetails;
+    private int planarCardIndex;
+    private void PresentPlanechase()
+    {
+        if (view?.planechase != true) {
+            if(planarPanel!=null) planarPanel.gameObject.SetActive(false);
+            return;
+        }
+        if (planarPanel==null) {
+            planarPanel=Panel(Node("CornerCluster/ControlRow"),"Planechase",Vector2.zero,new Vector2(230,78),HudInk);
+            planarDetails=Button(planarPanel,"CurrentPlane","",new Vector2(0,17),new Vector2(218,35),()=>{
+                var cards=view?.planarCards;
+                if(cards==null || cards.Length==0)return;
+                InspectIntegratedCore(cards[planarCardIndex++ % cards.Length],true);
+            },HudInk);
+            planarRoll=Button(planarPanel,"RollPlanarDie","",new Vector2(0,-19),new Vector2(218,32),()=>{
+                var req=view?.request;
+                int index=PlanarRollOption(req);
+                if(index>=0)Choose(index,req.requestId);
+            },HudInk);
+            MenuVisualTheme.StyleDeckTool(planarRoll,primary:true);
+            MenuVisualTheme.StyleDeckTool(planarDetails);
+        }
+        planarPanel.gameObject.SetActive(true);
+        var row=(RectTransform)planarPanel.parent;
+        float top=PhaseDockTop;
+        void Above(RectTransform item){
+            if(item==null || !item.gameObject.activeInHierarchy)return;
+            var peak=item.TransformPoint(new Vector3(item.rect.center.x,item.rect.yMax));
+            top=Mathf.Max(top,row.InverseTransformPoint(peak).y);
+        }
+        Above(phaseDockBacking);
+        Above((RectTransform)Node("CornerCluster/ControlRow/TurnChip"));
+        Above(undoManaButton==null?null:(RectTransform)undoManaButton.transform);
+        Above(lokiPriorityPanel);
+        planarPanel.anchoredPosition=new Vector2(36,top+planarPanel.rect.height*.5f+9);
+        var planes=view.planarCards;
+        planarDetails.interactable=planes!=null && planes.Length>0;
+        planarDetails.GetComponentInChildren<Text>().text=planarDetails.interactable?
+            ExileCardName(planes[planarCardIndex % planes.Length]) : TapPaymentText("当前时空","Current plane","現在の次元");
+        planarRoll.gameObject.SetActive(service?.IsSpectator!=true);
+        planarRoll.GetComponentInChildren<Text>().text=TapPaymentText("掷时空骰","Roll planar die","次元ダイスを振る")+"  ·  "+
+            (view.planarDieCost==0?TapPaymentText("免费","Free","無料"):TapPaymentText(view.planarDieCost+" 点法术力",view.planarDieCost+" mana",view.planarDieCost+" マナ"));
+        planarRoll.interactable=submit!=null && PlanarRollOption(view.request)>=0;
+    }
+    private int PlanarRollOption(ForgeRequest req)
+    {
+        if(req?.kind!="InputPassPriority" || req.options==null || view.planarDieId<=0)return -1;
+        string id="card:"+view.planarDieId;
+        return Array.FindIndex(req.options,o=>o.id==id && !o.disabled);
     }
     private string visiblePhaseKey;
     private float phaseVisibleUntil;

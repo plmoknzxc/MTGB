@@ -10,8 +10,8 @@ public sealed partial class ForgeBattlefieldController
 
     public void PresentReplayFrame(MatchReplay replay,int frame,int perspective,bool seek)
     {
-        var frames=replay.frames;
-        var state=frames[frame].views[perspective-1];
+        var current=replay.Frame(frame);
+        var state=current.views[perspective-1];
         bool rebuild=historyReplay!=replay||historyReplaySeat!=perspective||frame<historyReplayFrame
             ||historyReplayLanguage!=GamePreferences.Revision||view?.restartRevision!=state.restartRevision;
         if(view!=null&&view.restartRevision!=state.restartRevision){ResetRestartPresentation();view=null;}
@@ -20,26 +20,26 @@ public sealed partial class ForgeBattlefieldController
             ResetCastingVisual();ResetZoneMotion();ResetTransientNotices();
             // The immediate predecessor distinguishes a new reveal at this
             // frame from a private reveal still retained in the rolling log.
-            if(frame>0&&frames[frame-1].views[perspective-1].restartRevision==state.restartRevision)
-                lastNoticeId=(frames[frame-1].views[perspective-1].notices??Array.Empty<ForgeNotice>()).Select(n=>n.id).DefaultIfEmpty(0).Max();
+            if(frame>0&&replay.RestartAt(frame-1,perspective)==state.restartRevision)
+                lastNoticeId=(replay.Frame(frame-1).views[perspective-1].notices??Array.Empty<ForgeNotice>()).Select(n=>n.id).DefaultIfEmpty(0).Max();
         }
         int start=historyReplayFrame+1;
         if(rebuild){
             ResetSidebarHistory();
             start=frame;
-            while(start>0&&frames[start-1].views[perspective-1].restartRevision==state.restartRevision)start--;
+            while(start>0&&replay.RestartAt(start-1,perspective)==state.restartRevision)start--;
         }
         // Collect skipped frames without creating UI or transient notifications.
         var shown=view;int shownSeat=seat;
         try {
             seat=perspective;
             for(int i=start;i<frame;i++){
-                view=frames[i].views[perspective-1];
+                view=replay.Frame(i).views[perspective-1];
                 CollectSidebarHistory();
             }
         } finally {view=shown;seat=shownSeat;}
         replayNoticesPrepared=true;
-        try {PresentReplay(state,perspective,replay.players,false,recordedViews:frames[frame].views);}
+        try {PresentReplay(state,perspective,replay.players,false,recordedViews:current.views);}
         finally {replayNoticesPrepared=false;}
         historyReplay=replay;historyReplaySeat=perspective;historyReplayFrame=frame;historyReplayLanguage=GamePreferences.Revision;
     }

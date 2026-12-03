@@ -111,6 +111,7 @@ public static class MenuVisualTheme
         var title = Find(start, "StartTitle").GetComponent<Text>();
         title.GetComponent<PreferenceText>().KeepFont = false;
         MenuTypography.Use(title, MenuTypography.Face.Wordmark);
+        MenuTypography.OutlineOnArt(title);
         title.color = ArchivePaper;
         title.resizeTextForBestFit = false;
         title.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -264,6 +265,7 @@ public static class MenuVisualTheme
         MenuTypography.Scope(root);
         var heading = ReplayWidgets.Label(root, title, -320, 401, 1000, 90, 50);
         MenuTypography.Use(heading, MenuTypography.Face.Heading);
+        MenuTypography.OutlineOnArt(heading);
         var rule = ReplayWidgets.Panel(root, "HeaderRule", 0, 342, 1640, 2, Etching);
         rule.GetComponent<Image>().raycastTarget = false;
         var button = ReplayWidgets.Button(root, back, 710, 401, 220, close);
@@ -309,7 +311,7 @@ public static class MenuVisualTheme
         heading.alignment = TextAnchor.MiddleLeft;
         heading.color = ArchivePaper;
         MenuTypography.Use(heading, MenuTypography.Face.Heading);
-        ObsidianArenaTheme.EnsureOutline(heading, new Color(.035f, .04f, .065f, .94f), new Vector2(1.5f, -1.5f));
+        MenuTypography.OutlineOnArt(heading);
     }
 
     internal static void StyleArchiveLintel(RectTransform panel, float headerHeight, float artworkOpacity = 1f)
@@ -336,7 +338,14 @@ public static class MenuVisualTheme
 
     }
 
-    static RectTransform DialogRim(Transform parent, string name, float inset, float thickness, Color color)
+    internal static void StyleRulesDialogFrame(RectTransform panel)
+    {
+        var rim = DialogRim(panel, "DialogFrame", 0, 4, Color.Lerp(MainAccent, ArchivePaper, .45f));
+        DialogRim(rim, "InnerRim", 6, 2, Etching);
+        rim.SetAsLastSibling();
+    }
+
+    internal static RectTransform DialogRim(Transform parent, string name, float inset, float thickness, Color color)
     {
         var existing = parent.Find(name);
         var rim = existing != null ? existing.GetComponent<BattlefieldStackFrameGraphic>()

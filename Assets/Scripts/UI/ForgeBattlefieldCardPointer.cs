@@ -40,6 +40,7 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
     private ForgeHandFanNavigation handNavigation;
     private bool browsingHand,handFanVisible=true;
     public bool IsCastingDrag=>dragging;
+    internal bool TrackPileMotion {get;set;}
     public bool IsHovered=>hovering&&!dragging;
     public bool LeftHandCardOnTop=>handHitLayout?.LeftOnTop==true;
     public event Action VisualStateChanged;
@@ -68,6 +69,10 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
     private Rect dragSourceBounds;
     private Vector2 dragGrip;
     private const float DragScale=1.12f;
+    private const float PickupDuration=.09f;
+    private float pickupTime;
+    private Vector3 pickupScale;
+    private Quaternion pickupRotation;
     private Action activePlay;
     public void ConfigurePlayRegion(RectTransform region)=>playRegion=region;
     public void ConfigureHandJournal(RectTransform journal)=>handJournal=journal;
@@ -91,6 +96,7 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
     public void SetLayout(Vector2 position, float rotation, RectTransform visual, bool isHand, int order=0)
     {
         root=(RectTransform)transform; face=visual; hand=isHand; handOrder=order; destination=position; angle=rotation; animated=true;
+        if(TrackPileMotion){root.anchoredPosition=position;initialized=true;}
         foreach(var graphic in face.GetComponentsInChildren<UnityEngine.UI.Graphic>())
             if(graphic.name=="Border")hoverSurface=graphic;
         if(!initialized) {root.anchoredPosition=position+new Vector2(0,isHand?-32:12); initialized=true;}
@@ -108,10 +114,8 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
         if(hovering&&!dragging&&!combatDragging&&!detailShown&&Time.unscaledTime-hoverStartedAt>=(animated&&!hand ? .35f : .75f)){detailShown=true;enter?.Invoke();}
         if(!animated || root==null || face==null)return;
         if(dragging){
-            float pickup=1-Mathf.Exp(-20*Mathf.Min(Time.unscaledDeltaTime,.05f));
-            face.localPosition=Vector3.Lerp(face.localPosition,Vector3.zero,pickup);
-            face.localScale=Vector3.Lerp(face.localScale,Vector3.one*DragScale,pickup);
-            face.localRotation=Quaternion.Slerp(face.localRotation,Quaternion.identity,pickup);
+            pickupTime=Mathf.Min(PickupDuration,pickupTime+Time.unscaledDeltaTime);
+            ApplyPickupPose();
             return;
         }
         float step=hand?Time.unscaledDeltaTime:Mathf.Min(Time.unscaledDeltaTime,.05f);
@@ -147,9 +151,18 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
         // The lifted face stays clickable while crossing from the hand's original hit area.
         if(hoverSurface!=null)hoverSurface.raycastTarget=hovering;
     }
-    private void OnDisable() { bool open=detailShown;if(browsingHand&&handNavigation!=null)handNavigation.CancelDrag();dragging=false;browsingHand=false;activePlay=null;combatDragging=false;activeCombatEnd=null;scrollDrag=null;ResetHover(); if(open)exit?.Invoke(); }
+    private void OnDisable()
+    {
+        BattlefieldCardDragCapture.Release(this);
+        if(browsingHand && handNavigation!=null)handNavigation.CancelDrag();
+        bool open=detailShown;
+        dragging=browsingHand=combatDragging=false;
+        activePlay=null;activeCombatEnd=null;scrollDrag=null;
+        ResetHover();
+        if(open)exit?.Invoke();
+    }
     public void OnPointerEnter(PointerEventData eventData)
-    {if(hand && !AllowHandHover || dragging || hovering || handNavigation!=null&&handNavigation.IsDragging)return; hovering=true;detailShown=hand;hoverStartedAt=Time.unscaledTime; sibling=transform.GetSiblingIndex(); transform.SetAsLastSibling();VisualStateChanged?.Invoke();if(hand)enter?.Invoke();}
+    {if(BattlefieldCardDragCapture.Active || hand && !AllowHandHover || dragging || hovering || handNavigation!=null&&handNavigation.IsDragging)return; hovering=true;detailShown=hand;hoverStartedAt=Time.unscaledTime; sibling=transform.GetSiblingIndex(); transform.SetAsLastSibling();VisualStateChanged?.Invoke();if(hand)enter?.Invoke();}
     public void OnPointerExit(PointerEventData eventData)
     {if(dragging || !hovering)return; hovering=false;detailShown=false;VisualStateChanged?.Invoke();RestoreOrder(); exit?.Invoke();}
     public static void RestoreHandOrder(Transform parent)
@@ -165,23 +178,29 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
     {if(hand)RestoreHandOrder(transform.parent);else transform.SetSiblingIndex(sibling);}
     public void OnBeginDrag(PointerEventData eventData)
     {
+        if(BattlefieldCardDragCapture.Active)return;
         // Unity dispatches the click before end-drag when the pressed button
         // also owns the drag. A gesture beyond the threshold has claimed it.
         if(eventData.button==PointerEventData.InputButton.Left)eventData.eligibleForClick=false;
         if(eventData.button==PointerEventData.InputButton.Left && combatBegin!=null)
         {
+            if(!BattlefieldCardDragCapture.Begin(this))return;
             combatDragging=true;activeCombatEnd=combatEnd;ResetHover();exit?.Invoke();
             combatBegin(eventData.position);return;
         }
         var delta=eventData.position-eventData.pressPosition;
         if(handNavigation!=null&&handNavigation.CanBrowse&&(eventData.button==PointerEventData.InputButton.Middle
             ||eventData.button==PointerEventData.InputButton.Left&&Mathf.Abs(delta.x)>=Mathf.Abs(delta.y))) {
-            browsingHand=true;ResetHover();exit?.Invoke();handNavigation.OnBeginDrag(eventData);return;
+            handNavigation.OnBeginDrag(eventData);
+            browsingHand=handNavigation.IsDragging;
+            if(browsingHand){ResetHover();exit?.Invoke();}
+            return;
         }
         if(!draggable || eventData.button!=PointerEventData.InputButton.Left) {
             scrollDrag=(UnityEngine.UI.ScrollRect)GetComponentInParent<BattlefieldHorizontalScroll>() ?? scrollParent;
             if(scrollDrag!=null){ResetHover();exit?.Invoke();scrollDrag.OnBeginDrag(eventData);}return;
         }
+        if(!BattlefieldCardDragCapture.Begin(this))return;
         if(!hovering)sibling=transform.GetSiblingIndex();
         root=(RectTransform)transform;
         dragSpace=playRegion!=null?(RectTransform)playRegion.parent:(RectTransform)root.parent;
@@ -192,19 +211,27 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
         dragGrip=Vector2.zero;
         if(face!=null){
             // The resting slot and its raised illustration are both valid hit surfaces.
-            // Keep the visible pose on pickup, then settle into the same grip on the smaller card.
-            var center=face.position;
-            var rotation=face.rotation;
+            pickupTime=0;
+            pickupScale=face.localScale;
+            pickupRotation=Quaternion.Inverse(transform.parent.rotation)*face.rotation;
             if(!RectTransformUtility.ScreenPointToLocalPointInRectangle(face,eventData.pressPosition,eventData.pressEventCamera,out dragGrip)
                 ||!face.rect.Contains(dragGrip))
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(root,eventData.pressPosition,eventData.pressEventCamera,out dragGrip);
             dragGrip=Vector2.Min(face.rect.max,Vector2.Max(face.rect.min,dragGrip));
             transform.localRotation=Quaternion.identity;
-            MoveDraggedCard(eventData.pressPosition,eventData.pressEventCamera);
-            face.SetPositionAndRotation(center,rotation);
+            MoveDraggedCard(eventData.position,eventData.pressEventCamera);
+            ApplyPickupPose();
         }
         exit?.Invoke();
         VisualStateChanged?.Invoke();
+    }
+    private void ApplyPickupPose()
+    {
+        float t=Mathf.SmoothStep(0,1,pickupTime/PickupDuration);
+        face.localScale=Vector3.Lerp(pickupScale,Vector3.one*DragScale,t);
+        face.localRotation=Quaternion.Slerp(pickupRotation,Quaternion.identity,t);
+        // Shrink and straighten about the point held by the pointer.
+        face.localPosition=(Vector3)dragGrip*DragScale-face.localRotation*Vector3.Scale(dragGrip,face.localScale);
     }
     private void MoveDraggedCard(Vector2 screen,Camera camera)
     {
@@ -225,12 +252,14 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
         if(scrollDrag!=null){scrollDrag.OnEndDrag(eventData);scrollDrag=null;eventData.eligibleForClick=false;return;}
         if(combatDragging)
         {
+            BattlefieldCardDragCapture.Release(this);
             combatDragging=false;eventData.eligibleForClick=false;
             var finish=activeCombatEnd;activeCombatEnd=null;finish?.Invoke(eventData.position);return;
         }
         if(!dragging)return;
         MoveDraggedCard(eventData.position,eventData.pressEventCamera);
         dragging=false;eventData.eligibleForClick=false;
+        BattlefieldCardDragCapture.Release(this);
         VisualStateChanged?.Invoke();
         bool releasedOnBoard=eventData.position.y>Screen.height*.28f && eventData.position.y<Screen.height*.88f
             && eventData.position.x>Screen.width*.12f && eventData.position.x<Screen.width*.83f;

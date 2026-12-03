@@ -73,7 +73,8 @@ public sealed partial class MainMenuController
         float top=h-100, baseY=h*.02f;
         DeckRegion(collectionArea,libraryLeft,baseY,libraryWidth,top-baseY);
         float headerHeight=LayoutDeckHeader(right-left-36,48);
-        DeckRegion(mainDeckCountText.rectTransform,left+18,top-headerHeight-7,right-left-36,headerHeight);
+        float titleHeight=deckHeaderRowHeight>0?deckHeaderRowHeight:headerHeight;
+        DeckRegion(mainDeckCountText.rectTransform,left+18,top-titleHeight-7,right-left-36,titleHeight);
         float workspaceHeight=top-baseY;
         var sideGrid=sideboardContent.GetComponent<GridLayoutGroup>();
         var viewport=sideArea.GetComponent<ScrollRect>().viewport;

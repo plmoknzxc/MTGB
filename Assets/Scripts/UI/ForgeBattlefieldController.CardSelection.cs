@@ -59,11 +59,17 @@ public sealed partial class ForgeBattlefieldController
     {
         string message=request.message??"";
         if(request.kind!="InputSelectTargets"&&request.kind!="SelectStackTarget")return message;
+        message=message.Replace("\r","");
+        string remaining="\n("+ (request.maxCount-request.selectedCount) +" more can be targeted)";
+        if(request.maxCount>0 && message.EndsWith(remaining,StringComparison.Ordinal))
+            message=message.Substring(0,message.Length-remaining.Length);
         int split=message.LastIndexOf("\n\n",StringComparison.Ordinal);
         if(split<0)return message;
         string task=message.Substring(split+2).Trim();
         if(!task.StartsWith("Select ",StringComparison.Ordinal))return message;
-        string clause="Choose "+task.Substring(7).TrimEnd('.');
+        int nextLine=task.IndexOf('\n');
+        string selector=(nextLine<0?task:task.Substring(0,nextLine)).Substring(7).TrimEnd('.');
+        string clause="Choose "+selector;
         string rule=request.rulesText;
         if(string.IsNullOrEmpty(rule)&&request.sourceCard!=null) {
             string prefix=request.sourceCard.name+" ("+request.sourceCard.id+") - ";
@@ -73,8 +79,9 @@ public sealed partial class ForgeBattlefieldController
         }
         // Drop only the repeated native selector, before localization. Keep the
         // complete effect and any different, narrower or unknown restriction.
-        return rule!=null&&(rule==clause||rule.StartsWith(clause+".",StringComparison.Ordinal))
-            ?message.Substring(0,split):message;
+        bool repeated=rule!=null&&(rule==clause||rule.StartsWith(clause+".",StringComparison.Ordinal)
+            ||rule.TrimEnd('.')=="Exile "+selector.Replace(" in graveyards"," from graveyards"));
+        return repeated?message.Substring(0,split)+(nextLine<0?"":task.Substring(nextLine)):message;
     }
     private string DiscardSelectionInstruction {
         get {
@@ -109,6 +116,18 @@ public sealed partial class ForgeBattlefieldController
             string instruction=TapPaymentText($"选择 {amount} 个{zh}来牺牲。",$"Choose {amount} {type.ToLowerInvariant()}(s) to sacrifice.",$"生け贄に捧げる{ja}を {amount} 個選択。");
             string prefix=(message??"").Substring(0,balanceSacrifice.Index);
             return string.IsNullOrWhiteSpace(prefix)?instruction:NativeDisplayText(prefix)+"\n"+instruction;
+        }
+        var creatureSacrifice=System.Text.RegularExpressions.Regex.Match(message,
+            @"(?:^|\n)Select (\d+) (?:(nontoken|token) )?creature\(s\) to sacrifice\.$");
+        if(creatureSacrifice.Success && view?.request?.kind=="InputSelectCardsFromList") {
+            string remaining=creatureSacrifice.Groups[1].Value;
+            string type=creatureSacrifice.Groups[2].Value;
+            string instruction=TapPaymentText(
+                $"还需选择 {remaining} 个{(type=="token"?"衍生":type=="nontoken"?"非衍生":"")}生物来牺牲。",
+                creatureSacrifice.Value.Trim(),
+                $"生け贄に捧げる{(type=="token"?"トークンである":type=="nontoken"?"トークンでない":"")}クリーチャーをあと {remaining} 体選択。");
+            string prefix=message.Substring(0,creatureSacrifice.Index).TrimEnd();
+            return prefix.Length==0?instruction:NativeDisplayText(prefix)+"\n"+instruction;
         }
         if(view?.request?.kind=="InputSelectEntitiesFromList" && (message??"").EndsWith("Select a face-down creature you control",StringComparison.Ordinal))
             return TapPaymentText("选择一个由你操控的盖牌生物。","Select a face-down creature you control.","あなたがコントロールする裏向きのクリーチャー１体を選択。");
@@ -276,6 +295,7 @@ public sealed partial class ForgeBattlefieldController
                 bool chosen=options.Any(o=>o.selected||IsStagedHandChoice(o.id))||!string.IsNullOrEmpty(card.selection)&&card.selection!="不可选";
                 PresentSelectionGlow(tile,(RectTransform)tile.Find("Artwork"),chosen||(!themed&&!string.IsNullOrEmpty(ZoneTargetHint(card))));
                 StylePickerTile(tile,chosen,!string.IsNullOrEmpty(ZoneTargetHint(card)),options.Any(o=>!o.disabled));
+                tile.Find("PickedLabel")?.gameObject.SetActive(chosen);
                 var destination=tile.Find("Destination")?.GetComponent<Text>();if(destination!=null)destination.text=card.selection??"";
                 var order=tile.Find("Artwork/Order")?.GetComponent<Text>();if(order!=null)order.text=chosen&&options.Length>0?options[0].order.ToString():"";
                 var counterCount=tile.Find("CounterCount")?.GetComponent<Text>();if(counterCount!=null)counterCount.text=CounterSelectionCount(options);
@@ -354,7 +374,11 @@ public sealed partial class ForgeBattlefieldController
         float cell=Mathf.Min(cellLimit,(width-56)/columns),artWidth=cell-20,artHeight=artWidth*1.4f;
         var targetHints=visible.Select(item=>ZoneTargetHint(item.card)).ToArray();
         float targetHintHeight=ZoneTargetHintHeight(targetHints,artWidth);
+        bool showPickState=!readOnly && request.maxCount>0 && !showDestination;
+        float identityHeight=mixedOwners || showPickState?Mathf.Ceil(24*GamePreferences.TextScale)+4:0;
         float rowHeight=artHeight+(singleDestination?28:destinationChoices||showDestination?116:request.selectionPurpose=="removeCounters"?64:28)+targetHintHeight;
+        float detailHeight=!readOnly && visible.Any(item=>!item.card.faceDown)?Mathf.Max(38,Mathf.Ceil(32*GamePreferences.TextScale)):0;
+        rowHeight+=detailHeight;
         float originHeight=mixedZones?26:0;
         rowHeight+=originHeight;
         float positionHeight=orderedLibrary?Mathf.Max(28,Mathf.Ceil(24*GamePreferences.TextScale)):0;
@@ -366,9 +390,10 @@ public sealed partial class ForgeBattlefieldController
         bool legacyCosts=themed?pickerCosts.Any(c=>c.Length>0):visible.Any(item=>HasLegacyCost(item.card));
         float costClearance=HudTheme!=null?10:2;
         float legacyCostHeadroom=legacyCosts?(themed?Mathf.Ceil(26*GamePreferences.TextScale)+6:LegacyCardCost.IconSize(artWidth)+costClearance+7):0;
-        rowHeight+=legacyCostHeadroom;
+        rowHeight+=legacyCostHeadroom+identityHeight;
         int rows=Mathf.Max(1,Mathf.CeilToInt(visible.Length/(float)columns));
-        float chromeHeight=fullFaces?136:186;
+        float headerInset=themed && !readOnly?16:0;
+        float chromeHeight=(fullFaces?136:186)+headerInset;
         float height=Mathf.Min(chromeHeight+selectionPageFooter+16+rows*rowHeight,surface.rect.height-36);
         var panel=Panel(cardSelectionOverlay,"CardSelection",Vector2.zero,new Vector2(width,height),Ink);
         if(themed)StyleZoneSheet(panel,selectionPageFooter);
@@ -379,6 +404,7 @@ public sealed partial class ForgeBattlefieldController
         if(IsFourPlayerScene && kind=="InputLondonMulligan")title=TapPaymentText("选择置于牌库底的牌","Choose cards to put on the bottom","ライブラリーの一番下に置くカードを選択");
         if(IsCommanderPerpetualReset)title=TapPaymentText("主将的永久改动","Commander modifications","統率者の永久的な変更");
         if(request.selectionPurpose=="dungeon")title=TapPaymentText("选择地城","Choose a dungeon","ダンジョンを選択");
+        if(kind=="InputSelectTargets")title=TapPaymentText("选择目标","Choose targets","対象を選択");
         if(request.selectionPurpose=="removeCounters")title=TapPaymentText("移去指示物","Remove counters","カウンターを取り除く");
         if(request.selectionPurpose=="putLibraryCost")title=TapPaymentText("支付费用","Payment","支払い");
         if(request.selectionPurpose=="beholdExile"||request.selectionPurpose=="behold")title=TapPaymentText("支付费用","Payment","支払い");
@@ -399,6 +425,10 @@ public sealed partial class ForgeBattlefieldController
         }
         float countWidth=Mathf.Max(130,width-210);
         var countLabel=Label(panel,"Count",readOnly?TapPaymentText($"{allCards.Length} 张",$"{allCards.Length} "+(allCards.Length==1?"card":"cards"),$"{allCards.Length} 枚"):SelectionProgress,new Vector2(width/2-countWidth/2-20,height/2-28),new Vector2(countWidth,38),16,Paper);countLabel.alignment=TextAnchor.MiddleRight;
+        if(themed){
+            MenuTypography.OutlineOnArt(titleLabel);
+            MenuTypography.OutlineOnArt(countLabel);
+        }
         if(singleDestination)countLabel.gameObject.SetActive(false);
         titleLabel.rectTransform.sizeDelta=new Vector2(width-40,Mathf.Max(38,Mathf.Ceil(titleLabel.preferredHeight)+4));
         countLabel.rectTransform.sizeDelta=new Vector2(countWidth,Mathf.Max(38,Mathf.Ceil(countLabel.preferredHeight)+4));
@@ -411,7 +441,7 @@ public sealed partial class ForgeBattlefieldController
                 countLabel.rectTransform.sizeDelta=new Vector2(countWidth,Mathf.Max(38,Mathf.Ceil(countLabel.preferredHeight)+4));
             }
         }
-        var prompt=Label(panel,"Instruction",orderedLibrary?LibraryBrowserInstruction:readOnly?TapPaymentText("点击卡牌查看详情","Click a card for details","カードをクリックして詳細を見る"):SelectionInstruction,new Vector2(0,height/2-79),new Vector2(width-48,58),17,Paper);
+        var prompt=Label(panel,"Instruction",orderedLibrary?LibraryBrowserInstruction:readOnly?TapPaymentText("点击卡牌查看详情","Click a card for details","カードをクリックして詳細を見る"):SelectionInstruction,new Vector2(0,height/2-79-headerInset),new Vector2(width-48,58),17,Paper);
         selectionInstructionText=prompt;selectionInstructionContent=null;
         if(request.selectionPurpose=="chooseSource"){
             (titleLabel.GetComponent<PreferenceText>()??titleLabel.gameObject.AddComponent<PreferenceText>()).SetBaseSize(21);titleLabel.rectTransform.sizeDelta=new Vector2(width-40,44);
@@ -488,14 +518,14 @@ public sealed partial class ForgeBattlefieldController
             RefreshLongSelectionInstruction();
         }
         if(fullFaces)prompt.gameObject.SetActive(false);
-        var content=Scroll(panel,"CardSelectionScroll",new Vector2(0,(fullFaces?5:-20)-instructionExtra/2+selectionPageFooter/2),new Vector2(width-36,height-chromeHeight-selectionPageFooter-instructionExtra));
+        var content=Scroll(panel,"CardSelectionScroll",new Vector2(0,(fullFaces?5:-20)-(instructionExtra+headerInset)/2+selectionPageFooter/2),new Vector2(width-36,height-chromeHeight-selectionPageFooter-instructionExtra));
         if(themed)((RectTransform)content.parent).GetComponent<Image>().color=Color.Lerp(HudInk,Color.black,.38f);
         AddStackScrollIndicator(content);
         float gridLeft=Mathf.Max(8,(width-44-columns*cell)/2);
         for(int i=0;i<visible.Length;i++)
         {
             var item=visible[i];var card=item.card;
-            var tile=Panel(content,"ChoiceCard_"+card.id,Vector2.zero,new Vector2(cell-8,singleDestination?artHeight+16+targetHintHeight+legacyCostHeadroom:rowHeight-10),new Color(.12f,.16f,.21f));
+            var tile=Panel(content,"ChoiceCard_"+card.id,Vector2.zero,new Vector2(cell-8,singleDestination?artHeight+16+targetHintHeight+legacyCostHeadroom+detailHeight+identityHeight:rowHeight-10),new Color(.12f,.16f,.21f));
             tile.anchorMin=tile.anchorMax=tile.pivot=new Vector2(0,1);
             tile.anchoredPosition=new Vector2(gridLeft+(i%columns)*cell,-8-(i/columns)*rowHeight);
             bool unavailable=card.selection=="不可选";
@@ -503,21 +533,30 @@ public sealed partial class ForgeBattlefieldController
             bool selectable=item.options.Length>0;
             StylePickerTile(tile,chosen,!string.IsNullOrEmpty(targetHints[i]),selectable&&item.options.Any(o=>!o.disabled));
             if(targetHints.Length>i)PresentZoneTargetHint(tile,targetHints[i],artWidth,targetHintHeight);
-            var art=Panel(tile,"Artwork",new Vector2(0,-artHeight/2-8-targetHintHeight-legacyCostHeadroom),new Vector2(artWidth,artHeight),Ink);
+            float artInset=targetHintHeight+legacyCostHeadroom+identityHeight;
+            var art=Panel(tile,"Artwork",new Vector2(0,-artHeight/2-8-artInset),new Vector2(artWidth,artHeight),Ink);
             art.anchorMin=art.anchorMax=new Vector2(.5f,1);
             PresentSelectionGlow(tile,art,chosen||(!themed&&!string.IsNullOrEmpty(targetHints[i])));
             Sprite sprite=null;
             TryBattlefieldArt(card,out sprite);
             var image=art.GetComponent<Image>();image.sprite=sprite;image.preserveAspect=true;image.color=sprite==null?Ink:Color.white;
             if(unavailable)image.color=new Color(.38f,.38f,.38f);
-            PresentComponentFace(art,card);
+            bool componentFace=PresentComponentFace(art,card);
             if(IsPreparedSpell(card))PresentPreparedSpellFace(art,card,art.sizeDelta);
             if(!themed)PresentLegacyCost(art,card,costClearance);
             else if(pickerCosts[i].Length>0)PresentPickerCost(tile,pickerCosts[i],artWidth,targetHintHeight,legacyCostHeadroom);
-            string fallbackName=card.faceDown?"牌背":fullFaces?GamePreferences.CardFaceName(card.name):card.name;
-            if(fullFaces&&sprite==null&&!card.faceDown)fallbackName+="\n\n"+VisibleCardType(card)+"\n\n"+card.currentRules;
+            string fallbackName=card.faceDown?GamePreferences.T("牌背"):GamePreferences.CardFaceName(card.name);
+            if(fullFaces&&sprite==null&&!componentFace&&!card.faceDown)fallbackName+="\n\n"+PickerDetailText(card);
             var name=Label(art,"CardName",fallbackName,Vector2.zero,new Vector2(artWidth-12,artHeight-12),18,Paper);
-            name.raycastTarget=false;name.supportRichText=false;name.gameObject.SetActive(sprite==null&&!IsPreparedSpell(card));
+            name.raycastTarget=false;name.supportRichText=false;name.gameObject.SetActive(sprite==null&&!componentFace&&!IsPreparedSpell(card));
+            if(!readOnly && !card.faceDown) {
+                var inspect=Button(tile,"InspectChoice",TapPaymentText("查看详情","View details","詳細を見る"),Vector2.zero,
+                    new Vector2(artWidth,detailHeight-8),()=>ShowReviewDetail(card),Ink);
+                var inspectRect=(RectTransform)inspect.transform;
+                inspectRect.anchorMin=inspectRect.anchorMax=inspectRect.pivot=new Vector2(.5f,0);
+                inspectRect.anchoredPosition=new Vector2(0,4);
+                if(themed)StyleZoneButton(inspect);
+            }
             if(!card.faceDown && card.planeswalker && card.zone=="Battlefield") {
                 var badge=Panel(art,"CurrentLoyalty",new Vector2(0,-artHeight/2+16),new Vector2(artWidth,32),Ink);
                 badge.GetComponent<Image>().raycastTarget=false;
@@ -528,16 +567,29 @@ public sealed partial class ForgeBattlefieldController
                 badge.sizeDelta=new Vector2(artWidth,badgeHeight);badge.anchoredPosition=new Vector2(0,-artHeight/2+badgeHeight/2);
                 value.rectTransform.sizeDelta=new Vector2(artWidth-8,badgeHeight);
             }
-            if(mixedOwners) {
-                var owner=Panel(art,"Owner",new Vector2(0,artHeight/2-11),new Vector2(artWidth,22),new Color(.035f,.055f,.075f,.94f));
-                var ownerText=Label(owner,"OwnerLabel",card.ownerSeat==seat?TapPaymentText("你的牌","Your card","あなたのカード"):TapPaymentText("对手的牌","Opponent’s card","対戦相手のカード"),Vector2.zero,new Vector2(artWidth-8,22),13,Paper);ownerText.raycastTarget=false;owner.GetComponent<Image>().raycastTarget=false;
-                if(IsFourPlayerScene && card.ownerSeat>0)SetNamedPlayerText(ownerText,PlayerDisplayName(card.ownerSeat),card.ownerSeat);
+            if(mixedOwners || showPickState) {
+                float headerY=-6-targetHintHeight-legacyCostHeadroom-identityHeight/2;
+                float pickWidth=showPickState?Mathf.Min(artWidth*.44f,78*GamePreferences.TextScale):0;
+                if(mixedOwners && card.ownerSeat>0) {
+                    var owner=Label(tile,"OwnerLabel",card.ownerSeat==seat?TapPaymentText("你的牌","Your card","あなたのカード"):TapPaymentText("对手的牌","Opponent’s card","対戦相手のカード"),
+                        new Vector2(-pickWidth/2+3,headerY),new Vector2(artWidth-pickWidth-6,identityHeight),15,Paper);
+                    owner.rectTransform.anchorMin=owner.rectTransform.anchorMax=new Vector2(.5f,1);
+                    owner.alignment=TextAnchor.MiddleLeft;owner.raycastTarget=false;
+                    if(IsFourPlayerScene)SetNamedPlayerText(owner,PlayerDisplayName(card.ownerSeat),card.ownerSeat);
+                }
+                if(showPickState) {
+                    var picked=Label(tile,"PickedLabel",TapPaymentText("已选","Selected","選択済み"),new Vector2((artWidth-pickWidth)/2-7,headerY),
+                        new Vector2(pickWidth,identityHeight),16,themed?HudAccent:Gold);
+                    picked.rectTransform.anchorMin=picked.rectTransform.anchorMax=new Vector2(.5f,1);
+                    picked.alignment=TextAnchor.MiddleRight;picked.fontStyle=FontStyle.Bold;picked.raycastTarget=false;
+                    picked.gameObject.SetActive(chosen);
+                }
             }
             if(readOnly&&!fullFaces) {
                 var face=art.gameObject.AddComponent<Button>();face.targetGraphic=image;face.transition=Selectable.Transition.None;
                 face.onClick.AddListener(()=>ShowReviewDetail(card));
             }
-            float y=-artHeight-28-legacyCostHeadroom-targetHintHeight;
+            float y=-artHeight-28-artInset;
             if(orderedLibrary) {
                 var position=Label(tile,"LibraryPosition",LibraryPositionLabel(card.libraryPosition,allCards.Length),new Vector2(0,y),new Vector2(artWidth,positionHeight),14,Paper);
                 position.rectTransform.anchorMin=position.rectTransform.anchorMax=new Vector2(.5f,1);
@@ -625,7 +677,8 @@ public sealed partial class ForgeBattlefieldController
             void TurnPage(int offset){
                 selectionPage+=offset;
                 if(readOnly&&browsedZone!=null){zoneBrowserSignature=null;RefreshZoneBrowser();}
-                else RenderCardSelection(request,reviewTitle);
+                else if(readOnly)RenderCardSelection(request,reviewTitle);
+                else PresentCardSelection();
             }
             var previous=Button(panel,"PreviousPage","‹",new Vector2(-width/2+34,footerY),new Vector2(42,42),()=>TurnPage(-1),Ink);previous.interactable=selectionPage>0;
             Label(panel,"Page",(selectionPage+1)+" / "+pageCount,new Vector2(-width/2+110,footerY),new Vector2(95,36),16,Paper);

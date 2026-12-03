@@ -1,0 +1,6 @@
+Name:Mercenary Token
+ManaCost:no cost
+Colors:red
+Types:Creature Mercenary
+PT:1/1
+Oracle:

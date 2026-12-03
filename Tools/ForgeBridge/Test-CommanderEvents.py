@@ -397,6 +397,42 @@ def team_priority(match, loki_seat):
     assert at_priority() == third and not items()
 
 
+def loki_planes(match, loki_seat):
+    heroes = set(range(1, 5)) - {loki_seat}
+    rolled = set()
+    for _ in range(220):
+        v, r = match.view, match.request
+        planes = [tuple(c["id"] for c in w["planarCards"]) for w in match.views]
+        assert all(p == planes[0] for p in planes)
+        if v["turn"] > 0 and r["kind"] == "InputPassPriority":
+            assert planes[0], (v["turn"], v["phase"])
+        assert all(w["commanderEvent"] == "god-of-mischief" and not w["twoHeadedGiant"] for w in match.views)
+        if r["kind"] == "ChooseOptions" and (r.get("sourceCard") or {}).get("name") == "洛基的诡计":
+            choice = ("confirm-cards" if r.get("selectedCount") else
+                      next(o["id"] for o in r["options"] if "壮丽幻象" in o["label"]))
+        elif r["kind"] == "InputPassPriority" and v["turn"] == 2 and v["phase"] == "MAIN1":
+            seat = r["seat"]
+            die = f"card:{v['planarDieId']}"
+            if seat == loki_seat or v["stackCount"]:
+                assert die not in match.ids
+            if rolled == heroes and not v["stackCount"]:
+                assert all(match.views[h-1]["planarDieCost"] == 1 for h in heroes)
+                return
+            if seat in heroes - rolled and die in match.ids:
+                assert v["planarDieCost"] == 0
+                rolled.add(seat)
+                choice = die
+            else:
+                choice = "ok"
+        else:
+            assert v["turn"] <= 2, rolled
+            choice = next((key for key in ("keep", "ok", "confirm-amount") if key in match.ids), None)
+            if choice is None:
+                choice = next(o["id"] for o in r["options"] if not o.get("disabled"))
+        match.pick(choice)
+    raise AssertionError(rolled)
+
+
 def private_cards(match, loki_seat, shared):
     match.until(lambda: all(len(p["exileCards"]) >= 2 for p in match.view["players"]))
     def visible(viewer, holder):
@@ -616,6 +652,326 @@ def loki_finish(match, loki_seat, heroes_win, attacker_name):
     assert (winner in range(1, 5) and winner != loki_seat) if heroes_win else winner == loki_seat
 
 
+def series_party(match, case):
+    def choose(prefix):
+        options = match.request["options"]
+        assert any(prefix in o["label"] for o in options), (prefix, options)
+        match.pick(next(o["id"] for o in options if prefix in o["label"]))
+        match.pick("confirm-cards")
+
+    if case in ("dragonstorm", "storm burst", "rings"):
+        for seat in range(1, 5):
+            match.until(lambda: match.request["kind"] == "ChooseOptions")
+            assert match.request["seat"] == seat
+            names = (["玛尔都","玛尔都","阿布赞","洁斯凯"] if case == "storm burst" else
+                     ["铁木尔", "玛尔都", "苏勒台", "洁斯凯"] if case == "dragonstorm"
+                     else ["霍比特人", "精灵", "矮人", "刚铎与洛汗"])
+            choose(names[seat-1])
+    if case == "rings":
+        match.until(lambda: match.request["kind"] == "ChooseOptions")
+        choose("至尊魔戒")
+        markers = match.view["players"][0]["effectMarkers"]
+        assert any("已受诱惑" in m.get("markerStatus", "") for m in markers), markers
+        assert all(any("Wraith" in c["name"] for c in p["battlefield"]) for p in match.view["players"][1:])
+        capture_event(case, match.view)
+        for seat in [2,3,4]:
+            match.until(lambda: match.request["kind"] == "ChooseOptions")
+            assert match.request["seat"] == seat
+            choose("精灵三戒")
+        marker=match.view["players"][3]["effectMarkers"][0]
+        assert "已受诱惑" in marker["markerStatus"] and "精灵 0/3" in marker["markerStatus"]
+        match.until(lambda: match.view["turn"]==5 and match.view["players"][0]["life"]==36)
+        hands=[p["handCount"] for p in match.view["players"][1:]]
+        for _ in range(10):
+            if "已受诱惑" not in match.view["players"][0]["effectMarkers"][0]["markerStatus"]: break
+            lands=[f"card:{c['id']}" for c in match.view["players"][0]["battlefield"]
+                   if c["name"]=="Forest" and not c["tapped"] and f"card:{c['id']}" in match.ids]
+            assert match.request["kind"]!="InputPassPriority", match.request["message"]
+            match.pick(lands[0] if lands and "Mana" in match.request["kind"] else "ok")
+        assert [p["handCount"] for p in match.view["players"][1:]]==[n+1 for n in hands]
+        assert "已受诱惑" not in match.view["players"][0]["effectMarkers"][0]["markerStatus"]
+        return
+    elif case == "storm burst":
+        def tally():
+            return match.view["players"][0]["effectMarkers"][0]["markerStatus"]
+        for count in range(15):
+            match.until(lambda: match.view["phase"]=="MAIN1" and match.request["kind"]=="InputPassPriority" and match.request["seat"]==1 and not match.view["stackItems"])
+            spell=next(c for c in match.view["players"][0]["hand"] if c["name"]=="Universal Automaton")
+            match.pick(f"card:{spell['id']}")
+            match.until(lambda: tally()==f"阵营指示物 {count+1} · 龙暴 {count+1}/15")
+        match.until(lambda: any(c["name"].startswith("Dragon") for c in match.view["players"][0]["battlefield"]))
+        assert tally()=="阵营指示物 0 · 龙暴 0/15"
+        dragon=next(c for c in match.view["players"][0]["battlefield"] if c["name"].startswith("Dragon"))
+        assert (dragon["power"],dragon["toughness"])==(4,4) and {"HASTE","MOBILIZE","FLYING"} <= set(dragon["keywords"]), dragon
+        assert not any(c["name"].startswith("Dragon") for p in match.view["players"][1:] for c in p["battlefield"])
+    elif case in ("pizza", "eat pizza"):
+        match.until(lambda: any(c["name"] == "神秘披萨" for c in match.view["players"][0]["battlefield"]))
+        assert all(any(m["name"] == "披萨派送" for m in p["effectMarkers"]) for p in match.view["players"])
+        for turn in range(2,6):
+            match.until(lambda: match.view["turn"]==turn and match.view["phase"]=="MAIN1")
+        match.until(lambda: match.request["seat"]==1 and match.request["kind"]=="InputPassPriority")
+        pizza = match.card(1, "神秘披萨")
+        match.pick(f"card:{pizza}")
+        assert any("Equip" in o["label"] or "佩带" in o["label"] for o in match.request["options"]), match.request
+        if case == "eat pizza":
+            life=match.view["players"][0]["life"]
+            match.pick(next(o["id"] for o in match.request["options"] if "生命" in o["label"]))
+            for _ in range(30):
+                if match.view["players"][0]["life"]==life+3: break
+                available=[f"card:{c['id']}" for c in match.view["players"][0]["battlefield"]
+                           if c["name"]=="Forest" and f"card:{c['id']}" in match.ids]
+                match.pick(available[0] if available and "Mana" in match.request["kind"] else "ok")
+            owner=match.view["players"][0]
+            assert owner["life"]==life+3 and all(c["id"]!=pizza for c in owner["battlefield"]+owner["hand"]+owner["graveyardCards"]+owner["junkyardCards"])
+            match.until(lambda: any(c["name"]=="神秘披萨" for c in match.view["players"][0]["battlefield"]))
+            return
+        match.pick(next(o["id"] for o in match.request["options"] if "Equip" in o["label"] or "佩带" in o["label"]))
+        bear = match.card(1,"Grizzly Bears")
+        match.until(lambda: f"card:{bear}" in match.ids and "Target" in match.request["kind"])
+        match.pick(f"card:{bear}")
+        if "card:"+str(match.card(1,"Forest")) in match.ids and "Mana" in match.request["kind"]:
+            match.pick("card:"+str(match.card(1,"Forest")))
+        match.until(lambda: match.request["kind"]=="InputAttack")
+        match.pick(match.attack(bear, 2))
+        match.pick("ok")
+        match.until(lambda: "送达神秘披萨并翻开奖励" in match.request.get("message",""))
+        match.pick("ok")
+        if "Target" in match.request["kind"]:
+            match.pick(next(o for o in match.ids if o.startswith("card:")))
+        match.until(lambda: not any(c["id"]==pizza for c in match.view["players"][0]["battlefield"]))
+    else:
+        match.until(lambda: match.request["kind"] == "InputAttack")
+        attacker = match.card(1, "Grizzly Bears")
+        match.pick(match.attack(attacker, 2))
+        match.pick("ok")
+        match.until(lambda: match.view["phase"] == "MAIN2" and match.request["seat"] == 1)
+        board = next(m for m in match.view["players"][0]["effectMarkers"] if "铁木尔" in m["name"])
+        assert f"card:{board['id']}" in match.ids, (board, match.ids)
+        assert board["markerStatus"] == "阵营指示物 1 · 龙暴 1/15"
+        capture_event("clan-action",dict(match.view,request=match.request,awaitingInput=True))
+        match.pick(f"card:{board['id']}")
+        for _ in range(8):
+            if any(match.view["players"][0]["manaPool"]): break
+            assert match.request["kind"]!="InputPassPriority", match.request["message"]
+            match.pick("ok" if "ok" in match.ids else next(o["id"] for o in match.request["options"] if not o.get("disabled") and o["id"]!="cancel"))
+        assert sum(match.view["players"][0]["manaPool"]) == 1, (match.request,match.view["players"][0]["manaPool"])
+        assert not any(o["id"]==f"card:{board['id']}" and not o.get("disabled") for o in match.request["options"])
+    capture_event(case, match.view)
+
+
+LOCALES={"frontier":"银行","counter robbery":"银行","buy freedom":"银行","garrison":"驻军营地","saloon":"酒馆","post office":"邮局","general store":"杂货店"}
+BLESSINGS={"blood god":1,"rebound god":2,"damage god":3,"growth god":4,"mill god":5}
+
+def quest_party(match, case):
+    def marker(seat):
+        return next(m for m in match.view["players"][seat-1]["effectMarkers"] if m["name"] in ("英雄任务","寻找内阳奇密理","光雷驿悬赏"))
+    def main_phase(seat):
+        return match.request["kind"]=="InputPassPriority" and match.view["phase"]=="MAIN1" and match.request["seat"]==seat
+    def option(word):
+        opts=[o for o in match.request["options"] if not o.get("disabled") and word in o["label"]]
+        assert opts,(word,match.request)
+        match.pick(opts[0]["id"])
+        if "confirm-cards" in match.ids:match.pick("confirm-cards")
+    def pay(seat):
+        for _ in range(12):
+            if match.request["kind"]=="InputPassPriority":return
+            if "ok" in match.ids:match.pick("ok");continue
+            lands=[c for c in match.view["players"][seat-1]["battlefield"] if c["name"] in ("Forest","Plains") and "card:"+str(c["id"]) in match.ids]
+            assert lands,match.request
+            match.pick("card:"+str(lands[0]["id"]))
+        raise AssertionError("payment never completed")
+    def advance_to(predicate):
+        for _ in range(700):
+            if predicate():return
+            if "ok" in match.ids:match.pick("ok")
+            elif match.request["kind"]=="ChooseOptions":option(match.request["options"][0]["label"])
+            elif match.request["kind"] in ("InputSelectEntitiesFromList","InputSelectCardsFromList","InputSelectCardsFromListPayment","InputSelectMany") or (len(match.ids)==2 and "cancel" in match.ids and any(i.startswith("card:") for i in match.ids)):
+                match.pick(next(o["id"] for o in match.request["options"] if not o.get("disabled") and o["id"].startswith("card:")))
+            else:raise AssertionError(match.request)
+        raise AssertionError("Did not reach expected turn or decision")
+    if case=="mill god":advance_to(lambda:all(any(m["name"]=="寻找内阳奇密理" for m in player["effectMarkers"]) for player in match.view["players"]))
+    else:match.until(lambda:main_phase(1))
+    assert all(marker(i) for i in range(1,5))
+    if case in BLESSINGS:
+        def cards(seat,zone):
+            return match.views[seat-1]["players"][seat-1][zone]
+        if case=="rebound god":
+            spell=next(c for c in cards(1,"hand") if c["name"]=="Revitalize")
+            match.pick("card:"+str(spell["id"]));pay(1)
+            advance_to(lambda:any(c["name"]=="Revitalize" for c in match.view["players"][0]["exileCards"]))
+            assert match.view["players"][0]["life"]==43
+            advance_to(lambda:match.view["players"][0]["life"]==49)
+            assert "Revitalize" in match.view["players"][0]["graveyard"]
+            return
+        if case=="mill god":
+            advance_to(lambda:any(c["name"]=="Memnite" for c in cards(1,"battlefield")))
+            assert "Darksteel Citadel" in match.view["players"][0]["graveyard"]
+            return
+        match.until(lambda:match.request["kind"]=="InputAttack")
+        before=match.view["players"][1]["life"]
+        attacker="Gigantosaurus" if case=="damage god" else "Grizzly Bears"
+        match.pick(match.attack(match.card(1,attacker),2))
+        if case=="damage god":match.pick(match.attack(match.card(1,"Grizzly Bears"),3))
+        match.pick("ok")
+        if case=="damage god":
+            match.until(lambda:match.view["players"][1]["life"]==before-20 and match.view["players"][2]["life"]==36)
+            return
+        if case=="blood god":
+            match.until(lambda:match.request["kind"]=="InputSelectCardsFromList")
+            choices=[o["id"] for o in match.request["options"] if o["id"].startswith("card:")]
+            for choice in choices:match.pick(choice)
+            advance_to(lambda:any(c["name"]=="Darksteel Citadel" for c in cards(1,"battlefield")))
+            assert match.view["players"][1]["life"]<=before-4
+            return
+        advance_to(lambda:"展示牌库顶的牌" in match.request["message"])
+        match.pick("ok")
+        advance_to(lambda:any(c["name"]=="Island" and c["tapped"] for c in cards(1,"battlefield")))
+        assert any(c["name"]=="Island" and c["tapped"] for c in cards(1,"battlefield"))
+        return
+    capture_event(case+" action",dict(match.view,request=match.request,awaitingInput=True))
+    if case in LOCALES:
+        locale=LOCALES[case]
+        match.until(lambda:match.request["kind"]=="ChooseOptions")
+        option(locale);option(locale)
+        match.until(lambda:main_phase(2) and match.view["turn"]==2)
+        assert all(locale+" 2" in marker(i)["markerStatus"] for i in range(1,5))
+        match.pick("card:"+str(marker(2)["id"]))
+        hand_before=match.view["players"][1]["handCount"]
+        option("抢劫"+locale)
+        if case=="saloon":
+            for card in ("Grizzly Bears","Forest"):
+                selected="card:"+str(match.card(3,card))
+                assert selected in match.ids,match.request
+                match.pick(selected)
+            if "ok" in match.ids:match.pick("ok")
+            advance_to(lambda:all(not c["tapped"] for c in match.view["players"][2]["battlefield"]))
+            return
+        if case=="general store":
+            advance_to(lambda:match.request["kind"]=="InputSelectEntitiesFromList")
+            selected="card:"+str(match.card(2,"Grizzly Bears")); match.pick(selected)
+            advance_to(lambda:any(c["name"]=="Grizzly Bears" and c["power"]==4 for c in match.view["players"][1]["battlefield"]))
+            return
+        if case=="post office":
+            advance_to(lambda:match.view["players"][1]["handCount"]==hand_before+1)
+            assert match.view["turn"]==2
+            return
+        if case=="counter robbery":
+            match.until(lambda:match.request["seat"]==3 and match.request["kind"]=="InputPassPriority")
+            hand=match.views[2]["players"][2]["hand"]
+            match.pick("card:"+str(next(c["id"] for c in hand if c["name"]=="Stifle")))
+            for _ in range(12):
+                if len(match.view.get("stack",[]))==2:break
+                if "ok" in match.ids:match.pick("ok");continue
+                target=next((o["id"] for o in match.request["options"] if not o.get("disabled") and o["id"].startswith("stack:")),None)
+                if target:match.pick(target);continue
+                island="card:"+str(match.card(3,"Island"))
+                assert island in match.ids,match.request
+                match.pick(island)
+            assert len(match.view["stack"])==2
+            match.until(lambda:not match.view["stack"])
+            assert "逃犯 · 赏金 2" in marker(2)["markerStatus"] and "银行 0" in marker(1)["markerStatus"]
+            assert not any(c["name"]=="Treasure Token" for c in match.view["players"][1]["battlefield"])
+            return
+        if case=="garrison":
+            match.until(lambda:sum(c["name"]=="Mercenary Token" for c in match.view["players"][1]["battlefield"])==2)
+            tokens=[c for c in match.view["players"][1]["battlefield"] if c["name"]=="Mercenary Token"]
+            assert all(not c.get("currentRules") for c in tokens),tokens
+            advance_to(lambda:match.request["kind"]=="InputAttack" and match.request["seat"]==3)
+            before=match.view["players"][1]["life"]
+            match.pick(match.attack(match.card(3,"Grizzly Bears"),2));match.pick("ok")
+            advance_to(lambda:"守法市民" in marker(2)["markerStatus"])
+            assert before-match.view["players"][1]["life"]==4
+            return
+        match.until(lambda:sum(c["name"]=="Treasure Token" and c["tapped"] for c in match.view["players"][1]["battlefield"])==2)
+        assert "逃犯 · 赏金 2" in marker(2)["markerStatus"] and "银行 0" in marker(1)["markerStatus"]
+        if case=="buy freedom":
+            advance_to(lambda:main_phase(2) and "card:"+str(marker(2)["id"]) in match.ids)
+            match.pick("card:"+str(marker(2)["id"]))
+            for _ in range(20):
+                if match.request["kind"]=="InputPassPriority":break
+                if match.request["kind"]=="ChooseNumber":
+                    match.pick("number-plus");match.pick("number-plus");match.pick("confirm-number");continue
+                opts=[o for o in match.request["options"] if not o.get("disabled")]
+                value=next((o["id"] for o in opts if o["label"]=="2"),None)
+                if value:match.pick(value);continue
+                if "ok" in match.ids:match.pick("ok");continue
+                lands=[c for c in match.view["players"][1]["battlefield"] if c["name"]=="Forest" and "card:"+str(c["id"]) in match.ids]
+                assert lands,match.request
+                match.pick("card:"+str(lands[0]["id"]))
+            advance_to(lambda:"守法市民" in marker(2)["markerStatus"])
+            assert "card:"+str(marker(2)["id"]) not in match.ids
+    elif case in ("hero quest","final quest"):
+        match.pick("card:"+str(marker(1)["id"]));pay(1)
+        match.until(lambda:any(c["name"]=="Hero Token" for c in match.view["players"][0]["battlefield"]))
+        assert "card:"+str(marker(1)["id"]) not in match.ids
+        match.until(lambda:match.request["kind"]=="InputAttack")
+        match.pick(match.attack(match.card(1,"Grizzly Bears"),2));match.pick("ok")
+        match.until(lambda:"完成任务" in match.request["message"])
+        match.pick("ok")
+        match.until(lambda:"任务 1/5" in marker(1)["markerStatus"])
+        assert "任务 0/5" in marker(2)["markerStatus"]
+        if case=="final quest":
+            advance_to(lambda:main_phase(1) and match.view["turn"]==5)
+            for spell in ("Ornithopter","Memnite"):
+                hand=match.views[0]["players"][0]["hand"]
+                match.pick("card:"+str(next(c["id"] for c in hand if c["name"]==spell)))
+                advance_to(lambda:main_phase(1) and not match.view["stack"])
+            for expected in (2,3,4):
+                advance_to(lambda:"完成任务" in match.request["message"])
+                assert "任务 "+str(expected-1)+"/5" in marker(1)["markerStatus"]
+                match.pick("ok")
+                advance_to(lambda:"任务 "+str(expected)+"/5" in marker(1)["markerStatus"])
+            advance_to(lambda:match.request["kind"]=="InputAttack" and match.request["seat"]==1)
+            match.pick(match.attack(match.card(1,"Hero Token"),2));match.pick("ok")
+            advance_to(lambda:"最终首领" in match.request["message"])
+            assert finish_with_passes(match)==1
+            return
+    elif case=="spell route":
+        for seat,spell in ((1,"Frogmite"),(2,"Memnite")):
+            advance_to(lambda:main_phase(seat) and match.view["turn"]==seat)
+            hand=match.views[seat-1]["players"][seat-1]["hand"]
+            match.pick("card:"+str(next(c["id"] for c in hand if c["name"]==spell)))
+            advance_to(lambda:main_phase(seat) and not match.view["stack"])
+            if seat==1:
+                match.until(lambda:match.request["kind"]=="ChooseOptions");option("暮影军团")
+        advance_to(lambda:main_phase(3) and match.view["turn"]==3)
+        assert "暮影军团" in marker(1)["markerStatus"] and "欧拉兹卡" in marker(2)["markerStatus"]
+    else:
+        for seat in (1,2):
+            match.until(lambda:match.request["kind"]=="InputAttack" and match.request["seat"]==seat)
+            for i,target in [(0,3),(1,4)]:
+                match.pick(match.attack(match.card(seat,"Grizzly Bears",i),target))
+            match.pick("ok")
+            match.until(lambda:match.request["kind"]=="ChooseOptions")
+            if seat==1:option("莽霸联盟")
+            else:
+                assert not any("莽霸联盟" in o["label"] for o in match.request["options"])
+                option("烈阳帝国")
+        assert "莽霸联盟" in marker(1)["markerStatus"] and "烈阳帝国" in marker(2)["markerStatus"]
+        assert any(c["name"]=="Treasure Token" for c in match.view["players"][0]["battlefield"])
+        assert any(c["name"]=="Dinosaur Token" for c in match.view["players"][1]["battlefield"])
+        if case=="inner sun":
+            for place in ("豹族","塔克尊神"):
+                advance_to(lambda:match.request["kind"]=="InputAttack" and match.request["seat"]==1)
+                for i,target in [(0,3),(1,4)]:match.pick(match.attack(match.card(1,"Grizzly Bears",i),target))
+                match.pick("ok");advance_to(lambda:match.request["kind"]=="ChooseOptions")
+                option(place)
+                if place=="豹族":
+                    card="card:"+str(match.card(1,"Grizzly Bears"))
+                    if card in match.ids:match.pick(card)
+                    elif "select:0" in match.ids:match.pick("select:0")
+                    if "confirm-cards" in match.ids:match.pick("confirm-cards")
+            assert any("奇密理祝福 · 塔克尊神"==m["name"] for m in match.view["players"][0]["effectMarkers"])
+            bear=next(c for c in match.view["players"][0]["battlefield"] if c.get("power")==6)
+            assert {"P1P1","First Strike","Trample"}=={counter["kind"] for counter in bear["counters"]}
+            advance_to(lambda:match.request["kind"]=="InputPassPriority" and match.request["seat"]==1)
+            spell=next(c for c in match.views[0]["players"][0]["hand"] if c["name"]=="Raise the Alarm")
+            match.pick("card:"+str(spell["id"]));pay(1)
+            advance_to(lambda:sum(c["name"]=="Soldier Token" for c in match.view["players"][0]["battlefield"])==6)
+
+    capture_event(case,dict(match.view,request=match.request,awaitingInput=True))
+
+
 def main():
     cp = os.pathsep.join(str(p) for p in (runtime / "classes", runtime / "lib/*"))
     with tempfile.TemporaryDirectory() as temporary:
@@ -624,6 +980,13 @@ def main():
         subprocess.run(["javac", "--release", "17", "-encoding", "UTF-8", "-cp", cp, "-d", temporary,
                         str(fixtures / "StateBranchFixture.java"), str(fixtures / "CombatKeywordFixture.java")], check=True)
         for mode, case, first in [("heart-of-the-mountain", "stone", 1), ("god-of-mischief", "ally block", 1),
+                                  ("tarkir-dragonstorm", "dragonstorm", 1), ("mystery-pizza", "pizza", 1),
+                                  ("rings-of-power", "rings", 1),
+                                  ("thunder-junction-bounties", "frontier", 1), ("final-fantasy-quests", "hero quest", 1),
+                                  ("ixalan-inner-sun", "explore", 1), ("ixalan-inner-sun", "inner sun", 1), ("ixalan-inner-sun", "spell route", 1), ("thunder-junction-bounties", "garrison", 1), ("thunder-junction-bounties", "buy freedom", 1),
+                                  *(("thunder-junction-bounties", n, 1) for n in ("post office","general store","saloon")),
+                                  ("final-fantasy-quests", "final quest", 1), ("thunder-junction-bounties", "counter robbery", 1), ("tarkir-dragonstorm", "storm burst", 1),
+                                  ("mystery-pizza", "eat pizza", 1),
                                   ("god-of-mischief", "shared life", 1), ("god-of-mischief", "heroes win", 2),
                                   ("god-of-mischief", "first turn draws", 4),
                                   ("god-of-mischief", "three heroes attack", 2),
@@ -631,15 +994,50 @@ def main():
                                   ("god-of-mischief", "Loki wins", 3), ("god-of-mischief", "hero loses to spell effect", 4),
                                   ("god-of-mischief", "individual poison", 4),
                                   ("god-of-mischief", "team priority", 2),
+                                  ("god-of-mischief", "planar hero turns", 3),
                                   ("god-of-mischief", "hero private cards", 2),
                                   ("heart-of-the-mountain", "ordinary private cards", 2),
                                   ("nauctis-grand-marine-preview", "nauctis", 2),
                                   ("nauctis-grand-marine-preview", "nauctis threshold", 1),
                                   ("god-of-mischief", "two hero casts", 2), ("god-of-mischief", "one hero twice", 2),
+                                  *(("ixalan-inner-sun", name, 1) for name in BLESSINGS),
                                   *(("god-of-mischief", trick, 1) for trick in TRICK_CASES)]:
             if os.environ.get("MTGB_EVENT_CASE") and case != os.environ["MTGB_EVENT_CASE"]:
                 continue
             positions = [{"Battlefield": ["Grizzly Bears"]} for _ in range(4)]
+            if case=="damage god":
+                positions[0]["Battlefield"].append("Gigantosaurus")
+            if case=="growth god":
+                positions[0]["Library"]=["Island"]*5
+            if case=="blood god":
+                positions[1]["Hand"]=["Darksteel Citadel","Opt"]
+            if case=="mill god":
+                positions[0]["Library"]=["Island"]*3+["Memnite"]+["Island"]*8;positions[0]["Hand"]=["Darksteel Citadel"]
+            if case=="rebound god":
+                positions[0]["Hand"]=["Revitalize"];positions[0]["Battlefield"]+=["Plains"]*2
+            if case=="spell route":
+                positions[0]["Battlefield"]+=["Darksteel Citadel"]*4
+                positions[0]["Hand"]=["Frogmite"];positions[1]["Hand"]=["Memnite"]
+            if case=="saloon":
+                positions[2]["Battlefield"].append("Forest"); positions[2]["Tapped"]=["Grizzly Bears","Forest"]
+            if case=="buy freedom":positions[1]["Battlefield"]+=["Forest"]*2
+            if case=="counter robbery":
+                positions[2]["Hand"]=["Stifle"];positions[2]["Battlefield"].append("Island")
+            if case=="final quest":
+                positions[0]["Hand"]=["Ornithopter","Memnite"];positions[0]["Battlefield"]+=["Forest"]*6
+            if case in ("hero quest","final quest"):
+                positions[0]["Battlefield"] += ["Forest"]*2
+            if case=="inner sun":
+                positions[0]["Hand"]=["Raise the Alarm"];positions[0]["Battlefield"]+=["Plains"]*2
+            if case in ("explore","inner sun"):
+                for position in positions:position["Battlefield"].append("Grizzly Bears")
+            if case in ("pizza", "eat pizza"):
+                positions[0]["Battlefield"] += ["Forest","Forest","Forest"]
+            if case == "rings":
+                positions[0]["Battlefield"] += ["Forest","Forest"]
+            if case == "storm burst":
+                positions[0]["Battlefield"].append("Foundry Inspector")
+                positions[0]["Hand"] = ["Universal Automaton"]*15
             if case in TRICK_CASES:
                 positions = trick_position(case)
             if case == "first turn draws":
@@ -673,6 +1071,9 @@ def main():
             config = dict(session=mode, formatId="commander", commanderEvent=mode, firstPlayerSeat=first, seed=4,
                           startingLife=40, auditDir=temporary, decks=[combat["DECK"]] * 4,
                           positions=positions)
+            if case in BLESSINGS:config["ixalanBlessing"]=BLESSINGS[case]
+            if case == "planar hero turns":
+                config["planechase"] = True
             if case.endswith("private cards"):
                 config["privateExileFixture"] = True
             if case in ("two hero casts", "one hero twice"):
@@ -687,7 +1088,11 @@ def main():
             ) as process:
                 try:
                     match = combat["Match"](process, mode, folder)
-                    if case in TRICK_CASES:
+                    if case in BLESSINGS or case in LOCALES or case in ("hero quest","explore","inner sun","final quest","spell route"):
+                        quest_party(match,case)
+                    elif case in ("dragonstorm", "storm burst", "pizza", "eat pizza", "rings"):
+                        series_party(match, case)
+                    elif case in TRICK_CASES:
                         trick_effect(match, case)
                     elif case == "nauctis":
                         nauctis(match)
@@ -703,6 +1108,8 @@ def main():
                         private_cards(match, first, case == "hero private cards")
                     elif case == "team priority":
                         team_priority(match, first)
+                    elif case == "planar hero turns":
+                        loki_planes(match, first)
                     elif case == "three heroes attack":
                         heroes_attack(match, first)
                     elif case == "stone":

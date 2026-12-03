@@ -254,20 +254,28 @@ public sealed partial class ForgeBattlefieldController
         int used=0;
         var request=view.request;
         bool hasSelection=request.selectedCount>0;
+        var committed=request.committedTargetIds;
+        if(committed!=null)foreach(string id in committed)
+        {
+            var target=TargetEntity(id);
+            if(target!=null && target.gameObject.activeInHierarchy)Draw(target,id,true);
+        }
         foreach(var option in request.options)
         {
             if(!option.selected)continue;
             hasSelection=true;
             var target=TargetEntity(option.id);
-            if(target!=null && target.gameObject.activeInHierarchy)
+            if(target!=null && target.gameObject.activeInHierarchy && (committed==null || System.Array.IndexOf(committed,option.id)<0))
                 Draw(target,option.id,true);
         }
         if(onScreen && (!hasSelection || request.maxCount<=0 || request.selectedCount<request.maxCount))
         {
             int index=TargetOptionAt(mouse);
             var hover=index>=0?request.options[index]:null;
-            if(hover!=null && !hover.disabled && !hover.selected)Draw(TargetEntity(hover.id),hover.id,false);
-            else if(!hasSelection)Draw(null,null,false);
+            if(hover!=null && !hover.disabled && !hover.selected){
+                if(committed==null || System.Array.IndexOf(committed,hover.id)<0)Draw(TargetEntity(hover.id),hover.id,false);
+            }
+            else if(!hasSelection && used==0)Draw(null,null,false);
         }
         if(used==0)targetArrow.SetVisible(false);
         for(int i=Mathf.Max(0,used-1);i<additionalTargetArrows.Count;i++)additionalTargetArrows[i].SetVisible(false);

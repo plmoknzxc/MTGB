@@ -34,6 +34,11 @@ public final class ForgeCatalog {
 
     /** Resolve registered printings through Forge's lazy database, without building a full catalog. */
     static Map<String, List<PaperCard>> registeredPrintings(Path path, JsonObject config) throws IOException {
+        return resolveRegistrations(readRegistrations(path, config));
+    }
+
+    // Pure catalog I/O. No Forge model or random state is touched here.
+    static List<JsonObject> readRegistrations(Path path, JsonObject config) throws IOException {
         Set<String> required = new HashSet<>();
         for (String field : List.of("decks", "authorizedAuxiliarySeriesPools")) {
             if (!config.has(field) || config.get(field).isJsonNull()) continue;
@@ -49,7 +54,8 @@ public final class ForgeCatalog {
                 }
             }
         }
-        Map<String, List<PaperCard>> result = new HashMap<>();
+        List<JsonObject> rows = new ArrayList<>();
+        if (required.isEmpty()) return rows;
         Set<String> seen = new HashSet<>();
         // The packaged, hash-verified exporter writes key first. Parse only required rows.
         java.util.regex.Pattern prefix = java.util.regex.Pattern.compile("^\\{\\\"key\\\":\\s*\\\"([^\\\"\\\\]*)\\\"\\s*,");
@@ -63,16 +69,25 @@ public final class ForgeCatalog {
                 JsonObject row = JsonParser.parseString(line).getAsJsonObject();
                 if (!seen.add(key) || row.get("ambiguous").getAsBoolean())
                     throw new IllegalArgumentException("Ambiguous printing: " + key);
-                String name = row.get("name").getAsString(), set = row.get("forgeSet").getAsString();
-                String number = key.substring(key.indexOf('/') + 1);
-                PaperCard card = FModel.getMagicDb().getCommonCards().getCard(name, set, number);
-                if (card == null || !key(card).equals(key)) card = FModel.getMagicDb().getVariantCards().getCard(name, set, number);
-                if (card == null || !key(card).equals(key) || card.getArtIndex() != row.get("artIndex").getAsInt())
-                    throw new IllegalArgumentException("Missing exact printing: " + key);
-                result.put(key, List.of(card));
+                rows.add(row);
             }
         }
-        if (!result.keySet().containsAll(required)) throw new IllegalArgumentException("Missing registered printing");
+        if (!seen.containsAll(required)) throw new IllegalArgumentException("Missing registered printing");
+        return rows;
+    }
+
+    static Map<String, List<PaperCard>> resolveRegistrations(List<JsonObject> rows) {
+        Map<String, List<PaperCard>> result = new HashMap<>();
+        for (JsonObject row : rows) {
+            String key = row.get("key").getAsString();
+            String name = row.get("name").getAsString(), set = row.get("forgeSet").getAsString();
+            String number = key.substring(key.indexOf('/') + 1);
+            PaperCard card = FModel.getMagicDb().getCommonCards().getCard(name, set, number);
+            if (card == null || !key(card).equals(key)) card = FModel.getMagicDb().getVariantCards().getCard(name, set, number);
+            if (card == null || !key(card).equals(key) || card.getArtIndex() != row.get("artIndex").getAsInt())
+                throw new IllegalArgumentException("Missing exact printing: " + key);
+            result.put(key, List.of(card));
+        }
         return result;
     }
 

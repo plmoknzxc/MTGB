@@ -3,6 +3,7 @@ Shader "MTGB/World Card"
  Properties {
   _MainTex("Face",2D)="white"{} _Color("Tint",Color)=(1,1,1,1)
   _UVRect("Sprite UV",Vector)=(0,0,1,1) _Shadow("Shadow",Float)=0
+  [HideInInspector] _ZWrite("Depth write",Float)=1
   _Radius("Corner radius",Float)=0.025
   _CutCorner("Cut corner",Float)=0
   _Bevel("Frame bevel",Float)=0
@@ -39,7 +40,7 @@ Shader "MTGB/World Card"
   Pass {
    Tags {"LightMode"="SRPDefaultUnlit"}
    Blend SrcAlpha OneMinusSrcAlpha
-   ZWrite On Cull Off
+   ZWrite [_ZWrite] Cull Off
    HLSLPROGRAM
    #pragma vertex vert
    #pragma fragment frag

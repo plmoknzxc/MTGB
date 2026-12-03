@@ -1,66 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using static CommanderBracketReview;
 using UnityEngine;
 using UnityEngine.UI;
 
 public sealed partial class MainMenuController
 {
-    // Official Game Changers, including every printing of the named card.
-    // https://magic.wizards.com/en/formats/commander#gamechangers
-    private static readonly HashSet<string> GameChangers = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Ad Nauseam", "Ancient Tomb", "Aura Shards", "Biorhythm", "Bolas's Citadel",
-        "Braids, Cabal Minion", "Chrome Mox", "Coalition Victory", "Consecrated Sphinx",
-        "Crop Rotation", "Cyclonic Rift", "Demonic Tutor", "Drannith Magistrate",
-        "Enlightened Tutor", "Farewell", "Field of the Dead", "Fierce Guardianship",
-        "Force of Will", "Gaea's Cradle", "Gamble", "Gifts Ungiven", "Glacial Chasm",
-        "Grand Arbiter Augustin IV", "Grim Monolith", "Humility", "Imperial Seal",
-        "Intuition", "Jeska's Will", "Lion's Eye Diamond", "Mana Vault",
-        "Mishra's Workshop", "Mox Diamond", "Mystical Tutor", "Narset, Parter of Veils",
-        "Natural Order", "Necropotence", "Notion Thief", "Opposition Agent", "Orcish Bowmasters",
-        "Panoptic Mirror", "Rhystic Study", "Seedborn Muse", "Serra's Sanctum",
-        "Smothering Tithe", "Survival of the Fittest", "Teferi's Protection", "Tergrid, God of Fright",
-        "Thassa's Oracle", "The One Ring", "The Tabernacle at Pendrell Vale",
-        "Underworld Breach", "Vampiric Tutor", "Worldly Tutor"
-    };
-
-    private readonly Dictionary<string,int> deckGameChangers = new(StringComparer.OrdinalIgnoreCase);
-    private int gameChangerCount;
-
-    private static string GameChangerName(string name)
-    {
-        if (string.IsNullOrEmpty(name)) return null;
-        int separator = name.IndexOf(" // ", StringComparison.Ordinal);
-        if (separator >= 0) name = name.Substring(0,separator);
-        return GameChangers.Contains(name) ? name : null;
-    }
-
-    private void RefreshBracketCounts()
-    {
-        deckGameChangers.Clear();
-        gameChangerCount = 0;
-        if (currentDeck?.format != "commander") return;
-        foreach (var entry in constructionNames) Count(entry.Key,entry.Value);
-        if (DeckCompanion.Has(currentDeck)) Count(DeckRepository.ResolveCard(currentDeck.companion,cards)?.cardName,1);
-
-        void Count(string name,int copies)
-        {
-            string key = GameChangerName(name);
-            if (key == null) return;
-            deckGameChangers.TryGetValue(key,out int existing);
-            deckGameChangers[key] = existing + copies;
-            gameChangerCount += copies;
-        }
-    }
-
-    private static int GameChangerLimit(int bracket) => bracket switch { 1 or 2 => 0, 3 => 3, _ => -1 };
+    private CommanderBracketReview review = new();
+    private Dictionary<string,int> deckGameChangers => review.changers;
+    private int gameChangerCount => review.changerCount;
 
     private string BracketListCaption()
     {
         string title = DeckCompanion.Text("变局牌表","Game Changers","ゲームチェンジャー");
-        int limit = GameChangerLimit(currentDeck.commanderBracket);
-        return limit >= 0 ? $"{title}  {gameChangerCount}/{limit}" : title;
+        return currentDeck.commanderBracket > 0 ? DeckCompanion.Text("分级检查","Bracket review","ブラケット確認") : title;
     }
 
     private string BracketNotice(CardDefinition card, out bool warning)
@@ -68,7 +22,11 @@ public sealed partial class MainMenuController
         int bracket = DeckCommander.EffectiveBracket(currentDeck?.format,currentDeck?.commanderBracket ?? 0);
         string key = bracket == 0 ? null : GameChangerName(card?.cardName);
         warning = false;
-        if (key == null) return null;
+        if (key == null) {
+            if (bracket < 1 || bracket > 3 || string.IsNullOrEmpty(card?.cardName) || card.customContent ||
+                !bracketCardKinds.TryGetValue(CommanderBracketIndex.Front(card.cardName),out var kind)) return null;
+            return FindingLabel(kind);
+        }
         int limit = GameChangerLimit(bracket);
         warning = limit == 0 || limit == 3 && gameChangerCount >= limit &&
             (!deckGameChangers.ContainsKey(key) || gameChangerCount > limit);
@@ -126,16 +84,7 @@ public sealed partial class MainMenuController
         }
         if(detailIndex>=0) {
             var card=printings[names[detailIndex]];
-            var art=PickerImage(panel,"InspectArt",Color.white);
-            Place(art.rectTransform,new Vector2(-374,-30),new Vector2(298,416));
-            art.preserveAspect=true;
-            PickerArt(art,card);
-            var title=PickerText(panel,"InspectName",GamePreferences.CardName(card),28,MenuVisualTheme.ArchivePaper,TextAnchor.MiddleLeft);
-            Place(title.rectTransform,new Vector2(188,147),new Vector2(740,54));
-            var type=PickerRuleText(panel,"InspectType",GamePreferences.CardType(card)+"   "+card.manaCost,20,MenuVisualTheme.MainAccent);
-            type.alignment=TMPro.TextAlignmentOptions.MidlineLeft;
-            Place(type.rectTransform,new Vector2(188,97),new Vector2(740,40));
-            ShowBracketRules(panel,card);
+            DrawPickerCardDetails(panel,card);
             PickerButton(panel,"BackToList",DeckCompanion.Text("返回牌表","Back to list","一覧に戻る"),new Vector2(-489,-293),new Vector2(185,46),()=>RenderBracketCatalog(names,printings,page));
             AddButton("InspectAdd",card,new Vector2(475,-293),new Vector2(206,46));
             FinishPicker(panel);
@@ -159,6 +108,8 @@ public sealed partial class MainMenuController
                 ()=>RenderBracketCatalog(names,printings,page,index),card!=null);
             AddButton("Add_"+i,card,slot+new Vector2(111,-56),new Vector2(134,42));
         }
+        if (bracket > 0)
+            PickerButton(panel,"Review",DeckCompanion.Text("分级检查","Bracket review","ブラケット確認"),new Vector2(-480,-293),new Vector2(200,44),()=>ShowBracketReview(0));
         var number = PickerText(panel,"Page",$"{page+1} / {pages}",19,MenuVisualTheme.ArchivePaper,TextAnchor.MiddleCenter);
         Place(number.rectTransform,new Vector2(0,-293),new Vector2(90,42));
         PickerButton(panel,"Previous","‹",new Vector2(-80,-293),new Vector2(52,42),()=>RenderBracketCatalog(names,printings,page-1),page>0);
@@ -167,7 +118,21 @@ public sealed partial class MainMenuController
         FinishPicker(panel);
     }
 
-    private void ShowBracketRules(RectTransform panel,CardDefinition card)
+    private void DrawPickerCardDetails(RectTransform panel,CardDefinition card)
+    {
+        var art=PickerImage(panel,"InspectArt",Color.white);
+        Place(art.rectTransform,new Vector2(-374,-30),new Vector2(298,416));
+        art.preserveAspect=true;
+        PickerArt(art,card);
+        var title=PickerText(panel,"InspectName",GamePreferences.CardName(card),28,MenuVisualTheme.ArchivePaper,TextAnchor.MiddleLeft);
+        Place(title.rectTransform,new Vector2(188,147),new Vector2(740,54));
+        var type=PickerRuleText(panel,"InspectType",GamePreferences.CardType(card)+"   "+card.manaCost,20,MenuVisualTheme.MainAccent);
+        type.alignment=TMPro.TextAlignmentOptions.MidlineLeft;
+        Place(type.rectTransform,new Vector2(188,97),new Vector2(740,40));
+        ShowPickerCardRules(panel,card);
+    }
+
+    private void ShowPickerCardRules(RectTransform panel,CardDefinition card)
     {
         var well=PickerImage(panel,"InspectRules",MenuVisualTheme.Recess);
         Place(well.rectTransform,new Vector2(188,-87),new Vector2(740,310));

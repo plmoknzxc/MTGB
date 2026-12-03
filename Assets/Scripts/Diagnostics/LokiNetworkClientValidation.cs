@@ -11,9 +11,9 @@ using UnityEngine.UI;
 public sealed class LokiNetworkClientValidation : MonoBehaviour
 {
     [Serializable] sealed class Command { public int number; public string action, value; public long request, at; }
-    [Serializable] sealed class Card { public int id; public string name; }
+    [Serializable] sealed class Card { public int id; public string name, status; public bool tapped; }
     [Serializable] sealed class Entry { public int id, controller; public string name; }
-    [Serializable] sealed class Seat { public int seat, life, handCount; public bool eliminated; public Card[] hand, field; }
+    [Serializable] sealed class Seat { public int seat, life, handCount; public bool eliminated; public Card[] hand, field, markers; }
     [Serializable] sealed class State {
         public int pid, local, lobby, decks, ready, turn, active, priority, loki, choiceSeat, command;
         public long sequence, request, actedAt;
@@ -30,7 +30,7 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
         public Entry[] stack;
         public Seat[] players;
     }
-    string folder, client, room, status, error, actionResult;
+    string folder, client, room, status, error, actionResult, partyRoot;
     ushort port;
     int completed, pid;
     long actedAt;
@@ -57,13 +57,36 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
         service.StatusChanged+=s=>status=s;
         service.ControlMode=ForgeControlMode.On;
         var config=new OnlineRoomConfig{formatId="commander",commanderEvent=OnlineRoomConfig.Loki,noShuffle=true,startingLife=40};
+        partyRoot=Directory.GetParent(folder).FullName;
+        string modeFile=Path.Combine(partyRoot,"mode.txt");
+        if(File.Exists(modeFile)){
+            string mode=File.ReadAllText(modeFile).Trim();
+            if(!OnlineRoomConfig.IsQuestParty(mode))throw new ArgumentException("Unrecognized party mode: "+mode);
+            config.commanderEvent=mode;
+            StartCoroutine(RecordPartyFrames());
+        }
         // Keep the client identity distinct even when the room name is truncated.
         string profile = client + "-" + room;
         bool ok=client=="one" ? service.StartLanHost(port,client,profile,room,config)
             : service.Connect("127.0.0.1",port,client,profile,room,config,"join");
         if(!ok)error="Connection failed: "+status;
     }
-    static Card Describe(ForgeCardView c) => new Card{id=c.id,name=string.IsNullOrEmpty(c.originalName)?c.name:c.originalName};
+    System.Collections.IEnumerator RecordPartyFrames(){
+        var end=new WaitForEndOfFrame();
+        string frames=Path.Combine(folder,"frames");
+        Directory.CreateDirectory(frames);
+        string flag=Path.Combine(partyRoot,"record.on");
+        while(true){
+            yield return new WaitForSecondsRealtime(.12f);
+            if(!File.Exists(flag))continue;
+            yield return end;
+            long sampled=Now;
+            var texture=ScreenCapture.CaptureScreenshotAsTexture();
+            try{ File.WriteAllBytes(Path.Combine(frames,sampled+".jpg"),texture.EncodeToJPG(82)); }
+            finally{ Destroy(texture); }
+        }
+    }
+    static Card Describe(ForgeCardView c) => new Card{id=c.id,status=c.markerStatus,tapped=c.tapped,name=string.IsNullOrEmpty(c.originalName)?c.name:c.originalName};
     void Update() {
         if(service==null)return;
         try {
@@ -90,6 +113,8 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
             d.cards.Add(new DeckEntry{setCode="10E",collectorNumber="336",count=1});
             d.cards.Add(new DeckEntry{setCode="FUT",collectorNumber="103",count=1});
             d.cards.Add(new DeckEntry{setCode="10E",collectorNumber="376",count=97});
+            string deckFile=Path.Combine(partyRoot,"deck.json");
+            if(File.Exists(deckFile))d=JsonUtility.FromJson<DeckDefinition>(File.ReadAllText(deckFile));
             service.SubmitDeck(d); break;
         case "ready":service.SetReady(true);break;
         case "start":service.RequestStartMatch();break;
@@ -157,7 +182,7 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
             canAct=v?.awaitingInput==true && r!=null,
             options=r?.options?.Where(o=>!o.disabled).Select(o=>o.id+"|"+o.label).ToArray(),
             players=v?.players?.Select(p=>new Seat{seat=p.seat,life=p.life,handCount=p.handCount,eliminated=p.eliminated,
-                hand=p.hand?.Select(Describe).ToArray(),field=p.battlefield?.Select(Describe).ToArray()}).ToArray(),
+                markers=p.effectMarkers?.Select(Describe).ToArray(),hand=p.hand?.Select(Describe).ToArray(),field=p.battlefield?.Select(Describe).ToArray()}).ToArray(),
             stack=v?.stackItems?.Select(e=>new Entry{id=e.id,controller=e.controllerSeat,name=e.source==null?e.description:Describe(e.source).name}).ToArray()};
         if(state.stack?.Length>0)state.rendered=Enumerable.Range(0,state.stack.Length)
             .Select(i=>GameObject.Find("StackEntry_"+i)).Where(go=>go!=null)

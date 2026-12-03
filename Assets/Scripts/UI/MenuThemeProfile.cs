@@ -23,6 +23,8 @@ public sealed class MenuThemeStyle
     public string DuelSeatBackdrop = "Menu/SanctumSeatPrint";
     public string BattlefieldFrameAtlas = "Menu/SanctumBattleFrames";
     public string HandFramePath, SeatJointPath, Motion;
+    public string MenuMotionMaterial;
+    internal bool HasMenuMotion => TidelightsMenuMotion.SupportsArtwork(this) || !string.IsNullOrEmpty(MenuMotionMaterial);
     [NonSerialized] internal MenuThemePackage Package;
     internal Sprite HandFrame => Load<Sprite>(HandFramePath);
     internal Sprite SeatJoint => Load<Sprite>(SeatJointPath);

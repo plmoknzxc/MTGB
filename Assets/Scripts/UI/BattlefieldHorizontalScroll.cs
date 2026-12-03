@@ -21,6 +21,7 @@ public sealed class BattlefieldHorizontalScroll : ScrollRect
     private bool settling;
     private RectTransform navigation;
     private Button previous,next;
+    internal bool IsPageButton(Button button)=>button==previous || button==next;
     private BattlefieldScrollChevron previousGlyph,nextGlyph;
     public void Configure(float stride)
     {
@@ -38,8 +39,20 @@ public sealed class BattlefieldHorizontalScroll : ScrollRect
     private float NextColumn(float offset,int direction)
     {
         if(columnStarts==null)return offset+direction*columnWidth;
-        if(direction>0){foreach(float x in columnStarts)if(x>offset+.5f)return x;return Travel;}
-        for(int i=columnStarts.Length-1;i>=0;i--)if(columnStarts[i]<offset-.5f)return columnStarts[i];
+        if(direction>0){
+            foreach(float x in columnStarts)if(x>offset+.5f){
+                // A narrow remainder shouldn't require another click just to expose
+                // the last card's border. Other pickers keep their exact column stops.
+                if(alignNavigationToVisibleCards && Travel-x<columnWidth*.12f)return Travel;
+                return x;
+            }
+            return Travel;
+        }
+        for(int i=columnStarts.Length-1;i>=0;i--){
+            float x=columnStarts[i];
+            if(alignNavigationToVisibleCards && x>0 && Travel-x<columnWidth*.12f)continue;
+            if(x<offset-.5f)return x;
+        }
         return 0;
     }
     private float Travel=>content==null||viewport==null?0:Mathf.Max(0,content.rect.width-viewport.rect.width);

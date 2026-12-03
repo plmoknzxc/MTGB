@@ -39,6 +39,8 @@ public sealed class DeckCardDetailsView
     private bool shownHasBack;
     private int languageRevision = -1;
 
+    internal DeckCardDetailsView(Text description) : this(description, null, null, null, null, null, null) { }
+
     public DeckCardDetailsView(UnityEngine.UI.Text oldText, System.Action<CardDefinition, Transform> openArt,
         System.Action formatChanged, UnityEngine.UI.Dropdown dropdownTemplate,
         System.Func<CardDefinition,RectTransform,DeckKeywordGlossary.Entry,bool,bool> onRelatedHover,
@@ -59,75 +61,78 @@ public sealed class DeckCardDetailsView
         layout.childForceExpandHeight = false;
         var fitter = content.gameObject.AddComponent<UnityEngine.UI.ContentSizeFitter>();
         fitter.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
-        headerTarget.enabled=false;
-        var actions=new GameObject("DetailActions",typeof(RectTransform),typeof(HorizontalLayoutGroup));
-        var row=(RectTransform)actions.transform;
-        row.SetParent(headerTarget.transform,false);
-        row.anchorMin=Vector2.zero;row.anchorMax=Vector2.one;row.offsetMin=row.offsetMax=Vector2.zero;
-        var strip=actions.GetComponent<HorizontalLayoutGroup>();
-        strip.spacing=MainMenuController.InspectorToolGap;
-        strip.childControlWidth=strip.childControlHeight=true;
-        strip.childForceExpandWidth=false;strip.childForceExpandHeight=true;
+        if (headerTarget != null)
+        {
+            headerTarget.enabled=false;
+            var actions=new GameObject("DetailActions",typeof(RectTransform),typeof(HorizontalLayoutGroup));
+            var row=(RectTransform)actions.transform;
+            row.SetParent(headerTarget.transform,false);
+            row.anchorMin=Vector2.zero;row.anchorMax=Vector2.one;row.offsetMin=row.offsetMax=Vector2.zero;
+            var strip=actions.GetComponent<HorizontalLayoutGroup>();
+            strip.spacing=MainMenuController.InspectorToolGap;
+            strip.childControlWidth=strip.childControlHeight=true;
+            strip.childForceExpandWidth=false;strip.childForceExpandHeight=true;
 
-        Image Tab(string name,string caption,int index,bool iconOnly=false)
-        {
-            var tab=new GameObject(name,typeof(RectTransform),typeof(Image),typeof(Button),typeof(LayoutElement));
-            tab.transform.SetParent(row,false);
-            var size=tab.GetComponent<LayoutElement>();
-            size.minWidth=size.preferredWidth=iconOnly?MainMenuController.InspectorToolSize:0;
-            size.flexibleWidth=iconOnly?0:1;
-            var label=Label(tab.transform,"Label",16,Paper);
-            label.text=caption;label.alignment=TextAnchor.MiddleCenter;
-            label.resizeTextForBestFit=true;label.resizeTextMinSize=12;label.resizeTextMaxSize=label.fontSize;
-            label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=Vector2.one;
-            label.rectTransform.offsetMin=new Vector2(4,2);label.rectTransform.offsetMax=new Vector2(-4,-2);
-            label.enabled=!iconOnly;
-            tab.GetComponent<Button>().onClick.AddListener(()=>SelectTab(index));
-            return tab.GetComponent<Image>();
-        }
-        infoTabBackground=Tab("CardInfoTab","卡牌详情",0);
-        artTabBackground=Tab("CardArtButton","异画·下载",1);
-        settingsTabBackground=Tab("SettingsButton","设置",2,true);
-        var gear=new GameObject("Gear",typeof(RectTransform),typeof(ForgeGearIcon)).GetComponent<ForgeGearIcon>();
-        gear.transform.SetParent(settingsTabBackground.transform,false);
-        gear.rectTransform.sizeDelta=new Vector2(20,20);
-        gear.color=MenuVisualTheme.ArchivePaper;gear.raycastTarget=false;
-        artContent=gallery.gameObject;
-        settingsContent = new GameObject("DeckEditorSettings", typeof(RectTransform), typeof(UnityEngine.UI.VerticalLayoutGroup));
-        settingsContent.transform.SetParent(content, false);
-        var settingsLayout = settingsContent.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
-        settingsLayout.spacing = 12;
-        settingsLayout.childControlWidth = settingsLayout.childControlHeight = true;
-        settingsLayout.childForceExpandWidth = true;
-        settingsLayout.childForceExpandHeight = false;
-        if (GamePreferences.LanguageSelectionEnabled)
-            CreateSettingsRow("语言", new[] { "简体中文", "日本語", "English" },
-                new[] { "zh-CN", "ja-JP", "en-US" }, value => GamePreferences.SetLanguage(value), languageButtons);
-        CreateSettingsRow("文字大小", new[] { "小", "标准", "大" },
-            new[] { "0.85", "1", "1.3" }, value => GamePreferences.SetScale(float.Parse(value, System.Globalization.CultureInfo.InvariantCulture)), sizeButtons);
-        var themePicker = MenuThemePicker.Create(settingsContent.transform);
-        themePicker.gameObject.AddComponent<LayoutElement>().preferredHeight = MenuThemePicker.Height;
-        PlayerAvatarPicker.Create(settingsContent.transform).gameObject.AddComponent<LayoutElement>().preferredHeight=PlayerAvatarPicker.Height;
-        ReplayWidgets.AutoSaveToggle(settingsContent.transform);
-        var banlistTitle = Label(settingsContent.transform, "BanlistHeading", 18, Paper);
-        banlistTitle.text = "赛制规则 · 日期";
-        banlistTitle.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 29;
-        if (dropdownTemplate != null)
-        {
-            banlistDropdown = CreateDropdown(dropdownTemplate, "BanlistDateDropdown");
-            banlistDropdown.onValueChanged.AddListener(index =>
+            Image Tab(string name,string caption,int index,bool iconOnly=false)
             {
-                if (index < 0 || index >= banlistValues.Count) return;
-                GamePreferences.SetDeckBanlist(banlistValues[index]);
-                formatChanged?.Invoke();
-                RefreshSettings();
-            });
-            RefreshBanlistOptions();
+                var tab=new GameObject(name,typeof(RectTransform),typeof(Image),typeof(Button),typeof(LayoutElement));
+                tab.transform.SetParent(row,false);
+                var size=tab.GetComponent<LayoutElement>();
+                size.minWidth=size.preferredWidth=iconOnly?MainMenuController.InspectorToolSize:0;
+                size.flexibleWidth=iconOnly?0:1;
+                var label=Label(tab.transform,"Label",16,Paper);
+                label.text=caption;label.alignment=TextAnchor.MiddleCenter;
+                label.resizeTextForBestFit=true;label.resizeTextMinSize=12;label.resizeTextMaxSize=label.fontSize;
+                label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=Vector2.one;
+                label.rectTransform.offsetMin=new Vector2(4,2);label.rectTransform.offsetMax=new Vector2(-4,-2);
+                label.enabled=!iconOnly;
+                tab.GetComponent<Button>().onClick.AddListener(()=>SelectTab(index));
+                return tab.GetComponent<Image>();
+            }
+            infoTabBackground=Tab("CardInfoTab","卡牌详情",0);
+            artTabBackground=Tab("CardArtButton","异画·下载",1);
+            settingsTabBackground=Tab("SettingsButton","设置",2,true);
+            var gear=new GameObject("Gear",typeof(RectTransform),typeof(ForgeGearIcon)).GetComponent<ForgeGearIcon>();
+            gear.transform.SetParent(settingsTabBackground.transform,false);
+            gear.rectTransform.sizeDelta=new Vector2(20,20);
+            gear.color=MenuVisualTheme.ArchivePaper;gear.raycastTarget=false;
+            artContent=gallery.gameObject;
+            settingsContent = new GameObject("DeckEditorSettings", typeof(RectTransform), typeof(UnityEngine.UI.VerticalLayoutGroup));
+            settingsContent.transform.SetParent(content, false);
+            var settingsLayout = settingsContent.GetComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            settingsLayout.spacing = 12;
+            settingsLayout.childControlWidth = settingsLayout.childControlHeight = true;
+            settingsLayout.childForceExpandWidth = true;
+            settingsLayout.childForceExpandHeight = false;
+            if (GamePreferences.LanguageSelectionEnabled)
+                CreateSettingsRow("语言", new[] { "简体中文", "日本語", "English" },
+                    new[] { "zh-CN", "ja-JP", "en-US" }, value => GamePreferences.SetLanguage(value), languageButtons);
+            CreateSettingsRow("文字大小", new[] { "小", "标准", "大" },
+                new[] { "0.85", "1", "1.3" }, value => GamePreferences.SetScale(float.Parse(value, System.Globalization.CultureInfo.InvariantCulture)), sizeButtons);
+            var themePicker = MenuThemePicker.Create(settingsContent.transform);
+            themePicker.gameObject.AddComponent<LayoutElement>().preferredHeight = MenuThemePicker.Height;
+            PlayerAvatarPicker.Create(settingsContent.transform).gameObject.AddComponent<LayoutElement>().preferredHeight=PlayerAvatarPicker.Height;
+            ReplayWidgets.AutoSaveToggle(settingsContent.transform);
+            var banlistTitle = Label(settingsContent.transform, "BanlistHeading", 18, Paper);
+            banlistTitle.text = "赛制规则 · 日期";
+            banlistTitle.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 29;
+            if (dropdownTemplate != null)
+            {
+                banlistDropdown = CreateDropdown(dropdownTemplate, "BanlistDateDropdown");
+                banlistDropdown.onValueChanged.AddListener(index =>
+                {
+                    if (index < 0 || index >= banlistValues.Count) return;
+                    GamePreferences.SetDeckBanlist(banlistValues[index]);
+                    formatChanged?.Invoke();
+                    RefreshSettings();
+                });
+                RefreshBanlistOptions();
+            }
+            var hint = Label(settingsContent.transform, "ApplyHint", 14, Muted);
+            hint.text = "N/A 只取消禁限，仍检查该赛制的卡池。";
+            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hint.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 48;
         }
-        var hint = Label(settingsContent.transform, "ApplyHint", 14, Muted);
-        hint.text = "N/A 只取消禁限，仍检查该赛制的卡池。";
-        hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-        hint.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 48;
         Transform header = CreateNameCostRow(content, "CardHeader");
         title = DetailTitle(header, "CardName", 25);
         title.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().flexibleWidth = 1;
@@ -156,6 +161,7 @@ public sealed class DeckCardDetailsView
         flavor = Label(content, "Flavor", 18, MenuVisualTheme.Stone);
         flavor.fontStyle = FontStyle.Italic;
         flavor.lineSpacing = 1.15f;
+        if (headerTarget == null) return;
         artContent.SetActive(false);
         settingsContent.SetActive(false);
         GamePreferences.Changed += RefreshSettings;

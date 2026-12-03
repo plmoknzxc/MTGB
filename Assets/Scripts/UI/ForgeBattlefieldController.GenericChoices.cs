@@ -65,9 +65,7 @@ public sealed partial class ForgeBattlefieldController
         {
             int index=OptionIndex(option.id);
             string symbols=ChoiceManaSymbols(option.label);
-            string source=request.sourceCard?.originalName??request.sourceCard?.name;
-            string ownership=request.kind=="ChooseOptions"&&(source=="Bronze Tablet"||source=="Tempest Efreet")?RequestOptionLabel(option):AuxiliaryOptionLabel(option);
-            string label=playerVote&&int.TryParse(option.id.Substring(7),out int playerId)?PlayerDisplayName(playerId+1):symbols==null?ownership??VoteOptionLabel(option.label):TapPaymentText(
+            string label=playerVote&&int.TryParse(option.id.Substring(7),out int playerId)?PlayerDisplayName(playerId+1):symbols==null?RequestOptionLabel(option):TapPaymentText(
                 option.label switch {"WHITE"=>"白色","BLUE"=>"蓝色","BLACK"=>"黑色","RED"=>"红色","GREEN"=>"绿色",_=>option.label},
                 option.label,
                 option.label switch {"WHITE"=>"白","BLUE"=>"青","BLACK"=>"黒","RED"=>"赤","GREEN"=>"緑",_=>option.label});
@@ -75,24 +73,11 @@ public sealed partial class ForgeBattlefieldController
             var measure=new TextGenerationSettings{font=GamePreferences.Font,fontSize=Mathf.RoundToInt(18*GamePreferences.TextScale),
                 generationExtents=new Vector2(textWidth,0),scaleFactor=1,richText=false,lineSpacing=1,
                 verticalOverflow=VerticalWrapMode.Overflow,horizontalOverflow=HorizontalWrapMode.Wrap};
-            if(symbols==null&&!playerVote) {
-                string prefix=request.sourceCard?.name+" — ";
-                label=!string.IsNullOrEmpty(request.sourceCard?.name)&&label.StartsWith(prefix,StringComparison.Ordinal)
-                    ?GamePreferences.CardFaceName(request.sourceCard.name)+" — "+NamedAbilityEffectText(request.sourceCard,label.Substring(prefix.Length))
-                    :GamePreferences.NativeText(label);
-                if(source=="Davros, Dalek Creator"&&request.message?.StartsWith("Villainous Choice by ",StringComparison.Ordinal)==true) {
-                    string effect=option.label==source+" — You draw a card."
-                        ?TapPaymentText("戴沃斯的操控者抓一张牌。","You draw a card.","ダヴロスのコントローラーはカード１枚を引く。")
-                        :option.label==source+" — Opponent that lost 3 or more life discards 1 card."
-                            ?TapPaymentText("本回合失去至少 3 点生命的这位对手弃一张牌。","Opponent that lost 3 or more life discards 1 card.","このターンに３点以上のライフを失ったその対戦相手はカード１枚を捨てる。"):null;
-                    if(effect!=null)label=GamePreferences.CardFaceName(source)+" — "+effect;
-                }
-            }
             string buttonLabel=(option.selected?"●  ":"○  ")+label;
             if (lokiTricks) {
                 string prefix=request.sourceCard.name+" — ";
                 string trick=option.label.StartsWith(prefix,StringComparison.Ordinal)?option.label.Substring(prefix.Length):option.label;
-                buttonLabel=trick;
+                buttonLabel=GamePreferences.NativeText(trick);
             }
             float requiredHeight=Mathf.Max(48,new TextGenerator().GetPreferredHeight(buttonLabel,measure)+18);
             float rowHeight=Mathf.Min(viewportHeight,requiredHeight);

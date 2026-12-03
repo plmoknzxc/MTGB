@@ -48,21 +48,58 @@ public sealed partial class ForgeBattlefieldController
         }
     }
     private bool TryBattlefieldArt(ForgeCardView card, out Sprite sprite)
+        => ResolveBattlefieldArt(card, out sprite, out _);
+
+    private bool ResolveBattlefieldArt(ForgeCardView card, out Sprite sprite, out bool standaloneIllustration)
     {
+        standaloneIllustration = false;
         sprite = null;
         if (card == null) return false;
         if (card.faceDown) return CardImageLibrary.TryLoadCardBack(out sprite);
-        if (IsCommanderEventMarker(card)) {
+        if(IsPlanarDie(card)){
+            sprite=Resources.Load<Sprite>("UI/Battlefield/PlanarDie");
+            standaloneIllustration=true;
+            return sprite!=null;
+        }
+        if(IsPlaneCard(card)){
+            if(catalog.TryGetValue(card.printingKey??"",out var plane) && CardImageLibrary.TryLoadFullCard(plane,out sprite))return true;
+            if(CardImageLibrary.TryLoadPlanarArt(card.originalName??card.name,out sprite))return true;
+        }
+        if (IsCommanderEventMarker(card) || view?.commanderEvent==OnlineRoomConfig.Pizza && card.name=="神秘披萨") {
             string asset = card.name switch {
+                "光雷驿悬赏" => "Frontier",
+                "英雄任务" => "Heroes",
+                "寻找内阳奇密理" => "Ixalan",
+                "奇密理祝福 · 塔克尊神" => "IxalanTaq",
+                "奇密理祝福 · 阿洛佐兹" => "IxalanAclazotz",
+                "奇密理祝福 · 巴帕提尊神" => "IxalanPakpatiq",
+                "奇密理祝福 · 安雄理尊神" => "IxalanAxonil",
+                "奇密理祝福 · 卡司勒尊神" => "IxalanKaslem",
+                "奇密理祝福 · 远古祖神" => "IxalanAncientOne",
                 "洛基的诡计" => "Loki",
                 "雄伟大洋" => "GrandMarine",
                 "山中之心" => "Heart",
                 "阿肯宝石" => "Arkenstone",
+                "披萨派送" or "神秘披萨" => "MysteryPizza",
+                "龙暴 · 铁木尔" => "DragonstormTemur",
+                "龙暴 · 玛尔都" => "DragonstormMardu",
+                "龙暴 · 苏勒台" => "DragonstormSultai",
+                "龙暴 · 洁斯凯" => "DragonstormJeskai",
+                "龙暴 · 阿布赞" => "DragonstormAbzan",
+                "力量之戒 · 霍比特人" => "RingsHobbits",
+                "力量之戒 · 精灵" => "RingsElves",
+                "力量之戒 · 矮人" => "RingsDwarves",
+                "力量之戒 · 刚铎与洛汗" => "RingsGondor",
                 _ => null
             };
             if (asset != null) {
+                if (asset.StartsWith("Rings", StringComparison.Ordinal) && card.markerStatus?.StartsWith("已受诱惑", StringComparison.Ordinal)==true)
+                    asset += "Tempted";
                 sprite = Resources.Load<Sprite>("UI/Battlefield/CommanderEvents/" + asset);
-                if (sprite != null) return true;
+                if (sprite != null) {
+                    standaloneIllustration = true;
+                    return true;
+                }
             }
         }
         if ((card.stateName ?? "").StartsWith("Specialize", StringComparison.Ordinal))

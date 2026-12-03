@@ -30,6 +30,8 @@ final class BridgeSeriesOwnership {
         captured=true;
         for (var player : ForgeBridge.game.getRegisteredPlayers()) for (ZoneType zone : ZoneType.values())
             for (Card card : player.getCardsIn(zone)) {
+                // The shared planar deck moves between players. Its cards are not part of a submitted deck.
+                if (card.isPlane() || card.isPhenomenon()) continue;
                 if (card.isToken() || !card.isCollectible() || !(card.getPaperCard() instanceof PaperCard paper)) continue;
                 int owner=ForgeBridge.game.getRegisteredPlayers().indexOf(card.getOwner())+1;
                 if (owner<1 || owner>2) continue;

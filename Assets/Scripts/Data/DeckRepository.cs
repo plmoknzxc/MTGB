@@ -21,12 +21,19 @@ public static class DeckRepository
     private static string EmptyMarker => Path.Combine(DeckRoot, ".mtgb-empty");
     public static bool WasExplicitlyEmptied => File.Exists(EmptyMarker);
 
+    internal static FileInfo[] ListDeckFiles()
+    {
+        var folder = new DirectoryInfo(DeckRoot);
+        if (!folder.Exists) return Array.Empty<FileInfo>();
+        var files = folder.GetFiles("*" + Extension);
+        Array.Sort(files, (left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name));
+        return files;
+    }
+
     public static string DirectoryRevision()
     {
-        if(!Directory.Exists(DeckRoot))return "";
-        var files=EnumerateDeckFiles();Array.Sort(files,StringComparer.OrdinalIgnoreCase);
         var revision=new System.Text.StringBuilder();
-        foreach(var path in files){var info=new FileInfo(path);if(info.Exists)revision.Append(info.Name).Append(':').Append(info.Length).Append(':').Append(info.LastWriteTimeUtc.Ticks).Append('|');}
+        foreach(var info in ListDeckFiles())revision.Append(info.Name).Append(':').Append(info.Length).Append(':').Append(info.LastWriteTimeUtc.Ticks).Append('|');
         return revision.ToString();
     }
 
@@ -34,12 +41,9 @@ public static class DeckRepository
     {
         EnsureFolder();
         var decks = new List<DeckDefinition>();
-        string[] files = EnumerateDeckFiles();
-        Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-
-        for (int i = 0; i < files.Length; i++)
+        foreach (var file in ListDeckFiles())
         {
-            DeckDefinition deck = Load(files[i]);
+            DeckDefinition deck = Load(file.FullName);
             if (deck != null) decks.Add(deck);
         }
 
@@ -634,7 +638,7 @@ public static class DeckRepository
         return card != null && card.forgeDeckLimit < 0;
     }
 
-    private static int CopyLimit(CardDefinition card, string format)
+    internal static int CopyLimit(CardDefinition card, string format)
     {
         if (card == null) return DefaultCopyLimit;
         if (IsUnlimitedCopies(card)) return int.MaxValue;
@@ -673,7 +677,7 @@ public static class DeckRepository
             && string.Equals(key, GetCopyLimitKey(null, second), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string GetCopyLimitKey(DeckEntry entry, CardDefinition card)
+    internal static string GetCopyLimitKey(DeckEntry entry, CardDefinition card)
     {
         if (card != null && !card.customContent && !card.forgeAmbiguous && !string.IsNullOrWhiteSpace(card.cardName))
             return "name:" + card.cardName.Trim();

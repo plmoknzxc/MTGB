@@ -2,11 +2,11 @@
   "scope": "Controlled Forge games using the production bridge. Passing covers only the listed assertions; Unity input/rendering and other cards or edge cases remain unverified.",
   "provenance": {
     "revision": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
-    "fingerprint": "25a8787224273a97ff50d0c453b72406bb0135d7197ce8ef74985bbfa491bdbd",
+    "fingerprint": "c0518e84b779f943c256a8a40072d9828af435f8c19b8e8390ab0045d7e660eb",
     "cardScripts": 34466,
     "scriptRoots": {
       "cardsfolder": 34466,
-      "tokenscripts": 864,
+      "tokenscripts": 865,
       "effects": 0
     },
     "structuralSources": [
@@ -4076,7 +4076,7 @@
       "chinese": "",
       "status": "未登记效果测试",
       "priority": 1,
-      "cardCount": 1533,
+      "cardCount": 1532,
       "cards": [
         "\"Ach! Hans, Run!\"",
         "1996 World Champion",
@@ -5409,7 +5409,7 @@
       "chinese": "",
       "status": "未登记效果测试",
       "priority": 1,
-      "cardCount": 856,
+      "cardCount": 857,
       "cards": [
         "A-Demilich",
         "A-Druid Class",
@@ -69626,6 +69626,7 @@
     "Tools/ForgeBridge/Test-CardNotices.py",
     "Tools/ForgeBridge/Test-CatalogLoading.py",
     "Tools/ForgeBridge/Test-ClashKnowledge.py",
+    "Tools/ForgeBridge/Test-CommanderAi.py",
     "Tools/ForgeBridge/Test-CommanderDeckInspector.py",
     "Tools/ForgeBridge/Test-CommanderEvents.py",
     "Tools/ForgeBridge/Test-CompanionDeckIntegration.py",
@@ -69639,11 +69640,14 @@
     "Tools/ForgeBridge/Test-NetworkBoundaries.py",
     "Tools/ForgeBridge/Test-OpeningLatency.py",
     "Tools/ForgeBridge/Test-PuzzleObjectives.py",
+    "Tools/ForgeBridge/Test-ResolutionRegressions.py",
+    "Tools/ForgeBridge/Test-RogueCommander.py",
     "Tools/ForgeBridge/Test-ShockInteraction.py",
     "Tools/ForgeBridge/Test-ShuffleAudit.py",
     "Tools/ForgeBridge/Test-SideboardCasting.py",
     "Tools/ForgeBridge/Test-StarTrekQ.py",
-    "Tools/ForgeBridge/Test-StockUpOrdering.py"
+    "Tools/ForgeBridge/Test-StockUpOrdering.py",
+    "Tools/ForgeBridge/Test-TableVariants.py"
   ],
   "reviewedScriptsOutsideEffectManifest": [
     {

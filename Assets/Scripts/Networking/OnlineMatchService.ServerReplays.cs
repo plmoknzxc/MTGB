@@ -7,7 +7,7 @@ using UnityEngine;
 
 public sealed partial class OnlineMatchService
 {
-    private readonly List<Task<string>> serverReplayWrites = new List<Task<string>>();
+    private readonly List<Task> serverReplayWrites = new List<Task>();
     private string serverReplayDirectory;
 
     private void InitializeServerReplayArchive()
@@ -19,16 +19,22 @@ public sealed partial class OnlineMatchService
         catch(Exception error) { Debug.LogError("无法创建服务器录像目录："+error.Message); }
     }
 
-    private void QueueServerReplayArchive(MatchReplay replay,Task<byte[]> encoded)
+    private Task<ReplayPayload> PrepareServerReplay(RecordedMatchReplay recording,bool send)
     {
-        if(!IsServer)return;
+        var replay=recording.Metadata;
         string directory=serverReplayDirectory??ReplayRepository.Root;
         string id=new string((replay.matchId??"").Where(c=>char.IsLetterOrDigit(c)||c=='-'||c=='_').Take(40).ToArray());
         string name=ReplayRepository.DefaultName(replay)+" G"+replay.gameNumber+" "+id;
-        serverReplayWrites.Add(Task.Run(async()=>{
-            byte[] bytes=await encoded.ConfigureAwait(false);
-            return ReplayRepository.SaveEncodedArchive(bytes,name,directory);
-        }));
+        var task=Task.Run(()=>{
+            using(recording){
+                var payload=recording.Prepare();
+                try{ReplayRepository.SaveFile(payload.Path,name,directory);}
+                catch(Exception e)when(send){Debug.LogError("服务器录像保存失败："+e.Message);}
+                finally{if(!send)payload.Dispose();}
+                return send?payload:null;
+            }
+        });
+        serverReplayWrites.Add(task);return task;
     }
 
     private void TickServerReplayArchives()
@@ -47,7 +53,7 @@ public sealed partial class OnlineMatchService
             try {
                 string[] players=Enumerable.Range(1,room.config.PlayerCapacity).Select(seat=>room.members.TryGetValue(seat,out var member)?member.displayName:"Player "+seat).ToArray();
                 var replay=room.match.CompleteReplay(players,room.series?.gameNumber??1,room.series?.bestOf??1,0,"服务器停止，保存未完成对局。");
-                if(replay.FrameCount>0)QueueServerReplayArchive(replay.Metadata,Task.Run(()=>{using(replay)return replay.Encode();}));
+                if(replay.FrameCount>0)PrepareServerReplay(replay,false);
                 else replay.Dispose();
             } catch(Exception error) { Debug.LogError("服务器停止时无法生成录像："+error.Message); }
         }

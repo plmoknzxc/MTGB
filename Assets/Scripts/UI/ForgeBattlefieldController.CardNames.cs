@@ -58,7 +58,18 @@ public sealed partial class ForgeBattlefieldController
         var preview=Panel(landChoiceMenu,"NamePreview",new Vector2(width/2-146,9),new Vector2(254,356),Ink);
         preview.GetComponent<Image>().preserveAspect=true;
         var previewName=Label(landChoiceMenu,"NamePreviewTitle","",new Vector2(width/2-146,height/2-87),new Vector2(268,70),18,Paper);previewName.supportRichText=false;
-        var canonical=Label(landChoiceMenu,"NameCanonical","",new Vector2(width/2-146,-height/2+132),new Vector2(268,48),15,Paper);canonical.supportRichText=false;
+        var inspect=Button(landChoiceMenu,"InspectChoice",TapPaymentText("查看详情","View details","詳細を見る"),
+            new Vector2(width/2-146,-height/2+96),new Vector2(240,40),()=>{
+                var entry=nameEntries.FirstOrDefault(e=>e.index==nameSelection);
+                if(entry?.face==null)return;
+                var card=entry.face.card;
+                var face=card.features?.FirstOrDefault(f=>f.cardName==entry.canonical);
+                InspectWindowCard(landChoiceMenu,new ForgeCardView{name=entry.canonical,printingKey=card.PrintingKey,
+                    backFace=entry.face.face==1,currentRules=face?.description??card.description,
+                    manaCost=face?.manaCost??card.manaCost,creature=((face?.cardTypes??card.cardTypes)&CardType.Creature)!=0,
+                    power=face?.attack??card.attack,toughness=face?.defence??card.defence});
+            },Ink);
+        if(HudTheme!=null)StyleZoneButton(inspect);
         var missing=Label(preview,"MissingArt","",Vector2.zero,new Vector2(230,100),18,Paper);missing.raycastTarget=false;
         var confirm=Button(landChoiceMenu,"NameConfirm",TapPaymentText("确认牌名","Confirm name","名前を確定"),new Vector2(width/2-146,-height/2+37),new Vector2(240,44),()=>Choose(nameSelection,captured),new Color(.18f,.32f,.49f));
         if(HudTheme!=null)StyleZoneButton(confirm,true);
@@ -67,7 +78,7 @@ public sealed partial class ForgeBattlefieldController
             var entry=nameEntries.FirstOrDefault(e=>e.index==nameSelection);
             confirm.interactable=entry!=null&&canAct&&!submitted&&!view.request.options[entry.index].disabled;
             previewName.text=entry?.localized??TapPaymentText("请选择牌名","Select a card name","カード名を選択");
-            canonical.text=entry==null?"":entry.canonical;
+            inspect.interactable=entry?.face!=null&&canAct&&!submitted;
             Sprite sprite=null;
             if(entry?.face!=null)CardImageLibrary.TryLoadFullCard(entry.face.card,entry.face.face,out sprite);
             preview.GetComponent<Image>().sprite=sprite;preview.GetComponent<Image>().color=sprite==null?Ink:Color.white;

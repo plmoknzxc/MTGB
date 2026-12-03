@@ -128,6 +128,7 @@ public sealed partial class ForgeBattlefieldController
             journalTabStrip.raycastTarget=false;
         }
         var title=Label(header,"StatusTitle",TapPaymentText("对局记录","Match journal","対戦記録"),Vector2.zero,new Vector2(390,28),HudTheme!=null?22:21,HudText);
+        if(HudTheme!=null)MenuTypography.OutlineOnArt(title);
         title.fontStyle=HudTheme!=null?FontStyle.Normal:FontStyle.Bold;
         MenuTypography.Use(title,MenuTypography.Face.Heading);
         title.alignment=TextAnchor.MiddleLeft;
@@ -611,12 +612,19 @@ public sealed partial class ForgeBattlefieldController
     }
 
     private bool IsCommanderEventMarker(ForgeCardView card) =>
+        view?.commanderEvent == OnlineRoomConfig.Frontier && card.name == "光雷驿悬赏" ||
+        view?.commanderEvent == OnlineRoomConfig.Heroes && card.name == "英雄任务" ||
+        view?.commanderEvent == OnlineRoomConfig.Ixalan && (card.name == "寻找内阳奇密理" || card.name?.StartsWith("奇密理祝福 · ",StringComparison.Ordinal)==true) ||
+        view?.commanderEvent == OnlineRoomConfig.Dragonstorm && card.name?.StartsWith("龙暴 · ",StringComparison.Ordinal)==true ||
+        view?.commanderEvent == OnlineRoomConfig.Pizza && card.name == "披萨派送" ||
+        view?.commanderEvent == OnlineRoomConfig.MiddleEarth && card.name?.StartsWith("力量之戒 · ",StringComparison.Ordinal)==true ||
         view?.commanderEvent == OnlineRoomConfig.Nauctis && card.name is "广袤海域" or "雄伟大洋" ||
         view?.commanderEvent == OnlineRoomConfig.Loki && card.name == "洛基的诡计" ||
         view?.commanderEvent == OnlineRoomConfig.Arkenstone && card.name is "阿肯宝石" or "山中之心";
 
     private string SidebarMarkerDetailRules(ForgeCardView card)
     {
+        if(IsPlanarDie(card))return PlanarDieRules();
         if (IsCommanderEventMarker(card)) {
             if(view.commanderEvent==OnlineRoomConfig.Nauctis){
                 string condition=TapPaymentText("落坟20——在你位于广袤海域期间，只要你坟墓场中有二十张或更多永久物牌，你便进入雄伟大洋。",
@@ -635,7 +643,7 @@ public sealed partial class ForgeBattlefieldController
                 "你的生物得 +1/+1。结束步骤开始时抓一张牌。\n你的维持开始时得 1 点胜利点，累计 3 点获胜。\n生物对你造成战斗伤害时，其操控者夺得宝石。",
                 "Your creatures get +1/+1. Draw a card at the beginning of your end step.\nAt the beginning of your upkeep, gain a victory point. Three points win the game.\nWhen a creature deals combat damage to you, its controller takes the Arkenstone.",
                 "あなたのクリーチャーは+1/+1。あなたの終了ステップの開始時に1枚引く。\nあなたのアップキープの開始時に勝利点を1点得る。合計3点で勝利。\nあなたに戦闘ダメージを与えたクリーチャーのコントローラーが宝石を得る。");
-            return card.originalRules;
+            return PrintedRuleText(card,card.originalRules);
         }
         if(card.markerKind=="delayed")return LocalizedPendingTrigger(card);
         string rules=card.emblem?EmblemLocalizedRules(card):DisplayMarkerRules(card);
@@ -666,7 +674,7 @@ public sealed partial class ForgeBattlefieldController
         if(rebound.Success)return TapPaymentText("在你的下一个维持开始时，你可以不支付法术力费用施放","At the beginning of your next upkeep, you may cast ","次のあなたのアップキープの開始時に、マナ・コストを支払うことなく")
             +GamePreferences.CardFaceName(rebound.Groups[1].Value)
             +TapPaymentText("。"," without paying its mana cost.","を唱えてもよい。");
-        return GamePreferences.NativeText(native);
+        return PrintedRuleText(card,native);
     }
 
     private static int SidebarRingLevel(ForgePlayerView player,int temptedCount)
@@ -814,6 +822,8 @@ public sealed partial class ForgeBattlefieldController
                 :card.helperArtName is "An Enduring Story" or "City's Blessing"?TapPaymentText("资格","Status","資格")
                 :card.markerKind=="game"&&card.helperArtName is "Day" or "Night"?TapPaymentText("昼夜","Day / Night","昼夜")
                 :card.emblem?TapPaymentText("徽记","Emblem","紋章"):card.markerKind=="delayed"?TapPaymentText("待触发效果","Pending trigger","待機中の誘発型能力"):card.markerKind=="dungeon"?TapPaymentText("地城","Dungeon","ダンジョン"):TapPaymentText("效果","Effect","効果");
+            if(IsPlanarDie(card))kind=TapPaymentText("特殊动作","Special action","特別な処理");
+            if(IsPlaneCard(card))kind=TapPaymentText("当前时空","Current plane","現在の次元");
             if(view.commanderEvent==OnlineRoomConfig.Nauctis && card.name is "广袤海域" or "雄伟大洋"){
                 kind=card.name=="雄伟大洋"?TapPaymentText("落坟20 · 已达成","Descend 20 · reached","落魄20 · 達成済み")
                     :TapPaymentText("进入条件 · 落坟20","Entry · Descend 20","進入条件 · 落魄20");
@@ -845,6 +855,8 @@ public sealed partial class ForgeBattlefieldController
             if(HudTheme!=null){
                 MenuTypography.Use(name,MenuTypography.Face.Heading);
                 MenuTypography.Use(kindLabel,MenuTypography.Face.Control);
+                MenuTypography.OutlineOnArt(name);
+                MenuTypography.OutlineOnArt(kindLabel);
             }
             bool lokiGuide=card.lokiTricks!=null||(view.commanderEvent==OnlineRoomConfig.Loki&&card.name=="洛基的诡计");
             string summary=SidebarMarkerSummary(player,card);
@@ -880,7 +892,7 @@ public sealed partial class ForgeBattlefieldController
             }
             float artY=(bodyHeight-bandHeight)*.5f;
             string arenaKey=(four?"Seat"+player.seat:own?"Your":"Opponent")+"Emblem:"+card.id;
-            if(!IsPuzzleGoal(card) && !IsCommanderEventMarker(card))
+            if(!IsPuzzleGoal(card) && !IsCommanderEventMarker(card) && !IsPlanarDie(card))
                 DrawArenaCard(header,card,groups[i].Length,arenaKey,"markers:"+markerKey,new Vector2(SidebarEntryWidth*.5f-52,artY),new Vector2(48,67),false,0,i);
             if(arenaCards.TryGetValue(arenaKey,out var arenaItem)){
                 arenaItem.root.SetAsFirstSibling();
@@ -888,7 +900,7 @@ public sealed partial class ForgeBattlefieldController
                 arenaItem.button.onClick.RemoveAllListeners();
                 arenaItem.button.interactable=false;
             }
-            if(IsCommanderEventMarker(card) && TryBattlefieldArt(card,out var eventArt)){
+            if((IsCommanderEventMarker(card)||IsPlanarDie(card)) && TryBattlefieldArt(card,out var eventArt)){
                 var image=Rect(header,"EventArt",Vector2.zero,Vector2.one).gameObject.AddComponent<Image>();
                 float room=Mathf.Max(0,SidebarEntryWidth-Mathf.Max(name.preferredWidth,kindLabel.preferredWidth)-textLeft-52);
                 float width=Mathf.Min(room,bandHeight*eventArt.rect.width/eventArt.rect.height);

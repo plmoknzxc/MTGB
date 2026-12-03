@@ -26,6 +26,43 @@ public sealed class MenuTypography : MonoBehaviour
         binding.SetMenuFace(face);
     }
 
+    // A small dark rim keeps the original ink legible across bright and dark artwork.
+    internal static void OutlineOnArt(Text text)
+    {
+        float width = Mathf.Clamp(text.fontSize * .065f, 1.2f, 2.4f);
+        var distance = new Vector2(width, -width);
+        Color ink = new Color32(15, 16, 24, 248);
+        if (!text.TryGetComponent<Outline>(out var outline)) outline = text.gameObject.AddComponent<Outline>();
+        if (outline.effectDistance != distance) outline.effectDistance = distance;
+        if (outline.effectColor != ink) outline.effectColor = ink;
+        outline.enabled = true;
+    }
+
+    // Share SDF presets across labels using the same atlas. Inline mana sprites keep their sprite material.
+    static readonly Dictionary<(Material, bool, bool), Material> inkPresets = new();
+    internal static void OutlineOnArt(TMP_Text text) => ApplyInk(text, true, false);
+
+    internal static void ApplyInk(TMP_Text text, bool outline, bool medium)
+    {
+        var source = text.font?.material;
+        if (source == null || !source.HasProperty(ShaderUtilities.ID_OutlineWidth)) return;
+        var key = (source, outline, medium);
+        if (!inkPresets.TryGetValue(key, out var preset) || preset == null)
+        {
+            preset = new Material(source) { name = source.name + (medium ? " (Medium)" : " (Artwork)"), hideFlags = HideFlags.DontSave };
+            if (medium && source.HasProperty(ShaderUtilities.ID_FaceDilate))
+                preset.SetFloat(ShaderUtilities.ID_FaceDilate, source.GetFloat(ShaderUtilities.ID_FaceDilate) + .09f);
+            if (outline)
+            {
+                preset.SetColor(ShaderUtilities.ID_OutlineColor, new Color32(15, 16, 24, 255));
+                preset.SetFloat(ShaderUtilities.ID_OutlineWidth, .18f);
+                preset.EnableKeyword("OUTLINE_ON");
+            }
+            inkPresets[key] = preset;
+        }
+        if (text.fontSharedMaterial != preset) text.fontSharedMaterial = preset;
+    }
+
     static string Key(Face face)
     {
         if (face == Face.Control) return MenuThemeCatalog.Current.ControlFont;

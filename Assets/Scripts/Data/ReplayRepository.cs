@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -21,12 +21,20 @@ using Newtonsoft.Json;
     // Optional header field; older recordings omit it. Full playback still validates the timeline.
     public double previewDuration = -1;
     public List<ReplayFrame> frames = new List<ReplayFrame>();
-    public double Duration => frames.Count == 0 ? 0 : frames[frames.Count - 1].time;
+    internal ReplaySeekCache cache;
+    internal string commandFile;
+    public int FrameCount=>cache?.Count??frames.Count;
+    public double TimeAt(int i)=>cache?.Time(i)??frames[i].time;
+    internal int RestartAt(int i,int seat)=>cache?.RestartAt(i)??frames[i].views[seat-1].restartRevision;
+    public ReplayFrame Frame(int i)=>cache?.Get(i)??frames[i];
+    public double Duration=>FrameCount==0?Math.Max(0,previewDuration):TimeAt(FrameCount-1);
+    public void ReleaseCache(){cache?.Dispose();cache=null;}
 }
 
 public static partial class ReplayRepository
 {
     public const string Extension = ".mtgbr";
+    // Only v1 archives store an entire JSON snapshot timeline in one gzip stream.
     public const int MaxFileBytes = 64 * 1024 * 1024;
     private const int MaxJsonBytes = 256 * 1024 * 1024;
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("MTGBR1\n");
@@ -59,16 +67,15 @@ public static partial class ReplayRepository
     }
     public static string Save(MatchReplay replay, string name = null, string directory = null)
     {
+        if(replay.commandFile!=null)return SaveFile(replay.commandFile,name??DefaultName(replay),directory??Root,true);
         return SaveBytes(Encode(replay), name ?? DefaultName(replay), directory ?? Root);
     }
-    // The receiver already decoded and validated these immutable bytes. Save
-    // them directly rather than serializing/compressing every frame a second time.
-    internal static string SaveReceived(byte[] bytes,MatchReplay replay,string directory)
-        => SaveBytes(bytes,DefaultName(replay),directory,false);
     internal static void NotifyChanged()=>Changed?.Invoke();
-    internal static string SaveEncodedArchive(byte[] bytes,string name,string directory)
-        => SaveBytes(bytes,name,directory,false);
     private static string SaveBytes(byte[] bytes, string name, string root,bool notify=true)
+        =>SaveAtomic(name,root,notify,temp=>File.WriteAllBytes(temp,bytes));
+    internal static string SaveFile(string source,string name,string root,bool notify=false)
+        =>SaveAtomic(name,root,notify,temp=>{using var input=ReplayPayload.OpenRead(source);using var output=File.Create(temp);input.CopyTo(output);});
+    private static string SaveAtomic(string name,string root,bool notify,Action<string> write)
     {
         name = (name ?? "").Trim();
         if (name.Length == 0 || name.Length > 120 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
@@ -82,7 +89,7 @@ public static partial class ReplayRepository
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllBytes(temp, bytes);
+                write(temp);
                 try { File.Move(temp, path); }
                 catch (IOException) when (File.Exists(path)) { continue; }
                 if(notify)Changed?.Invoke();
@@ -91,13 +98,24 @@ public static partial class ReplayRepository
             finally { if (File.Exists(temp)) File.Delete(temp); }
         }
     }
-    public static MatchReplay Load(string path)
+    public static MatchReplay Load(string path)=>Load(path,System.Threading.CancellationToken.None);
+    internal static MatchReplay Load(string path,System.Threading.CancellationToken cancel,Action<int> progress=null)
     {
-        if (new FileInfo(path).Length > MaxFileBytes) throw new InvalidDataException("录像文件过大。");
-        return Decode(File.ReadAllBytes(path));
+        using var input=ReplayPayload.OpenRead(path);
+        if(ForgeReplayLog.IsCommand(input)){
+            var game=ForgeReplayEngine.Play(input,ForgeReplayEngine.RuntimeRoot,cancel,progress);
+            game.commandFile=path;return game;
+        }
+        if (input.Length > MaxFileBytes) throw new InvalidDataException("录像文件过大。");
+        using var reader=new BinaryReader(input);return Decode(reader.ReadBytes((int)input.Length));
     }
     public static byte[] Encode(MatchReplay replay)
     {
+        if(replay?.commandFile!=null){
+            using var original=ReplayPayload.OpenRead(replay.commandFile);
+            using var reader=new BinaryReader(original);
+            return reader.ReadBytes(checked((int)original.Length));
+        }
         Validate(replay);
         replay.previewDuration=replay.Duration;
         using var output = new MemoryStream();
@@ -140,6 +158,11 @@ public static partial class ReplayRepository
     }
     public static MatchReplay Decode(byte[] bytes)
     {
+        if(bytes!=null){using var command=new MemoryStream(bytes);if(ForgeReplayLog.IsCommand(command)){
+            var game=ForgeReplayEngine.Play(command,ForgeReplayEngine.RuntimeRoot,System.Threading.CancellationToken.None);
+            try{for(int i=0;i<game.cache.Count;i++)game.frames.Add(game.cache.Get(i));}finally{game.ReleaseCache();}
+            return game;
+        }}
         if (bytes == null || bytes.Length < Magic.Length || bytes.Length > MaxFileBytes)
             throw new InvalidDataException("无效的 MTGB 录像。");
         for (int i = 0; i < Magic.Length; i++)
@@ -156,6 +179,13 @@ public static partial class ReplayRepository
     // Preserve the original compressed bytes; playback still uses full Decode.
     internal static MatchReplay ReadReceivedSummary(byte[] bytes)
     {
+        if(bytes!=null){
+            using var command=new MemoryStream(bytes);
+            if(ForgeReplayLog.IsCommand(command)){
+                using var headerReader=new BinaryReader(command);var header=ForgeReplayLog.ReadHeader(headerReader);
+                ForgeReplayLog.ValidateBody(command,header);return header.game;
+            }
+        }
         if(bytes==null||bytes.Length<Magic.Length||bytes.Length>MaxFileBytes)throw new InvalidDataException("无效的 MTGB 录像。");
         for(int i=0;i<Magic.Length;i++)if(bytes[i]!=Magic[i])throw new InvalidDataException("这不是 MTGB 录像文件。");
         using var input=new MemoryStream(bytes,Magic.Length,bytes.Length-Magic.Length);
@@ -232,8 +262,21 @@ public static partial class ReplayRepository
         public override long Seek(long offset,SeekOrigin origin)=>throw new NotSupportedException();public override void SetLength(long value)=>throw new NotSupportedException();
         // The caller owns the underlying gzip/file stream and closes it in order.
     }
+    internal static bool ValidTime(double t)=>t>=0&&!double.IsNaN(t)&&!double.IsInfinity(t)&&t<TimeSpan.MaxValue.TotalSeconds;
+    internal static void ValidateHeader(MatchReplay r){
+        if(r==null||r.version!=1||string.IsNullOrWhiteSpace(r.matchId)||r.players?.Length is not (2 or 4)||
+            r.winnerSeat<0||r.winnerSeat>r.players.Length||!DateTime.TryParse(r.startedUtc,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out _))
+            throw new InvalidDataException("录像头部无效。");
+    }
+    internal static MatchReplay Summary(string path){
+        using var input=ReplayPayload.OpenRead(path);using var reader=new BinaryReader(input);
+        if(ForgeReplayLog.IsCommand(input)){var header=ForgeReplayLog.ReadHeader(reader);ForgeReplayLog.ValidateBody(input,header);return header.game;}
+        if(input.Length>MaxFileBytes)throw new InvalidDataException("旧格式录像过大。");
+        return ReadReceivedSummary(reader.ReadBytes((int)input.Length));
+    }
     public static void Validate(MatchReplay replay)
     {
+        if(replay?.cache!=null){ValidateHeader(replay);if(replay.FrameCount<1)throw new InvalidDataException("录像没有画面。");return;}
         if (replay == null || replay.version != 1 || string.IsNullOrWhiteSpace(replay.matchId)
             || !DateTime.TryParse(replay.startedUtc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _)
             || replay.players == null || replay.players.Length is not (2 or 4) || replay.frames == null
@@ -253,11 +296,11 @@ public static partial class ReplayRepository
     }
     public static int FrameAt(MatchReplay replay, double seconds)
     {
-        int low = 0, high = replay.frames.Count - 1;
+        int low = 0, high = replay.FrameCount - 1;
         while (low < high)
         {
-            int mid = (low + high + 1) / 2;
-            if (replay.frames[mid].time <= seconds) low = mid; else high = mid - 1;
+            int mid = low + (int)(((long)high - low + 1) / 2);
+            if (replay.TimeAt(mid) <= seconds) low = mid; else high = mid - 1;
         }
         return low;
     }

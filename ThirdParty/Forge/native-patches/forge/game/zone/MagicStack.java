@@ -347,10 +347,8 @@ public class MagicStack /* extends MyObservable */ implements Iterable<SpellAbil
         distinctSources += sources.size();
         if (distinctSources > maxDistinctSources) maxDistinctSources = distinctSources;
 
-        // 2012-07-21 the following comparison needs to move below the pushes but somehow screws up priority
-        // When it's down there. That makes absolutely no sense to me, so i'm putting it back for now
-        if (!(sp.isTrigger() || (sp instanceof AbilityStatic))) {
-            // when something is added we need to setPriority
+        // CR 117.3b: objects added by a resolving effect do not grant priority to their controller.
+        if (curResolving == null && !sp.isCopied() && !sp.isTrigger() && !(sp instanceof AbilityStatic)) {
             game.getPhaseHandler().setPriority(sp.getActivatingPlayer());
         }
 
@@ -612,6 +610,29 @@ public class MagicStack /* extends MyObservable */ implements Iterable<SpellAbil
     public final boolean canUndo(Player player) {
         return undoStackOwner == player;
     }
+
+    public final boolean canUndoFloatingMana(Player player) {
+        if (!canUndo(player) || undoStack.isEmpty()) {
+            return false;
+        }
+        final SpellAbility ability = undoStack.peek();
+        if (!ability.isManaAbility() || !ability.isUndoable() || ability.getManaPart() == null) {
+            return false;
+        }
+        final Collection<Mana> produced = ability.getManaPart().getLastManaProduced();
+        if (produced.isEmpty()) {
+            return false;
+        }
+        final List<Mana> pool = new ArrayList<>();
+        player.getManaPool().forEach(pool::add);
+        for (Mana mana : produced) {
+            if (!pool.remove(mana)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public final boolean undo() {
         if (undoStack.isEmpty()) {
             return false;

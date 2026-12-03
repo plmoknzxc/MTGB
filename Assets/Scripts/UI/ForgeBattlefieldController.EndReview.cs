@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using ReplayState = OnlineMatchService.ReplayChoiceState;
@@ -99,7 +100,7 @@ public sealed partial class ForgeBattlefieldController
         }
         if (!ended.aborted && combatStrikeAge < BattlefieldWorldCard.AttackLungeDuration)
             return;
-        if (reviewedMatch != ended.matchId && !ended.aborted && ended.winnerSeat > 0 && service.LocalSeat > 0 && !service.IsSpectator)
+        if (reviewedMatch != ended.matchId && !ended.aborted && (ended.winnerSeat > 0 || ended.localPlayerConceded) && service.LocalSeat > 0 && !service.IsSpectator)
             GameAudio.Play(OnlineRoomConfig.SeatWon(ended.finalView?.forge ?? view,ended.winnerSeat,service.LocalSeat) ? TableSound.Victory : TableSound.Defeat);
         if (service.CurrentPuzzle is LocalPuzzle puzzle)
         {
@@ -134,7 +135,8 @@ public sealed partial class ForgeBattlefieldController
             paintedReplayChoice=null;
             endCanvas = ReplayWidgets.Canvas("MatchResult", 600);
             string winner = OnlineRoomConfig.WinnerLabel(ended.finalView?.forge,ended.winnerSeat,PlayerDisplayName(ended.winnerSeat));
-            string title = ended.aborted ? "对局中止" : ended.winnerSeat == 0 ? "本局平局" : TapPaymentText(winner+" 获胜",winner+" wins",winner+"の勝利");
+            string title = ended.localPlayerConceded ? TapPaymentText("你已认输","You conceded","投了しました") :
+                ended.aborted ? "对局中止" : ended.winnerSeat == 0 ? "本局平局" : TapPaymentText(winner+" 获胜",winner+" wins",winner+"の勝利");
             bool hasReplayChoice=service.OffersEndReplay;
             endDialog = ReplayWidgets.Panel(endCanvas.transform, "Result", 0, 30, 720, hasReplayChoice?350:260, new Color(.075f,.075f,.095f,.98f));
             var heading = ReplayWidgets.Label(endDialog, title, 0, hasReplayChoice?125:80, 650, 82, 40, TextAnchor.MiddleCenter);
@@ -312,20 +314,50 @@ public sealed partial class ForgeBattlefieldController
         }, title);
     }
 
+    private string PickerDetailText(ForgeCardView card)
+    {
+        if(card.faceDown)return GamePreferences.T("牌背");
+        string rules=PrintedRuleText(card,card.currentRules??card.originalRules);
+        if(rules==null && ComponentDefinition(card,false) is CardDefinition definition) {
+            var face=definition.features?.FirstOrDefault(f=>f.cardName==card.name);
+            rules=face==null?GamePreferences.CardRules(definition):GamePreferences.FeatureRules(face);
+        }
+        string type=VisibleCardType(card);
+        if(card.creature)type+="   "+card.power+" / "+card.toughness;
+        return string.IsNullOrEmpty(rules)?type:type+"\n\n"+rules;
+    }
+
     private void ShowReviewDetail(ForgeCardView card)
     {
         if(endDetail!=null){endDetail.gameObject.SetActive(false);Destroy(endDetail.gameObject);}
+        var list=selectionPanel;
+        list.gameObject.SetActive(false);
+        endDetail=DrawChoiceDetail(cardSelectionOverlay,card,()=>{
+            endDetail=null;
+            if(list!=null)list.gameObject.SetActive(true);
+        });
+    }
+
+    private void InspectWindowCard(RectTransform window,ForgeCardView card)
+    {
+        if(window==null||!window.gameObject.activeInHierarchy||window.Find("ChoiceDetailShade")!=null)return;
+        // Make the detail page a child of this decision so a replaced request also removes it.
+        var shade=Panel(window,"ChoiceDetailShade",Vector2.zero,surface.rect.size*2,new Color(.025f,.032f,.048f,.93f));
+        DrawChoiceDetail(shade,card,()=>{shade.gameObject.SetActive(false);Destroy(shade.gameObject);});
+    }
+
+    private RectTransform DrawChoiceDetail(RectTransform host,ForgeCardView card,Action onBack)
+    {
         bool themed=HudTheme!=null;
         float height=Mathf.Min(themed?760:660,surface.rect.height-32);
         float width=Mathf.Min(themed?460:380,surface.rect.width-32);
-        var detail=endDetail=ReplayWidgets.Panel(cardSelectionOverlay,"ReviewDetail",0,0,width,height,Ink);
-        // Keep the grid and its scroll position alive underneath this full-card page.
-        selectionPanel.gameObject.SetActive(false);
+        var detail=ReplayWidgets.Panel(host,"ReviewDetail",0,0,width,height,Ink);
         if(themed){
             StyleZoneSheet(detail);
             string title=card.faceDown?TapPaymentText("牌背","Card back","カード裏面"):GamePreferences.CardFaceName(card.name);
             var name=Label(detail,"Title",title,new Vector2(0,height*.5f-30),new Vector2(width-48,42),24,HudText);
             MenuTypography.Use(name,MenuTypography.Face.Heading);name.alignment=TextAnchor.MiddleLeft;
+            MenuTypography.OutlineOnArt(name);
             name.resizeTextForBestFit=true;name.resizeTextMinSize=14;name.resizeTextMaxSize=24;
         }
         string cost=themed?PickerCostText(card):"";
@@ -336,14 +368,28 @@ public sealed partial class ForgeBattlefieldController
         TryBattlefieldArt(card,out var sprite);
         var image=artwork.GetComponent<Image>();image.sprite=sprite;image.preserveAspect=true;
         image.color=sprite==null?Ink:Color.white;
-        PresentComponentFace(artwork,card);
+        bool componentFace=PresentComponentFace(artwork,card);
         if(IsPreparedSpell(card))PresentPreparedSpellFace(artwork,card,artwork.sizeDelta);
         if(!themed)PresentLegacyCost(artwork,card);
-        if(sprite==null&&!IsPreparedSpell(card))Label(artwork,"MissingArt",(card.faceDown?"牌背":card.name)+"\n缺失卡图",Vector2.zero,new Vector2(310,120),22,Paper);
+        if(sprite==null&&!componentFace&&!IsPreparedSpell(card)) {
+            var size=artwork.sizeDelta-new Vector2(24,24);
+            var content=Scroll(artwork,"RulesScroll",Vector2.zero,size);
+            var rules=Label(content,"CardRules",card.faceDown?GamePreferences.T("牌背"):
+                (themed?"":GamePreferences.CardFaceName(card.name)+"\n\n")+PickerDetailText(card),
+                Vector2.zero,new Vector2(size.x-12,size.y),20,Paper);
+            rules.supportRichText=false;rules.resizeTextForBestFit=false;rules.alignment=TextAnchor.UpperLeft;
+            PreferenceText.SetSize(rules,20);
+            rules.rectTransform.anchorMin=rules.rectTransform.anchorMax=rules.rectTransform.pivot=new Vector2(.5f,1);
+            float textHeight=Mathf.Max(size.y,Mathf.Ceil(rules.preferredHeight)+8);
+            rules.rectTransform.sizeDelta=new Vector2(size.x-12,textHeight);
+            content.sizeDelta=new Vector2(size.x,textHeight);
+            content.parent.GetComponent<ScrollRect>().vertical=textHeight>size.y;
+        }
         var back=ReplayWidgets.Button(detail,TapPaymentText("返回列表","Back to list","一覧に戻る"),themed?width*.5f-99:0,-height*.5f+34,158,()=>{
-            detail.gameObject.SetActive(false);Destroy(detail.gameObject);endDetail=null;
-            if(selectionPanel!=null)selectionPanel.gameObject.SetActive(true);
+            detail.gameObject.SetActive(false);Destroy(detail.gameObject);
+            onBack();
         });
         if(themed)StyleZoneButton(back);
+        return detail;
     }
 }

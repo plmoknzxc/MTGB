@@ -38,6 +38,28 @@ public sealed partial class ForgeBattlefieldController
         string prefix=source?.name+" ("+source?.id+") - ";
         string effectText=NormalizePrintedSelfNames(source,effect??"").TrimEnd();
         if(effectText.StartsWith(prefix,System.StringComparison.Ordinal))effectText=effectText.Substring(prefix.Length);
+        // Each chosen mode can carry its own "(Targeting: ...)" suffix.
+        // Object IDs inside it have another pair of parentheses.
+        const string targetMarker=" (Targeting: ";
+        int firstTarget=effectText.IndexOf(targetMarker,System.StringComparison.Ordinal);
+        if(firstTarget>=0&&effectText.IndexOf(targetMarker,firstTarget+targetMarker.Length,System.StringComparison.Ordinal)>=0) {
+            var modes=new System.Collections.Generic.List<string>();
+            int start=0,marker=firstTarget;
+            while(marker>=0) {
+                int depth=1,end=marker+targetMarker.Length;
+                while(end<effectText.Length&&depth>0) {
+                    char c=effectText[end++];
+                    if(c=='(')depth++;
+                    else if(c==')')depth--;
+                }
+                if(depth!=0||marker<=start)break;
+                modes.Add(effectText.Substring(start,end-start).Trim());
+                start=end;
+                marker=effectText.IndexOf(targetMarker,start,System.StringComparison.Ordinal);
+            }
+            if(modes.Count>1&&start==effectText.Length)
+                return Complete(string.Join("\n",modes.Select(mode=>AbilityEffectTextCore(source,mode,playerReferences))));
+        }
         // Keyword triggers in the ordering dialog use the same physical source
         // followed by a colon instead of the stack's dash. Its name is already
         // displayed in the ability header; bind only this exact source prefix.
@@ -191,6 +213,11 @@ public sealed partial class ForgeBattlefieldController
             castContext="\n"+TapPaymentText("无需支付法术力费用。","Without paying its mana cost.","マナ・コストを支払わずに。")
                 +(castSuffix.Groups["sacrifice"].Success?"\n"+TapPaymentText("牺牲永久物。","Sacrifice permanents.","パーマネントを生け贄に捧げる。"):"");
         }
+        if(source?.name=="Ajani Unrelenting" && paragraph=="Deals 4 damage to each creature except for tokens you control.")
+            paragraph="Ajani deals 4 damage to each creature except for tokens you control.";
+        // Bind public seat references before the context-free text lookup.
+        if(paragraph.StartsWith("Player ",System.StringComparison.Ordinal))
+            paragraph=NativeGeneratedText.SearchRule(paragraph,PlayerName);
         paragraph=NativeCostEffectText(PrintedRuleText(source,paragraph));
         // Native TapEffect substitutes a public target into this complete
         // duration clause. Keep that identity and reject extended rules.
@@ -206,14 +233,14 @@ public sealed partial class ForgeBattlefieldController
         var libraryLook=System.Text.RegularExpressions.Regex.Match(paragraph,@"^Player (\d+) looks at the top card of their library\. (.+)$");
         if(libraryLook.Success)paragraph=PlayerName(int.Parse(libraryLook.Groups[1].Value))
             +TapPaymentText("检视自己的牌库顶牌。"," looks at the top card of their library.","は自分のライブラリーの一番上のカードを見る。")
-            +"\n"+GeneratedPublicRuleText(libraryLook.Groups[2].Value);
-        paragraph=string.Join("\n",paragraph.Replace("\\n","\n").Split('\n').Select(line=>GeneratedPublicRuleText(GeneratedSearchRuleText(line,playerReferences))));
+            +"\n"+GamePreferences.NativeText(libraryLook.Groups[2].Value);
+        paragraph=GamePreferences.RuleText(paragraph);
         paragraph=System.Text.RegularExpressions.Regex.Replace(paragraph,@"Player (\d+) looks at the top card of Player (\d+)'s library\.",m=>TapPaymentText(
             PlayerName(int.Parse(m.Groups[1].Value))+"检视"+PlayerName(int.Parse(m.Groups[2].Value))+"的牌库顶牌。",
             PlayerName(int.Parse(m.Groups[1].Value))+" looks at the top card of "+PlayerName(int.Parse(m.Groups[2].Value))+"'s library.",
             PlayerName(int.Parse(m.Groups[1].Value))+"は"+PlayerName(int.Parse(m.Groups[2].Value))+"のライブラリーの一番上のカードを見る。"));
         foreach(string generated in new[]{"Draw a card at the beginning of the next turn's upkeep.","Draw a card at the beginning of the next upkeep."})
-            paragraph=paragraph.Replace(generated,GeneratedPublicRuleText(generated));
+            paragraph=paragraph.Replace(generated,GamePreferences.NativeText(generated));
         paragraph+=eventContext+combatContext;
         paragraph+=specializedContext;
         paragraph+=addedContext;
@@ -230,6 +257,11 @@ public sealed partial class ForgeBattlefieldController
         names=System.Text.RegularExpressions.Regex.Replace(names,@"(?<= - )(?:Artifact|Creature|Enchantment|Planeswalker|Battle|Land|Instant|Sorcery)(?: (?:Artifact|Creature|Enchantment|Planeswalker|Battle|Land|Instant|Sorcery))*",m=>string.Join(" ",m.Value.Split(' ').Select(GamePreferences.T)));
         names=System.Text.RegularExpressions.Regex.Replace(names,@"Face-down card (?=\([A-Z]?[0-9]+\))",TapPaymentText("盖牌 ","Face-down card ","裏向きのカード "));
         names=System.Text.RegularExpressions.Regex.Replace(names,@"[\[\]{}]","");
+        // A stack target can arrive as a bare card name without an object ID.
+        if(source!=null&&(view?.stackItems??System.Array.Empty<ForgeStackItem>()).Any(item=>item?.source?.id==source.id &&
+            item.description==effect && (item.targets??System.Array.Empty<ForgeStackTarget>()).Any(target=>
+                target?.kind=="stack" && target.card!=null && !target.card.faceDown && target.card.name==names)))
+            names=GamePreferences.CardFaceName(names);
         if(names.Contains("Forge AI") && source!=null) {
             var playerTargets=(view?.stackItems??System.Array.Empty<ForgeStackItem>())
                 .Where(item=>item?.source?.id==source.id && item.description==effect)
@@ -238,8 +270,7 @@ public sealed partial class ForgeBattlefieldController
                 .Select(target=>target.playerSeat).Distinct().ToArray();
             // Forge uses its internal AI name in Targeting, even when the lobby
             // displays a localized name. Resolve only a known computer seat.
-            var computers=playerTargets.Where(p=>(service?.IsLocalAiMatch==true && p==2)
-                || service?.LobbyState?.players?.Any(member=>member.seat==p && member.isAi)==true).ToArray();
+            var computers=playerTargets.Where(p=>service?.LobbyState?.players?.Any(member=>member.seat==p && member.isAi)==true).ToArray();
             if(computers.Length==1)
                 names=System.Text.RegularExpressions.Regex.Replace(names,@"(^|,\s*)Forge AI(?=\s*(?:,|$))",m=>m.Groups[1].Value+PlayerName(computers[0]));
         }

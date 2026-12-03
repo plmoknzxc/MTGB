@@ -14,12 +14,18 @@ final class BridgeMatchFormat {
     static String id() {
         return ForgeBridge.config.has("formatId") ? ForgeBridge.config.get("formatId").getAsString() : "none";
     }
+    static boolean enabled(String key) {
+        return ForgeBridge.config.has(key) && ForgeBridge.config.get(key).getAsBoolean();
+    }
     static Set<GameType> variants() {
-        return switch (id()) {
+        Set<GameType> result = switch (id()) {
             case "commander", "duelcommander" -> EnumSet.of(GameType.Commander);
             case "brawl" -> EnumSet.of(GameType.Brawl);
             default -> EnumSet.noneOf(GameType.class);
         };
+        if (enabled("twoHeadedGiant")) result.add(GameType.TwoHeadedGiant);
+        if (enabled("planechase")) result.add(GameType.Planechase);
+        return result;
     }
     static boolean commanders() { return id().equals("commander") || id().equals("duelcommander") || id().equals("brawl"); }
     static RegisteredPlayer register(Deck deck) {
@@ -33,13 +39,41 @@ final class BridgeMatchFormat {
         if(side>1)throw new IllegalArgumentException("Only a designated companion may be outside the deck");
         return RegisteredPlayer.forVariants(ForgeBridge.config.getAsJsonArray("decks").size(),variants(),deck,null,false,null,null);
     }
+    // One curated communal deck is valid for both two- and four-seat tables.
+    static List<forge.item.PaperCard> communalPlanes() {
+        var data = forge.StaticData.instance();
+        List<forge.item.PaperCard> cards = new ArrayList<>();
+        for (String name : List.of(
+            "Tazeem", "Celestine Reef", "Horizon Boughs",
+            "Mirrored Depths", "Tember City", "Academy at Tolaria West",
+            "Fields of Summer", "The Fourth Sphere", "Glimmervoid Basin",
+            "Goldmeadow", "The Great Forest", "Grixis",
+            "The Hippodrome", "Immersturm", "Isle of Vesuva",
+            "Izzet Steam Maze", "The Aether Flues", "Krosa",
+            "Lethe Lake", "Llanowar", "The Maelstrom",
+            "Minamo", "Murasa", "Naar Isle",
+            "Naya", "Otaria", "Panopticon",
+            "Agyrem", "Pools of Becoming", "Raven's Run",
+            "Sanctum of Serra", "Sea of Sand", "Shiv",
+            "Skybreen", "Sokenzan", "Stronghold Furnace",
+            "Chaotic Aether", "Mutual Epiphany", "Planewide Disaster",
+            "Spatial Merging")) {
+            data.attemptToLoadCard(name);
+            var card = data.getVariantCards().getCard(name);
+            if (card == null) throw new IllegalStateException("Missing planar card: " + name);
+            cards.add(card);
+        }
+        return cards;
+    }
     static void apply(GameRules rules) {
         rules.setAppliedVariants(variants());
+        rules.setSharedPlanarDeck(enabled("planechase"));
         rules.setDuelCommander(id().equals("duelcommander"));
     }
     static int startingLife(int requested) {
         // Local practice explicitly permits a custom life total; online variant rules stay fixed.
         if(ForgeBridge.config.has("localPractice")&&ForgeBridge.config.get("localPractice").getAsBoolean())return requested;
+        if(enabled("twoHeadedGiant"))return id().equals("commander") ? 60 : 30;
         if(id().equals("commander"))return 40;
         return commanders() ? (id().equals("brawl")?25:20) : requested;
     }

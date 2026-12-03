@@ -38,7 +38,7 @@ public sealed partial class ForgeBattlefieldController
         journalRoomReminder=false;
         if(sidebarDetailContent==null)return;
         Clear(sidebarDetailContent);
-        JournalText(sidebarDetailContent,"Empty",TapPaymentText("悬停卡牌查看详情","Hover over a card for details","カードにカーソルを合わせて詳細を表示"),14,12,385,18,HudMuted);
+        JournalText(sidebarDetailContent,"Empty",TapPaymentText("点击卡牌查看详情","Select a card to see its details","カードを選んで詳細を表示"),14,12,385,18,HudMuted);
         sidebarDetailContent.sizeDelta=new Vector2(sidebarDetailView.rect.width,64);
     }
 
@@ -156,7 +156,24 @@ public sealed partial class ForgeBattlefieldController
             const float pad=12;
             float bodyWidth=w-2*pad,artWidth=Mathf.Min(140,w*.31f);
             float portraitBottom=0;
-            if(saga){
+            if(IsPlanarDie(journalCard) || IsPlaneCard(journalCard)){
+                bool plane=IsPlaneCard(journalCard);
+                float h=plane?142:70;
+                if(scan!=null){
+                    var box=Rect(root,"PlanarArtwork",Vector2.zero,Vector2.zero);
+                    JournalPlace(box,pad,6,bodyWidth,h);
+                    var image=Rect(box,"Face",Vector2.zero,Vector2.zero).gameObject.AddComponent<Image>();
+                    bool rotate=plane && scan.rect.height>scan.rect.width;
+                    image.rectTransform.sizeDelta=rotate?new Vector2(h,bodyWidth):new Vector2(bodyWidth,h);
+                    image.rectTransform.localRotation=Quaternion.Euler(0,0,rotate?-90:0);
+                    image.sprite=scan;image.preserveAspect=true;image.raycastTarget=false;
+                    if(plane)JournalViewButton(root,scan,pad,8,JournalActionWidth);
+                }
+                top=scan==null?8:h+12;
+                top+=JournalHeading(root,"Name",title,pad,top,bodyWidth,26)+4;
+                top+=JournalText(root,"Type",type,pad,top,bodyWidth,15,HudMuted)+6;
+                JournalLine(root,pad,top,bodyWidth);top+=10;
+            }else if(saga){
                 float artHeight=artWidth*(f.cardTypes.Has(CardType.Creature)?1.80f:2.13f);
                 JournalArt(root,scan,f,false,w-pad-artWidth,10,artWidth,artHeight);
                 float toolX=w-pad-artWidth;
@@ -229,11 +246,7 @@ public sealed partial class ForgeBattlefieldController
         var label=Label(root,key,value,Vector2.zero,new Vector2(w,38),size,HudText);
         label.supportRichText=true;label.raycastTarget=false;MenuTypography.Use(label,MenuTypography.Face.Heading);
         label.alignment=TextAnchor.UpperLeft;
-        if(overArtwork){
-            var outline=label.gameObject.AddComponent<Outline>();
-            outline.effectColor=new Color32(20,17,25,244);
-            outline.effectDistance=Vector2.one*(1.35f*GamePreferences.TextScale);
-        }
+        if(overArtwork)MenuTypography.OutlineOnArt(label);
         float h=Mathf.Ceil(label.preferredHeight)+3;
         JournalPlace(label.rectTransform,x,y,w,h);
         return h;
@@ -292,7 +305,7 @@ public sealed partial class ForgeBattlefieldController
     private void JournalViewButton(RectTransform root,Sprite scan,float x,float y,float w)
     {
         var feature=JournalFeature(journalShown,journalFace);
-        bool sideways=journalLive.browse&&(JournalSubtype(feature,"Room")||feature?.cardTypes.Has(CardType.Battle)==true);
+        bool sideways=IsPlaneCard(journalCard)||journalLive.browse&&(JournalSubtype(feature,"Room")||feature?.cardTypes.Has(CardType.Battle)==true);
         var b=JournalButton(root,"ViewCard",TapPaymentText("查看卡面","View card","カード画像"),x,y,w,JournalActionHeight,()=>ShowJournalScan(scan,sideways));
         b.interactable=scan!=null;
     }

@@ -176,6 +176,8 @@ public sealed partial class MainMenuController
             var label = Label(background.transform, "Type", name, GamePreferences.Language == "ja-JP" ? 16 : 18, MenuVisualTheme.ArchivePaper, TextAnchor.MiddleLeft);
             Stretch(label.rectTransform, 12, 44, 0, 0);
             var number = Label(background.transform, "Count", count.ToString(), 19, MenuVisualTheme.MistBlue, TextAnchor.MiddleRight);
+            MenuTypography.Use(label, MenuTypography.Face.Control);
+            MenuTypography.Use(number, MenuTypography.Face.Control);
             Stretch(number.rectTransform, 234, 12, 0, 0);
         }
         foreach (var type in CurveCardTypes) TypeRow(type.ToString(), CurveTypeName(type), stats.types[type]);

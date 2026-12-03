@@ -52,10 +52,11 @@ public sealed partial class MainMenuController
             var slot=PickerCardSlot(panel,i);
             var art=PickerImage(panel,"CompanionCard_"+i,Color.white);
             Place(art.rectTransform,slot+new Vector2(-121,0),new Vector2(118,165));PickerArt(art,card);art.preserveAspect=true;
+            PickerCardDetailsEntry(panel,i,art,card,slot,RenderCompanionDeck);
             var label=PickerText(panel,"CompanionName_"+i,GamePreferences.CardName(card),20,MenuVisualTheme.ArchivePaper,TextAnchor.MiddleLeft);
             Place(label.rectTransform,slot+new Vector2(65,30),new Vector2(216,106));
             bool selected=DeckCompanion.IsSelected(currentDeck,new DeckEntry{setCode=card.setCode,collectorNumber=card.CollectorNumber});
-            PickerButton(panel,"ChooseCompanion_"+i,selected?DeckCompanion.Text("已指定","Designated","指定済み"):DeckCompanion.Text("设为行侣","Designate","相棒に指定"),slot+new Vector2(62,-53),new Vector2(206,42),()=>{
+            PickerButton(panel,"ChooseCompanion_"+i,selected?DeckCompanion.Text("已指定","Designated","指定済み"):DeckCompanion.Text("设为行侣","Designate","相棒に指定"),slot+new Vector2(109,-56),new Vector2(132,42),()=>{
                 if(DeckCompanion.Select(currentDeck,card,cards)){MarkDeckDirty();RefreshDeckGrids();}else SetStatus(DeckCompanion.Text("无法将该牌加入备牌。","Cannot add this card to the sideboard.","このカードをサイドボードに追加できません。"));
             },!selected);
         }

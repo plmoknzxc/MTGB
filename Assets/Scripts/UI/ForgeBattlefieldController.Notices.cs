@@ -253,7 +253,7 @@ public sealed partial class ForgeBattlefieldController
             .FirstOrDefault(c=>c.name==nativeName&&(sourceId==0||c.id==sourceId));
         // Keep a changed native name; a printing's translated original name would be wrong.
         if(card!=null&&(string.IsNullOrEmpty(card.originalName)||card.originalName==nativeName)&&catalog.TryGetValue(card.printingKey??"",out var definition))return GamePreferences.CardName(definition);
-        return nativeName;
+        return card?.token==true?GamePreferences.CardFaceName(nativeName):nativeName;
     }
     private string NoticeText(ForgeNotice notice)
     {
@@ -272,9 +272,18 @@ public sealed partial class ForgeBattlefieldController
         // JsonUtility can construct an empty DTO for an omitted nested field.
         string title=notice.sourceCard?.id>0?GamePreferences.CardFaceName(notice.sourceCard.name):notice.title;
         string value=notice.value??notice.message??"";
+        var roll=Regex.Match(value,@"^(?:Planar dice result:\s*|时空骰结果：\s*)(Blank|Chaos|Planeswalk)$");
+        if(roll.Success)return roll.Groups[1].Value switch {
+            "Blank"=>TapPaymentText("时空骰掷出空白。","Planar die rolled blank.","次元ダイスの結果は空白。"),
+            "Chaos"=>TapPaymentText("时空骰掷出混沌。","Planar die rolled chaos.","次元ダイスの結果はカオス。"),
+            _ when service?.IsRogueMatch==true=>TapPaymentText("掷出换境面。远征地点固定，换境异能照常触发。","Planeswalk rolled. Expedition battles stay on their plane. Planeswalk abilities still trigger.","プレインズウォーク。遠征の戦場は変わらず、能力は通常通り誘発する。"),
+            _=>TapPaymentText("时空骰掷出时空换境。","Planar die rolled planeswalk.","次元ダイスの結果はプレインズウォーク。")
+        };
         if(notice.kind=="notice") {
             if(value=="Attack declaration invalid")
                 return TapPaymentText("攻击宣告未通过，请调整攻击生物或攻击对象后再确认。","Adjust your attackers or their destinations, then confirm the attack.","攻撃クリーチャーまたは攻撃先を変更し、もう一度確定してください。");
+            if(notice.actorSeat>0 && notice.message==$"Player {notice.actorSeat} picked {value}")
+                value=CardTypeText.Term(value);
             var pick=Regex.Match(notice.message??value,@"^Player ([1-9][0-9]*) picked (Player ([1-9][0-9]*)|Red|Green|Blue|White|Black|Colorless)$");
             if(pick.Success&&int.TryParse(pick.Groups[1].Value,out int pickingSeat)&&view?.players?.Any(p=>p.seat==pickingSeat)==true){
                 string selection=RandomChoiceLabel(pick.Groups[2].Value);
@@ -377,9 +386,10 @@ public sealed partial class ForgeBattlefieldController
             noticeToast.anchoredPosition=new Vector2(0,-88);
             if(HudTheme!=null)StyleHudSurface(noticeToast,HudInk,HudEdge);
             else noticeToast.GetComponent<Image>().sprite=IntegratedUiUtility.RoundedRect(660,150,14);
-            var badge=Panel(noticeToast,"ResultBadge",Vector2.zero,new Vector2(96,96),new Color(.14f,.2f,.28f));
-            badge.GetComponent<Image>().sprite=IntegratedUiUtility.RoundedRect(96,96,16);
-            var symbol=Label(badge,"ResultValue","",Vector2.zero,new Vector2(88,84),30,Gold);symbol.supportRichText=false;symbol.fontStyle=FontStyle.Bold;
+            var badge=Rect(noticeToast,"ResultBadge",Vector2.zero,new Vector2(96,44));
+            var symbol=Label(badge,"ResultValue","",Vector2.zero,new Vector2(92,40),19,HudAccent);symbol.supportRichText=false;symbol.fontStyle=FontStyle.Bold;
+            var divider=Panel(noticeToast,"ResultDivider",Vector2.zero,new Vector2(1,32),HudEdge);
+            divider.GetComponent<Image>().raycastTarget=false;
             var viewport=Rect(noticeToast,"ResultBody",Vector2.zero,new Vector2(520,120));
             viewport.gameObject.AddComponent<Image>().color=Color.clear;
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -388,12 +398,12 @@ public sealed partial class ForgeBattlefieldController
             content.anchorMin=content.anchorMax=content.pivot=new Vector2(.5f,1);
             noticeScroll.viewport=viewport;noticeScroll.content=content;noticeScroll.horizontal=false;
             noticeScroll.movementType=ScrollRect.MovementType.Clamped;noticeScroll.inertia=false;
-            noticeBody=Label(content,"ResultText","",Vector2.zero,new Vector2(512,120),20,Paper);
+            noticeBody=Label(content,"ResultText","",Vector2.zero,new Vector2(512,120),20,HudText);
             noticeBody.supportRichText=false;
             noticeBody.rectTransform.anchorMin=noticeBody.rectTransform.anchorMax=noticeBody.rectTransform.pivot=new Vector2(.5f,1);
             noticeBody.rectTransform.anchoredPosition=new Vector2(-4,0);
             AddStackScrollIndicator(content);
-            var pending=Label(noticeToast,"ResultPending","",Vector2.zero,new Vector2(96,22),13,new Color(.67f,.73f,.8f));pending.supportRichText=false;
+            var pending=Label(noticeToast,"ResultPending","",Vector2.zero,new Vector2(94,22),13,HudMuted);pending.supportRichText=false;
             foreach(var graphic in noticeToast.GetComponentsInChildren<Graphic>())graphic.raycastTarget=false;
             noticeToast.gameObject.SetActive(false);
         }
@@ -451,18 +461,18 @@ public sealed partial class ForgeBattlefieldController
         PresentFlipHighlights(notice);
         var body=noticeBody;SetNamedPlayerText(body,NoticeText(notice));
         body.GetComponent<PreferenceText>().Apply();
-        float width=Mathf.Min(660,Mathf.Max(180,surface.rect.width-48));
-        body.rectTransform.sizeDelta=new Vector2(width-148,120);
+        float width=Mathf.Min(580,Mathf.Max(180,surface.rect.width-48));
+        body.rectTransform.sizeDelta=new Vector2(width-130,120);
         float preferred=Mathf.Ceil(body.preferredHeight)+2,maxHeight=Mathf.Max(60,Mathf.Min(300,surface.rect.height-140));
-        float height=Mathf.Clamp(preferred+24,Mathf.Min(150,maxHeight),maxHeight),viewportHeight=height-24;
+        float height=Mathf.Clamp(preferred+24,Mathf.Min(70,maxHeight),maxHeight),viewportHeight=height-24;
         // Restart feedback stays below the opponent's hand during the new opening.
         noticeToast.anchoredPosition=new Vector2(0,notice.kind=="restart"?-220:-88);
         noticeToast.sizeDelta=new Vector2(width,height);
-        noticeScroll.viewport.sizeDelta=new Vector2(width-140,viewportHeight);
-        noticeScroll.viewport.anchoredPosition=new Vector2(54,0);
+        noticeScroll.viewport.sizeDelta=new Vector2(width-122,viewportHeight);
+        noticeScroll.viewport.anchoredPosition=new Vector2(48,0);
         float contentHeight=Mathf.Max(preferred,viewportHeight);
-        noticeScroll.content.sizeDelta=new Vector2(width-140,contentHeight);
-        body.rectTransform.sizeDelta=new Vector2(width-148,contentHeight);
+        noticeScroll.content.sizeDelta=new Vector2(width-122,contentHeight);
+        body.rectTransform.sizeDelta=new Vector2(width-130,contentHeight);
         bool overflow=preferred>viewportHeight;
         body.alignment=overflow?TextAnchor.UpperLeft:TextAnchor.MiddleLeft;
         noticeScroll.SetScrollable(overflow);
@@ -474,13 +484,13 @@ public sealed partial class ForgeBattlefieldController
             noticeLayoutId=notice.id;noticeScroll.StopMovement();noticeScroll.content.anchoredPosition=Vector2.zero;
         }
         var badge=(RectTransform)noticeToast.Find("ResultBadge");
-        badge.anchoredPosition=new Vector2(-width*.5f+62,12);
-        var coin=notice.kind=="coin";
-        badge.GetComponent<Image>().sprite=coin?IntegratedUiUtility.Circle(96):IntegratedUiUtility.RoundedRect(96,96,16);
-        badge.GetComponent<Image>().color=coin?new Color(.27f,.2f,.07f):new Color(.12f,.22f,.34f);
-        badge.Find("ResultValue").GetComponent<Text>().text=ResultBadgeText(notice);
+        badge.anchoredPosition=new Vector2(-width*.5f+54,pendingNotices.Count>0?8:0);
+        var value=badge.Find("ResultValue").GetComponent<Text>();
+        value.text=ResultBadgeText(notice);
+        value.color=IsRejectedBlockNotice(notice)?RedesignOpponent:HudAccent;
+        ((RectTransform)noticeToast.Find("ResultDivider")).anchoredPosition=new Vector2(-width*.5f+104,0);
         var remaining=noticeToast.Find("ResultPending").GetComponent<Text>();
-        remaining.rectTransform.anchoredPosition=new Vector2(-width*.5f+62,-50);
+        remaining.rectTransform.anchoredPosition=new Vector2(-width*.5f+54,-17);
         remaining.text=pendingNotices.Count>0?TapPaymentText("还有 ","Next: ","残り ")+pendingNotices.Count:"";
     }
     private void ShowNoticeHistory()

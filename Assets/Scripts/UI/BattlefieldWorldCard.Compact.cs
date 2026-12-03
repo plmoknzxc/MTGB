@@ -22,7 +22,7 @@ public sealed partial class BattlefieldWorldCard
         compactKind=Label("Permanent type",Vector3.zero,new Vector2(.48f,.13f),.86f,TextAlignmentOptions.Left);
     }
 
-    void BindCompactFace(ForgeCardView value,Sprite art,bool inHand,Color stateAccent,bool activeOutline)
+    void BindCompactFace(ForgeCardView value,Sprite art,bool inHand,Color stateAccent,bool activeOutline,bool standaloneIllustration)
     {
         string type=value.currentType??value.originalType??"";
         var artLayout=table.artLayouts!=null?table.artLayouts.Find(art):null;
@@ -102,7 +102,13 @@ public sealed partial class BattlefieldWorldCard
         face.transform.localPosition=new Vector3(0,0,-.006f);
         face.transform.localScale=new Vector3(.988f,artHeight,1);
         bool rotatedBattle=false,sideIllustration=false;
-        var crop=art!=null?BattlefieldCardArtLayouts.IllustrationPixels(value,art,type,artLayout,.988f/artHeight,out rotatedBattle,out sideIllustration):default;
+        Rect crop=default;
+        if(art!=null){
+            float artAspect=.988f/artHeight;
+            crop=standaloneIllustration
+                ? BattlefieldCardArtLayouts.Fit(art.textureRect,new Rect(0,0,1,1),artAspect,new Vector2(.5f,.5f))
+                : BattlefieldCardArtLayouts.IllustrationPixels(value,art,type,artLayout,artAspect,out rotatedBattle,out sideIllustration);
+        }
         if(rotatedBattle){
             face.transform.localRotation=Quaternion.Euler(0,0,-90);
             face.transform.localScale=new Vector3(artHeight,.988f,1);

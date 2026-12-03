@@ -64,6 +64,7 @@ public sealed partial class BattlefieldWorldCard
 
     void SyncActionHintVisibility(bool visible)
     {
-        actionHintSurface.enabled=visible&&ActionHint!=BattlefieldWorldActionHint.None;
+        actionHintSurface.enabled=visible && ActionHint!=BattlefieldWorldActionHint.None
+            && (!BattlefieldCardDragCapture.Active || BattlefieldCardDragCapture.HeldBy(pointer));
     }
 }

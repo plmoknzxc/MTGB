@@ -62,17 +62,39 @@ def bulk(refresh=False):
     return archive
 
 
+# Forge embeds the oversized set in these collector numbers. The CDN publishes
+# the same physical printings as separate sets (for example HOP/OHOP33 = OHOP/33).
+def source_printing(key):
+    code, number = key.split('/', 1)
+    oversized = 'O' + code
+    if code in ('HOP', 'PC2', 'PCA') and number.startswith(oversized) and number[len(oversized):].isdigit():
+        return oversized + '/' + number[len(oversized):]
+    if key == 'PUNK/PLA031':
+        return 'OUNK/20241007'
+    return key
+
+
+def source_name(card):
+    # Forge prefixes the Duskmourn plane to distinguish it from the sorcery.
+    if card['key'] == 'PUNK/PLA031' and card['name'] == 'P-No Way Out':
+        return 'No Way Out'
+    if card['key'] == 'WHO/585' and card['name'] == 'Human-Time Lord Meta-Crisis':
+        return 'Human—Time Lord Meta-Crisis'
+    return card['name']
+
+
 def plan(archive):
     catalog = collections.defaultdict(list)
     for line in (ROOT / 'ForgeRuntime/catalog.jsonl').read_text(encoding='utf8').splitlines():
         card = json.loads(line)
         catalog[card['key']].append(card)
+    requested = {source_printing(key) for key in catalog}
     index = collections.defaultdict(list)
     with gzip.open(archive, 'rt', encoding='utf8') as source:
         for line in source:
             card = json.loads(line)
             key = card.get('set', '').upper() + '/' + card.get('collector_number', '')
-            if key in catalog:
+            if key in requested:
                 index[key].append(card)
     jobs, missing = [], []
     for key, candidates in catalog.items():
@@ -84,9 +106,9 @@ def plan(archive):
         if not safe(code) or not safe(number):
             missing.append({'key': key, 'reason': 'unsafe filename'})
             continue
-        matches = index.get(key, [])
+        matches = index.get(source_printing(key), [])
         # Never substitute a different printing or an unrelated card with the same number.
-        matches = [c for c in matches if normal(card['name']) in
+        matches = [c for c in matches if normal(source_name(card)) in
                    {normal(part.get(field, '')) for part in [c, *c.get('card_faces', [])]
                     for field in ('name', 'printed_name', 'flavor_name')}]
         if len(matches) != 1:

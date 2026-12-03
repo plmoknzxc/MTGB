@@ -8,6 +8,9 @@ public static partial class CardImageLibrary
 {
     private static readonly Dictionary<string,CacheEntry> ThumbnailCache=new(StringComparer.OrdinalIgnoreCase);
     private const long FullBudget=128L*1024*1024, ThumbnailBudget=96L*1024*1024;
+    // Leave enough detail for a two-hundred-pixel tile and high-density displays.
+    private const int ThumbnailWidth=384;
+    private const float ThumbnailMipBias=-.45f;
     private static long fullBytes,thumbnailBytes,cacheClock;
     private static float nextTrim;
 
@@ -58,14 +61,36 @@ public static partial class CardImageLibrary
         }
     }
 
-    private static Texture2D MakeThumbnail(Texture2D source)
+    private static Material clarityMaterial;
+    private static bool gpuScanFailed;
+
+    private static Texture2D PrepareScan(Texture2D source,bool thumbnail)
     {
-        const int width=256;
         int sourceWidth=source.width,sourceHeight=source.height;
-        if(sourceWidth<=width)return source;
+        int width=thumbnail?Mathf.Min(sourceWidth,ThumbnailWidth):sourceWidth;
         int height=Mathf.Max(1,Mathf.RoundToInt(sourceHeight*(float)width/sourceWidth));
-        if((SystemInfo.copyTextureSupport&UnityEngine.Rendering.CopyTextureSupport.RTToTexture)!=0)
-            return MakeGpuThumbnail(source,width,height);
+        bool resize=width!=sourceWidth;
+        // Large originals already have enough detail. Leave their full-size texture alone.
+        if(!resize && Mathf.Max(sourceWidth,sourceHeight)>1024)return source;
+        if(!gpuScanFailed && (SystemInfo.copyTextureSupport&UnityEngine.Rendering.CopyTextureSupport.RTToTexture)!=0)
+        {
+            if(clarityMaterial==null)
+            {
+                var shader=Resources.Load<Shader>("UI/CardScanClarity");
+                if(shader!=null && shader.isSupported)
+                    clarityMaterial=new Material(shader){hideFlags=HideFlags.HideAndDontSave};
+            }
+            if(clarityMaterial!=null || resize)
+            {
+                try { return PrepareGpuScan(source,width,height,thumbnail); }
+                catch(UnityException ex)
+                {
+                    gpuScanFailed=true;
+                    Debug.LogWarning("Card scan GPU filter unavailable: "+ex.Message);
+                }
+            }
+        }
+        if(!resize)return source;
         var pixels=source.GetPixels32();var result=new Color32[width*height];
         float sx=(float)sourceWidth/width,sy=(float)sourceHeight/height;
         for(int y=0;y<height;y++)
@@ -82,26 +107,34 @@ public static partial class CardImageLibrary
             }
         }
         var texture=new Texture2D(width,height,TextureFormat.RGBA32,true)
-        {name=source.name+"_Thumbnail",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,mipMapBias=.3f};
+        {name=source.name+"_Thumbnail",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,mipMapBias=ThumbnailMipBias};
         texture.SetPixels32(result);UnityEngine.Object.Destroy(source);
         return texture;
     }
 
-    private static Texture2D MakeGpuThumbnail(Texture2D source,int width,int height)
+    private static Texture2D PrepareGpuScan(Texture2D source,int width,int height,bool thumbnail)
     {
         var texture=new Texture2D(width,height,TextureFormat.RGBA32,true)
-        {name=source.name+"_Thumbnail",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,mipMapBias=.3f};
+        {name=thumbnail?source.name+"_Thumbnail":source.name,filterMode=source.filterMode,wrapMode=source.wrapMode,
+            mipMapBias=source.mipMapBias,anisoLevel=source.anisoLevel};
         // Allocate the GPU levels and discard their CPU copy before copying.
         // Applying afterwards would overwrite the freshly generated GPU image.
-        texture.Apply(false,true);
-        var descriptor=new RenderTextureDescriptor(width,height)
-        {graphicsFormat=texture.graphicsFormat,depthBufferBits=0,useMipMap=true,autoGenerateMips=false,mipCount=texture.mipmapCount};
-        var temporary=RenderTexture.GetTemporary(descriptor);
+        RenderTexture temporary=null;
         var previous=RenderTexture.active;bool srgb=GL.sRGBWrite;
         try
         {
+            texture.Apply(false,true);
+            var descriptor=new RenderTextureDescriptor(width,height)
+            {graphicsFormat=texture.graphicsFormat,depthBufferBits=0,useMipMap=true,autoGenerateMips=false,mipCount=texture.mipmapCount};
+            temporary=RenderTexture.GetTemporary(descriptor);
             GL.sRGBWrite=QualitySettings.activeColorSpace==ColorSpace.Linear;
-            Graphics.Blit(source,temporary);temporary.GenerateMips();
+            if(clarityMaterial!=null)
+            {
+                clarityMaterial.SetVector("_SampleStep",new Vector4((float)source.width/width,(float)source.height/height,0,0));
+                Graphics.Blit(source,temporary,clarityMaterial);
+            }
+            else Graphics.Blit(source,temporary);
+            temporary.GenerateMips();
             Graphics.CopyTexture(temporary,texture);
             UnityEngine.Object.Destroy(source);return texture;
         }
@@ -109,7 +142,7 @@ public static partial class CardImageLibrary
         finally
         {
             RenderTexture.active=previous;GL.sRGBWrite=srgb;
-            RenderTexture.ReleaseTemporary(temporary);
+            if(temporary!=null)RenderTexture.ReleaseTemporary(temporary);
         }
     }
 }

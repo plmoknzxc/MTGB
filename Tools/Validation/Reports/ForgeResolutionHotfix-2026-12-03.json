@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-03",
+  "previousReport": "ForgeSnapshot-2026-12-03.json",
+  "windowsRuntime": "8a48b07829d6adc060f05c682ac7410eaccf2eaa9ea29ca2a2ba0277a67f4e24",
+  "linux": {
+    "release": "20261203-linux-32",
+    "pid": "2873193",
+    "restarts": 0,
+    "state": "active",
+    "runtimeHash": "cb39e1f9bc32c61834fd2ea313da5efdbe97fb584f571103d3ba12b753ac49b1",
+    "publicDirectory": "MTGB-ROOMS/1",
+    "publicInstanceMatches": true,
+    "replaysWritable": true
+  },
+  "scenarios": {
+    "copy": {
+      "firstPriorityAfterCopy": 1,
+      "firstPriorityAfterCopyResolved": 1,
+      "stack": [
+        [
+          "Pact of the Titan",
+          2,
+          true
+        ],
+        [
+          "Pact of the Titan",
+          1,
+          false
+        ]
+      ],
+      "giants": [
+        1,
+        1
+      ]
+    },
+    "depart": {
+      "eliminatedSeat": 3,
+      "eliminatedOwnerPermanents": 0,
+      "cloneCopied": "Grizzly Bears"
+    },
+    "forest": {
+      "damage": 4,
+      "defenderLife": 16
+    },
+    "ordinary": {
+      "damage": 1,
+      "defenderLife": 19
+    },
+    "uro-decline": {
+      "life": 23,
+      "library": 59,
+      "hand": 1,
+      "landPlayed": false
+    },
+    "uro-accept": {
+      "life": 23,
+      "library": 59,
+      "hand": 0,
+      "landPlayed": true
+    }
+  },
+  "windowsResultsMatch": true,
+  "isolatedPortStartup": true,
+  "liveRoomsAtSwitch": 0,
+  "relatedLocalControls": [
+    "Loki team priority",
+    "four-seat departure and trample",
+    "commander-giant",
+    "paid-roll"
+  ],
+  "unityCardDetails": [
+    "M3C/277 天怒泰坦乌洛",
+    "HOP/OHOP14 茂翠林"
+  ],
+  "validationScope": "Scenarios run through the real match protocol in local Windows and staged production Linux Forge processes. The public directory was checked after activation. No end-to-end public client match in this batch."
+}

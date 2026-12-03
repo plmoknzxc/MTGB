@@ -21,10 +21,23 @@ public sealed partial class ForgeBattlefieldController
         :card.markerKind=="game"?card.helperArtName switch {
         "Day"=>TapPaymentText("白昼","Day","昼"),"Night"=>TapPaymentText("黑夜","Night","夜"),_=>card.name
     }:IsSpeedMarker(card)?card.helperArtName is "Max Speed" or "Max Speed!"?TapPaymentText("速度极限！","Max Speed!","最高速度！"):TapPaymentText("发动引擎！","Start Your Engines!","エンジン始動！"):card.name);
+    private static bool IsPlanarDie(ForgeCardView card) => card!=null && !card.faceDown && card.zone=="Command"
+        && (card.name=="Planar Dice" || card.helperArtName=="Planar Dice");
+    private static bool IsPlaneCard(ForgeCardView card) => card!=null && !card.faceDown &&
+        (PlaneType(card.currentType) || PlaneType(card.originalType));
+    private static bool PlaneType(string type) => type=="Plane" || type?.StartsWith("Plane ",StringComparison.Ordinal)==true;
+    private string PlanarDieRules() =>
+        TapPaymentText("在你的行动阶段、堆叠为空且你有优先权时，可以掷时空骰。本回合首次免费，此后每次比上次多支付一点法术力。空白面没有效果，混沌面引发混沌。",
+            "During your main phase, with priority and an empty stack, you may roll the planar die. The first roll each turn is free. Each subsequent roll costs one more mana. A blank does nothing. The chaos face causes chaos to ensue.",
+            "自分のメイン・フェイズにスタックが空で優先権を持つとき、次元ダイスを振れる。各ターンの初回は無料で、以後は１回ごとに１マナずつ増える。空白なら何も起こらず、カオスの面ならカオスが起こる。")
+        + "\n\n" + (service?.IsRogueMatch==true
+            ? TapPaymentText("远征中，换境面会触发换境异能。本场战斗始终留在当前时空。","In an expedition, the planeswalk face triggers planeswalk abilities. This battle stays on its current plane.","遠征ではプレインズウォークの能力が誘発するが、この戦闘中は同じ次元にとどまる。")
+            : TapPaymentText("换境面会触发时空换境异能。该异能结算时前往下一个时空。","The planeswalk face triggers the planeswalking ability. When it resolves, move to the next plane.","プレインズウォークの面が出ると能力が誘発し、解決時に次の次元へ移る。"));
     private string DisplayMarkerRules(ForgeCardView card)
     {
+        if(IsPlanarDie(card))return PlanarDieRules();
         if (card.markerKind != "game" || card.helperArtName is not ("Day" or "Night"))
-            return MarkerRules(card);
+            return PrintedRuleText(card,MarkerRules(card));
 
         // MID 019/020 helper faces. Only the turn-based condition changes for shared team turns.
         bool shared = view?.commanderEvent == OnlineRoomConfig.Loki;
@@ -70,7 +83,7 @@ public sealed partial class ForgeBattlefieldController
         }));
         if(card.markerKind=="game"&&card.helperArtName is "Day" or "Night"&&card.currentRules==(card.helperArtName=="Day"?"当前为白昼。":"当前为黑夜。"))
             return card.helperArtName=="Day"?TapPaymentText("当前为白昼。","It is currently day.","現在は昼です。"):TapPaymentText("当前为黑夜。","It is currently night.","現在は夜です。");
-        string rules=GeneratedPublicRuleText(card.currentRules??""),status=card.markerStatus??"",speed=SpeedMarkerValue(card);
+        string rules=GamePreferences.RuleText(card.currentRules??""),status=card.markerStatus??"",speed=SpeedMarkerValue(card);
         rules=GeneratedDepartureRules(card,rules)??rules;
         if(RegenerationSourceName(card)!=null&&rules=="Regeneration (if creature would be destroyed, regenerate it instead)")
             rules=GamePreferences.T(rules);
@@ -187,7 +200,6 @@ public sealed partial class ForgeBattlefieldController
     private static string GeneratedDepartureRules(ForgeCardView source,string rules)
     {
         if(source==null||source.faceDown||string.IsNullOrEmpty(source.name))return null;
-        if(NativeMessageText.TryTranslate(rules,out var generated))return generated;
         string name=GamePreferences.CardFaceName(source.name);
         if(rules=="Return exiled permanent to the battlefield.")
             return TapPaymentText("将被放逐的永久物移回战场。",rules,"追放されているパーマネントを戦場に戻す。");

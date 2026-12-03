@@ -26,7 +26,7 @@ public sealed partial class ForgeBattlefieldController
         }
         choicePointer.position = position;
         system.RaycastAll(choicePointer, choiceHits);
-        var button = choiceHits.Count == 0 ? null : choiceHits[0].gameObject.GetComponentInParent<Button>();
+        var button = BattlefieldCardDragCapture.DropHit(choiceHits)?.GetComponentInParent<Button>();
         choiceHits.Clear();
         return button != null && button.IsInteractable() ? button : null;
     }

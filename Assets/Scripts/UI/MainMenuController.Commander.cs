@@ -22,7 +22,7 @@ public sealed partial class MainMenuController
         if(sideboardCountText==null)return;
         int count=(currentDeck?.sideboard?.Sum(e=>Math.Max(0,e?.count??0))??0)+(IsCommandZoneEditor?currentDeck.commanders.Sum(e=>Math.Max(0,e?.count??0)):0);
         sideboardCountText.text=(IsCommandZoneEditor?DeckCompanion.Text("统帅区/备牌  ","Command / Side  ","統率領域/サイド  "):DeckCompanion.Text("备牌  ","Sideboard  ","サイドボード  "))+count;
-        PreferenceText.SetSize(sideboardCountText,IsCommandZoneEditor?20:24);
+        PreferenceText.SetSize(sideboardCountText,IsCommandZoneEditor?22:24);
         var binding=sideboardCountText.GetComponent<PreferenceText>();if(binding!=null)binding.Literal=true;
     }
     void PopulateCommandZone()
@@ -106,6 +106,8 @@ public sealed partial class MainMenuController
         bg.color=tile.Zone==MainMenuCardTileZone.Commander?MenuVisualTheme.LitSlate:MenuVisualTheme.ArchivePanel;
         bg.rectTransform.anchorMin=Vector2.zero;bg.rectTransform.anchorMax=new Vector2(1,0);
         bg.rectTransform.offsetMin=new Vector2(4,4);bg.rectTransform.offsetMax=new Vector2(-53,30);bg.raycastTarget=false;
-        var text=bg.GetComponentInChildren<Text>()??AddText(bg.transform,"DeckRole",role,14,Color.white,TextAnchor.MiddleCenter);text.text=role;Stretch(text.rectTransform,0,0,0,0);text.raycastTarget=false;
+        var text=bg.GetComponentInChildren<Text>()??AddText(bg.transform,"DeckRole",role,16,Color.white,TextAnchor.MiddleCenter);
+        MenuTypography.Use(text,MenuTypography.Face.Control);
+        text.text=role;Stretch(text.rectTransform,0,0,0,0);text.raycastTarget=false;
     }
 }

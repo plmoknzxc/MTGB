@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using UnityEngine;
@@ -20,12 +20,12 @@ public sealed partial class ForgeBattlefieldController
     private const float DuelMidlineInset=24;
     private float ArenaTableWidth => worldTable==null
         ? Mathf.Max(320,Mathf.Min(1320,surface.rect.width-560))
-        : Mathf.Max(320,surface.rect.width-340);
+        : Mathf.Max(320,surface.rect.width-(IsDuelTable?112:340));
 
     private sealed class WorldFieldLanes
     {
         public float supportWidth,cardWidth,rightExtension,rankPitch;
-        public int columns,creatures,lands,supportRows;
+        public int columns,creatures,lands,supportRows,creatureRanks,landRanks;
     }
     private readonly WorldFieldLanes ownFieldLanes=new(),otherFieldLanes=new();
     private WorldFieldLanes FieldLanes(bool own)=>own?ownFieldLanes:otherFieldLanes;
@@ -64,25 +64,105 @@ public sealed partial class ForgeBattlefieldController
         float landGaps=32*Math.Max(0,land.Count-1),creatureGaps=32*Math.Max(0,creatures.Count-1);
         float MainSpan(float cardWidth)=>Mathf.Max(landScale*cardWidth+landGaps,creatureScale*cardWidth+creatureGaps);
         float mainDemand=MainSpan(FullWorldCardWidth)+8;
-        float LaneSpan(List<ForgeCardView[]> groups,int rows){
+        float LaneSpan(List<ForgeCardView[]> groups,int rows,float cardWidth){
             if(groups.Count==0)return 0;
             float span=0;
             for(int i=0;i<groups.Count;i+=rows){
                 var a=groups[i][0];var b=groups[Math.Min(i+rows-1,groups.Count-1)][0];
-                span+=FullWorldCardWidth*Mathf.Max(Footprint(a,true),Footprint(b,true));
+                span+=cardWidth*Mathf.Max(Footprint(a,true),Footprint(b,true));
                 if(i+rows<groups.Count)span+=a.room||b.room||groups[i+rows][0].room?WorldRoomGap:8;
             }
             return span+64+(groups.Any(g=>g[0].room)?32:8);
         }
         bool paired=walkers.Count>0&&battles.Count>0;
-        float specialWidth=Mathf.Max(LaneSpan(walkers,1),LaneSpan(battles,1))*(paired?2:1);
+        worldTable.duelFieldSizing=IsDuelTable;
+        if(IsDuelTable){
+            // Price every lane at the candidate card size. A side lane must release
+            // width as its cards shrink, just as the creature and land lanes do.
+            float duelMainFactor=Mathf.Max(1,field.Where(c=>c.land||c.creature).Select(c=>Footprint(c,true)).DefaultIfEmpty(1).Max());
+            float heightFactor=field.Where(c=>c.land||c.creature).Select(c=>Footprint(c,false)).DefaultIfEmpty(1).Max();
+            float regularHeight=regular.Select(g=>Footprint(g[0],false)).DefaultIfEmpty(0).Max();
+            float specialHeight=Mathf.Max(walkers.Select(g=>Footprint(g[0],false)).DefaultIfEmpty(0).Max(),
+                                          battles.Select(g=>Footprint(g[0],false)).DefaultIfEmpty(0).Max());
+            // Each lane has fixed gutters and a width proportional to the card.
+            // Measure the cards once; the size search below only needs arithmetic.
+            (float slope,float padding) Span(List<ForgeCardView[]> groups,int rows){
+                float padding=LaneSpan(groups,rows,0);
+                return ((LaneSpan(groups,rows,FullWorldCardWidth)-padding)/FullWorldCardWidth,padding);
+            }
+            var single=Span(regular,1);var doubleRow=Span(regular,2);
+            var walker=Span(walkers,1);var battle=Span(battles,1);
+            float widestRegular=regular.Select(g=>Footprint(g[0],true)).DefaultIfEmpty(0).Max();
+            float regularGutter=regular.Any(g=>g[0].room)?96:72;
+            float specialFactor=Mathf.Max(walkers.Select(g=>Footprint(g[0],true)).DefaultIfEmpty(0).Max(),
+                                         battles.Select(g=>Footprint(g[0],true)).DefaultIfEmpty(0).Max());
+            // Price the physical ranks against the board edge. FitFieldBetweenHands
+            // fits both seats to the HUD together, after their footprints are known.
+            float fieldHeight=Mathf.Max(48,surface.rect.height*.5f-16-DuelMidlineInset);
+            plan.rightExtension=0;
+            bool Measure(float w){
+                float pitch=w*heightFactor+8;
+                int ranks=Mathf.Max(1,Mathf.FloorToInt(fieldHeight/pitch));
+                float gap=WorldVisibleGap(w);
+                float mainNeed=MainSpan(w)+8;
+                float specialNeed=Mathf.Max(walker.slope*w+walker.padding,battle.slope*w+battle.padding)*(paired?2:1);
+                float regularNeed=single.slope*w+single.padding;
+                plan.supportRows=regular.Count>1 && specialNeed==0 && regularNeed+mainNeed>usable &&
+                    regularHeight*w*2+16<=fieldHeight?2:1;
+                if(plan.supportRows==2)regularNeed=doubleRow.slope*w+doubleRow.padding;
+                float sideNeed=Mathf.Max(regularNeed,specialNeed);
+                // In overflow reserve a whole representative of each occupied lane
+                // (including the paging controls); distribute the rest by demand.
+                float minimumMain=mainCount==0?0:w*duelMainFactor+72;
+                float minimumSide=sideNeed==0?0:Mathf.Max(
+                    regularHeight>0?widestRegular*w+regularGutter:0,
+                    specialHeight>0?(w*specialFactor+72)*(paired?2:1):0);
+                float share=usable*sideNeed/Mathf.Max(1,sideNeed+mainNeed);
+                float mainRankNeed=mainNeed;
+                // First try a single rank of each kind. Extra ranks can take over
+                // only when their full tapped height fits in this half of the board.
+                if(ranks>(plan.lands>0?2:1) && mainCount>1)
+                    mainRankNeed=Mathf.Ceil(mainCount*.5f)*(w*duelMainFactor+gap)-gap+8;
+                float fairSide=sideNeed<=usable*.45f?sideNeed:Mathf.Max(share,usable-mainRankNeed);
+                plan.supportWidth=Mathf.Min(sideNeed,Mathf.Min(Mathf.Max(0,usable-minimumMain),Mathf.Max(minimumSide,fairSide)));
+                float duelMainSpace=Mathf.Max(1,usable-plan.supportWidth-8);
+                plan.columns=Mathf.Max(1,Mathf.FloorToInt((duelMainSpace+gap+.1f)/(w*duelMainFactor+gap)));
+                int creaturesNeeded=Mathf.CeilToInt(plan.creatures/(float)plan.columns);
+                int landsNeeded=Mathf.CeilToInt(plan.lands/(float)plan.columns);
+                plan.creatureRanks=plan.lands>0||creaturesNeeded>0?1:0;
+                plan.landRanks=landsNeeded>0?1:0;
+                int extra=ranks-plan.creatureRanks-plan.landRanks;
+                if(extra>0 && creaturesNeeded>1 && (creaturesNeeded>=landsNeeded || extra>1)){plan.creatureRanks++;extra--;}
+                if(extra>0 && landsNeeded>1)plan.landRanks++;
+                plan.rankPitch=pitch;
+                plan.cardWidth=w;
+                float supportHeight=w*(regularHeight*plan.supportRows+specialHeight)
+                    +(regularHeight>0?8:0)+(specialHeight>0?8:0)+(regularHeight>0&&specialHeight>0?16:0);
+                return plan.creatureRanks>=creaturesNeeded && plan.landRanks>=landsNeeded
+                    && (plan.creatureRanks+plan.landRanks)*pitch<=fieldHeight+.1f
+                    && sideNeed<=plan.supportWidth+.1f && supportHeight<=edge;
+            }
+            // Keep crowded pages readable instead of reducing the entire table
+            // to thumbnails to accommodate one exceptionally long lane.
+            float minGutters=(mainCount>0?72:0)+(paired?144:support.Length>0?regularGutter:0);
+            float minFactors=(mainCount>0?duelMainFactor:0)+Mathf.Max(widestRegular,specialFactor*(paired?2:1));
+            float low=Mathf.Max(48,Mathf.Min(116,(fieldHeight/2-8)/heightFactor,(usable-minGutters)/Mathf.Max(1,minFactors))),high=216;
+            if(Measure(high))return;
+            for(int i=0;i<12;i++){
+                float mid=(low+high)*.5f;
+                if(Measure(mid))low=mid;else high=mid;
+            }
+            Measure(Mathf.Max(48,low));
+            return;
+        }
+        float specialWidth=Mathf.Max(LaneSpan(walkers,1,FullWorldCardWidth),LaneSpan(battles,1,FullWorldCardWidth))*(paired?2:1);
         plan.supportRows=1;
-        float regularWidth=LaneSpan(regular,1);
-        float panReach=IsDuelTable?0:HorizontalPanLimit(1);
+        float regularWidth=LaneSpan(regular,1,FullWorldCardWidth);
+        float panReach=HorizontalPanLimit(1);
         if(regular.Count>1&&specialWidth==0&&mainDemand+regularWidth>usable+panReach
             &&2*FullWorldCardWidth*regular.Max(g=>Footprint(g[0],false))+16<=edge){
             plan.supportRows=2;
-            regularWidth=LaneSpan(regular,2);
+            regularWidth=LaneSpan(regular,2,FullWorldCardWidth);
         }
         float supportDemand=Mathf.Max(specialWidth,regularWidth);
         // Keep the left edge anchored. Only extend into the pannable area when
@@ -94,19 +174,12 @@ public sealed partial class ForgeBattlefieldController
         float preferredSide=Mathf.Max(supportDemand,Mathf.Min(500,tableWidth*.38f));
         plan.supportWidth=supportDemand==0?0:Mathf.Min(preferredSide,
             Mathf.Max(Mathf.Min(usable*.40f,supportDemand),usable-mainDemand));
-        if(IsDuelTable) {
-            // Give the main lanes two ranks before reserving room for a side lane.
-            float mainReserve=Mathf.Min(mainDemand,mainDemand*.5f+FullWorldCardWidth*.5f);
-            plan.supportWidth=Mathf.Min(supportDemand,Mathf.Max(usable*.4f,usable-mainReserve));
-        }
         float mainSpace=Mathf.Max(64,usable-plan.supportWidth-8);
         float width=FullWorldCardWidth;
         float mainFactor=field.Where(c=>c.land||c.creature).Select(c=>Footprint(c,true)).DefaultIfEmpty(1).Max();
-        if(!IsDuelTable) {
-            if(landScale>0)width=Mathf.Min(width,(mainSpace-landGaps)/landScale);
-            if(creatureScale>0)width=Mathf.Min(width,(mainSpace-creatureGaps)/creatureScale);
-            width=Mathf.Max(width,112*.88f);
-        }
+        if(landScale>0)width=Mathf.Min(width,(mainSpace-landGaps)/landScale);
+        if(creatureScale>0)width=Mathf.Min(width,(mainSpace-creatureGaps)/creatureScale);
+        width=Mathf.Max(width,112*.88f);
         if(support.Length>0){
             float availableSupport=plan.supportWidth-64;
             foreach(var c in support){
@@ -120,29 +193,6 @@ public sealed partial class ForgeBattlefieldController
         }
         int Columns(float w)=>MainSpan(w)<=mainSpace+.05f?Math.Max(1,mainCount):
             Mathf.Max(1,Mathf.FloorToInt((mainSpace+WorldVisibleGap(w)+.05f)/(w*mainFactor+WorldVisibleGap(w))));
-        if(IsDuelTable) {
-            int Capacity(float w)=>Mathf.Max(1,Mathf.FloorToInt((mainSpace+WorldVisibleGap(w))/(w*mainFactor+WorldVisibleGap(w))));
-            int Ranks(int count,int capacity)=>Mathf.CeilToInt(count/(float)capacity);
-            float heightFactor=field.Where(c=>c.land||c.creature).Select(c=>Footprint(c,false)).DefaultIfEmpty(1).Max();
-            bool Fits(float w) {
-                int capacity=Capacity(w),b=Ranks(plan.lands,capacity);
-                int a=Mathf.Max(b>0?1:0,Ranks(plan.creatures,capacity));
-                return a<=2 && b<=2 && (a+b)*(w*heightFactor+10)<=edge-DuelMidlineInset;
-            }
-            float high=Mathf.Max(48,width);
-            int maxRanks=Mathf.Clamp(plan.creatures,plan.lands>0?1:0,2)+Mathf.Min(2,plan.lands);
-            float floor=Mathf.Max(48,Mathf.Min(98.56f,((edge-DuelMidlineInset)/Mathf.Max(1,maxRanks)-10)/heightFactor));
-            float low=Mathf.Min(high,floor);
-            if(Fits(high))low=high;
-            else for(int i=0;i<12;i++) {
-                float mid=(low+high)*.5f;
-                if(Fits(mid))low=mid;else high=mid;
-            }
-            plan.cardWidth=low;
-            plan.columns=Capacity(low);
-            plan.rankPitch=low*heightFactor+10;
-            return;
-        }
         int columns=Columns(width);
         if(creatures.Count>columns&&land.Count>columns&&mainCount>columns*2)
             width=Mathf.Min(width,84/mainFactor);
@@ -154,7 +204,7 @@ public sealed partial class ForgeBattlefieldController
     private float DuelRankCenter(bool own,bool lands,int ranks)
     {
         var plan=FieldLanes(own);
-        int creatureRanks=Mathf.Clamp(Mathf.CeilToInt(plan.creatures/(float)plan.columns),1,2);
+        int creatureRanks=plan.creatureRanks;
         return (own?-1:1)*(DuelMidlineInset+((lands?creatureRanks:0)+ranks*.5f)*plan.rankPitch);
     }
 
@@ -215,17 +265,22 @@ public sealed partial class ForgeBattlefieldController
             }
             left=Mathf.Max(left,mainRight+20);
             bool paired=active.Contains(prefix+"Planeswalkers")&&active.Contains(prefix+"Battles");
-            if(own&&IsDuelTable&&active.Length>0){
-                float footerLeft=DuelFieldFooterLeft;
-                float bottomWidth=denseFieldRows[active[0]].viewport.rect.width;
-                if(paired&&active[0]==prefix+"Planeswalkers")
-                    bottomWidth=Mathf.Max(bottomWidth,sideWidth*.5f+denseFieldRows[prefix+"Battles"].viewport.rect.width);
-                if(left+32+bottomWidth>footerLeft-surface.rect.width*.5f){
-                    // Raise the row above the phase controls if this half has room.
-                    float occupied=active.Sum(k=>denseFieldRows[k].viewport.rect.height)+(active.Length-1)*16;
-                    if(paired)occupied-=Mathf.Min(denseFieldRows[prefix+"Planeswalkers"].viewport.rect.height,
-                        denseFieldRows[prefix+"Battles"].viewport.rect.height)+16;
-                    edge=Mathf.Min(edge,Mathf.Max(occupied+4,surface.rect.height*.5f-DuelFieldFooterTop-16));
+            if(IsDuelTable && active.Length>0){
+                var plan=FieldLanes(own);
+                // Keep a short side lane within reading distance of the main rows.
+                // The right edge is still available when either lane needs to grow.
+                if(!float.IsNegativeInfinity(mainRight))
+                    left=Mathf.Min(left,mainRight+Mathf.Max(32,plan.cardWidth*.32f));
+                float occupied=active.Sum(k=>denseFieldRows[k].viewport.rect.height)+(active.Length-1)*16;
+                if(paired)occupied-=Mathf.Min(denseFieldRows[prefix+"Planeswalkers"].viewport.rect.height,
+                    denseFieldRows[prefix+"Battles"].viewport.rect.height)+16;
+                edge=Mathf.Min(edge,DuelMidlineInset+Mathf.Max(occupied,(plan.creatureRanks+plan.landRanks)*plan.rankPitch));
+                if(own){
+                    float bottomWidth=denseFieldRows[active[0]].viewport.rect.width;
+                    if(paired&&active[0]==prefix+"Planeswalkers")
+                        bottomWidth=Mathf.Max(bottomWidth,sideWidth*.5f+denseFieldRows[prefix+"Battles"].viewport.rect.width);
+                    if(left+32+bottomWidth>DuelFieldFooterLeft-surface.rect.width*.5f)
+                        edge=Mathf.Min(edge,Mathf.Max(occupied+4,surface.rect.height*.5f-DuelFieldFooterTop-16));
                 }
             }
             foreach(var row in paired?new[]{new[]{"Support"},new[]{"Planeswalkers","Battles"}}:new[]{new[]{"Support"},new[]{"Planeswalkers"},new[]{"Battles"}}){
@@ -266,6 +321,9 @@ public sealed partial class ForgeBattlefieldController
     // remain unchanged; the hand, marker lanes and stack are outside these masks.
     private float InformationLaneInset(RectTransform parent,bool own,float left)
     {
+        // With the journal tucked away the middle of the screen is clear.
+        // FitFieldBetweenHands keeps the occupied rows clear of the seat plates.
+        if(IsDuelTable && sidebarCollapsed)return 0;
         float edge=left-44;
         // HUD clearance belongs to the unpanned table. A new priority snapshot
         // must not push the row away from a player who just dragged it into view.
@@ -314,6 +372,7 @@ public sealed partial class ForgeBattlefieldController
         // reserving a second artifact/enchantment row and shrinking every card.
         if(support&&supportCategories>1)rowCount=1;
         if(worldTable!=null&&support&&hasSupport&&supportCategories==1)rowCount=Math.Min(groups.Count,FieldLanes(own).supportRows);
+        if(IsDuelTable&&!support)rowCount=lands?FieldLanes(own).landRanks:FieldLanes(own).creatureRanks;
         int preferredColumns=Mathf.Clamp(Mathf.CeilToInt(groups.Count/(float)rowCount),1,support?5:6);
         float rowGap=support?5:gap;
         bool pairedSpecial=worldTable!=null&&support&&hasWalkers&&hasBattles&&(row.Contains("Planeswalkers")||row.Contains("Battles"));
@@ -442,7 +501,8 @@ public sealed partial class ForgeBattlefieldController
                 float pairTop=-(height-pairHeight)*.5f;
                 position.y=pairTop-footprints[i].yMax-(i%2==0?0:footprints[first].height+rowGap);
             }
-            item.pointer.SetLayout(position,card.tapped?(own?-12:12):0,item.face,false,i);
+            item.restingPosition=position;
+            item.pointer.SetLayout(position,item.restingRotation,item.face,false,i);
         }
     }
 }

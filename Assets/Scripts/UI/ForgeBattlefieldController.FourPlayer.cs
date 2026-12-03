@@ -191,8 +191,8 @@ public sealed partial class ForgeBattlefieldController
         float header=plate.rect.height;
         int capacity=FourSeatCapacity(bounds,header);
         // Each page keeps separate creature and support ranks, including short pages.
-        var front = new Queue<ForgeCardView[]>(field.Where(g => g[0].creature));
-        var back = new Queue<ForgeCardView[]>(field.Where(g => !g[0].creature).OrderByDescending(g => g[0].land));
+        var front = new Queue<ForgeCardView[]>(field.Where(g => g[0].creature).OrderBy(PriorPileSlot));
+        var back = new Queue<ForgeCardView[]>(field.Where(g => !g[0].creature).OrderByDescending(g => g[0].land).ThenBy(PriorPileSlot));
         var groups = new List<ForgeCardView[]>(field.Count);
         while (front.Count + back.Count > 0) {
             int takeFront=Math.Min(front.Count,Math.Max((capacity+1)/2,capacity-back.Count));
@@ -216,12 +216,15 @@ public sealed partial class ForgeBattlefieldController
             var title = plate.Find("Name").GetComponent<Text>();
             title.color=FourSeatColor(seat);
             title.text = player.eliminated ? TapPaymentText("已出局","Eliminated","敗退") : TapPaymentText("我的战场", "Your battlefield", "自分の戦場");
+            if(view.twoHeadedGiant)title.text+=" · "+OnlineRoomConfig.GiantLabel(player.seat);
             if(!player.eliminated && view.commanderEvent==OnlineRoomConfig.Loki)title.text=LokiRole(player.seat);
             plate.Find("Count").GetComponent<Text>().text = (player.battlefield?.Length ?? 0).ToString();
         } else {
             plate.Find("SeatAccent").GetComponent<Image>().color=FourSeatColor(player.seat);
             plate.Find("Life").GetComponent<Text>().text = player.life.ToString();
-            plate.Find("Avatar").GetComponent<PlayerAvatarGraphic>().SetAvatar(FourPlayerPortrait(player.seat));
+            var avatar=plate.Find("Avatar").GetComponent<PlayerAvatarGraphic>();
+            avatar.SetAvatar(FourPlayerPortrait(player.seat),battlefieldBadge:HudTheme!=null);
+            if(HudTheme!=null)DuelSurface(avatar.rectTransform,BattlefieldHudGraphic.Surface.Portrait,FourSeatColor(player.seat));
             int targetIndex = IsDeclaringAttack ? AttackOption("player",player.targetId) : OptionIndex("player:"+player.targetId);
             var target = plate.GetComponent<Button>();
             ShowSelectedPlayer(plate,targetIndex);
@@ -257,6 +260,7 @@ public sealed partial class ForgeBattlefieldController
             pageView.items[local]=arenaCards[cardKey];
             if(pageView.items[local].world!=null)pageView.items[local].world.SeatViewport=clip;
         }
+        RememberPileSlots(rowKey,groups,first,first+shown);
     }
 
     private RectTransform FourLocalPager()
@@ -268,7 +272,6 @@ public sealed partial class ForgeBattlefieldController
         FourSeatStripe(bar,FourSeatColor(seat));
         FourSeatCaption(bar,"Name",18,0,130,36,24);
         FourSeatCaption(bar,"Count",148,0,46,36,20).color=HudMuted;
-        FourSeatCaption(bar,"Tax",184,0,140,36,15).gameObject.SetActive(false);
         AddFourPageControls(bar,0,0);
         return bar;
     }
@@ -337,6 +340,7 @@ public sealed partial class ForgeBattlefieldController
     private void PresentFourSeatControls(RectTransform plate,ForgePlayerView player)
     {
         string name=PlayerDisplayName(player.seat);
+        if(view.twoHeadedGiant)name+=" · "+OnlineRoomConfig.GiantLabel(player.seat);
         if(view.commanderEvent==OnlineRoomConfig.Loki)name+=" · "+LokiRole(player.seat);
         SetNamedPlayerText(plate.Find("Name").GetComponent<Text>(),name,player.seat);
         var commander=plate.Find("CommanderName").GetComponent<Text>();

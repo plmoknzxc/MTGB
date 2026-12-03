@@ -35,7 +35,8 @@ internal sealed class MenuThemePackage
                     var pack=new MenuThemePackage(dir);
                     var keys=new[]{style.Hall,style.DeckBackdrop,style.ReplayBackdrop,style.BattlefieldBackdrop,
                         style.DuelSeatBackdrop,style.BattlefieldFrameAtlas,style.HandFramePath,style.SeatJointPath,
-                        style.JournalTabStrip,style.HeaderArt,style.DeckMaterial,style.ButtonSprite,style.ControlFont};
+                        style.JournalTabStrip,style.HeaderArt,style.DeckMaterial,style.ButtonSprite,style.ControlFont,
+                        style.MenuMotionMaterial};
                     foreach(var key in keys.Distinct())
                         pack.CheckFile(key);
                     if(keys.Any(k=>k?.StartsWith("art/",StringComparison.Ordinal)==true)||style.Motion=="tidelights")

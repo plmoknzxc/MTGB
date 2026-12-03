@@ -32,13 +32,16 @@ public final class BridgeLibraryKnowledge {
         return card.getGameTimestamp()+":"+card.getLayerTimestamp();
     }
     static boolean sharesKnowledge(Player viewer,Player holder) {
-        return viewer==holder || ForgeBridge.commanderActivity!=null
+        return viewer==holder || viewer!=null && holder!=null && viewer.isInGame() && holder.isInGame()
+            && viewer.getGame().getRules().hasAppliedVariant(forge.game.GameType.TwoHeadedGiant) && viewer.sameTeam(holder)
+            || ForgeBridge.commanderActivity!=null
             && ForgeBridge.commanderActivity.sharesCardKnowledge(viewer,holder);
     }
 
     static boolean visibleTo(Card card,Player viewer) {
         if(card.getView().canBeShownTo(viewer.getView()))return true;
-        if(ForgeBridge.commanderActivity==null || !ForgeBridge.commanderActivity.sharesHeroKnowledge(viewer))return false;
+        if(!viewer.getGame().getRules().hasAppliedVariant(forge.game.GameType.TwoHeadedGiant)
+            && (ForgeBridge.commanderActivity==null || !ForgeBridge.commanderActivity.sharesHeroKnowledge(viewer)))return false;
         for(var gui:ForgeBridge.guis) {
             Player ally=gui.controller.getPlayer();
             if(ally!=viewer && sharesKnowledge(viewer,ally) && card.getView().canBeShownTo(ally.getView()))return true;

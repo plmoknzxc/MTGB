@@ -1,0 +1,216 @@
+{
+  "date": "2026-12-03",
+  "runtime": "10e7e9d1e5ef5ee9b26ba8894b94595c14d2044efeff5023d3fd0aadaea66212",
+  "upstreamCompared": "154fbc3cae08ba640b6d909ba9f4ccc023d0bc2b",
+  "environment": "Local packaged Forge engine and MTGB bridge with controlled opening positions. No production server or Unity interaction.",
+  "reproduced": {
+    "priorityAfterCopy": {
+      "firstPriorityAfterCopy": 2,
+      "activeSeat": 1,
+      "stack": [
+        [
+          "Pact of the Titan",
+          2,
+          6,
+          true
+        ],
+        [
+          "Pact of the Titan",
+          1,
+          1,
+          false
+        ]
+      ]
+    },
+    "uroAttack": {
+      "before": {
+        "life": 20,
+        "library": 60,
+        "hand": 0
+      },
+      "after": {
+        "declined": true,
+        "life": 20,
+        "opponentLife": 14,
+        "hand": 0,
+        "library": 60
+      }
+    },
+    "greatForestCombat": {
+      "activePlane": "The Great Forest",
+      "unblockedCreature": "Horned Turtle",
+      "power": 1,
+      "toughness": 4,
+      "defenderLifeBefore": 20,
+      "defenderLifeAfter": 19
+    },
+    "concedeDuringRiseOfTheDarkRealms": {
+      "prompt": "Clone / InputConfirm",
+      "before": [
+        [
+          1,
+          [
+            "Swamp",
+            "Swamp",
+            "Swamp",
+            "Swamp",
+            "Swamp",
+            "Swamp",
+            "Swamp",
+            "Swamp",
+            "Swamp"
+          ],
+          [
+            "Clone"
+          ]
+        ],
+        [
+          2,
+          [],
+          []
+        ],
+        [
+          3,
+          [],
+          [
+            "Air Elemental"
+          ]
+        ],
+        [
+          4,
+          [
+            "Grizzly Bears"
+          ],
+          []
+        ]
+      ],
+      "after": {
+        "eliminatedSeats": [
+          3
+        ],
+        "airElementals": [
+          {
+            "owner": 3,
+            "battlefieldSeat": 1
+          }
+        ]
+      }
+    }
+  },
+  "controls": {
+    "improviseCancel": "Test-TapPayment.py improvise-cancel: 2 selected artifacts untapped, Herald of Anguish back in hand",
+    "loki": "Test-CommanderEvents.py, team priority: pass",
+    "normalConcede": "Test-FourSeatDeparture.py: seat 4 took 3 damage from Lightning Bolt then 4 from trample after seat 2 conceded",
+    "table": "Test-TableVariants.py commander-giant paid-roll: pass",
+    "sharedCommanderDamage": {
+      "setup": "Seat 3 already had 20 damage from Isamaru, Hound of Konda. It attacked seat 4 unblocked for 2.",
+      "ended": [
+        {
+          "seat": 1,
+          "life": 60,
+          "eliminated": false
+        },
+        {
+          "seat": 2,
+          "life": 60,
+          "eliminated": false
+        },
+        {
+          "seat": 3,
+          "life": 58,
+          "eliminated": true
+        },
+        {
+          "seat": 4,
+          "life": 58,
+          "eliminated": true
+        }
+      ]
+    }
+  },
+  "planechaseAIObservations": {
+    "model": "One unpiloted native AI, four untapped Plains; human passed. Two seeds, five AI turns per seed. A zero count is an observation of these openings only.",
+    "seeds": {
+      "4": {
+        "2": {
+          "cost": 0,
+          "plane": [
+            "The Aether Flues"
+          ],
+          "rollStack": false
+        },
+        "4": {
+          "cost": 0,
+          "plane": [
+            "The Aether Flues"
+          ],
+          "rollStack": false
+        },
+        "6": {
+          "cost": 0,
+          "plane": [
+            "The Aether Flues"
+          ],
+          "rollStack": false
+        },
+        "8": {
+          "cost": 0,
+          "plane": [
+            "The Aether Flues"
+          ],
+          "rollStack": false
+        },
+        "10": {
+          "cost": 0,
+          "plane": [
+            "The Aether Flues"
+          ],
+          "rollStack": false
+        }
+      },
+      "7": {
+        "2": {
+          "cost": 0,
+          "plane": [
+            "Tember City"
+          ],
+          "rollStack": false
+        },
+        "4": {
+          "cost": 0,
+          "plane": [
+            "Tember City"
+          ],
+          "rollStack": false
+        },
+        "6": {
+          "cost": 0,
+          "plane": [
+            "Tember City"
+          ],
+          "rollStack": false
+        },
+        "8": {
+          "cost": 0,
+          "plane": [
+            "Tember City"
+          ],
+          "rollStack": false
+        },
+        "10": {
+          "cost": 0,
+          "plane": [
+            "Tember City"
+          ],
+          "rollStack": false
+        }
+      }
+    }
+  },
+  "upstreamPRs": [
+    12785,
+    13024,
+    13133,
+    13154
+  ]
+}

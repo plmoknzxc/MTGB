@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Unity.Collections;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -40,11 +41,38 @@ public sealed class OnlineAiValidation : MonoBehaviour
         public void Concede()=>Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=view.matchId,requestId=sequence++,action=new GameAction{type=GameActionType.Concede,playerId=welcome.seat}});
     }
     static object Field(object value,string name)=>value.GetType().GetField(name,Private).GetValue(value);
-    public static void Run()
+    // Keep the real inspector's result but control when its awaiting room operations resume.
+    sealed class DelayedCommanderCheck : IDisposable
+    {
+        readonly Dictionary<string,Task<DeckCommanderInspector.Result>> cache;
+        readonly Task<DeckCommanderInspector.Result> original;
+        readonly TaskCompletionSource<DeckCommanderInspector.Result> delayed = new();
+        readonly string key;
+        public DelayedCommanderCheck(Task<DeckCommanderInspector.Result> original)
+        {
+            this.original = original;
+            cache = (Dictionary<string,Task<DeckCommanderInspector.Result>>)typeof(DeckCommanderInspector)
+                .GetField("cache", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+            key = cache.Single(entry => entry.Value == original).Key;
+            cache[key] = delayed.Task;
+        }
+        public void Dispose()
+        {
+            cache[key] = original;
+            delayed.TrySetResult(original.Result);
+        }
+    }
+    private OnlineRoomConfig fourSeatConfig;
+    public static void RunCommander() => StartValidation(new OnlineRoomConfig{formatId="commander",startingLife=40});
+    public static void RunGiantPlanechase() => StartValidation(new OnlineRoomConfig{
+        formatId="standard",startingLife=30,twoHeadedGiant=true,planechase=true});
+    public static void Run() => StartValidation(null);
+    private static void StartValidation(OnlineRoomConfig config)
     {
         Root="D:/project/MTGB/.tools/online-ai-1027/run-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"); Directory.CreateDirectory(Root); File.WriteAllText("D:/project/MTGB/.tools/online-ai-1027/latest.txt",Root);File.WriteAllText(Root+"/network-result.txt","RUNNING");
         var runner=new GameObject("OnlineAiValidation").AddComponent<OnlineAiValidation>();DontDestroyOnLoad(runner.gameObject);
-        runner.StartCoroutine(runner.Guard(runner.Validate()));
+        runner.fourSeatConfig=config;
+        runner.StartCoroutine(runner.Guard(config!=null ? runner.ValidateFourSeats() : runner.Validate()));
     }
     void Check(bool ok,string message)
     {
@@ -94,7 +122,8 @@ public sealed class OnlineAiValidation : MonoBehaviour
                 if(e.type==OnlineProtocol.ResyncState)p.view=ServerSnapshotJson.Deserialize<OnlineResyncMessage>(e.payload).view;
                 if(p.view!=null&&(e.type==OnlineProtocol.StartMatch||e.type==OnlineProtocol.ResyncState))p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
-            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="ai-1027",roomAction=action,reconnectToken=token,manifest=manifest,requestedRoomConfig=new OnlineRoomConfig{bestOf=3,startingLife=8}});
+            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="ai-1027",roomAction=action,reconnectToken=token,manifest=manifest,supportsFourSeats=true,supportsTableVariants=true,
+                requestedRoomConfig=fourSeatConfig ?? new OnlineRoomConfig{bestOf=3,startingLife=8}});
         };
         Check(p.net.StartClient(),name+" real UDP client started");return p;
     }
@@ -103,9 +132,124 @@ public sealed class OnlineAiValidation : MonoBehaviour
         var cards=CardDatabaseRepository.LoadAll();var result=new DeckDefinition{name=ai?"AI validation red":"Human validation lands",format="none"};
         void Add(string name,int count){var c=cards.First(c=>c.cardName==name&&!c.forgeAmbiguous&&!c.customContent);result.cards.Add(new DeckEntry{setCode=c.setCode,collectorNumber=c.CollectorNumber,count=count});}
         if(!ai)Add("Forest",60);
-        else {Add("Mountain",24);foreach(string n in new[]{"Goblin Guide","Monastery Swiftspear","Raging Goblin","Shock","Lightning Bolt","Lava Spike","Chain Lightning","Incinerate","Lightning Strike"})Add(n,4);}
+        else {
+            // This scenario specifically asserts a creature entered the battlefield.
+            // With burn spells an AI can win correctly without ever casting one.
+            Add("Mountain",24);
+            foreach (string creature in new[] { "Goblin Guide", "Monastery Swiftspear", "Raging Goblin",
+                "Goblin Bushwhacker", "Fanatical Firebrand", "Foundry Street Denizen",
+                "Jackal Pup", "Goblin Arsonist", "Legion Loyalist" })
+                Add(creature,4);
+        }
         return result;
     }
+    IEnumerator ValidateFourSeats()
+    {
+        service=OnlineMatchService.EnsureInstance();
+        Check(!service.IsOnline && service.StartDedicatedServer(Port),"Four-seat authority started");
+        var host=Connect("Host","create");
+        yield return Wait(()=>host.welcome!=null);
+        Check(host.welcome?.playerCapacity==4,"Room negotiated four seats");
+        var guest=Connect("Guest","join");
+        yield return Wait(()=>guest.welcome!=null);
+        Check(guest.welcome?.seat==2,"Second human joined");
+        var deck = new DeckDefinition{name="Four-seat lands",format=fourSeatConfig.formatId};
+        bool commander = deck.format == "commander";
+        deck.cards.Add(new DeckEntry{setCode="10E",collectorNumber="364",count=commander ? 99 : 60});
+        if (commander) {
+            deck.name = "Isamaru";
+            deck.commanders.Add(new DeckEntry{setCode="CHK",collectorNumber="19",count=1});
+        }
+        Probe observer = null;
+        if (commander) {
+            observer = Connect("Observer","spectate");
+            yield return Wait(()=>observer.welcome!=null);
+            Check(observer.welcome?.seat>4,"Observer joined the four-seat room");
+        }
+        host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=2,deck=deck});
+        yield return Wait(()=>host.error!=null);
+        Check(host.error!=null,"Human seat protected");host.error=null;
+        Task<DeckCommanderInspector.Result> inspection = null;
+        if (commander) {
+            inspection=DeckCommanderInspector.Inspect(deck);
+            yield return Wait(()=>inspection.IsCompleted,45);
+            Check(inspection.IsCompletedSuccessfully && inspection.Result.error==null,"Commander inspection completed");
+            using (new DelayedCommanderCheck(inspection)) {
+                host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=3,deck=deck});
+                yield return Wait(()=>host.lobby.aiPending);
+                Check(host.lobby.aiPending,"AI inspection reported pending");
+                observer.net.Shutdown();
+                yield return Wait(()=>!host.lobby.players.Any(p=>p.seat==observer.welcome.seat));
+                Check(!host.lobby.players.Any(p=>p.seat==observer.welcome.seat) && host.lobby.aiPending,
+                    "Unrelated observer leaving preserves the pending AI check");
+                guest.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
+                guest.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
+                guest.Send(OnlineProtocol.SetSpectator,new OnlineReadyMessage{ready=true});
+                yield return Wait(()=>guest.welcome.seat>4);
+                Check(guest.welcome.seat>4,"Player moved to spectators during deck submission");
+                guest.Send(OnlineProtocol.SetSpectator,new OnlineReadyMessage{ready=false});
+                yield return Wait(()=>guest.welcome.seat==2);
+                Check(guest.welcome.seat==2,"Player reclaimed a seat before earlier inspection completed");
+            }
+        }
+        foreach(int s in new[]{3,4}) {
+            if (!commander || s!=3) host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=s,deck=deck});
+            yield return Wait(()=>host.lobby?.players.Any(p=>p.seat==s && p.isAi && p.ready)==true || host.error!=null,45);
+            Check(host.lobby?.players.Any(p=>p.seat==s && p.isAi && p.ready && p.aiDeckName==deck.name)==true,"Ready AI in seat "+s+" "+host.error);
+        }
+        host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=3,remove=true});
+        if (commander) Check(host.lobby.players.Any(p=>p.seat==2 && !p.hasDeck && !p.ready),
+            "Returning player must submit and ready again despite the earlier queued request");
+        yield return Wait(()=>!host.lobby.players.Any(p=>p.seat==3));
+        Check(!host.lobby.players.Any(p=>p.seat==3) && host.lobby.players.Any(p=>p.seat==4 && p.isAi),"Remove targets only chosen AI");
+        host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=3,deck=deck});
+        yield return Wait(()=>host.lobby.players.Any(p=>p.seat==3 && p.isAi));
+        if (commander) {
+            var replacement = JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(deck));
+            replacement.name = "Replacement Isamaru";
+            using (new DelayedCommanderCheck(inspection)) {
+                host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=4,deck=replacement});
+                yield return Wait(()=>host.lobby.aiPending);
+                Check(host.lobby.aiPending && host.lobby.supportsAiCheckCancellation,"Replacement check is cancellable");
+                host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=4,cancelCheck=true});
+                yield return Wait(()=>!host.lobby.aiPending);
+                Check(!host.lobby.aiPending && host.lobby.players.Any(p=>p.seat==4 && p.ready && p.aiDeckName==deck.name),
+                    "Cancelling a replacement retains the previous ready AI");
+                host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=4,deck=replacement});
+                yield return Wait(()=>host.lobby.aiPending);
+                Check(host.lobby.aiPending,"Former host has a pending replacement before leaving");
+                host.net.Shutdown();
+                yield return Wait(()=>guest.lobby.hostSeat==guest.welcome.seat);
+                Check(guest.lobby.hostSeat==2 && !guest.lobby.aiPending && guest.lobby.players.Any(p=>p.seat==4 && p.aiDeckName==deck.name),
+                    "Successor inherits the original AI immediately on host departure");
+            }
+            host=guest;
+            guest=Connect("NewPlayer","join");
+            yield return Wait(()=>guest.welcome!=null);
+            Check(guest.welcome?.seat==1,"New human fills former host's seat");
+            host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=4,deck=replacement});
+            yield return Wait(()=>host.lobby.players.Any(p=>p.seat==4 && p.aiDeckName==replacement.name));
+            Check(host.lobby.players.Any(p=>p.seat==4 && p.ready && p.aiDeckName==replacement.name),"Successor replaces the inherited AI");
+            host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=4,cancelCheck=true});
+        }
+        foreach(var p in new[]{host,guest}) {
+            p.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
+            p.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
+        }
+        yield return Wait(()=>host.lobby.players.Count(p=>p.ready)==4,40);
+        Check(host.lobby.players.Count(p=>p.ready)==4,"Both humans and both bots ready "+host.error+" "+guest.error);
+        if (commander) Check(host.lobby.players.Any(p=>p.seat==4 && p.ready && p.aiDeckName=="Replacement Isamaru"),
+            "Late cancellation leaves the accepted replacement intact");
+        Check(guest.lobby.players.All(p=>string.IsNullOrEmpty(p.aiDeckName)),"AI deck selection private to host");
+        host.Send<object>(OnlineProtocol.RequestStartMatch,null);
+        yield return Wait(()=>host.view?.forge?.players?.Length==4 && guest.view?.forge?.players?.Length==4,50);
+        Check(host.view?.forge?.players?.Length==4 && guest.view?.forge?.players?.Length==4,"Both network clients received four-player game");
+        if (fourSeatConfig.twoHeadedGiant)
+            Check(new[]{host,guest}.All(p=>p.view.forge.twoHeadedGiant && p.view.forge.planechase &&
+                p.view.forge.players.All(player=>player.life==30)), "Both clients see Giant teams, Planechase and 30 life");
+        File.WriteAllText(Root+"/network-result.txt","PASS "+fourSeatConfig.formatId+" four-seat AI room");
+    }
+
     IEnumerator Validate()
     {
         service=OnlineMatchService.EnsureInstance();Check(!service.IsOnline,"Isolated service before validation");

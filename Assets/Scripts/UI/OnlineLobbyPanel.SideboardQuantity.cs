@@ -8,7 +8,7 @@ public sealed partial class OnlineLobbyPanel
 
     internal void SelectSideboardQuantity(OnlineSideboardCardTile tile)
     {
-        if (ready || OnlineMatchService.Instance?.LobbyState?.series?.betweenGames != true) return;
+        if (SideboardEditingLocked || OnlineMatchService.Instance?.LobbyState?.series?.betweenGames != true) return;
         quantityPrintingKey = tile.Entry.PrintingKey;
         quantityInSideboard = tile.IsSideboard;
         RefreshSideboardQuantityControls();
@@ -44,7 +44,7 @@ public sealed partial class OnlineLobbyPanel
     private void RefreshSideboardQuantityControls()
     {
         if (sideboardPageGroup == null) return;
-        bool editable = !ready && OnlineMatchService.Instance?.IsSpectator != true
+        bool editable = !SideboardEditingLocked && OnlineMatchService.Instance?.IsSpectator != true
             && OnlineMatchService.Instance?.LobbyState?.series?.betweenGames == true;
         foreach (var tile in sideboardPageGroup.GetComponentsInChildren<OnlineSideboardCardTile>())
         {

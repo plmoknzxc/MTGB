@@ -18,6 +18,7 @@ public sealed class DeckFormatLegality
     public static readonly string[] OnlineKeys = { "standard", "pioneer", "modern", "premodern", "legacy", "vintage", "pauper", "duelcommander", "brawl", "historic", "timeless", "none" };
     public static string FormatName(string key)
     {
+        if (SealedPool.Supports(key)) return SealedPool.Title(key);
         int index = Array.IndexOf(Keys, key);
         return index == 0 ? "标准赛" : index >= 0 ? Names[index] : "N/A";
     }
@@ -37,7 +38,16 @@ public sealed class DeckFormatLegality
     public void PrepareForValidation(string format, IReadOnlyList<CardDefinition> catalog)
     {
         if (format == "none") return;
-        if (!ReferenceEquals(indexedCatalog, catalog) || indexedCatalogCount != catalog.Count)
+        string key = Key(format, Current);
+        if (!snapshots.TryGetValue(key, out var rule)) snapshots[key] = rule = Parse(ResolvePath(format, Current));
+        bool needsEditions = rule.Sets.Count > 0;
+        if (format == "duelcommander")
+        {
+            string paperKey = Key("vintage", Current);
+            if (!snapshots.TryGetValue(paperKey, out var paper)) snapshots[paperKey] = paper = Parse(ResolvePath("vintage", Current));
+            needsEditions |= paper.HasSets;
+        }
+        if (needsEditions && (!ReferenceEquals(indexedCatalog, catalog) || indexedCatalogCount != catalog.Count))
         {
             nameSets.Clear();
             foreach (var card in catalog)
@@ -49,13 +59,6 @@ public sealed class DeckFormatLegality
                 sets.Add(set);
             }
             indexedCatalog = catalog; indexedCatalogCount = catalog.Count;
-        }
-        string key = Key(format, Current);
-        if (!snapshots.TryGetValue(key, out var rule)) snapshots[key] = rule = Parse(ResolvePath(format, Current));
-        if (format == "duelcommander")
-        {
-            string paperKey = Key("vintage", Current);
-            if (!snapshots.ContainsKey(paperKey)) snapshots[paperKey] = Parse(ResolvePath("vintage", Current));
         }
         if (rule.CommonOnly && commonDates == null) commonDates = ReadCommonDates(Path.Combine(ForgeCardCatalog.Root, "assets", "res", "editions"));
     }
@@ -87,17 +90,20 @@ public sealed class DeckFormatLegality
 
     public static List<string> Dates(string format)
     {
-        var result = new List<string>();
-        string folder = HasLocalSnapshots(format)
-            ? Path.Combine(LocalRoot, Folder(format))
-            : Path.Combine(Root, "Archived", Folder(format));
-        if (!Directory.Exists(folder)) return result;
-        foreach (string file in Directory.GetFiles(folder, "*.txt"))
+        var dates = new HashSet<string>(StringComparer.Ordinal);
+        void ReadDates(string folder)
         {
-            string date = Path.GetFileNameWithoutExtension(file);
-            if (DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-                result.Add(date);
+            if (!Directory.Exists(folder)) return;
+            foreach (string file in Directory.EnumerateFiles(folder, "*.txt"))
+            {
+                string date = Path.GetFileNameWithoutExtension(file);
+                if (DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+                    dates.Add(date);
+            }
         }
+        ReadDates(Path.Combine(LocalRoot, Folder(format)));
+        if (!HasLocalSnapshots(format)) ReadDates(Path.Combine(Root, "Archived", Folder(format)));
+        var result = new List<string>(dates);
         result.Sort((a, b) => string.CompareOrdinal(b, a));
         return result;
     }
@@ -113,7 +119,7 @@ public sealed class DeckFormatLegality
     public string Get(CardDefinition card, string format, string banlist, bool commander = false, bool companion = false)
     {
         if (card == null || string.IsNullOrWhiteSpace(card.cardName)) return "unknown";
-        if (format == "none") return "legal";
+        if (format == "none" || banlist == NoBanlist && DeckCommander.IsFormat(format)) return "legal";
         if (!snapshots.TryGetValue(Key(format, banlist), out var rule)) return "unknown";
         string name = card.cardName;
         if (banlist != NoBanlist)
@@ -158,7 +164,7 @@ public sealed class DeckFormatLegality
         Error = null;
         try
         {
-            if (format == "none") yield break;
+            if (format == "none" || banlist == NoBanlist && DeckCommander.IsFormat(format)) yield break;
             if (catalog == null) { Error = "卡牌目录尚未加载。"; yield break; }
             if (!ReferenceEquals(indexedCatalog, catalog) || indexedCatalogCount != catalog.Count)
             {
@@ -235,9 +241,12 @@ public sealed class DeckFormatLegality
     {
         if (banlist == NoBanlist || banlist == Current) banlist = Latest(format);
         if (banlist != Current && banlist != NoBanlist)
-            return HasLocalSnapshots(format)
-                ? Path.Combine(LocalRoot, Folder(format), banlist + ".txt")
+        {
+            string local = Path.Combine(LocalRoot, Folder(format), banlist + ".txt");
+            return HasLocalSnapshots(format) || File.Exists(local)
+                ? local
                 : Path.Combine(Root, "Archived", Folder(format), banlist + ".txt");
+        }
         if (format == "commander") return Path.Combine(Root, "Casual", "Commander.txt");
         if (format == "premodern") return Path.Combine(Root, "Casual", "Premodern.txt");
         if (format == "timeless")

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine.SceneManagement;
 
 public sealed partial class OnlineMatchService
@@ -13,7 +13,7 @@ public sealed partial class OnlineMatchService
     internal bool CanRequestEndReplay => EndReview!=null && (endReplay!=null || expectedReplays.Contains(EndReview.matchId) || decodingReplays.Contains(EndReview.matchId));
     private bool? endReplayChoice;
     private MatchReplay endReplay;
-    private byte[] endReplayBytes;
+    private ReplayPayload endReplayFile;
     private readonly System.Collections.Generic.Dictionary<string,bool> replaySaveChoices=new();
     private readonly System.Collections.Generic.HashSet<string> savingReplays=new();
     private Action leaveAfterReplaySave;
@@ -34,19 +34,19 @@ public sealed partial class OnlineMatchService
         if(OffersEndReplay && (expectedReplays.Contains(EndReview.matchId)||decodingReplays.Contains(EndReview.matchId)))
             replaySaveChoices[EndReview.matchId]=endReplayChoice==true;
         leaveAfterReplaySave=null;
-        EndReview = null; endReplay = null;endReplayBytes=null; endReplayChoice = null; EndReplayStatus = "";
+        endReplayFile?.Dispose();EndReview = null; endReplay = null;endReplayFile=null; endReplayChoice = null; EndReplayStatus = "";
         ReplayChoice = ReplayChoiceState.Undecided;
     }
 
-    private bool ReceiveEndReviewReplay(MatchReplay replay,byte[] bytes=null)
+    private bool ReceiveEndReviewReplay(MatchReplay replay,ReplayPayload file=null)
     {
         if(replaySaveChoices.TryGetValue(replay.matchId,out bool save)) {
             replaySaveChoices.Remove(replay.matchId);
-            if(save)StartCoroutine(SaveReceivedReplay(replay,bytes));
+            if(save)StartCoroutine(SaveReceivedReplay(replay,file));else file?.Dispose();
             return true;
         }
         if (EndReview == null || EndReview.matchId != replay.matchId) return false;
-        endReplay = replay;endReplayBytes=bytes;
+        endReplay = replay;endReplayFile=file;
         if (endReplayChoice==true) DecideEndReplay(true);
         return true;
     }
@@ -67,8 +67,8 @@ public sealed partial class OnlineMatchService
         ReplayChoice=save ? ReplayChoiceState.Waiting : ReplayChoiceState.Skipped;
         if (!save) { FinishReplayDeparture();return; }
         if (endReplay == null) return;
-        var ready=endReplay;var bytes=endReplayBytes;endReplay=null;endReplayBytes=null;
-        replaySaveChoices.Remove(ready.matchId);StartCoroutine(SaveReceivedReplay(ready,bytes));
+        var ready=endReplay;var file=endReplayFile;endReplay=null;endReplayFile=null;
+        replaySaveChoices.Remove(ready.matchId);StartCoroutine(SaveReceivedReplay(ready,file));
     }
 
     private bool WaitForChosenSave(Action leave)
@@ -107,17 +107,17 @@ public sealed partial class OnlineMatchService
         { OnlineLobbyPanel.OpenSideboarding();return; }
         SceneManager.LoadScene(MainSceneName);
     }
-    private System.Collections.IEnumerator SaveReceivedReplay(MatchReplay replay,byte[] bytes)
+    private System.Collections.IEnumerator SaveReceivedReplay(MatchReplay replay,ReplayPayload file)
     {
         if(!savingReplays.Add(replay.matchId))yield break;
         if(EndReview?.matchId==replay.matchId)ReplayChoice=ReplayChoiceState.Saving;
         string directory=ReplayRepository.Root;
-        var task=System.Threading.Tasks.Task.Run(()=>ReplayRepository.SaveReceived(bytes??ReplayRepository.Encode(replay),replay,directory));
+        var task=System.Threading.Tasks.Task.Run(()=>file==null?ReplayRepository.Save(replay,directory:directory):ReplayRepository.SaveFile(file.Path,ReplayRepository.DefaultName(replay),directory));
         while(!task.IsCompleted)yield return null;
         savingReplays.Remove(replay.matchId);
         replaySaveChoices.Remove(replay.matchId);
-        if(task.IsFaulted){string reason="录像保存失败："+task.Exception.GetBaseException().Message;UnityEngine.Debug.LogWarning(reason);if(EndReview?.matchId==replay.matchId){leaveAfterReplaySave=null;endReplay=replay;endReplayBytes=bytes;ReplayChoice=ReplayChoiceState.Failed;endReplayChoice=null;EndReplayStatus=reason;}yield break;}
-        ReplayRepository.NotifyChanged();
+        if(task.IsFaulted){string reason="录像保存失败："+task.Exception.GetBaseException().Message;UnityEngine.Debug.LogWarning(reason);if(EndReview?.matchId==replay.matchId){leaveAfterReplaySave=null;endReplay=replay;endReplayFile=file;ReplayChoice=ReplayChoiceState.Failed;endReplayChoice=null;EndReplayStatus=reason;}else file?.Dispose();yield break;}
+        file?.Dispose();ReplayRepository.NotifyChanged();
         if(EndReview?.matchId==replay.matchId){EndReplayStatus="录像已保存";ReplayChoice=ReplayChoiceState.Saved;FinishReplayDeparture();}
     }
 }

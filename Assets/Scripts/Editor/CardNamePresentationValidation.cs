@@ -94,7 +94,11 @@ public static class CardNamePresentationValidation
                 var art=Menu.transform.Find("NamePreview").GetComponent<Image>();
                 var missing=art.transform.Find("MissingArt").GetComponent<Text>();
                 Check(art.sprite!=null||!string.IsNullOrWhiteSpace(missing.text),"Local image missing without indicator");
-                Check(Menu.transform.Find("NameCanonical").GetComponent<Text>().text==canonical,"Preview canonical name differs");
+                Click(Find("InspectChoice"));yield return null;
+                var detail=Menu.transform.Find("ChoiceDetailShade/ReviewDetail");
+                Check(detail!=null&&calls==0,"Inspecting a named card submitted or lost its details");
+                Click(detail.GetComponentsInChildren<Button>().Single());yield return null;
+                Check(Find("NameConfirm").interactable,"Returning from details lost the named card");
                 yield return Shot(language+"-"+test+"-selected");
                 string localized=GamePreferences.CardFaceName(canonical);Search.text=localized;yield return null;
                 Check(Rows().Any(b=>b.name=="NameOption_"+expected),"Localized filter loses candidate");
@@ -109,8 +113,9 @@ public static class CardNamePresentationValidation
                 ui.Choose(expected,view.request.requestId);Check(calls==1,"Viewer submitted");
             }
             // Adapter-only optional-name contract: cancellation is supplied by the server.
-            var optional=new ForgeSeatView{seat=1,awaitingInput=true,players=Array.Empty<ForgePlayerView>(),request=new ForgeRequest{
-                requestId=990008,seat=1,kind="dialog",selectionPurpose="cardName",options=new[]{new ForgeOption{id="choice:0",cardName="Cancel",label="Cancel"},new ForgeOption{id="cancel",label="Cancel"}}}};
+            var optional=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/CardNames/therapy-cancel-name-choice.json"));
+            optional.request=new ForgeRequest{requestId=990008,seat=1,kind="dialog",selectionPurpose="cardName",
+                options=new[]{new ForgeOption{id="choice:0",cardName="Cancel",label="Cancel"},new ForgeOption{id="cancel",label="Cancel"}}};
             int cancelCalls=0,cancelIndex=-1;ui.Present(null,1,false,null,null,"");ui.Present(optional,1,true,i=>{cancelCalls++;cancelIndex=i;},null,"");yield return null;
             Check(Rows().Length==1,"Optional card Cancel omitted");Click(Find("NameCancel"));Check(cancelCalls==1&&cancelIndex==1,"Native optional cancellation mapped to card name");
         }

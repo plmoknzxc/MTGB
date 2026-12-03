@@ -257,26 +257,28 @@ public sealed class BattlefieldHudGraphic : Image
 
     void DrawPortraitRim(VertexHelper mesh, Rect r)
     {
-        float radius=Mathf.Min(r.width,r.height)*.45f;
-        Color silver=Color.Lerp(theme.ControlEdge,theme.ArchivePaper,.46f);
-        Arc(mesh,r.center,radius+.5f,0,360,1.4f,silver);
-        Color accent=targetable?(Color)theme.ArchivePaper:trim;
-        float sweep=targetable?164:68, thickness=targetable?3f:2f;
-        Arc(mesh,r.center,radius+3.5f,12,12+sweep,thickness,accent);
-        Arc(mesh,r.center,radius+3.5f,192,192+sweep,thickness,accent);
-    }
-
-    void Arc(VertexHelper mesh,Vector2 center,float radius,float start,float end,float width,Color tint)
-    {
-        int steps=Mathf.CeilToInt((end-start)/6), first=mesh.currentVertCount;
-        for(int i=0;i<=steps;i++){
-            float angle=Mathf.Lerp(start,end,(float)i/steps)*Mathf.Deg2Rad;
-            var normal=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
-            mesh.AddVert(center+normal*(radius-width*.5f),tint,inkUv);
-            mesh.AddVert(center+normal*(radius+width*.5f),tint,inkUv);
-            if(i==0)continue;
-            int k=first+i*2;
-            mesh.AddTriangle(k-2,k-1,k+1);mesh.AddTriangle(k-2,k+1,k);
+        var contour=BattlefieldPortraitShape.Contour;
+        float radius=BattlefieldPortraitShape.Radius(r);
+        float bevel=Mathf.Clamp(radius*.052f,1f,2.2f)+(targetable?1.15f:0f);
+        Color shadow=Color.Lerp(theme.SectionFill,Color.black,.54f);
+        Color darkMetal=Color.Lerp(shadow,trim,targetable?.8f:.36f);
+        Color lightMetal=Color.Lerp(trim,theme.ArchivePaper,targetable?.88f:.56f);
+        for(int i=0;i<contour.Length;i++){
+            Vector2 point=contour[i];
+            float light=Mathf.Clamp01(.54f+.36f*point.y-.31f*point.x);
+            Color metal=Color.Lerp(darkMetal,lightMetal,light);
+            mesh.AddVert(r.center+point*(radius-.6f),shadow,inkUv);
+            mesh.AddVert(r.center+point*(radius+.35f),metal,inkUv);
+            mesh.AddVert(r.center+point*(radius+bevel),metal,inkUv);
+            metal.a=0;
+            mesh.AddVert(r.center+point*(radius+bevel+.85f),metal,inkUv);
+        }
+        for(int i=0;i<contour.Length;i++){
+            int a=4*i,b=4*((i+1)%contour.Length);
+            for(int band=0;band<3;band++){
+                mesh.AddTriangle(a+band,b+band,a+band+1);
+                mesh.AddTriangle(a+band+1,b+band,b+band+1);
+            }
         }
     }
 

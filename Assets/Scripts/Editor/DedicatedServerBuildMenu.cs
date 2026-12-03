@@ -118,7 +118,7 @@ public static class DedicatedServerBuildMenu
             string safeRoot = Path.GetFullPath(streaming).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             foreach (string entry in Directory.GetFileSystemEntries(streaming))
             {
-                if (Path.GetFileName(entry) == "DeckFormats") continue;
+                if (Path.GetFileName(entry) is "DeckFormats" or "SealedBoosters.json" or "SealedBoosters.LICENSE.txt") continue;
                 string fullEntry = Path.GetFullPath(entry);
                 if (!fullEntry.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase) || (File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
                     throw new InvalidOperationException("拒绝清理输出目录之外的资源。");

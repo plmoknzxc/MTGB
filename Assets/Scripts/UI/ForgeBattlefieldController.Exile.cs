@@ -133,7 +133,9 @@ public sealed partial class ForgeBattlefieldController
             &&cards.Any(c=>c.zone=="Hand"&&c.ownerSeat==selection.seat);
         if(!fan.opponent)cards=PresentHandSources(cards,choosingHand);
         else if(IsRedesignLayout)cards=PresentRedesignSources(cards,fan,choosingHand);
-        if(choosingHand)SetOverlayLayer(parent,DecisionLayerOffset,true);
+        // Direct selection uses the same world-rendered hand and pager. Keep
+        // their drawing and hit-testing order in the hand while the hint is up.
+        if(choosingHand && worldTable==null)SetOverlayLayer(parent,DecisionLayerOffset,true);
         else if(IsRedesignLayout)SetOverlayLayer(parent,HandFaceLayer,true);
         else if(parent.TryGetComponent<Canvas>(out var handCanvas))
             // An overriding canvas at the root canvas's order can render behind

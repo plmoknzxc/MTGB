@@ -217,7 +217,7 @@ public static class ForgeBattlefieldValidation
                 if(id.StartsWith("attack:"))buttonName="Card_"+req.options[pick].attackerId;
                 if(id=="ok")buttonName="SkipCombatButton";
                 if(req.kind.Contains("Mulligan") && (id=="ok" || id=="cancel"))buttonName="Mulligan_"+id;
-                if(id=="cancel" && req.kind=="InputPassPriority")buttonName="UndoMana";
+                if(id=="undo-mana" && req.kind=="InputPassPriority")buttonName="UndoMana";
                 if(id=="cancel" && req.kind=="InputSelectTargets")buttonName="CancelTarget";
                 if(id.StartsWith("player:"))buttonName=view.players.First(p=>id=="player:"+p.targetId).seat==seat?"PlayerPlate":"OpponentPlate";
                 var button=UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).FirstOrDefault(b=>b.name==buttonName && b.gameObject.activeInHierarchy);

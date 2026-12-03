@@ -82,6 +82,10 @@ public sealed partial class MainMenuController : MonoBehaviour
     private Text collectionPageText;
     private const int CollectionPageSize = 18;
     private Coroutine collectionLoad;
+    private Coroutine collectionIndexBuild;
+    private CollectionTextIndex collectionIndex;
+    private IReadOnlyDictionary<string,string[]> indexedLocale;
+    private int indexedCatalog = -1;
     private readonly List<CardDefinition> filteredCollection = new List<CardDefinition>();
     private string cachedCollectionQuery;
     private int cachedCollectionFilter = -1;
@@ -170,6 +174,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         while (!GamePreferences.Ready || dataLoading || (ReturningToPuzzlePage && !dataReady)) yield return null;
         GamePreferences.BindScene();
         SetScreenVisible(startMenuContent, true);
+        if (RogueCampaignPanel.ReturnToCampaign) { OpenLocalPlayPage(); yield break; }
         var match = OnlineMatchService.Instance;
         if (match?.EditingCurrentPuzzle is bool modify)
         {
@@ -186,6 +191,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         }
         Debug.Log($"[Startup] Localized menu ready: {startupTimer.ElapsedMilliseconds} ms; locale={GamePreferences.Language}");
         if (ReplayBrowser.ReopenOnReturn) { ReplayBrowser.ReopenOnReturn = false; OnReplays(); }
+        EnsureCollectionIndex();
     }
 
     private static bool ReturningToPuzzlePage => OnlineMatchService.Instance?.EditingCurrentPuzzle.HasValue == true
@@ -427,6 +433,7 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     private void ApplyLoadedData(IReadOnlyList<CardDefinition> loadedCards)
     {
+        InvalidateCollectionIndex();
         puzzlePool=null;puzzleNames=null;puzzleDefinitions=null;puzzleSearchTerms=null;
         deckExchange=null;
         CardImageLibrary.ClearCache();
@@ -483,6 +490,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (AwaitCardData(ShowDeckBuilder)) return;
         SetScreenVisible(startScreenGroup, false);
         SetScreenVisible(deckBuilderGroup, true);
+        EnsureCollectionIndex();
         RefreshAllViews();
     }
 
@@ -502,6 +510,8 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     private void RefreshLocalizedDetails()
     {
+        if (indexedLocale != null && indexedLocale != GamePreferences.PublishedCardText)
+            InvalidateCollectionIndex();
         RefreshLocalModesEntry();
         RefreshAuxiliaryDeckLocale();
         RefreshCompanionEntry();
@@ -519,12 +529,17 @@ public sealed partial class MainMenuController : MonoBehaviour
             if(repaintArtwork)
             {
                 var face=tile.transform.Find("CardFace")?.GetComponent<Image>();
-                if(face!=null) BindTileArt(face,tile.Card,true);
+                if(face!=null) BindTileArt(face,tile.Card);
             }
             AddDeckRole(tile);
             ApplyLegality(tile);
         }
-        if(repaintArtwork&&IsDeckBuilderVisible()){cachedCollectionQuery=null;RefreshCollectionGrid();}
+        if(IsDeckBuilderVisible() && (repaintArtwork || indexedLocale == null))
+        {
+            EnsureCollectionIndex();
+            cachedCollectionQuery = null;
+            RefreshCollectionGrid();
+        }
     }
 
     private void CreateCollectionSearchToolbar()
@@ -638,6 +653,20 @@ public sealed partial class MainMenuController : MonoBehaviour
             return;
         }
         if(constructionFilterRefresh!=null){StopCoroutine(constructionFilterRefresh);constructionFilterRefresh=null;}
+        if (collectionQuery.Length > 0)
+        {
+            EnsureCollectionIndex();
+            if (collectionIndex == null && collectionIndexBuild != null)
+            {
+                if (collectionLoad != null) { StopCoroutine(collectionLoad); collectionLoad = null; }
+                cachedCollectionQuery = null;
+                ClearHighlightedTileInZone(MainMenuCardTileZone.Collection);
+                ClearChildren(collectionContent);
+                RefreshCollectionPagination(1);
+                SetText(collectionCountText, DeckCompanion.Text("正在搜索…", "Searching…", "検索中…"));
+                return;
+            }
+        }
         if (collectionLoad != null) { StopCoroutine(collectionLoad); collectionLoad = null; }
         ClearHighlightedTileInZone(MainMenuCardTileZone.Collection);
         ClearChildren(collectionContent);
@@ -646,8 +675,15 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (cachedCollectionQuery != collectionQuery || cachedCollectionFilter != collectionContentFilter)
         {
             filteredCollection.Clear();
+            var textMatches = collectionQuery.Length > 0 ? collectionIndex?.Find(collectionQuery) : null;
             for (int i = 0; i < cards.Count; i++)
-                if (MatchesConstructionFilter(cards[i]) && MatchesCollectionFilter(cards[i], collectionQuery, collectionContentFilter) && (advancedPredicate == null || advancedPredicate(cards[i]))) filteredCollection.Add(cards[i]);
+            {
+                var card = cards[i];
+                if (card == null || textMatches != null && !textMatches[i]) continue;
+                if (collectionContentFilter == 1 && card.customContent || collectionContentFilter == 2 && !card.customContent) continue;
+                if (textMatches == null && collectionQuery.Length > 0 && !MatchesCollectionFilter(card, collectionQuery, 0)) continue;
+                if (MatchesConstructionFilter(card) && (advancedPredicate == null || advancedPredicate(card))) filteredCollection.Add(card);
+            }
             advancedSearch.Order(filteredCollection);
             cachedCollectionQuery = collectionQuery;
             cachedCollectionFilter = collectionContentFilter;
@@ -671,6 +707,57 @@ public sealed partial class MainMenuController : MonoBehaviour
             scroll.verticalNormalizedPosition = 1f;
             if (scroll.verticalScrollbar != null) scroll.verticalScrollbar.SetValueWithoutNotify(1f);
         }
+    }
+
+    private void InvalidateCollectionIndex()
+    {
+        if (collectionIndexBuild != null) StopCoroutine(collectionIndexBuild);
+        collectionIndexBuild = null;
+        collectionIndex = null;
+        indexedLocale = null;
+        cachedCollectionQuery = null;
+    }
+
+    private void EnsureCollectionIndex()
+    {
+        if (!GamePreferences.Ready || cards.Count == 0) return;
+        var locale = GamePreferences.PublishedCardText;
+        int revision = CardDatabaseRepository.CatalogRevision;
+        if (indexedLocale == locale && indexedCatalog == revision) return;
+        InvalidateCollectionIndex();
+        indexedLocale = locale;
+        indexedCatalog = revision;
+        var snapshot = cards.ToArray();
+        bool english = GamePreferences.Language == "en-US";
+        var token = loadingCancellation.Token;
+        var build = Task.Run(() => new CollectionTextIndex(snapshot, locale, english, token), token);
+        collectionIndexBuild = StartCoroutine(PublishCollectionIndex(build));
+    }
+
+    private System.Collections.IEnumerator PublishCollectionIndex(Task<CollectionTextIndex> build)
+    {
+        yield return null;
+        while (!build.IsCompleted) yield return null;
+        if (build.IsCanceled) yield break;
+        if (build.IsFaulted)
+        {
+            Debug.LogWarning("Collection search index: " + build.Exception.GetBaseException().Message);
+            collectionIndexBuild = null;
+        }
+        else collectionIndex = build.Result;
+        if (IsDeckBuilderVisible() && collectionQuery.Length > 0) RefreshCollectionGrid();
+        if (collectionIndex != null)
+        {
+            var index = collectionIndex;
+            yield return null;
+            yield return index.CompleteDisplayText(IsDeckBuilderVisible, query =>
+            {
+                if (index != collectionIndex || query != collectionQuery) return;
+                cachedCollectionQuery = null;
+                if (IsDeckBuilderVisible()) RefreshCollectionGrid();
+            });
+        }
+        collectionIndexBuild = null;
     }
 
     private System.Collections.IEnumerator LoadCollectionPage(List<CardDefinition> page)
@@ -802,6 +889,23 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (parent == null || card == null) return;
         if(TryReuseDeckTile(card,count,zone))return;
 
+        var tile = CreateDeckTileFace(parent, card, count, zone, this, zone != MainMenuCardTileZone.Collection);
+        tile.SetSingleCopyDisplay(singleDeckCards&&zone is MainMenuCardTileZone.MainDeck or MainMenuCardTileZone.Sideboard);
+        AddDeckRole(tile);
+        tile.SetCount(count);
+        ApplyLegality(tile);
+        if (!singleDeckCards && ReferenceEquals(quantityCard, card) && quantityZone == zone)
+        {
+            quantityTile = tile;
+            tile.SetQuantityControls(true, CountTileCopies(card, zone),
+                DeckRepository.GetAllowedCopiesToAdd(currentDeck, card) > 0);
+            SetHighlightedTile(tile);
+        }
+    }
+
+    internal static MainMenuCardTile CreateDeckTileFace(RectTransform parent, CardDefinition card, int count,
+        MainMenuCardTileZone zone, IDeckTileActions owner, bool showCount)
+    {
         GridLayoutGroup grid = parent.GetComponent<GridLayoutGroup>();
         Vector2 size = grid != null ? grid.cellSize : new Vector2(126f, 176f);
 
@@ -822,7 +926,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         face.preserveAspect = true;
         BindTileArt(face,card);
         GameObject countBadge = null;
-        if (owned)
+        if (showCount)
         {
             Image countBackground = AddImage(tileObject.transform, "CountBackground", MenuVisualTheme.Recess);
             countBadge = countBackground.gameObject;
@@ -837,22 +941,13 @@ public sealed partial class MainMenuController : MonoBehaviour
         }
 
         MainMenuCardTile tile = tileObject.GetComponent<MainMenuCardTile>();
-        tile.Configure(this, card, zone);
-        tile.SetSingleCopyDisplay(singleDeckCards&&zone is MainMenuCardTileZone.MainDeck or MainMenuCardTileZone.Sideboard);
-        AddDeckRole(tile);
-        CreateQuantityControls(tile, countBadge);
+        tile.Configure(owner, card, zone);
+        CreateQuantityControls(tile, countBadge, owner);
         tile.SetCount(count);
-        ApplyLegality(tile);
-        if (!singleDeckCards && ReferenceEquals(quantityCard, card) && quantityZone == zone)
-        {
-            quantityTile = tile;
-            tile.SetQuantityControls(true, CountTileCopies(card, zone),
-                DeckRepository.GetAllowedCopiesToAdd(currentDeck, card) > 0);
-            SetHighlightedTile(tile);
-        }
+        return tile;
     }
 
-    private void CreateQuantityControls(MainMenuCardTile tile, GameObject countBadge)
+    private static void CreateQuantityControls(MainMenuCardTile tile, GameObject countBadge, IDeckTileActions owner)
     {
         var controls = new GameObject("QuantityControls", typeof(RectTransform));
         controls.transform.SetParent(tile.transform, false);
@@ -876,8 +971,8 @@ public sealed partial class MainMenuController : MonoBehaviour
         countText.fontStyle = FontStyle.Bold;
         Stretch(countText.rectTransform, 0f, 0f, 0f, 0f);
         tile.ConfigureQuantityControls(controls, countText, minus, plus, countBadge);
-        minus.onClick.AddListener(() => ChangeCardQuantity(tile, -1));
-        plus.onClick.AddListener(() => ChangeCardQuantity(tile, 1));
+        minus.onClick.AddListener(() => owner.ChangeCardQuantity(tile, -1));
+        plus.onClick.AddListener(() => owner.ChangeCardQuantity(tile, 1));
     }
 
     internal static Button CreateQuantityButton(Transform parent, string name, string symbol, float x)
@@ -1960,7 +2055,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         selectedCard = card;
         hoveredTile = null;
         if (cardArtPanel == null) cardArtPanel = CardArtPanel.CreateEmbedded(host,previewDetailsRect.GetComponent<ScrollRect>().verticalScrollbar);
-        cardArtPanel.Show(card, RefreshArtwork);
+        cardArtPanel.Show(card, RefreshArtwork, () => OpenLocalArtwork(card));
     }
 
     private void RefreshArtwork()

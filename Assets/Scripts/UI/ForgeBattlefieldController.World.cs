@@ -31,7 +31,7 @@ public sealed partial class ForgeBattlefieldController
     internal static string SicknessBadge=>GamePreferences.Language=="zh-CN"?"失调":"Zzz";
     void BindWorldCard(ArenaCard item,ForgeCardView card,int count,bool hand,int order,bool selected,bool actionable,BattlefieldWorldActionHint actionHint,BattlefieldExilePreview exile)
     {
-        TryBattlefieldArt(card,out var art);
+        ResolveBattlefieldArt(card,out var art,out bool standaloneIllustration);
         Color accent=selected?ForgePlayableGlow.ChosenLight:card.attacking?new Color(1,.4f,.23f):!hand&&actionable?new Color(.31f,.78f,.88f):new Color(.25f,.29f,.30f);
         if(card.land&&!hand&&!selected&&!actionable)RedesignLandPalette(card,out accent,out _);
         var attributes=AttributeStateLabels(card).ToList();
@@ -49,7 +49,7 @@ public sealed partial class ForgeBattlefieldController
         }
         var costs=WorldCosts(card);
         item.world.Bind(card,art,hand,count,order,accent,costs.main,costs.secondary,string.Join(" · ",attributes.Distinct()),costs,
-            selected||card.attacking||actionable&&actionHint==BattlefieldWorldActionHint.None,actionHint,exile:exile);
+            selected||card.attacking||actionable&&actionHint==BattlefieldWorldActionHint.None,actionHint,exile:exile,standaloneIllustration:standaloneIllustration);
     }
     void ClearWorldActionHints()
     {

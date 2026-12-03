@@ -288,6 +288,14 @@ public sealed class GamePreferences : MonoBehaviour
 
     [Serializable] private sealed class CardTextCorrection { public string name,expectedRules; }
     [Serializable] private sealed class CardTextCorrections { public CardTextCorrection[] entries; }
+    internal static Task<Dictionary<string,string>> ChineseDeckNames()
+    {
+        Dictionary<string,string[]> cached=null;
+        if(instance!=null)instance.catalogs.TryGetValue("zh-CN",out cached);
+        string path=Path.Combine(Application.streamingAssetsPath,"CardTranslations","zh-CN.txt");
+        return Task.Run(()=>(cached??ReadCards(path)).Where(p=>!string.IsNullOrWhiteSpace(p.Value[1]))
+            .ToDictionary(p=>p.Key,p=>p.Value[1],StringComparer.Ordinal));
+    }
     static Dictionary<string,string[]> ReadCards(string path)
     {
         var result=new Dictionary<string,string[]>(StringComparer.Ordinal);
@@ -319,6 +327,8 @@ public sealed class GamePreferences : MonoBehaviour
         if(File.Exists(remainingReviewed))Load(remainingReviewed,true);
         string reviewed=Path.Combine(Path.GetDirectoryName(path),Path.GetFileNameWithoutExtension(path)+".review.txt");
         if(File.Exists(reviewed))Load(reviewed,true);
+        string rogue=Path.ChangeExtension(path,"rogue.txt");
+        if(File.Exists(rogue))Load(rogue,true);
         return result;
 
         void Load(string file,bool fillMissing)
@@ -402,6 +412,7 @@ public sealed class GamePreferences : MonoBehaviour
         var mana=Regex.Match(source,@"^(?<cost>(?:\{[^{}]+\}\s*[,，]?\s*)*:\s*)?Add (?<symbols>(?:\{[^{}]+\}\s*)+)\.?$");
         if(mana.Success && Language!="en-US")
             return mana.Groups["cost"].Value+(Language=="ja-JP"?mana.Groups["symbols"].Value.Trim()+"を加える。":"加"+mana.Groups["symbols"].Value.Trim()+"。");
+        if(Ready && Language!="en-US" && PublishedAbilityText.TryLookup(source,out string rule))return rule;
         string name=TranslateNativeIdentity(source);
         if(Ready&&Language!="en-US"&&name==source&&Regex.IsMatch(Regex.Replace(source,@"\{[^}]*\}|<[^>]*>",""),@"[A-Za-z]{2,}"))RememberUntranslated(source);
         return name;
@@ -410,11 +421,35 @@ public sealed class GamePreferences : MonoBehaviour
     // the display-name registry; a trailing number may be a choice or a count.
     static string TranslateNativeIdentity(string value)
     {
-        if(cards.ContainsKey(value))return CardFaceName(value);
-        var suffix=Regex.Match(value,@" \([0-9]+\)\z");
-        string bare=suffix.Success?value.Substring(0,suffix.Index):value;
-        if(cards.ContainsKey(bare))return CardFaceName(bare);
-        return DeckTokenLinks.GeneratedTokenName(bare)??value;
+        return TryObjectName(value,out var name)?name:value;
+    }
+    // Only typed, known identities can be substituted inside engine messages.
+    // Never register an arbitrary sentence as a card or reinterpret a player name.
+    internal static bool TryObjectName(string value,out string localized)
+    {
+        localized=value;
+        if(string.IsNullOrEmpty(value))return false;
+        string name=value;
+        if(!cards.ContainsKey(name)&&name.EndsWith(")",StringComparison.Ordinal))
+            name=Regex.Replace(name,@" \([0-9]+\)\z","");
+        if(cards.ContainsKey(name)){localized=Field(name,1,name);return true;}
+        if(Language=="en-US")return false;
+        if(name=="Commander Effect"){localized=Language=="ja-JP"?"統率領域への置換効果":"统帅区替代效应";return true;}
+        if(name.StartsWith("Emblem",StringComparison.Ordinal)) {
+            var emblem=Regex.Match(name,@"^Emblem\s*[—-]\s*(.+)\z");
+            if(emblem.Success&&cards.ContainsKey(emblem.Groups[1].Value)){
+                localized=(Language=="ja-JP"?"紋章 — ":"徽记 — ")+Field(emblem.Groups[1].Value,1,emblem.Groups[1].Value);return true;
+            }
+        }
+        if(name.EndsWith("'s Effect",StringComparison.Ordinal)) {
+            var helper=Regex.Match(name,@"^(.+) \(\d+\)'s Effect\z");
+            if(helper.Success&&cards.ContainsKey(helper.Groups[1].Value)){
+                localized=Field(helper.Groups[1].Value,1,helper.Groups[1].Value)+(Language=="ja-JP"?"の効果":"的效果");return true;
+            }
+        }
+        string token=DeckTokenLinks.GeneratedTokenName(name);
+        if(token==null)return false;
+        localized=token;return true;
     }
     // Display boundary only: request predicates and response IDs remain native.
     // Unknown prose is retained with diagnostics, never silently replaced by a
@@ -484,7 +519,7 @@ public sealed class GamePreferences : MonoBehaviour
             }
         }
     }
-    public static string CardName(CardDefinition card) => Field(card,1,card?.cardName ?? "");
+    public static string CardName(CardDefinition card) => CardFaceName(card?.cardName);
     public static string CardFlavor(CardDefinition card)
     {
         if(card==null)return string.Empty;
@@ -495,38 +530,53 @@ public sealed class GamePreferences : MonoBehaviour
     public static string CardType(CardDefinition card) => CardTypeText.Line(Field(card,2,card?.GetTypeLine() ?? ""));
     public static string CardRules(CardDefinition card) => LocalizedRules(card?.cardName,card?.description,card?.PrintingKey,
         DisplayRules(Field(card,3,card?.description ?? ""),card!=null&&card.cardTypes.Has(global::CardType.Planeswalker)));
-    public static string FeatureName(CardFeatureDefinition feature) => Field(feature?.cardName, 1, feature?.cardName ?? "");
+    public static string FeatureName(CardFeatureDefinition feature) => CardFaceName(feature?.cardName);
     public static string CardFaceName(string canonicalName)
     {
         string name=canonicalName??"";
+        if(cards.ContainsKey(name)&&!name.Contains(" (",StringComparison.Ordinal))return Field(name,1,name);
         if(!cards.ContainsKey(name))name=Regex.Replace(name,@" \([0-9]+\)$","");
-        string localized=Field(name,1,name);
-        if(localized==name&&!cards.ContainsKey(name)) {
-            if(Language!="en-US"&&name=="Commander Effect")localized=NativeText(name);
-            else if(Language!="en-US"&&name.EndsWith("'s Effect",StringComparison.Ordinal)) {
-                var helper=Regex.Match(name,@"^(.+) \(\d+\)'s Effect\z");
-                if(helper.Success&&IsCardIdentity(helper.Groups[1].Value))
-                    localized=CardFaceName(helper.Groups[1].Value)+(Language=="ja-JP"?"の効果":"的效果");
-            }
-            if(localized==name)localized=DeckTokenLinks.GeneratedTokenName(name)??name;
-        }
+        if(!TryObjectName(name,out string localized))localized=name;
         EnsureIdentityNames();identityNames.Add(name);identityNames.Add(localized);
         string display=DisplayCardIdentities(localized);identityNames.Add(display);return display;
     }
     public static string FeatureType(CardFeatureDefinition feature, string fallback) => CardTypeText.Line(Field(feature?.cardName, 2, fallback));
     public static string FeatureRules(CardFeatureDefinition feature) => LocalizedRules(feature?.cardName,feature?.description,null,
         DisplayRules(Field(feature?.cardName, 3, feature?.description ?? ""),feature!=null&&feature.cardTypes.Has(global::CardType.Planeswalker)));
+    // Both catalog faces and runtime objects can contain native paragraphs.
+    // Keep mana symbols, localized prose and rich-text markup intact.
+    private static readonly Dictionary<string,string> nativeRules=new(StringComparer.Ordinal);
+    private static Dictionary<string,string[]> ruleCatalog;
+    private static int ruleRevision;
+    internal static string RuleText(string display)
+    {
+        if(string.IsNullOrEmpty(display))return display;
+        display=display.Replace("\\n","\n");
+        if(Language=="en-US"||!Regex.IsMatch(display,@"[A-Za-z]{2}"))return display;
+        if(ruleCatalog!=cards){nativeRules.Clear();ruleCatalog=cards;}
+        if(Ready&&ruleRevision==CardDatabaseRepository.CatalogRevision&&nativeRules.TryGetValue(display,out var text))return text;
+        text=NativeText(display);
+        if(Ready&&CardDatabaseRepository.LoadedCatalog!=null){
+            if(ruleRevision!=CardDatabaseRepository.CatalogRevision){nativeRules.Clear();ruleRevision=CardDatabaseRepository.CatalogRevision;}
+            if(nativeRules.Count>=2048)nativeRules.Clear();
+            nativeRules[display]=text;
+        }
+        return text;
+    }
     static string LocalizedRules(string name,string source,string printing,string display)
     {
+        display=RuleText(display);
         if(Ready&&Language!="en-US"&&BattleTextDiagnostics.HasEnglishProse(display)) {
-            display=string.Join("\n",display.Replace("\\n","\n").Split('\n').Select(line=>NativeMessageText.TryTranslate(line,out var text)?text:line));
-            if(BattleTextDiagnostics.HasEnglishProse(display))
-                BattleTextDiagnostics.Record("catalog-rules",source,display,new ForgeCardView{name=name,printingKey=printing});
+            BattleTextDiagnostics.Record("catalog-rules",source,display,new ForgeCardView{name=name,printingKey=printing});
         }
         return display;
     }
     static string DisplayRules(string rules,bool planeswalker) => !planeswalker ? rules :
         Regex.Replace(rules,@"(?:^|[\r\n\u3000])(?:忠誠度|忠诚值|Loyalty)\s*[:：]\s*[0-9０-９]+\s*$",string.Empty,RegexOptions.IgnoreCase);
+    internal static string PublishedRules(string name) => Field(name,3,null);
+    internal static string PublishedName(string name) => Field(name,1,null);
+    // Locale changes replace this completed table. A search index can safely read its snapshot on a worker.
+    internal static IReadOnlyDictionary<string,string[]> PublishedCardText => cards;
     static string Field(CardDefinition card,int column,string fallback) => Field(card?.cardName,column,fallback);
     static string Field(string name,int column,string fallback) => !string.IsNullOrEmpty(name) && cards.TryGetValue(name,out var value) && !string.IsNullOrWhiteSpace(value[column]) ? value[column] : fallback;
 

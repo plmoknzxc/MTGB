@@ -8,15 +8,19 @@ using UnityEngine.UI;
 public sealed class ReplayVideoExportDialog : MonoBehaviour
 {
     private static ReplayVideoExportDialog current;
-    private InputField folder,filename;
-    private Text status,pageText;
-    private Button confirm,previous,next;
-    private RectTransform entries;
+    private Text status;
+    private Button confirm;
     private Func<string,bool,int,int,int,bool> start;
     private int resolution,fps=30;
+#if !(UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR))
+    private InputField folder,filename;
+    private Text pageText;
+    private Button previous,next;
+    private RectTransform entries;
     private string[] directories=Array.Empty<string>();
     private string overwritePath;
     private int page;
+#endif
     private bool archiveStyle;
     public static void Show(string name,Func<string,bool,int,int,int,bool> onStart, bool archiveStyle = false)
     {
@@ -29,6 +33,16 @@ public sealed class ReplayVideoExportDialog : MonoBehaviour
     {
         var shade=ReplayWidgets.Panel(transform,"Shade",0,0,1920,1080,new Color(0,0,0,.75f));
         shade.anchorMin=Vector2.zero;shade.anchorMax=Vector2.one;shade.offsetMin=shade.offsetMax=Vector2.zero;
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+        var box=ReplayWidgets.Panel(transform,"ExportVideo",0,0,760,370,MenuVisualTheme.Panel);
+        var heading=ReplayWidgets.Label(box,"导出视频",0,133,690,48,30);
+        ReplayWidgets.Label(box,"分辨率",-186,68,280,34,18);
+        ReplayWidgets.Label(box,"帧率",155,68,280,34,18);
+        AddQualityOptions(box,-186,155,20);
+        status=ReplayWidgets.Label(box,"",0,-52,690,70,18);
+        ReplayWidgets.Button(box,"取消",-175,-128,260,()=>Destroy(gameObject));
+        confirm=ReplayWidgets.Button(box,"另存为并导出…",155,-128,300,()=>SaveVideo(name),true);
+#else
         var box=ReplayWidgets.Panel(transform,"ExportVideo",0,0,900,780,MenuVisualTheme.Panel);
         var heading=ReplayWidgets.Label(box,"导出视频",0,325,820,50,30);
         ReplayWidgets.Label(box,"输出目录",-320,265,180,40,20);
@@ -47,24 +61,54 @@ public sealed class ReplayVideoExportDialog : MonoBehaviour
         ReplayWidgets.Label(box,"文件名",-320,-160,180,42,20);
         filename=ReplayWidgets.Input(box,name+".mp4",55,-160,660);
         ReplayWidgets.Label(box,"画质",-320,-220,180,42,20);
-        Button size=null,rate=null;
-        size=ReplayWidgets.Button(box,"1080p",-110,-220,250,()=>{resolution=(resolution+1)%3;size.GetComponentInChildren<Text>().text=new[]{"1080p","1440p","4K"}[resolution];});
-        rate=ReplayWidgets.Button(box,"30 帧",175,-220,250,()=>{fps=fps==30?60:30;rate.GetComponentInChildren<Text>().text=fps+GamePreferences.T(" 帧");});
+        AddQualityOptions(box,-110,175,-220);
         status=ReplayWidgets.Label(box,"",0,-277,820,50,18);status.horizontalOverflow=HorizontalWrapMode.Wrap;
         ReplayWidgets.Button(box,"取消",-210,-342,300,()=>Destroy(gameObject));
         confirm=ReplayWidgets.Button(box,"开始后台导出",180,-342,360,Confirm,true);
+#endif
         if (archiveStyle)
         {
             shade.GetComponent<Image>().color = MenuVisualTheme.DialogShade;
             MenuVisualTheme.StyleDeckDialogSurface(box, heading);
             foreach (var button in box.GetComponentsInChildren<Button>()) MenuVisualTheme.StyleDeckTool(button, button == confirm);
+#if !(UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR))
             MenuVisualTheme.StyleSearchInput(folder);
             MenuVisualTheme.StyleSearchInput(filename);
+#endif
         }
+#if !(UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR))
         folder.onEndEdit.AddListener(value=>Browse(value));
         folder.onValueChanged.AddListener(_=>ResetOverwrite());filename.onValueChanged.AddListener(_=>ResetOverwrite());
         Browse(folder.text);
+#endif
     }
+
+    private void AddQualityOptions(Transform box,float left,float right,float y)
+    {
+        Button size=null,rate=null;
+        size=ReplayWidgets.Button(box,"1080p",left,y,250,()=>{resolution=(resolution+1)%3;size.GetComponentInChildren<Text>().text=new[]{"1080p","1440p","4K"}[resolution];});
+        rate=ReplayWidgets.Button(box,"30 帧",right,y,250,()=>{fps=fps==30?60:30;rate.GetComponentInChildren<Text>().text=fps+GamePreferences.T(" 帧");});
+    }
+
+#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+    private async void SaveVideo(string name)
+    {
+        confirm.interactable=false;
+        try
+        {
+            string initial=PlayerPrefs.GetString("Replay.VideoDirectory",ReplayRepository.VideoRoot);
+            if(initial==ReplayRepository.VideoRoot)Directory.CreateDirectory(initial);
+            if(!Directory.Exists(initial))initial=Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+            string path=await WindowsFileDialog.Choose(GamePreferences.T("导出视频"),initial,name+".mp4",".mp4");
+            if(this==null || path==null)return;
+            if(!string.Equals(Path.GetExtension(path),".mp4",StringComparison.OrdinalIgnoreCase))
+                throw new IOException("请使用 .mp4 扩展名。");
+            StartExport(path,File.Exists(path));
+        }
+        catch(Exception error){if(this!=null)status.text=error.Message;}
+        finally{if(confirm!=null)confirm.interactable=true;}
+    }
+#else
     private void ResetOverwrite(){overwritePath=null;if(confirm!=null)confirm.GetComponentInChildren<Text>().text=GamePreferences.T("开始后台导出");}
     private void Browse(string path)
     {
@@ -100,9 +144,14 @@ public sealed class ReplayVideoExportDialog : MonoBehaviour
             string destination=Path.Combine(directory,name+".mp4");
             bool overwrite=File.Exists(destination);
             if(overwrite&&overwritePath!=destination){overwritePath=destination;status.text=GamePreferences.T("文件已存在，再次确认将覆盖该视频。");confirm.GetComponentInChildren<Text>().text=GamePreferences.T("确认覆盖并导出");return;}
-            if(!start(destination,overwrite,new[]{1920,2560,3840}[resolution],new[]{1080,1440,2160}[resolution],fps)){status.text=GamePreferences.T("无法启动后台导出，请查看任务提示。");return;}
-            PlayerPrefs.SetString("Replay.VideoDirectory",directory);PlayerPrefs.Save();Destroy(gameObject);
+            StartExport(destination,overwrite);
         }catch(Exception e){status.text=e.Message;}
+    }
+#endif
+    private void StartExport(string destination,bool overwrite)
+    {
+        if(!start(destination,overwrite,new[]{1920,2560,3840}[resolution],new[]{1080,1440,2160}[resolution],fps)){status.text=GamePreferences.T("无法启动后台导出，请查看任务提示。");return;}
+        PlayerPrefs.SetString("Replay.VideoDirectory",Path.GetDirectoryName(destination));PlayerPrefs.Save();Destroy(gameObject);
     }
     private void OnDestroy(){if(current==this)current=null;}
 }

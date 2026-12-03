@@ -6,25 +6,39 @@ public sealed class OnlineRoomConfig
 {
     public static bool AllowsAnte(string formatId, bool allowCustomContent)
         => allowCustomContent && string.Equals(formatId, "none", StringComparison.Ordinal);
-    public int PlayerCapacity => formatId == "commander" ? 4 : 2;
+    public static bool AllowsGiant(string format) => format != "duelcommander" && format != "brawl" && !SealedPool.Supports(format);
+    public static int GiantStartingLife(string format) => format == "commander" ? 60 : 30;
+    public bool twoHeadedGiant, planechase;
+    public bool skipDeckCheck;
+    public bool UnrestrictedGiant => twoHeadedGiant && formatId == "none";
+    public int PlayerCapacity => twoHeadedGiant || formatId == "commander" ? 4 : 2;
+    public static int GiantTeam(int seat) => seat is 1 or 2 ? 1 : seat is 3 or 4 ? 2 : 0;
+    public static string GiantLabel(int seat) => GiantTeam(seat)==1
+        ? DeckCompanion.Text("甲队","Team A","チームA") : DeckCompanion.Text("乙队","Team B","チームB");
     public int startingLife = 20;
     public int firstPlayerSeat;
     public int bestOf = 1;
     public string formatId = "none";
+    public string[] sealedBoosters;
     public int commanderBracket;
     public bool noCommanderBanlist;
     public string commanderEvent;
     public bool UsesCommanderEventSettings => formatId=="commander" && (noCommanderBanlist || !string.IsNullOrEmpty(commanderEvent));
     public const string Arkenstone = "heart-of-the-mountain";
+    public const string Dragonstorm = "tarkir-dragonstorm", Pizza = "mystery-pizza", MiddleEarth = "rings-of-power";
+    public const string Frontier = "thunder-junction-bounties", Heroes = "final-fantasy-quests", Ixalan = "ixalan-inner-sun";
+    public static bool IsQuestParty(string id) => id is Frontier or Heroes or Ixalan;
+    public static bool IsSeriesParty(string id) => id is Dragonstorm or Pizza or MiddleEarth;
     public const string Nauctis = "nauctis-grand-marine-preview";
     public const string Loki = "god-of-mischief";
     public static string EventFor(string format, string id) =>
-        format == "commander" && (id == Arkenstone || id == Loki || id == Nauctis) ? id : "";
+        format == "commander" && (id == Arkenstone || id == Loki || id == Nauctis || IsSeriesParty(id) || IsQuestParty(id)) ? id : "";
     public static string WinnerLabel(ForgeSeatView view, int seat, string playerName) =>
+        view?.twoHeadedGiant == true && seat > 0 ? GiantLabel(seat) :
         seat <= 0 || view?.commanderEvent != Loki || view.lokiSeat < 1 ? playerName :
         seat == view.lokiSeat ? DeckCompanion.Text("洛基","Loki","ロキ") : DeckCompanion.Text("英雄阵营","The Heroes","ヒーローチーム");
     public static bool SeatWon(ForgeSeatView view, int winner, int seat) =>
-        winner > 0 && seat > 0 && (winner == seat || (view?.commanderEvent == Loki &&
+        winner > 0 && seat > 0 && (winner == seat || (view?.twoHeadedGiant == true && GiantTeam(winner) != 0 && GiantTeam(winner)==GiantTeam(seat)) || (view?.commanderEvent == Loki &&
             view.lokiSeat > 0 && seat <= 4 && winner <= 4 && winner != view.lokiSeat && seat != view.lokiSeat));
     public int minimumMainDeckSize = 60;
     public int maximumSideboardSize = 15;
@@ -105,6 +119,7 @@ public sealed class OnlineSeriesState
 
 public sealed class OnlineRoomMember
 {
+    public SealedPool sealedPool;
     public string aiDeckFingerprint;
     public bool isAi;
     public int playerCapacity = 2;
@@ -133,8 +148,16 @@ public sealed class OnlineRoomMember
 
 public sealed class OnlineRoomState : IDisposable
 {
-    public bool aiPending;
+    public int pendingAiSeat;
+    public bool aiPending => pendingAiSeat != 0;
     public long aiRevision;
+
+    public void CancelPendingAiCheck()
+    {
+        if (!aiPending) return;
+        ++aiRevision;
+        pendingAiSeat = 0;
+    }
     public int playDrawChooserSeat;
     public string roomId;
     public int hostSeat;

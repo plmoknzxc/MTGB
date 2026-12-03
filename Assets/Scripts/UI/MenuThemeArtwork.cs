@@ -26,7 +26,32 @@ public sealed class MenuThemeArtwork : MonoBehaviour
     {
         foreach (var artwork in FindObjectsByType<MenuThemeArtwork>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             if (artwork.role == Role.Start)
-                TidelightsMenuMotion.Apply(artwork.GetComponent<RawImage>(), MenuThemeCatalog.Current);
+                artwork.ApplyStartMotion(artwork.GetComponent<RawImage>(), MenuThemeCatalog.Current);
+    }
+
+    void ApplyStartMotion(RawImage image, MenuThemeStyle theme)
+    {
+        TidelightsMenuMotion.Apply(image, theme);
+        ApplyMotionMaterial(image, theme);
+    }
+
+    void ApplyMotionMaterial(RawImage image, MenuThemeStyle theme)
+    {
+        image.material = Application.IsPlaying(gameObject) && isActiveAndEnabled && GamePreferences.MenuMotionEnabled
+            ? theme.Load<Material>(theme.MenuMotionMaterial)
+            : null;
+    }
+
+    void OnEnable()
+    {
+        if (role == Role.Start && Application.IsPlaying(gameObject) && !string.IsNullOrEmpty(MenuThemeCatalog.Current.MenuMotionMaterial))
+            ApplyMotionMaterial(GetComponent<RawImage>(), MenuThemeCatalog.Current);
+    }
+
+    void OnDisable()
+    {
+        if (role == Role.Start && Application.IsPlaying(gameObject) && TryGetComponent<RawImage>(out var image))
+            image.material = null;
     }
 
     void Apply()
@@ -42,9 +67,11 @@ public sealed class MenuThemeArtwork : MonoBehaviour
         image.texture = theme.Load<Texture2D>(path);
         if (role == Role.Deck)
             image.material = theme.Load<Material>(theme.DeckMaterial);
+        else if (role != Role.Start)
+            image.material = null;
         if (TryGetComponent<AspectRatioFitter>(out var fit))
             fit.aspectRatio = image.texture != null ? (float)image.texture.width / image.texture.height : 16f / 9;
         if (role == Role.Start)
-            TidelightsMenuMotion.Apply(image, theme);
+            ApplyStartMotion(image, theme);
     }
 }

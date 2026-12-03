@@ -123,12 +123,26 @@ public sealed partial class ForgeBattlefieldController
 
     private bool FourWindowSelection => IsFourPlayerScene && (UsesTargetWindow || IsCardPickerRequest || FourCombatDecision);
 
+    private const int DuelTargetWindowThreshold=12;
+    private bool crowdedDuelTargets;
+    private static bool OpensCrowdedTargetWindow(ForgeRequest request)
+    {
+        if(request?.kind!="InputSelectTargets" || request.options==null)return false;
+        int candidates=0;
+        foreach(var option in request.options) {
+            if(!IsStackPickerCandidate(option.id))continue;
+            if(HasChoiceCard(option) && option.card.zone!="Battlefield")return false;
+            if(!option.disabled || option.selected)candidates++;
+        }
+        return candidates>=DuelTargetWindowThreshold;
+    }
+
     private bool UsesTargetWindow {
         get {
             var request=view?.request;
             if(!integrated||view?.awaitingInput!=true||request?.seat!=seat||request.options==null)return false;
             if(request.kind is "InputSelectTargets" or "SelectStackTarget")
-                return IsFourPlayerScene || request.options.Any(o=>o.id.StartsWith("stack:",StringComparison.Ordinal));
+                return IsFourPlayerScene || crowdedDuelTargets || request.options.Any(o=>o.id.StartsWith("stack:",StringComparison.Ordinal));
             return IsFourPlayerScene && request.kind=="InputSelectEntitiesFromList"
                 && request.options.Any(o=>IsStackPickerCandidate(o.id) && !o.id.StartsWith("card:",StringComparison.Ordinal))
                 && request.options.All(o=>IsStackPickerCandidate(o.id) || o.id is "ok" or "cancel" or "reset-targets" or "reset-cards");
@@ -251,7 +265,11 @@ public sealed partial class ForgeBattlefieldController
         var targetHints=choices.Select(e=>e.id.StartsWith("stack:",StringComparison.Ordinal)
             ?StackIncomingTargetHint(e.entry):(heading:"",body:e.entry.source==null?"":ZoneTargetHint(e.entry.source))).ToArray();
         float targetHintHeight=ZoneTargetHintHeight(targetHints.Select(h=>h.heading.Length>0?h.heading+"\n"+h.body:h.body).ToArray(),244);
-        float ordinalHeight=Mathf.Ceil(28*GamePreferences.TextScale),height=502+ordinalHeight+targetHintHeight,viewportHeight=height-104;
+        float inspectHeight=choices.Any(c=>c.entry.source is {faceDown:false} s&&!string.IsNullOrEmpty(s.name))?Mathf.Ceil(34*GamePreferences.TextScale)+6:0;
+        float ordinalHeight=Mathf.Ceil(28*GamePreferences.TextScale),height=502+ordinalHeight+targetHintHeight+inspectHeight,viewportHeight=height-104;
+        bool showNames=selecting && view.request.maxCount>1;
+        float summaryHeight=showNames?Mathf.Ceil(62*GamePreferences.TextScale)+12:0;
+        height+=summaryHeight;
         if(window==null) {
             window=Panel(surface,overview?"StackOverview":"StackList",Vector2.zero,new Vector2(width,height),new Color(.035f,.065f,.095f,.97f));
             if(overview)stackOverview=window;else stackList=window;
@@ -273,7 +291,7 @@ public sealed partial class ForgeBattlefieldController
         }
         string previousKey=overview?stackOverviewKey:stackListKey;
         if(previousKey!=key) {
-            var previousCards=window.GetComponentInChildren<ScrollRect>();
+            var previousCards=window.Find("Cards")?.GetComponent<ScrollRect>();
             float scrollPosition=previousCards?.horizontalNormalizedPosition??0;
             bool sameContext=previousKey!=null;
             var priorWidths=selecting && sameContext ? previousCards?.content.Cast<Transform>()
@@ -298,7 +316,7 @@ public sealed partial class ForgeBattlefieldController
             float titleHeight=Mathf.Max(32,Mathf.Ceil(title.preferredHeight)+4);
             title.rectTransform.sizeDelta=new Vector2(width-140,titleHeight);title.rectTransform.anchoredPosition=new Vector2(0,height*.5f-8-titleHeight*.5f);
             var close=StackIcon(window,"Close",StackControlIcon.Kind.Close,()=>{if(overview){stackBrowseOpen=false;stackOverview.gameObject.SetActive(false);}else ViewBattlefield();});((RectTransform)close.transform).anchoredPosition=new Vector2(width*.5f-30,height*.5f-24);
-            var content=Scroll(window,"Cards",new Vector2(0,5),new Vector2(width-40,viewportHeight));
+            var content=Scroll(window,"Cards",new Vector2(0,5-summaryHeight*.5f),new Vector2(width-40,viewportHeight));
             var scroll=content.parent.GetComponent<ScrollRect>();scroll.horizontal=true;scroll.vertical=false;scroll.movementType=ScrollRect.MovementType.Clamped;
             content.anchorMin=content.anchorMax=content.pivot=new Vector2(0,1);content.sizeDelta=new Vector2(Mathf.Max(width-40,choices.Count*264+52),viewportHeight);
             if(choices.Count==0)Label(window,"EmptyTargets",TapPaymentText("没有可选目标","No available targets","選択できる対象がありません"),Vector2.zero,new Vector2(width-80,48),21,HudMuted);
@@ -359,6 +377,14 @@ public sealed partial class ForgeBattlefieldController
                 PresentPreparedSpellFace(tile,entry.source,tile.sizeDelta);
                 PresentChosenSpellFace(tile,entry,art);
                 if(entry.kind=="spell")PresentComponentFace(tile,entry.source);
+                if(entry.source is {faceDown:false} shown && !string.IsNullOrEmpty(shown.name) && player==null){
+                    var inspect=Button(rim,"InspectChoice",TapPaymentText("查看详情","View details","詳細を見る"),Vector2.zero,
+                        new Vector2(236,inspectHeight-6),()=>InspectWindowCard(window,shown),Ink);
+                    var rect=(RectTransform)inspect.transform;
+                    rect.anchorMin=rect.anchorMax=rect.pivot=new Vector2(.5f,0);
+                    rect.anchoredPosition=new Vector2(0,-targetHintHeight-inspectHeight);
+                    if(HudTheme!=null)StyleZoneButton(inspect);
+                }
                 var button=tile.gameObject.AddComponent<Button>();button.targetGraphic=image;button.transition=Selectable.Transition.None;button.interactable=legal;
                 var colors=button.colors;colors.disabledColor=selecting&&!legal?new Color(.55f,.55f,.55f,1):Color.white;button.colors=colors;
                 // Browsing has no submit listener, including during targeting.
@@ -373,6 +399,19 @@ public sealed partial class ForgeBattlefieldController
                 }
             }
             Canvas.ForceUpdateCanvases();scroll.horizontalNormalizedPosition=sameContext?scrollPosition:0;
+            if(showNames) {
+                var names=choices.Where(c=>StackTargetSelected(c.id)).Select(c=>{
+                    var identity=PickerIdentity(c.entry,c.id,entries);
+                    string name=identity.player!=null?PlayerDisplayName(identity.player.seat)
+                        :c.entry.source?.faceDown==true?TapPaymentText("面朝下的牌","Face-down card","裏向きのカード")
+                        :!string.IsNullOrEmpty(c.entry.source?.name)?GamePreferences.CardFaceName(c.entry.source.name)
+                        :RequestOptionLabel(view.request.options[OptionIndex(c.id)]);
+                    if(identity.position>0)name=StackPositionLabel(identity.position)+" · "+name;
+                    int count=view.request.options[OptionIndex(c.id)].chosenCount;
+                    return count>1?name+" ×"+count:name;
+                });
+                PresentPickedNames(window,names,width-48,summaryHeight-8,height*.5f-52-summaryHeight*.5f);
+            }
         }
         if(selecting){
             foreach(var b in window.GetComponentsInChildren<Button>().Where(b=>b.name.StartsWith("StackListTarget_")||b.name.StartsWith("StackListChoice_"))) {
@@ -392,12 +431,42 @@ public sealed partial class ForgeBattlefieldController
             int reset=OptionIndex(resetId);
             var restart=BindDecisionButton(window,"Reset",TapPaymentText("重新选择","Reset","選び直す"),resetId,new Vector2(94,-height*.5f+26));
             restart.interactable=canAct&&!submitted&&reset>=0&&!view.request.options[reset].disabled;
-            if(IsFourPlayerScene&&skip>=0&&skip!=confirm){
+            if((IsFourPlayerScene || crowdedDuelTargets)&&skip>=0&&skip!=confirm){
                 var cancel=BindDecisionButton(window,"Cancel",TapPaymentText("取消","Cancel","キャンセル"),"cancel",new Vector2(184,-height*.5f+26));
                 ((RectTransform)accept.transform).anchoredPosition=new Vector2(-184,-height*.5f+26);
                 ((RectTransform)restart.transform).anchoredPosition=new Vector2(0,-height*.5f+26);
                 cancel.interactable=canAct&&!submitted&&!view.request.options[skip].disabled;
             }
             if(targetOrigin!=null)targetOrigin.gameObject.SetActive(false);if(targetArrow!=null)targetArrow.SetVisible(false);}
+    }
+    private void PresentPickedNames(RectTransform window,System.Collections.Generic.IEnumerable<string> names,float width,float height,float y)
+    {
+        var band=Panel(window,"SelectionSummary",new Vector2(0,y),new Vector2(width,height),HudRaised);
+        var heading=Label(band,"Count",TapPaymentText("已选","Selected","選択済み")+" "+view.request.selectedCount+" / "+view.request.maxCount,
+            Vector2.zero,Vector2.zero,17,HudAccent);
+        heading.horizontalOverflow=HorizontalWrapMode.Overflow;
+        float countWidth=Mathf.Min(width*.4f,Mathf.Ceil(heading.preferredWidth)+20);
+        heading.rectTransform.sizeDelta=new Vector2(countWidth,height);
+        heading.rectTransform.anchoredPosition=new Vector2((countWidth-width)*.5f,0);
+        heading.raycastTarget=false;
+        float textWidth=width-countWidth-24;
+        var list=Scroll(band,"PickedNames",new Vector2(countWidth*.5f,0),new Vector2(textWidth,height-8));
+        var label=Label(list,"Names","",Vector2.zero,new Vector2(textWidth-12,height),17,HudText);
+        label.supportRichText=false;label.raycastTarget=false;label.alignment=TextAnchor.MiddleLeft;
+        label.resizeTextForBestFit=false;label.horizontalOverflow=HorizontalWrapMode.Overflow;
+        var lines=new System.Collections.Generic.List<string>();
+        string line="",separator=TapPaymentText("、",", ","、");
+        foreach(string name in names) {
+            label.text=line.Length==0?name:line+separator+name;
+            if(line.Length>0 && label.preferredWidth>label.rectTransform.rect.width){lines.Add(line);line=name;}
+            else line=label.text;
+        }
+        lines.Add(line);label.text=string.Join("\n",lines);
+        label.horizontalOverflow=HorizontalWrapMode.Wrap;
+        float bodyHeight=Mathf.Max(height-8,Mathf.Ceil(label.preferredHeight)+4);
+        label.rectTransform.anchorMin=label.rectTransform.anchorMax=label.rectTransform.pivot=new Vector2(.5f,1);
+        label.rectTransform.sizeDelta=new Vector2(textWidth-12,bodyHeight);
+        list.sizeDelta=new Vector2(textWidth,bodyHeight);
+        if(bodyHeight>height-8)AddStackScrollIndicator(list);
     }
 }

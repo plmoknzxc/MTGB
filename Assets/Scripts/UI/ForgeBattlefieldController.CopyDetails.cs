@@ -26,7 +26,7 @@ public sealed partial class ForgeBattlefieldController
             if(text=="This creature gets +1/+1 for each Construct you control.")return TapPaymentText("你每操控一个组构体，此生物便得+1/+1。",text,"このクリーチャーは、あなたがコントロールしている構築物１体につき+1/+1の修整を受ける。");
             if(text=="At the beginning of your upkeep, you may have this creature become a copy of target creature, except it doesn't copy that creature's color and it has this ability.")return TapPaymentText("在你的维持开始时，你可以使此生物成为目标生物的复制品，但不复制该生物的颜色，且具有此异能。",text,"あなたのアップキープの開始時に、あなたはこのクリーチャーをクリーチャー１体を対象とし、そのコピーにしてもよい。ただし、そのクリーチャーの色はコピーせず、この能力を持つ。");
             if(text=="At the beginning of your next end step, sacrifice "+card.name+".")return TapPaymentText("在你的下一个结束步骤开始时，牺牲"+GamePreferences.CardFaceName(card.name)+"。",text,"あなたの次の終了ステップの開始時に、"+GamePreferences.CardFaceName(card.name)+"を生け贄に捧げる。");
-            return text;
+            return PrintedRuleText(card,text);
         }
         // Compare traits, not the stale copied oracle string. Keyword changes
         // remain in the shared keyword section and are not duplicated here.

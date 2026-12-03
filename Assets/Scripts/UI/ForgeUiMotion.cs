@@ -10,6 +10,7 @@ public sealed class ForgeUiMotion : MonoBehaviour
     private float startAngle, endAngle, elapsed, duration, arc;
     private Action completed;
     public bool IsMoving { get; private set; }
+    internal static float CardTravel(float t)=>t*(1+t*(1-t));
 
     public static ForgeUiMotion On(RectTransform rect)
     {
@@ -29,7 +30,7 @@ public sealed class ForgeUiMotion : MonoBehaviour
     {
         if (follow == destination && IsMoving) return;
         Pose(destination, (RectTransform)transform.parent, out var position, out var size, out var angle);
-        float lift=Mathf.Min(38,Vector2.Distance(((RectTransform)transform).anchoredPosition,position)*.07f);
+        float lift=Mathf.Min(12,Vector2.Distance(((RectTransform)transform).anchoredPosition,position)*.025f);
         if(continueFlight && IsMoving){
             // A pending spell can acquire a new row halfway through this same flight.
             // Preserve the clock and hand off directly for an unchanged dock.
@@ -62,8 +63,11 @@ public sealed class ForgeUiMotion : MonoBehaviour
         // first rendered frame. Keep visible intermediate poses on a slow frame.
         elapsed += follow!=null?Mathf.Min(Time.unscaledDeltaTime,.05f):Time.unscaledDeltaTime;
         float t = Mathf.Clamp01(elapsed / duration);
-        float eased = 1 - Mathf.Pow(1 - t, 3);
-        rect.anchoredPosition = Vector2.LerpUnclamped(start, end, eased) + Vector2.up * (Mathf.Sin(t * Mathf.PI) * arc);
+        // Card flights start promptly and brake into the slot. The arc settles
+        // on the same clock as the translation, including a moving destination.
+        float eased = follow!=null ? CardTravel(t) : 1-Mathf.Pow(1-t,3);
+        float elevation = follow!=null ? 4*eased*(1-eased) : Mathf.Sin(t*Mathf.PI);
+        rect.anchoredPosition = Vector2.LerpUnclamped(start, end, eased) + Vector2.up * (elevation * arc);
         rect.sizeDelta = Vector2.LerpUnclamped(startSize, endSize, eased);
         rect.localRotation = Quaternion.Euler(0, 0, Mathf.LerpAngle(startAngle, endAngle, eased));
         if (t < 1) return;

@@ -6,6 +6,7 @@ public sealed partial class ForgeBattlefieldController
     private RectTransform redesignHandBackplate;
     // Expanded top meets the player counter row's top (72 + 170 + 15).
     private const float RedesignHandTrayHeight=321,RedesignHandTrayLower=64,RedesignHandRestY=-59;
+    private float ownTrayHeight=RedesignHandTrayHeight;
     private const float RedesignOpponentHandStrip=90;
     private const float RedesignSourceGap=4,RedesignSourceGutter=8;
     private const float RedesignMinFaceWidth=144,LocalHandMinFaceWidth=112,HiddenHandMinFaceWidth=96,RedesignCardGap=8;
@@ -86,7 +87,18 @@ public sealed partial class ForgeBattlefieldController
         fan.navigation=null;fan.previous=null;fan.next=null;
         fan.available=fan.opponent?RedesignOtherHandWidth:RedesignHandWidth;
         bool besideCommander=zones.Contains("Command")&&RedesignSections(fan)["Command"].pinnedCommander;
-        int order=0,sectionOrder=0;
+        float sharedFaceWidth=166;
+        if(HudTheme!=null){
+            foreach(string zone in zones){
+                var section=RedesignSections(fan)[zone];
+                int capacity=section.pinnedCommander?2:RedesignGalleryCapacity(section.width,section.minimumFaceWidth);
+                section.pageSize=Mathf.Clamp(section.count,1,capacity);
+                if(fan.browseSources&&!section.pinnedCommander&&zone!=fan.browsedSource)continue;
+                float space=section.width-RedesignSourceGutter-(section.pageSize-1)*RedesignCardGap;
+                sharedFaceWidth=Mathf.Min(sharedFaceWidth,Mathf.Max(1,space/section.pageSize));
+            }
+        }
+        int order=0;
         foreach(string zone in zones){
             var section=RedesignSections(fan)[zone];var members=cards.Where(c=>RedesignSource(c)==zone).ToArray();
             if(section.region==null){
@@ -114,15 +126,11 @@ public sealed partial class ForgeBattlefieldController
                 seam.a=.26f;
                 section.divider.GetComponent<UnityEngine.UI.Image>().color=seam;
             }
-            section.divider.gameObject.SetActive(sectionOrder++>0&&!fan.browseSources||section.pinnedCommander);
             float width=Mathf.Min(166,Mathf.Max(32,section.width-RedesignSourceGutter-Mathf.Max(0,members.Length-1)*12)),height=width*232/166;
             float step=Mathf.Clamp((section.width-RedesignSourceGutter-width)/Mathf.Max(1,members.Length-1),0,182);
-            section.pageSize=Mathf.Max(1,members.Length);
+            if(HudTheme==null)section.pageSize=Mathf.Max(1,members.Length);
             if(HudTheme!=null){
-                int capacity=section.pinnedCommander?2:RedesignGalleryCapacity(section.width,section.minimumFaceWidth);
-                section.pageSize=Mathf.Min(members.Length,capacity);
-                float space=Mathf.Max(1,section.width-RedesignSourceGutter);
-                width=Mathf.Min(166,(space-(section.pageSize-1)*RedesignCardGap)/section.pageSize);
+                width=sharedFaceWidth;
                 height=width*232/166;step=width+RedesignCardGap;
             }else if(zone is "Graveyard" or "Exile"){
                 const float gap=8;
@@ -205,29 +213,46 @@ public sealed partial class ForgeBattlefieldController
             // Page capacity uses the full lane. Only the frame and its hit regions contract.
             fan.pageTrim=Mathf.Max(0,Mathf.Min((fan.available-32)*.24f,Mathf.Min(fan.headerTrimBudget,missing*pitch*.45f)));
         }
-        foreach(var section in sections.Values){
+        float previousRight=float.NaN,ownContentTop=0;
+        foreach(var section in sections.Values.OrderBy(s=>s.center)){
             if(section.region==null||section.slots.Count==0)continue;
             section.slots.RemoveAll(s=>!fan.slots.Contains(s));
             int lastPage=section.LastPage;
             section.page=Mathf.Clamp(section.page,0,lastPage);
-            int first=section.PageStart(section.page),end=section.PageStart(section.page+1);
+            int first=section.PageStart(section.page),end=Mathf.Min(section.slots.Count,section.PageStart(section.page+1));
             bool visibleSource=section.pinnedCommander||!fan.browseSources||fan.browsedSource==section.zone;
             float sectionCenter=section.center-(section.pinnedCommander?fan.pageTrim*.5f:0);
             float sectionWidth=section.width-(section.pinnedCommander?0:fan.pageTrim);
             section.region.anchoredPosition=new Vector2(sectionCenter,fan.opponent?11:-11);
             section.region.sizeDelta=new Vector2(sectionWidth,232);
-            section.divider.anchoredPosition=new Vector2(sectionCenter-sectionWidth*.5f-RedesignSourceGap*.5f,fan.opponent?11:-11);
-            section.divider.sizeDelta=new Vector2(1,232);
+            if(visibleSource&&first<end){
+                var firstSlot=section.slots[first];
+                float shift=pinned?fan.pageTrim*.5f:0;
+                float left=firstSlot.x-shift-firstSlot.item.face.rect.width*.5f;
+                bool showDivider=!float.IsNaN(previousRight);
+                section.divider.gameObject.SetActive(showDivider);
+                if(showDivider){
+                    section.divider.anchoredPosition=new Vector2((previousRight+left)*.5f,fan.opponent?11:-11);
+                    section.divider.sizeDelta=new Vector2(1,firstSlot.item.face.rect.height);
+                }
+                var lastSlot=section.slots[end-1];
+                previousRight=lastSlot.x-shift+lastSlot.item.face.rect.width*.5f;
+            }else section.divider.gameObject.SetActive(false);
             for(int i=0;i<section.slots.Count;i++){
                 var slot=section.slots[i];
                 var position=new Vector2(slot.x-(pinned?fan.pageTrim*.5f:0),fan.opponent?11:-11);
                 slot.item.pointer.SetHandFanPose(position,fan.opponent?180:0,snap);
                 bool onPage=visibleSource && i>=first && i<end;
+                if(onPage&&!fan.opponent){
+                    var size=slot.item.face.rect.size;
+                    float fees=(slot.item.world?.HandCostExtent??0)*size.x;
+                    ownContentTop=Mathf.Max(ownContentTop,parent.rect.center.y+position.y+Mathf.Max(size.y*.5f,fees));
+                }
                 float exposure=onPage&&(fan.opponent||redesignHandExpanded)?1:0;
                 if(slot.item.pointer.IsCastingDrag)exposure=1;
                 var visibility=slot.item.root.GetComponent<CanvasGroup>();if(visibility==castingHandGroup)exposure=0;
                 visibility.alpha=slot.opacity*exposure;visibility.blocksRaycasts=exposure>.02f;
-                ShowRedesignElement(slot.item.root,new Vector2(0,fan.opponent?28:-28),slot.opacity*exposure,exposure>.02f);
+                BattlefieldUiTransition.On(slot.item.root).Place(position,slot.item.face.rect.size,slot.opacity*exposure,new Vector2(0,fan.opponent?28:-28),exposure>.02f);
                 slot.item.pointer.SetHandFanExposure(exposure>.02f);
                 slot.item.pointer.AllowHandHover=exposure>.02f;
                 if(!onPage&&slot.item.pointer.IsHovered)slot.item.pointer.ResetHover();
@@ -293,7 +318,11 @@ public sealed partial class ForgeBattlefieldController
         }
         fan.hits.Invalidate();
         if(fan.opponent)PresentRedesignOtherBackplate();
-        else PresentRedesignHandBackplate();
+        else {
+            if(ownContentTop>0&&handSourceTabs!=null)
+                ownTrayHeight=RedesignHandRestY+RedesignHandTrayLower+ownContentTop+handSourceTabs.rect.height+16;
+            PresentRedesignHandBackplate();
+        }
         PositionRedesignSourceTabs();
     }
 
@@ -328,7 +357,7 @@ public sealed partial class ForgeBattlefieldController
         // Size its clickable surface from the destination lane as well.
         float trim=ownFan.pageTrim;
         float width = Mathf.Max(1,RedesignHandWidth-32-trim);
-        RedesignPlace(redesignHandBackplate,Vector2.zero,Vector2.zero,new Vector2(RedesignHandLeft(false)+16+trim*.5f,redesignHandExpanded?ExpandedSourceLift-RedesignHandTrayLower:0),new Vector2(width,redesignHandExpanded?RedesignHandTrayHeight:48));
+        RedesignPlace(redesignHandBackplate,Vector2.zero,Vector2.zero,new Vector2(RedesignHandLeft(false)+16+trim*.5f,redesignHandExpanded?ExpandedSourceLift-RedesignHandTrayLower:0),new Vector2(width,redesignHandExpanded?ownTrayHeight:48));
         var image = redesignHandBackplate.GetComponent<UnityEngine.UI.Image>();
         if(HudTheme!=null) {
             image.GetComponent<BattlefieldHandPanelTint>().enabled=false;

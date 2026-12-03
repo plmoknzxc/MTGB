@@ -14,6 +14,31 @@ public static partial class CardImageLibrary
     private static readonly Dictionary<string,Sprite> DisplayedFullCards = new Dictionary<string,Sprite>();
     private static readonly Dictionary<string,int> DisplayedFrames = new Dictionary<string,int>();
 
+    internal static void InvalidateDisplayedArtwork()
+    {
+        DisplayedFrames.Clear();
+        DisplayedFullCards.Clear();
+        InvalidateMissingImages();
+    }
+
+    internal static Sprite LoadLocalArtworkPreview(string path) => LoadSprite(path, true);
+
+    internal static bool TryLoadPlanarArt(string name,out Sprite sprite) => TryLoadReferenceArt("PlanarArt",name,false,out sprite);
+    internal static bool TryLoadExpeditionPortrait(string name,bool thumbnail,out Sprite sprite) => TryLoadReferenceArt("ExpeditionPortraits",name,thumbnail,out sprite);
+    private static bool TryLoadReferenceArt(string folder,string name,bool thumbnail,out Sprite sprite)
+    {
+        sprite=null;
+        if(string.IsNullOrWhiteSpace(name)||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0)return false;
+        string root=Path.Combine(Application.streamingAssetsPath,folder);
+        string path=Path.Combine(root,name+".jpg");
+        if(GamePreferences.Language=="zh-CN"){
+            string localized=Path.Combine(root,"zh-CN",name+".jpg");
+            if(File.Exists(localized))path=localized;
+        }
+        if(File.Exists(path))sprite=LoadSprite(path,thumbnail);
+        return sprite!=null;
+    }
+
     private sealed class CacheEntry
     {
         public Sprite Sprite;
@@ -96,6 +121,11 @@ public static partial class CardImageLibrary
     private static bool TryResolveFullCard(CardDefinition card,int faceIndex,out Sprite sprite,bool thumbnail)
     {
         sprite = null;
+        if (CardArtImportService.TryGetPath(card, faceIndex, out string customPath))
+        {
+            sprite = LoadSprite(customPath, thumbnail);
+            if (sprite != null) return true;
+        }
         string preferred = CardArtPreferences.Get(card);
         // Search every local printing in the requested language before allowing
         // an English scan, including a previously selected alternate artwork.
@@ -113,17 +143,12 @@ public static partial class CardImageLibrary
         }
         if (!string.IsNullOrEmpty(preferred))
             foreach (var version in CardArtVersions.GetVersions(card))
-                if (version.PrintingKey == preferred && TryLoadExact(version, faceIndex, out sprite,thumbnail)) return true;
-        if (CardArtImportService.TryGetPath(card, faceIndex, out string customPath)) sprite = LoadSprite(customPath,thumbnail);
-        if (sprite != null) return true;
+                if (version.PrintingKey == preferred && TryLoadExact(version, faceIndex, out sprite,thumbnail,false)) return true;
         if(faceIndex==1&&MeldCardArt.TryLoad(card,out sprite))return true;
-        if (TryFindImagePath(card, faceIndex, out string path, false)) sprite = LoadSprite(path,thumbnail);
-        if (sprite != null) return true;
+        if (TryLoadExact(card,faceIndex,out sprite,thumbnail,false))return true;
         foreach (var version in CardArtVersions.GetVersions(card))
         {
-            if (version.PrintingKey == card.PrintingKey || !TryFindImagePath(version, faceIndex, out path, false)) continue;
-            sprite = LoadSprite(path,thumbnail);
-            if (sprite != null) return true;
+            if (version.PrintingKey!=card.PrintingKey && TryLoadExact(version,faceIndex,out sprite,thumbnail,false)) return true;
         }
         return false;
     }
@@ -149,11 +174,18 @@ public static partial class CardImageLibrary
     public static bool TryLoadExact(CardDefinition card, int faceIndex, out Sprite sprite)
         => TryLoadExact(card,faceIndex,out sprite,false);
 
-    private static bool TryLoadExact(CardDefinition card,int faceIndex,out Sprite sprite,bool thumbnail)
+    internal static bool TryLoadOfficial(CardDefinition card, int faceIndex, out Sprite sprite)
+        => TryLoadExact(card,faceIndex,out sprite,false,false);
+
+    private static bool TryLoadExact(CardDefinition card,int faceIndex,out Sprite sprite,bool thumbnail,bool includeCustom=true)
     {
         sprite = null;
-        if (TryFindImagePath(card, faceIndex, out string path)) sprite = LoadSprite(path,thumbnail);
-        return sprite != null;
+        foreach (var path in ExactImagePaths(card,faceIndex,includeCustom))
+        {
+            sprite=LoadSprite(path,thumbnail);
+            if(sprite!=null)return true;
+        }
+        return false;
     }
 
     // Token metadata has a printing key but is not part of the playable card catalog.
@@ -293,9 +325,9 @@ public static partial class CardImageLibrary
                 // Full card scans are also mapped onto tilted world cards.
                 // Anisotropic sampling keeps those prints clearer at an angle.
                 anisoLevel = thumbnail ? 1 : 8,
-                // A small positive bias softens minified, rotated scans without
-                // blurring the original full-size hover image.
-                mipMapBias = .3f,
+                // Preserve fine printed strokes in flat previews as well as on the table.
+                // Mipmaps and anisotropic filtering still cover oblique views.
+                mipMapBias = thumbnail ? ThumbnailMipBias : -.25f,
                 wrapMode = TextureWrapMode.Clamp
             };
             if (!texture.LoadImage(bytes, false))
@@ -304,7 +336,7 @@ public static partial class CardImageLibrary
                 WarnFailed(fullPath, "unsupported or invalid image data");
                 return null;
             }
-            if(thumbnail)texture=MakeThumbnail(texture);
+            texture=PrepareScan(texture,thumbnail);
             // Filter from downsampled levels when full-resolution card scans appear as small tiles.
             if(texture.isReadable)texture.Apply(updateMipmaps: true, makeNoLongerReadable: true);
 
@@ -340,14 +372,24 @@ public static partial class CardImageLibrary
     // Exact printing only: download status must never mistake a fallback for an installed version.
     public static bool TryFindImagePath(CardDefinition card, int faceIndex, out string path, bool includeCustom = true)
     {
+        foreach(var candidate in ExactImagePaths(card,faceIndex,includeCustom))
+        {
+            path=candidate;
+            return true;
+        }
         path = string.Empty;
+        return false;
+    }
+
+    private static IEnumerable<string> ExactImagePaths(CardDefinition card,int faceIndex,bool includeCustom)
+    {
         if (faceIndex < 0
             || !PrintingKeyUtility.TryGetPrinting(card, out string setCode, out string collectorNumber))
         {
-            return false;
+            yield break;
         }
 
-        if (includeCustom && CardArtImportService.TryGetPath(card, faceIndex, out path)) return true;
+        if (includeCustom && CardArtImportService.TryGetPath(card, faceIndex, out string custom)) yield return custom;
 
         foreach (string root in EnumerateLanguageRoots())
         {
@@ -361,12 +403,10 @@ public static partial class CardImageLibrary
                     faceIndex,
                     Extensions[i]);
                 if (!File.Exists(candidate)) continue;
-                path = candidate;
-                return true;
+                yield return candidate;
             }
         }
 
-        return false;
     }
 
     // Installed localized scans share the exact printing/face key. Fall back only
@@ -381,7 +421,12 @@ public static partial class CardImageLibrary
 
     private static IEnumerable<string> EnumerateRoots()
     {
-        foreach(string root in ImageRoots())if(ImageDirectoryExists(root))yield return root;
+        foreach(string root in ImageRoots())
+        {
+            string hd = Path.Combine(root, "HD");
+            if(ImageDirectoryExists(hd))yield return hd;
+            if(ImageDirectoryExists(root))yield return root;
+        }
     }
 
     private static void EnsureDirectory(string path)

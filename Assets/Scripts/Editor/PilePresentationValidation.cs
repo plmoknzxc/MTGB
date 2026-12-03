@@ -59,7 +59,7 @@ public static class PilePresentationValidation
                 ui.Present(null,view.seat,false,null,null,"");ui.Present(view,view.seat,true,submit,null,"");yield return Rendered();
                 Check(Menu!=null,"Missing two-pile menu");
                 Check(!Find("PileConfirm").interactable,"Pile confirmation enabled without selection");
-                Check(Menu.GetComponentsInChildren<Button>().Count()==3,"Cards masquerade as selectable pile options");
+                Check(Menu.GetComponentsInChildren<Button>().Count(b=>!b.name.StartsWith("PileCard_"))==3,"Cards masquerade as selectable pile options");
                 Check(Menu.GetComponentsInChildren<Text>().All(t=>!t.resizeTextForBestFit),"Pile font resizes");
                 Check(Menu.transform.Find("Title").GetComponent<Text>().text==(language=="zh-CN"?"选择一堆牌":language=="ja-JP"?"束を選択":"Choose a pile"),"Pile title wrong language");
                 foreach(var pile in view.request.piles) {
@@ -74,19 +74,26 @@ public static class PilePresentationValidation
                         int id=int.Parse(art.name.Substring(9));var card=pile.cards.First(c=>c.id==id);
                         Check(art.transform.Find("CardName").GetComponent<Text>().text==GamePreferences.CardFaceName(card.name),"Wrong localized pile name");
                     }
-                    Check(!pile.concealed||content.Find("HiddenPile")!=null,"No face-down presentation");
-                    Check(pile.cardCount!=0||pile.concealed||content.Find("EmptyPile")!=null,"Empty pile absent");
+                    Check((content.Find("HiddenPile")!=null)==(pile.concealed&&pile.cardCount>0),"Incorrect face-down pile presentation");
+                    Check((content.Find("EmptyPile")!=null)==(pile.cardCount==0),"Incorrect empty pile presentation");
                 }
                 yield return Shot(language+"-"+test+"-initial");
                 int expected=test.EndsWith("right")?1:0;var select=Find("SelectPile_"+expected);Click(select);
                 Check(calls==0&&Find("PileConfirm").interactable,"Pile choice submitted before confirmation");
+                if(test=="fof-left"){
+                    Click(Menu.GetComponentsInChildren<Button>().First(b=>b.name.StartsWith("PileCard_")));yield return Rendered();
+                    var detail=GameObject.Find("ReviewDetail");
+                    Check(detail!=null&&calls==0,"Inspecting a card submitted the pile");
+                    Click(detail.GetComponentsInChildren<Button>().Last());yield return Rendered();
+                    Check(Find("PileConfirm").interactable&&calls==0,"Reading a pile card lost the draft");
+                }
                 ui.Present(view,view.seat,true,submit,null,"");yield return Rendered();
                 Check(Find("PileConfirm").interactable&&Find("SelectPile_"+expected)==select,"Same request lost selection/rebuilt the menu");
                 ui.Choose(expected,view.request.requestId-1);Check(calls==0,"Stale request accepted while actionable");
                 yield return Shot(language+"-"+test+"-selected");
                 var confirm=Find("PileConfirm");Click(confirm);confirm.onClick.Invoke();Check(calls==1&&last==expected,"Wrong native pile index or duplicate submission");
                 ui.Present(view,view.seat,false,submit,null,"");yield return Rendered();
-                Check(Menu.GetComponentsInChildren<Button>().All(b=>!b.interactable),"Viewer can select a pile");ui.Choose(expected,view.request.requestId);Check(calls==1,"Viewer submitted");
+                Check(Menu.GetComponentsInChildren<Button>().Where(b=>!b.name.StartsWith("PileCard_")).All(b=>!b.interactable),"Viewer can select a pile");ui.Choose(expected,view.request.requestId);Check(calls==1,"Viewer submitted");
                 var resolved=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-resolved.json"));
                 ui.Present(resolved,resolved.seat,true,submit,null,"");yield return Rendered();Check(Menu==null,"Completed pile picker remained visible");
             }
@@ -103,7 +110,9 @@ public static class PilePresentationValidation
                 var selected=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-search-selected.json"));
                 ui.Present(selected,1,true,submit,null,"");yield return Rendered();
                 int confirm=Array.FindIndex(selected.request.options,o=>o.id=="ok");
-                var confirmButton=overlay.GetComponentsInChildren<Button>().First(b=>b.name=="SelectionAction_"+confirm);Click(confirmButton);Check(calls==2&&last==confirm,"Portal search native confirmation mismatch");yield return Shot(language+"-"+test+"-search-confirm");
+                int automatic=(int)typeof(ForgeBattlefieldController).GetMethod("CompletedSingleCardOption",
+                    System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).Invoke(null,new object[]{selected.request});
+                Check(confirm>=0&&automatic==confirm&&!overlay.gameObject.activeInHierarchy,"Completed Portal search should use the native automatic confirmation");
             }
             // Large-pile layout stress remains a separate synthetic adapter case.
             var sample=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/fof-left-choice.json"));

@@ -9,6 +9,7 @@ public sealed partial class ForgeBattlefieldController
     private sealed class ZonePose
     {
         public ForgeCardView card;
+        public bool tapped;
         public int player;
         public string zone;
         public Vector2 position, size;
@@ -31,6 +32,7 @@ public sealed partial class ForgeBattlefieldController
 
     private void ResetZoneMotion()
     {
+        previousPileSlots.Clear();currentPileSlots.Clear();
         ResetCombatMotion();
         foreach(var item in arenaCards.Values)
             if(item.world!=null)item.world.CancelStackLanding();
@@ -80,7 +82,9 @@ public sealed partial class ForgeBattlefieldController
         if(pose.zone=="Battlefield" || pose.zone=="Hand") {
             if(surfaces.TryGetValue("Card_"+pose.card.id,out var exact))return exact;
             if(pose.zone=="Battlefield") {
-                string row=(pose.player==seat?"Your":"Opponent")+(pose.card.creature?"Creatures":pose.card.land?"Lands":"Support");
+                string side=pose.player==seat?"Your":"Opponent";
+                string row=fourPlayerScenePrepared?side+"Seat"+pose.player:
+                    side+(pose.card.creature?"Creatures":pose.card.land?"Lands":pose.card.planeswalker?"Planeswalkers":pose.card.battle?"Battles":"Support");
                 if(surfaces.TryGetValue(row+":"+ArenaPresentationGroupKey(pose.card),out var grouped))return grouped;
             }
             // Authorized hand identities may be known while the opponent fan shows backs.
@@ -98,7 +102,7 @@ public sealed partial class ForgeBattlefieldController
                 foreach(var c in cards??Array.Empty<ForgeCardView>()) {
                     // Only identities actually supplied to this viewer; never use counts to infer IDs.
                     if(c.id<=0)continue;
-                    current[c.id]=new ZonePose { card=c,player=p.seat,zone=zone };
+                    current[c.id]=new ZonePose { card=c,player=p.seat,zone=zone,tapped=c.tapped };
                 }
             }
             Add(p.hand,"Hand");Add(p.graveyardCards,"Graveyard");Add(p.exileCards,"Exile");Add(p.commandCards??p.commanders,"Command");Add(p.battlefield,"Battlefield");
@@ -177,7 +181,7 @@ public sealed partial class ForgeBattlefieldController
             else flight.root.GetComponent<Image>().sprite=art;
             flight.zone=next.zone;flight.player=next.player;
             var captured=flight;
-            ForgeUiMotion.On(flight.root).Follow(destination,.38f,()=> {
+            ForgeUiMotion.On(flight.root).Follow(destination,.23f,()=> {
                 // A replaced flight must not clear the newer authoritative move.
                 if(zoneFlights.TryGetValue(id,out var active) && ReferenceEquals(active,captured))CancelZoneFlight(id);
             });

@@ -24,7 +24,7 @@ public sealed partial class ForgeBattlefieldController
     private StackCardVisual hoveredStack;
     private void ShowStackHover(StackCardVisual item)
     {
-        if(item.source==null)return;
+        if(item.source==null||CardPickerCoversBattlefield)return;
         InspectIntegratedCore(item.source,item.entry?.kind=="spell");
         inspectedCardId=0; // Stack ability details must not be replaced by its source land.
         string detailRules=SceneText("InspectPanel/Rules").text;
@@ -80,6 +80,7 @@ public sealed partial class ForgeBattlefieldController
         if(HudTheme==null)abilityOrder.GetComponent<Image>().sprite=IntegratedUiUtility.RoundedRect(600,548,14);
         if(rebuild){
             var title=Label(abilityOrder,"Title",optional?TapPaymentText("使用替代效果？","Apply replacement effect?","置換効果を適用しますか？"):replacement?TapPaymentText("排列替代效果","Order replacement effects","置換効果の順序"):TapPaymentText("排列结算顺序","Order ability resolution","能力の解決順序"),new Vector2(0,235),new Vector2(width-24,34),25,Paper);
+            if(HudTheme!=null)MenuTypography.OutlineOnArt(title);
             var direction=Label(abilityOrder,"Direction",optional?"":replacement?TapPaymentText("先应用 → 后应用 · 选择后确认","Apply first → last · Choose, then confirm","適用順に選択 · 選択後に確認"):TapPaymentText("先结算 → 后结算 · 拖曳调整顺序","Resolve first → last · Drag to reorder","先に解決 → 後に解決 · ドラッグで並べ替え"),new Vector2(0,198),new Vector2(width-24,28),18,Paper);
             (title.GetComponent<PreferenceText>()??title.gameObject.AddComponent<PreferenceText>()).SetBaseSize(21);(direction.GetComponent<PreferenceText>()??direction.gameObject.AddComponent<PreferenceText>()).SetBaseSize(16);title.resizeTextForBestFit=false;direction.resizeTextForBestFit=false;title.rectTransform.sizeDelta=new Vector2(width-24,48);title.rectTransform.anchoredPosition=new Vector2(0,244);direction.rectTransform.sizeDelta=new Vector2(width-24,40);direction.rectTransform.anchoredPosition=new Vector2(0,197);
             var added=Scroll(abilityOrder,"OrderScroll",new Vector2(0,-5),new Vector2(width-28,360));
@@ -239,6 +240,15 @@ public sealed partial class ForgeBattlefieldController
             string id=i<entries.Length?"id:"+entries[i].id:"text:"+i+":"+text[i];
             retained.Add(id);
             bool created=!stackCards.TryGetValue(id,out var item);
+            bool confirmedCast=false;
+            if(created && IsRedesignLayout && source?.id>0 && entries[i].kind=="spell" && !entries[i].copied
+                && entries[0].id!=PendingCastId && stackCards.TryGetValue("id:"+PendingCastId,out var pending)
+                && pending.source?.id==source.id && pending.entry.controllerSeat==entries[i].controllerSeat){
+                // Payment completed. Keep the same row and its in-flight artwork.
+                stackCards.Remove("id:"+PendingCastId);
+                item=pending;stackCards.Add(id,item);
+                confirmedCast=true;created=false;
+            }
             if(created && IsRedesignLayout && RestoreRedesignStack(id,out item))created=false;
             float fraction=count>1?i/(float)(count-1):0;
             Vector2 position=new Vector2(spread*.5f-fraction*spread,-(1-fraction)*depth-44);
@@ -278,7 +288,7 @@ public sealed partial class ForgeBattlefieldController
                 stackCards.Add(id,item);
             }
             item.row.name="StackEntry_"+i;item.tile.name="StackCard_"+i;
-            if(IsRedesignLayout && source!=null && (created || source.id!=item.source?.id)
+            if(IsRedesignLayout && source!=null && (created || confirmedCast || source.id!=item.source?.id)
                 && i<entries.Length && entries[i].kind=="spell" && !entries[i].copied)
                 (handArrivals??=new List<StackCardVisual>()).Add(item);
             item.source=source;item.entry=i<entries.Length?entries[i]:null;
@@ -301,7 +311,9 @@ public sealed partial class ForgeBattlefieldController
                 else if(!string.IsNullOrEmpty(printing) && catalog.TryGetValue(printing,out var definition))CardImageLibrary.TryLoadFullCard(definition,source.backFace?1:0,out art);
                 item.image.sprite=art;item.image.color=art!=null?Color.white:Ink;
             }
-            item.fallback.text=IsRedesignLayout&&source?.faceDown==true?RedesignStackEffect(item.entry,""):source?.name ?? (i<text.Length?text[i]:"堆叠");
+            item.fallback.text=source?.faceDown==true?(IsRedesignLayout?RedesignStackEffect(item.entry,""):GamePreferences.T("面朝下的牌")):
+                !string.IsNullOrEmpty(source?.name)?GamePreferences.CardFaceName(source.name):
+                i<text.Length?GamePreferences.NativeText(text[i]):GamePreferences.T("堆叠");
             item.fallback.gameObject.SetActive(item.image.sprite==null && !ability);
             PresentAbilityFace(item.tile,source,item.entry?.description,item.entry?.kind,ability && !(IsRedesignLayout && HudTheme!=null));
             PresentSpentMana(item.row,source,new Vector2(0,-cardHeight-18),cardWidth);
@@ -406,7 +418,7 @@ public sealed partial class ForgeBattlefieldController
         if(!item.tile.TryGetComponent(out flight.art))flight.art=item.tile.gameObject.AddComponent<CanvasGroup>();
         flight.art.alpha=0;
         var target=stackCollapsed?(RectTransform)stackCollapseButton.transform:item.tile;
-        ForgeUiMotion.On(flight.ghost).Follow(target,.40f,()=>FinishHandStackFlight(id),continueFlight:true);
+        ForgeUiMotion.On(flight.ghost).Follow(target,.23f,()=>FinishHandStackFlight(id),continueFlight:true);
     }
 
     private void AnimateStackArrival(StackCardVisual item,int controllerSeat)

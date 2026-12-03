@@ -35,6 +35,7 @@ Properties {
 	_ScaleY				("Scale Y", float) = 1
 	_PerspectiveFilter	("Perspective Correction", Range(0, 1)) = 0.875
 	_Sharpness			("Sharpness", Range(-1,1)) = 0
+	[HideInInspector] _WorldGlyphAA ("World glyph supersampling", Float) = 0
 
 	_VertexOffsetX		("Vertex OffsetX", float) = 0
 	_VertexOffsetY		("Vertex OffsetY", float) = 0
@@ -93,6 +94,7 @@ SubShader {
 		#include "UnityCG.cginc"
 		#include "UnityUI.cginc"
 		#include "TMPro_Properties.cginc"
+		float _WorldGlyphAA;
 
 		struct vertex_t {
 			UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -209,6 +211,22 @@ SubShader {
 
 			half d = tex2D(_MainTex, input.texcoord0.xy).a * input.param.x;
 			half4 c = input.faceColor * saturate(d - input.param.w);
+
+			#ifndef OUTLINE_ON
+			// Integrate the glyph across the projected screen pixel. Using the UV
+			// derivatives keeps the footprint attached to the tilted card plane.
+			UNITY_BRANCH if (_WorldGlyphAA > 0.5)
+			{
+				float2 uv = input.texcoord0.xy;
+				float2 dx = ddx(uv), dy = ddy(uv);
+				float2 a = .375 * dx + .125 * dy;
+				float2 b = .375 * dy - .125 * dx;
+				half4 distances = half4(tex2D(_MainTex, uv + a).a, tex2D(_MainTex, uv - a).a,
+					tex2D(_MainTex, uv + b).a, tex2D(_MainTex, uv - b).a);
+				half4 coverage = saturate((distances * input.param.x - input.param.w - .5h) * 2.h + .5h);
+				c = input.faceColor * dot(coverage, half4(.25h, .25h, .25h, .25h));
+			}
+			#endif
 
 			#ifdef OUTLINE_ON
 			c = lerp(input.outlineColor, input.faceColor, saturate(d - input.param.z));

@@ -181,7 +181,8 @@ public sealed partial class ForgeBattlefieldController
         var header=Panel(fourCombatDialog,"Header",Vector2.zero,Vector2.one,HudRaised);
         CombatPlace(header,2,2,width-4,58);
         if(HudTheme!=null)DuelSurface(header,BattlefieldHudGraphic.Surface.JournalHeader,HudAccent);
-        CombatText(header,"Title",attack?T("宣告攻击","Declare attackers","攻撃クリーチャー指定"):T("宣告阻挡","Declare blockers","ブロック・クリーチャー指定"),inset,0,width-80,58,28,HudText,true);
+        var dialogTitle=CombatText(header,"Title",attack?T("宣告攻击","Declare attackers","攻撃クリーチャー指定"):T("宣告阻挡","Declare blockers","ブロック・クリーチャー指定"),inset,0,width-80,58,28,HudText,true);
+        if(HudTheme!=null)MenuTypography.OutlineOnArt(dialogTitle);
         if(unavailable.Length>0) {
             string unavailableLabel=attack?T("不能攻击","Cannot attack","攻撃不可"):T("不能阻挡","Cannot block","ブロック不可");
             CombatButton(header,"Unavailable",unavailableLabel+"  "+unavailable.Sum(group=>group.Length)+(combatShowUnavailable?"  ▴":"  ▾"),
@@ -341,6 +342,8 @@ public sealed partial class ForgeBattlefieldController
                 stat.alignment=TextAnchor.MiddleRight;FitCombatLabel(stat);
                 var caption=CombatText(face,"Name",title,9,headHeight-nameHeight-4,colWidth-statWidth-16,nameHeight,20,HudText,true);
                 FitCombatLabel(caption);
+                MenuTypography.OutlineOnArt(caption);
+                MenuTypography.OutlineOnArt(stat);
                 bool numbered=repeatedTargets.TryGetValue(g.key,out var ordinal);
                 if(numbered) {
                     var index=Panel(face,"Ordinal",Vector2.zero,Vector2.one,Color.Lerp(HudInk,Color.black,.65f));
@@ -677,6 +680,8 @@ public sealed partial class ForgeBattlefieldController
             FitCombatLabel(title);
             var statsLabel=CombatText(tile,"Detail",stats,width-statWidth-7,height*.62f,statWidth,height*.36f,15,HudText);
             statsLabel.alignment=TextAnchor.MiddleRight;FitCombatLabel(statsLabel);
+            MenuTypography.OutlineOnArt(title);
+            MenuTypography.OutlineOnArt(statsLabel);
         }
         CombatRule(tile,"Edge",0,height-(selected?3:1),width,selected?3:1,selected?accent:HudEdge);
         return tile;

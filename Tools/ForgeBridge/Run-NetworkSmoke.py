@@ -30,6 +30,7 @@ try:
         cmd = [str(build / "MTGB.exe"), "-batchmode", "-nographics", "-forge-smoke", role,
                "-forge-report", str(report), "-forge-port", port,
                "-forge-bestof", str(args.best_of),
+               "-forge-memory-actions", "0",
                "-forge-room", "forge-" + args.mode,
                "-logFile", str(output / (role + ".log"))]
         if args.mode == "multiroom":

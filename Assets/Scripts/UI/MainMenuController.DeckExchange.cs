@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -23,6 +24,7 @@ public sealed partial class MainMenuController
         var parent=deckDropdown.transform.parent;
         reloadButton.gameObject.SetActive(false);
         var heading = AddText(parent,"DeckEditorHeading","卡组编辑",21,MenuVisualTheme.ArchivePaper,TextAnchor.MiddleLeft);
+        MenuTypography.OutlineOnArt(heading);
         MenuTypography.Use(heading,MenuTypography.Face.Heading);
         heading.horizontalOverflow = HorizontalWrapMode.Overflow;
         var row=new GameObject("DeckToolbar",typeof(RectTransform),typeof(HorizontalLayoutGroup));row.transform.SetParent(parent,false);
@@ -238,6 +240,25 @@ public sealed partial class MainMenuController
         var old=panel.Find(name);var image=old!=null?old.GetComponent<Image>():AddImage(panel,name,color);
         pickerVisible.Add(image.transform);image.gameObject.SetActive(true);image.color=color;return image;
     }
+    void PickerCardDetailsEntry(RectTransform panel,int index,Image art,CardDefinition card,Vector2 slot,Action back)
+    {
+        void Inspect()
+        {
+            if(card==null)return;
+            var detail=PickerPanel(exchangeDialog.name,GamePreferences.T("卡牌详情"),new Vector2(1240,694));
+            DrawPickerCardDetails(detail,card);
+            PickerButton(detail,"BackToList",AiText("返回","Back","戻る"),new Vector2(-489,-293),new Vector2(185,46),back);
+            FinishPicker(detail);
+        }
+        var hit=art.GetComponent<Button>() ?? art.gameObject.AddComponent<Button>();
+        art.raycastTarget=true;
+        hit.transition=Selectable.Transition.None;
+        hit.interactable=card!=null;
+        hit.onClick.RemoveAllListeners();
+        hit.onClick.AddListener(Inspect);
+        PickerButton(panel,"Inspect_"+index,AiText("详情","Details","詳細"),slot+new Vector2(-7,-56),new Vector2(86,42),Inspect,card!=null);
+    }
+
     void PickerArt(Image image,CardDefinition card)
     {
         pickerArtRequests.Remove(image);
@@ -379,8 +400,9 @@ public sealed partial class MainMenuController
     {
         if(deckExchange!=null)return deckExchange;
         var definitions=cards.ToArray();string path=Application.streamingAssetsPath;
+        var chineseNames=await GamePreferences.ChineseDeckNames();
         var codec=await Task.Run(()=>{
-            var result=new DeckTextExchange(definitions);
+            var result=new DeckTextExchange(definitions,chineseNames);
             foreach(string locale in new[]{"zh-CN","ja"})
             {
                 string file=Path.Combine(path,"CardTranslations",locale+".txt");if(!File.Exists(file))continue;
@@ -407,7 +429,7 @@ public sealed partial class MainMenuController
     {
         var panel=ExchangePanel("导入卡组",new Vector2(900,660));
         StyleDeckDialog(panel);
-        var hint=AddText(panel,"Hint","粘贴后自动识别 MO / MTGA / MTGB，直接创建新卡组。",18,MenuVisualTheme.Stone,TextAnchor.MiddleLeft);Place(hint.rectTransform,new Vector2(0,238),new Vector2(840,36));
+        var hint=AddText(panel,"Hint",AiText("输入或粘贴牌表，或将 MTGB 卡组 PNG 原图拖入下方输入框，即可创建卡组。","Enter a deck list or drop an original MTGB deck PNG into the field below.","デッキリストを入力するか、MTGB のデッキ PNG 原本を下の入力欄にドロップしてください。"),18,MenuVisualTheme.Stone,TextAnchor.MiddleLeft);Place(hint.rectTransform,new Vector2(0,238),new Vector2(840,36));
         var fields=new GameObject("TextFields",typeof(RectTransform),typeof(VerticalLayoutGroup));
         fields.transform.SetParent(panel,false);
         Place((RectTransform)fields.transform,new Vector2(0,-24),new Vector2(840,472));
@@ -432,6 +454,40 @@ public sealed partial class MainMenuController
             input.ActivateInputField();
             input.MoveTextEnd(false);
         },primary:true);
+        input.gameObject.AddComponent<DeckImageDropTarget>().onDrop = ImportImage;
+        ExchangeButton(panel,"ChooseDeckFile",AiText("选择文件…","Choose file…","ファイルを選択…"),new Vector2(0,-293),()=>
+        {
+            if(importDebounce!=null){StopCoroutine(importDebounce);importDebounce=null;}
+            ++exchangeGeneration;
+            OpenTransferFile((RectTransform)exchangeDialog.transform,"ChooseDeckFileDialog","导入卡组",".txt",
+                Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),null,(path,_)=>{
+                    if(string.Equals(Path.GetExtension(path),".png",StringComparison.OrdinalIgnoreCase)){ImportImage(new[]{path});return;}
+                    if(!string.Equals(Path.GetExtension(path),".txt",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("请选择牌表 TXT 或 MTGB 卡组 PNG。");
+                    if(new FileInfo(path).Length>4*1024*1024)throw new InvalidDataException("牌表文件超过 4 MiB。");
+                    string list=File.ReadAllText(path);
+                    input.SetTextWithoutNotify(list);
+                    importDebounce=StartCoroutine(ParsePastedDeck(list,errors,++exchangeGeneration));
+                },".png");
+        });
+
+        async void ImportImage(string[] paths)
+        {
+            if(importDebounce!=null){StopCoroutine(importDebounce);importDebounce=null;}
+            int generation=++exchangeGeneration;
+            try
+            {
+                if(paths.Length!=1 || !string.Equals(Path.GetExtension(paths[0]),".png",StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException(AiText("请拖入一张由 MTGB 导出的 PNG 原图。","Drop one original MTGB deck PNG.","MTGB から書き出した PNG 原本を1枚ドロップしてください。"));
+                string deckText=await Task.Run(()=>DeckPosterPng.Read(paths[0]));
+                if(input==null || generation!=exchangeGeneration)return;
+                input.SetTextWithoutNotify(deckText);
+                importDebounce=StartCoroutine(ParsePastedDeck(deckText,errors,generation));
+            }
+            catch(Exception e)
+            {
+                if(errors!=null && generation==exchangeGeneration){errors.gameObject.SetActive(true);errors.text=e.Message;}
+            }
+        }
         ExchangeButton(panel,"Cancel","取消",new Vector2(-330,-293),CloseDeckExchange);
         input.Select();input.ActivateInputField();
     }
@@ -450,37 +506,65 @@ public sealed partial class MainMenuController
         }
         else {errors.gameObject.SetActive(true);errors.text=string.Join("\n",result.Errors);errors.MoveTextStart(false);}
     }
-    async void ShowExportDeck()
+    void ShowExportDeck()
     {
         if(currentDeck==null)return;
-        var panel=ExchangePanel("导出卡组",new Vector2(900,660));int generation=exchangeGeneration;
+        var panel=ExchangePanel("导出卡组",new Vector2(900,660));
         StyleDeckDialog(panel);
         var output=ExchangeScrollableInput(panel,"ExportText",new Vector2(0,-10),new Vector2(840,392),readOnly:true);
         var hint=AddText(panel,"Hint","",17,MenuVisualTheme.Stone,TextAnchor.MiddleLeft);Place(hint.rectTransform,new Vector2(0,-244),new Vector2(840,60));
         bool valid=false;
         var copy=ExchangeButton(panel,"Copy","复制",new Vector2(330,-293),()=>{if(valid)GUIUtility.systemCopyBuffer=output.text;},primary:true);copy.interactable=false;
         ExchangeButton(panel,"Close","关闭",new Vector2(-330,-293),CloseDeckExchange);
-        try
+        var deck=currentDeck;
+        var buttons=new List<Button>();
+        var format=DeckTextExchange.Format.MTGB;
+        bool image=false;
+        RectTransform poster=null;
+        Button textTab=null,imageTab=null;
+        textTab=Tab("MtgbText",AiText("文字","Text","テキスト"),260,100,()=>Select(format,false));
+        imageTab=Tab("MtgbImage",AiText("图片","Image","画像"),370,100,()=>Select(format,true));
+        foreach(var item in (DeckTextExchange.Format[])Enum.GetValues(typeof(DeckTextExchange.Format)))
+            buttons.Add(Tab(item.ToString(),item.ToString(),-360+buttons.Count*128,120,()=>Select(item,image)));
+        Select(format,false);
+
+        Button Tab(string id,string caption,int x,int width,Action pressed)
         {
-            var codec=await GetDeckExchange();if(this==null || generation!=exchangeGeneration || panel==null)return;
-            var buttons=new System.Collections.Generic.List<UnityEngine.UI.Button>();
-            Action<DeckTextExchange.Format> select=format=>{
-                try{output.text=codec.Export(currentDeck,format);valid=true;hint.text=GamePreferences.T(format==DeckTextExchange.Format.MTGB
-                    ?"MTGB .mdk：保留系列、编号、分区、赛制和禁表日期。"
-                    :format==DeckTextExchange.Format.MO
-                        ?"MO 纯文本：保留数量与主备牌；不保留版本、赛制或禁表日期。"
-                        :"MTGA 文本：保留系列与编号；不保留赛制或禁表日期。");}
-                catch(Exception e){output.text="";hint.text=e.Message;valid=false;}
-                copy.interactable=valid;
-                for(int i=0;i<buttons.Count;i++)MenuVisualTheme.StyleDeckTool(buttons[i],i==(int)format);
-                output.MoveTextStart(false);
-                output.verticalScrollbar.value=0;
-            };
-            foreach(DeckTextExchange.Format format in Enum.GetValues(typeof(DeckTextExchange.Format)))
-            {var captured=format;buttons.Add(ExchangeButton(panel,format.ToString(),format.ToString(),new Vector2(((int)format-1)*180,222),()=>select(captured)));}
-            select(DeckTextExchange.Format.MTGB);
+            var button=ExchangeButton(panel,id,caption,new Vector2(x,222),pressed);
+            ((RectTransform)button.transform).sizeDelta=new Vector2(width,44);
+            return button;
         }
-        catch(Exception e){if(hint!=null)hint.text=e.Message;}
+
+        void Select(DeckTextExchange.Format selected,bool showImage)
+        {
+            format=selected;
+            bool mtgb=format==DeckTextExchange.Format.MTGB;
+            if(mtgb)image=showImage;
+            bool preview=mtgb && image;
+            for(int i=0;i<buttons.Count;i++)MenuVisualTheme.StyleDeckTool(buttons[i],i==(int)format);
+            textTab.gameObject.SetActive(mtgb);
+            imageTab.gameObject.SetActive(mtgb);
+            MenuVisualTheme.StyleDeckTool(textTab,!image);
+            MenuVisualTheme.StyleDeckTool(imageTab,image);
+            output.gameObject.SetActive(!preview);
+            hint.gameObject.SetActive(!preview);
+            copy.gameObject.SetActive(!preview);
+            if(preview && poster==null)poster=CreateDeckPosterPreview(panel,deck);
+            if(poster!=null)poster.gameObject.SetActive(preview);
+            if(preview)return;
+            try
+            {
+                output.text=DeckTextExchange.ExportText(deck,format,entry=>DeckRepository.ResolveCard(entry,cards));
+                valid=true;
+                hint.text=GamePreferences.T(mtgb?"MTGB .mdk：保留系列、编号、分区、赛制和禁表日期。":
+                    format==DeckTextExchange.Format.MO?"MO 纯文本：保留数量与主备牌；不保留版本、赛制或禁表日期。":
+                    "MTGA 文本：保留系列与编号；不保留赛制或禁表日期。");
+            }
+            catch(Exception e){output.text="";hint.text=e.Message;valid=false;}
+            copy.interactable=valid;
+            output.MoveTextStart(false);
+            output.verticalScrollbar.value=0;
+        }
     }
 }
 

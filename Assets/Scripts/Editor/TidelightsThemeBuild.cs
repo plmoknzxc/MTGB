@@ -16,6 +16,7 @@ internal sealed class TidelightsThemeBuild : IPostprocessBuildWithReport
         string target=Path.Combine(Path.GetDirectoryName(Path.GetFullPath(report.summary.outputPath)),"Themes");
         bool firstInstall=!Directory.Exists(target);
         Directory.CreateDirectory(target);
+        CrimsonCrescentThemeBuild.CopyToPlayer(target, firstInstall);
         string source=Path.GetFullPath("Themes/Tidelights"), shipped=Path.Combine(target,"Tidelights");
         if(!Directory.Exists(source)||(!firstInstall&&!Directory.Exists(shipped))||
            string.Equals(source,shipped,StringComparison.OrdinalIgnoreCase))return;

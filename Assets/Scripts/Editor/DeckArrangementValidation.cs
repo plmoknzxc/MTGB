@@ -124,7 +124,7 @@ public static class DeckArrangementValidation
             }
             finally {Set("deckSortRandom",previousRandom);}
             Call("SetDeckViewSort",Enum.Parse(sortedMode,"Original"));yield return null;
-            Call("SetDeckViewSort",Enum.Parse(sortedMode,"Cost"));yield return null;Canvas.ForceUpdateCanvases();
+            ((Dropdown)Get("deckSortDropdown")).value=1;yield return null;Canvas.ForceUpdateCanvases();
             Check(deck.mainOrder.SequenceEqual(preserved),"Cost sorting is a view and leaves persisted order intact");
             var sorted=Tiles("mainDeckContent");var sortedSource=sorted.First(t=>t.Card==forest);var sortedTarget=sorted.First(t=>t.Card==duress);
             int sourceIndex=sortedSource.CopyOrderIndex,targetIndex=sortedTarget.CopyOrderIndex;
@@ -147,10 +147,10 @@ public static class DeckArrangementValidation
             {
                 GamePreferences.SetScale(scale);yield return null;yield return null;Canvas.ForceUpdateCanvases();
                 Call("LayoutDeckHeader",520f,38f);
-                var controls=new[]{"deckCurve","deckArrangement","deckCostSort","deckTypeSort","deckShuffle"}.Select(n=>(RectTransform)((Component)Get(n)).transform).ToArray();
+                var controls=new[]{"deckCurve","deckArrangement","deckSortDropdown","deckShuffle"}.Select(n=>(RectTransform)((Component)Get(n)).transform).ToArray();
                 foreach(var control in controls)Check(control.sizeDelta.x>40&&control.sizeDelta.y>25,"Narrow header keeps usable control "+control.name+" scale="+scale);
-                foreach(var control in controls)Check(control.anchoredPosition.x-control.sizeDelta.x>=-520&&control.anchoredPosition.x<=0,"Narrow header control stays within width "+control.name+" scale="+scale);
-                Rect Bounds(RectTransform c)=>new(c.anchoredPosition.x-c.sizeDelta.x,c.anchoredPosition.y-c.sizeDelta.y*.5f,c.sizeDelta.x,c.sizeDelta.y);
+                Rect Bounds(RectTransform c)=>new(c.anchoredPosition+c.rect.min,c.rect.size);
+                foreach(var control in controls)Check(Bounds(control).xMin>=-.01f&&Bounds(control).xMax<=520.01f,"Narrow header control stays within width "+control.name+" scale="+scale);
                 for(int i=0;i<controls.Length;i++)for(int j=i+1;j<controls.Length;j++)Check(!Bounds(controls[i]).Overlaps(Bounds(controls[j])),"Header controls do not overlap "+i+"/"+j+" scale="+scale);
                 Check(dropdown.captionText.preferredWidth<=dropdown.captionText.rectTransform.rect.width+1,"Current mode caption fits scale="+scale);
             }
