@@ -22,12 +22,14 @@ import java.util.function.Function;
 public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions {
     private final RogueText text;
     private final RogueFlow flow = new RogueFlow(this);
+    private List<RogueDeck> menuDecks;
     private RogueMatch battle;
     private int sequence;
     private final java.util.concurrent.locks.ReentrantLock questions=new java.util.concurrent.locks.ReentrantLock(true);
     private CompletableFuture<Reply> waiting;
     private record Control(String kind,String key,int count,int limit,int cost,boolean active) { }
-    private record Row(String title,String detail,boolean disabled,String cardName,Control control) {
+    private record Row(String title,String detail,boolean disabled,String cardName,Control control,String manaCost,String typeLine) {
+        Row(String title,String detail,boolean disabled,String cardName,Control control){this(title,detail,disabled,cardName,control,null,null);}
         Row(String title,String detail,boolean disabled,String cardName){this(title,detail,disabled,cardName,null);}
         Row(String title,String detail,boolean disabled){this(title,detail,disabled,"");}
     }
@@ -40,6 +42,9 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
         Path dir=Files.createDirectories(Path.of(System.getProperty("mtgb.rogue.save")));
         try(var file=FileChannel.open(dir.resolve("session.lock"), StandardOpenOption.CREATE,StandardOpenOption.WRITE);var lock=file.tryLock()){
             if(lock==null)throw new IllegalStateException("此远征存档已在其他窗口打开。");
+            // A saved run may contain any printing. A new roster needs only its presets.
+            var saves=RogueIO.getRogueFiles();
+            System.setProperty("mtgb.bridge.lazyCatalog",Boolean.toString(saves!=null && saves.length==0));
             var translations=CompletableFuture.supplyAsync(()->{
                 try { return new RogueText(Path.of(args[0])); }
                 catch(Exception e){ throw new java.util.concurrent.CompletionException(e); }
@@ -62,7 +67,20 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
     }
     RogueCampaign(RogueText translations) { text=translations; }
     private Row row(String label,String detail){return new Row(text.tr(label),text.tr(detail),false);}
-    private Row card(PaperCard c){return new Row(text.tr(c.getName()),text.rules(c),false,c.getName());}
+    private Row card(PaperCard c){return card(c,false,null);}
+    private Row card(PaperCard c,boolean disabled,Control control){
+        var rules=c.getRules();
+        var front=rules.getMainPart().getManaCost();
+        String cost=front.isNoCost()?"":front.toString();
+        String type=text.type(rules.getMainPart());
+        var other=rules.getOtherPart();
+        if(other!=null){
+            if(!other.getManaCost().isNoCost())cost+=(cost.isEmpty()?"":" / ")+other.getManaCost();
+            String otherType=text.type(other);
+            if(!type.equals(otherType))type+=" // "+otherType;
+        }
+        return new Row(text.tr(c.getName()),text.rules(c),disabled,c.getName(),control,cost,type);
+    }
     private Row effect(RogueEffect e){
         var c=e.getEffectCard();
         return c==null?row(e.getDisplayName(),e.getDescription())
@@ -106,7 +124,28 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
     public void showMessage(String title,String message){ask(title,message,List.of(),0,0,null);}
     public void notice(String title,String message){showMessage(title,message);}
     private boolean yes(String title,String message){return one(title,message,List.of(row("返回",""),row("确认","")))==1;}
-    public List<RegisteredPlayer> prepare(){
+    private static void loadPresetAliases() throws java.io.IOException {
+        Set<String> requested=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        Path presets=Path.of(forge.localinstance.properties.ForgeConstants.RES_DIR,"rogue","commanders");
+        try(var files=Files.newDirectoryStream(presets,"*.dck")){
+            for(var file:files){
+                var sections=forge.util.FileSection.parseSections(forge.util.FileUtil.readFile(file.toFile()));
+                for(var section:sections.entrySet()){
+                    if(DeckSection.smartValueOf(section.getKey())==null)continue;
+                    for(var request:CardPool.processCardList(section.getValue()))
+                        requested.add(forge.card.CardDb.CardRequest.fromString(request.getLeft()).cardName);
+                }
+            }
+        }
+        // Alternate printed names live in edition metadata, outside the script-name index.
+        var db=StaticData.instance();
+        for(var edition:db.getEditions())for(var entry:edition.getAllCardsInSet()){
+            var alias=entry.getFlavorName();
+            if(alias!=null && requested.contains(alias))db.getCommonCards().getCard(entry.name());
+        }
+    }
+    public List<RegisteredPlayer> prepare() throws java.io.IOException {
+        if(Boolean.getBoolean("mtgb.bridge.lazyCatalog"))loadPresetAliases();
         flow.load();if(flow.run()==null)flow.betweenRuns();
         while(battle==null){
             if(flow.run()==null){start();continue;}
@@ -117,7 +156,9 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
             for(int id:ids)rows.add(node(run,run.getPath().getNode(id)));
             int actions=rows.size();
             rows.add(row("整理牌组","查看主牌、增添基本地或花费移除点数。"));
-            var reroll=flow.reroll();rows.add(new Row("重选时空 · "+reroll.left(),text.tr(reroll.reason()),!reroll.enabled()));
+            var reroll=flow.reroll();
+            String rerollInfo=reroll.enabled()?text.tr(reroll.reason()):reroll.left()==0?"当前无可用次数":"没有可替换的时空";
+            rows.add(new Row("重选时空 · "+reroll.left(),rerollInfo,!reroll.enabled()));
             rows.add(row("远征状态","查看生效的特质、伤势与随行牌。"));
             rows.add(row("放弃本次远征","已解锁的跨局成长会保留。"));
             String status=text.tr(run.getCommanderDisplay().name())+"   ·   生命 "+run.getCurrentLife()+" / "+run.getMaxLife()+"   ·   金币 "+run.getCurrentGold();
@@ -127,7 +168,8 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
                 case 0 -> edit(run);
                 case 1 -> flow.rerollPlane();
                 case 2 -> traits(run);
-                case 3 -> {if(yes("放弃本次远征？","此路线与本次取得的牌将结束。")){flow.abandon();flow.betweenRuns();}}
+                case 3 -> {if(ask("放弃本次远征？","放弃后，本次路线和牌组将结束，已解锁的跨局成长会保留。",
+                        List.of(row("继续远征",""),row("放弃远征","")),1,1,null,"abandon",null).selected.get(0)==1){flow.abandon();flow.betweenRuns();}}
             }
         }
         var players=battle.players();
@@ -184,7 +226,10 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
     }
     private void start(){
         var progress=RogueMetaProgress.getInstance();
-        var decks=new ArrayList<>(RogueStart.roster(false));decks.addAll(RogueStart.roster(true));
+        if(menuDecks==null)menuDecks=RogueConfig.loadRogueDecks();
+        var decks=menuDecks;
+        decks.sort(Comparator.comparing((RogueDeck d)->!d.isUnlocked())
+                .thenComparing(RogueDeck::isExperimental).thenComparing(RogueDeck::getName));
         var rows=new ArrayList<Row>();
         for(var d:decks){
             String name=d.getCommanderCardName();
@@ -206,12 +251,23 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
         var deck=decks.get(i);
         Set<CustomRunModification> mods=Set.of();int level=0;
         while(true){
-            List<Row> settings=new ArrayList<>();settings.add(row("开始远征",deck.getThemeDescription()));
+            List<Row> settings=new ArrayList<>();
+            settings.add(new Row("开始远征",text.tr(deck.getThemeDescription()),false,deck.getCommanderCardName()));
+            String previewTitle=mods.isEmpty()?"起始牌组":"预设牌组";
+            settings.add(row(previewTitle,""));
             if(progress.isCustomRunsUnlocked())settings.add(row("自定义远征","已选 "+mods.size()+" 项"));
             if(progress.isDescensionModeUnlocked())settings.add(row("下潜挑战","当前等级 "+level));
             settings.add(row("返回",""));
-            switch(settings.get(one(text.tr(deck.getCommanderCardName()),deck.getDescription(),settings)).title){
-                case "开始远征" -> {if(flow.begin(new RogueStart(deck,!mods.isEmpty(),mods,level)))return;showMessage("无法开始","请检查当前难度与自定义规则。");}
+            int choice=ask(deck.getCommanderCardName(),deck.getDescription(),settings,1,1,null,"expeditionSetup",null).selected.get(0);
+            if(settings.get(choice).title.equals(previewTitle)){previewStartingDeck(deck);continue;}
+            switch(settings.get(choice).title){
+                case "开始远征" -> {
+                    StaticData.instance().ensureAllCardsLoaded();
+                    // Forge can change the selected deck during a run.
+                    menuDecks=null;
+                    if(flow.begin(new RogueStart(deck,!mods.isEmpty(),mods,level)))return;
+                    showMessage("无法开始","请检查当前难度与自定义规则。");
+                }
                 case "自定义远征" -> {var choices=new ArrayList<Row>();var all=CustomRunModification.values();
                     for(var m:all)choices.add(new Row((mods.contains(m)?"✓　":"")+text.tr(m.getDisplayName()),text.tr(m.getRawDescription()),RogueStart.isForced(mods,m)));
                     choices.add(row("完成",""));int m=one("自定义远征","选择一项以切换",choices);if(m<all.length)mods=RogueStart.toggle(mods,all[m],!mods.contains(all[m]));}
@@ -257,6 +313,7 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
         ask(title,rows.isEmpty()?"尚无记录。":"选择条目可阅读详情。",rows,0,Math.min(1,rows.size()),null);
     }
     private void codex(RogueMetaProgress p){
+        StaticData.instance().ensureAllCardsLoaded();
         var categories=List.of("指挥官","时空守卫","特质","见闻");
         int i=one("远征图鉴","",categories.stream().map(v->row(v,"")).toList());
         List<Row> rows=new ArrayList<>();
@@ -282,19 +339,47 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
         }
         browse(categories.get(i),rows);
     }
+    private List<Map.Entry<PaperCard,Integer>> curveOrder(CardPool pool){
+        var entries=new ArrayList<Map.Entry<PaperCard,Integer>>();
+        pool.forEach(entries::add);
+        var order=Comparator.comparing((PaperCard c)->c.getRules().getMainPart().getType().isLand())
+                .thenComparingInt(c->c.getRules().getManaCost().getCMC())
+                .thenComparing(PaperCard::getName).thenComparing(PaperCard::getEdition)
+                .thenComparingInt(PaperCard::getArtIndex);
+        entries.sort(Map.Entry.comparingByKey(order));
+        return entries;
+    }
+    private void previewStartingDeck(RogueDeck commander){
+        var deck=commander.getStartDeck();
+        var rows=new ArrayList<Row>();
+        for(var section:List.of(DeckSection.Main,DeckSection.Commander)){
+            var cards=deck.get(section);
+            if(cards==null)continue;
+            for(var entry:curveOrder(cards)){
+                var c=entry.getKey();
+                rows.add(card(c,true,
+                    new Control(section==DeckSection.Main?"main":"commander",
+                        c.getName()+"|"+c.getEdition()+"|"+c.getArtIndex(),entry.getValue(),0,0,false)));
+            }
+        }
+        rows.add(command("leave","返回","",false));
+        ask(text.tr(commander.getCommanderCardName())+" · 起始预设",
+            "主牌 "+deck.getMain().countAll()+" 张　主将 "+deck.getCommanders().size()+" 张",rows,1,1,null,"startingDeck",null);
+    }
+
     private void edit(RogueRun run){
         var edits=new RogueDeckEdits(run);var deck=run.getCurrentDeck();
         var main=deck.getMain();var lands=run.basicLands();
         while(true){
             var cards=new ArrayList<PaperCard>();var rows=new ArrayList<Row>();
-            for(var entry:main){
+            for(var entry:curveOrder(main)){
                 var c=entry.getKey();cards.add(c);
                 int cost=RogueRun.removalCost(List.of(Map.entry(c,1)));
-                rows.add(new Row(text.tr(c.getName()),text.rules(c),cost>run.getRemovalCredits(),c.getName(),
+                rows.add(card(c,cost>run.getRemovalCredits(),
                     new Control("main",c.getName()+"|"+c.getEdition()+"|"+c.getArtIndex(),entry.getValue(),0,cost,false)));
             }
             int mainRows=rows.size();
-            for(var c:lands){cards.add(c);rows.add(new Row(text.tr(c.getName()),text.rules(c),false,c.getName(),
+            for(var c:lands){cards.add(c);rows.add(card(c,false,
                 new Control("land",c.getName()+"|"+c.getEdition()+"|"+c.getArtIndex(),main.count(c),0,0,false)));}
             rows.add(command("undo","撤销调整","",!edits.canUndo()));rows.add(command("leave","返回路线","",false));
             int i=ask("整理牌组","主牌 "+main.countAll()+"　移除点数 "+run.getRemovalCredits(),rows,1,1,null,"deckEdit",null).selected.get(0);
@@ -363,7 +448,7 @@ public final class RogueCampaign implements ForgeBridge.Campaign, RogueDecisions
         rows.add(row("跳过",""));int i=one("圣所","",rows);return i==opts.size()?new SanctumAnswer(SanctumAction.SKIP,null):opts.get(i).answer();
     }
     public ShopAnswer shop(ShopOffer o){
-        while(true){var r=ask(o.title(),"持有金币　"+o.gold(),o.items().stream().map(v->new Row(text.tr(v.card().getName()),text.rules(v.card()),false,v.card().getName(),new Control("offer",v.card().getName(),0,0,v.getPrice(),false))).toList(),0,o.items().size(),o.rerollEnabled()?rerollLabel(o.rerollCost()):null,"market",null);
+        while(true){var r=ask(o.title(),"持有金币　"+o.gold(),o.items().stream().map(v->card(v.card(),false,new Control("offer",v.card().getName(),0,0,v.getPrice(),false))).toList(),0,o.items().size(),o.rerollEnabled()?rerollLabel(o.rerollCost()):null,"market",null);
             var selected=new LinkedHashSet<BazaarItem>();r.selected.forEach(i->selected.add(o.items().get(i)));var a=new ShopAnswer(r.reroll,selected,o.tab());if(o.accepts(a))return a;showMessage("金币不足","请调整购买的商品。");}
     }
     private String rerollLabel(int cost){return cost>0?"重抽 · "+cost+" 金币":"免费重抽";}

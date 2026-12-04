@@ -90,18 +90,25 @@ public sealed class CardArtPanel : MonoBehaviour
         if (embedded)
         {
             close.gameObject.SetActive(false);
-            HeaderRow(title.rectTransform,8,36);
+            HeaderRow(title.rectTransform,10,35);
             PreferenceText.SetSize(title,20);
             title.resizeTextForBestFit = true;
             title.resizeTextMinSize = 13;
             title.resizeTextMaxSize = title.fontSize;
             title.verticalOverflow = VerticalWrapMode.Truncate;
             galleryHint=hint;
-            HeaderRow(hint.rectTransform,45,29);
-            hint.rectTransform.offsetMax += Vector2.left * 98;
+            HeaderRow(hint.rectTransform,45,38);
+            hint.rectTransform.offsetMax += Vector2.left * 124;
             localArt=Button(transform,"本地异画",()=>openLocalArt?.Invoke());
-            Top((RectTransform)localArt.transform,-104,42,94,34,true);
+            Top((RectTransform)localArt.transform,-128,47,116,36,true);
             MenuVisualTheme.StyleDeckTool(localArt);
+            DisabledButtonVisual.Bind(localArt);
+            var localLabel=localArt.GetComponentInChildren<Text>();
+            PreferenceText.SetSize(localLabel,16);
+            localLabel.horizontalOverflow=HorizontalWrapMode.Overflow;
+            localLabel.resizeTextForBestFit=true;
+            localLabel.resizeTextMinSize=12;
+            localLabel.resizeTextMaxSize=18;
             PreferenceText.SetSize(hint,14);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             BuildGalleryList(scrollbar);
@@ -145,7 +152,7 @@ public sealed class CardArtPanel : MonoBehaviour
         list.transform.SetParent(transform,false);
         var bounds=(RectTransform)list.transform;
         bounds.anchorMin=Vector2.zero;bounds.anchorMax=Vector2.one;
-        bounds.offsetMin=new Vector2(8,105);bounds.offsetMax=new Vector2(-4,-81);
+        bounds.offsetMin=new Vector2(8,105);bounds.offsetMax=new Vector2(-4,-96);
         var viewport=new GameObject("Viewport",typeof(RectTransform),typeof(Image),typeof(RectMask2D));
         viewport.transform.SetParent(bounds,false);
         viewport.GetComponent<Image>().color=Color.clear;
@@ -240,7 +247,7 @@ public sealed class CardArtPanel : MonoBehaviour
             var bounds=(RectTransform)galleryScroll.transform;
             bounds.offsetMin=new Vector2(8,pages>1?147:105);
             pageLabel.gameObject.SetActive(pages>1);
-            galleryHint.text=string.Format(DeckCompanion.Text("{0} 个版本 · 仅本机生效","{0} printings · Local preference","{0} 件の版 · この端末のみ"),versions.Count);
+            galleryHint.text=string.Format(DeckCompanion.Text("{0} 个版本","{0} printings","{0} 件の版"),versions.Count);
         }
         pageLabel.text=embedded?$"{page+1} / {pages}":$"{page+1} / {pages} 页 · {versions.Count} 个版本";
         var jobs=new List<Tuple<CardDefinition,RawImage>>();

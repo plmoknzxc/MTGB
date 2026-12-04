@@ -17,7 +17,7 @@ using UnityEngine.UI;
 
 [Serializable] internal sealed class RogueRow
 {
-    public string title, detail, cardName;
+    public string title, detail, cardName, manaCost, typeLine;
     public bool disabled;
     public RogueManagementControl control;
 }
@@ -54,9 +54,11 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
     private Canvas canvas;
     private RectTransform panel, list;
     private RectTransform inset, guide, routeTools;
-    private Text detailTitle;
+    private Text detailTitle, detailType;
     private TextMeshProUGUI commanderNotes, description, detail;
-    private RectTransform commanderDivider;
+    private RectTransform commanderDivider, decisionSheet;
+    private ScrollRect commanderScroll;
+    private Text summaryCaption, rulesCaption;
     private Button guideButton;
     private ScrollRect storyScroll, detailScroll, route;
     private Image artwork;
@@ -122,9 +124,21 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         artwork.preserveAspect=true;artwork.raycastTarget=false;
         detailTitle=ReplayWidgets.Label(inset,"",0,-94,384,46,24);
         MenuTypography.Use(detailTitle,MenuTypography.Face.Heading);
-        commanderNotes=RulesLabel(inset,"",132,56,224,296,21);
+        detailType=ReplayWidgets.Label(inset,"",0,0,384,30,18,TextAnchor.UpperLeft);
+        detailType.name="CardType";
+        detailType.color=MenuVisualTheme.MainAccent;
+        detailType.gameObject.SetActive(false);
+        summaryCaption=ReplayWidgets.Label(inset,"",119,156,246,32,18);
+        summaryCaption.color=MenuVisualTheme.MainAccent;
+        commanderScroll=ReplayWidgets.VerticalScroll(inset,"CommanderSummary",119,62,246,170,out var summary);
+        commanderScroll.viewport.GetComponent<Image>().color=Color.clear;
+        commanderNotes=RulesLabel(summary,"",0,0,220,170,20);
+        commanderNotes.rectTransform.anchorMin=commanderNotes.rectTransform.anchorMax=new Vector2(.5f,1);
+        commanderNotes.rectTransform.pivot=new Vector2(.5f,1);
         commanderDivider=ReplayWidgets.Panel(inset,"RuleDivider",0,-35,492,2,MenuVisualTheme.Etching);
         commanderDivider.GetComponent<Image>().raycastTarget=false;
+        rulesCaption=ReplayWidgets.Label(inset,"卡牌规则",0,-62,492,32,18);
+        rulesCaption.color=MenuVisualTheme.MainAccent;
         detailScroll=ReplayWidgets.VerticalScroll(inset,"CardRules",0,0,354,436,out var notes);
         detail=RulesLabel(notes,"",0,0,378,410,20);
         detail.rectTransform.anchorMin=detail.rectTransform.anchorMax=new Vector2(.5f,1);
@@ -178,11 +192,24 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         return b;
     }
 
+    private static void SetActionAvailable(Button button,bool available)
+    {
+        button.interactable=available;
+        // The themed button tints its face separately from its text and frame.
+        // Fade the complete control so its idle and disabled states stay distinct.
+        if(!button.TryGetComponent<CanvasGroup>(out var group)){
+            if(available)return;
+            group=button.gameObject.AddComponent<CanvasGroup>();
+        }
+        group.alpha=available?1f:.52f;
+    }
+
     private void Update()
     {
         if(panel!=null){
             var rect=((RectTransform)canvas.transform).rect;
-            panel.localScale=Vector3.one*Mathf.Min(1f,Mathf.Min((rect.width-30)/panel.sizeDelta.x,(rect.height-30)/panel.sizeDelta.y));
+            var sheet=decisionSheet!=null?decisionSheet:panel;
+            sheet.localScale=Vector3.one*Mathf.Min(1f,Mathf.Min((rect.width-30)/sheet.sizeDelta.x,(rect.height-30)/sheet.sizeDelta.y));
         }
         if(awaitingRewardArt && CardDatabaseRepository.LoadedCatalog!=null){
             awaitingRewardArt=false;
@@ -208,8 +235,12 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         page=value;selected.Clear();waitingForPage=false;
         if(!continuing){offset=0;landTab=false;managementKey=null;search.SetTextWithoutNotify("");}
         ClearManagement();
-        awaitingRewardArt=(RewardGrid || DeckManagement) && CardDatabaseRepository.LoadedCatalog==null;
+        awaitingRewardArt=(CommanderGrid || RewardGrid || DeckManagement) && CardDatabaseRepository.LoadedCatalog==null;
         canvas.gameObject.SetActive(page!=null || !inBattle);
+        if(decisionSheet!=null){decisionSheet.gameObject.SetActive(false);Destroy(decisionSheet.gameObject);decisionSheet=null;}
+        bool direct=page?.layout=="abandon" || page?.layout=="expeditionSetup";
+        panel.gameObject.SetActive(!direct);
+        if(direct){DrawDecisionSheet();return;}
         back.gameObject.SetActive(!inBattle);
         heading.text=CommanderGrid?"选择远征主将":page?.title??"指挥官远征";
         bool reading=(page?.rows?.Length??0)==0 && (page?.map?.Length??0)==0;
@@ -251,7 +282,7 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         footer.rectTransform.anchoredPosition=CommanderGrid?new Vector2(-465,-height/2+45):RewardGrid||hasMap?new Vector2(-425,-height/2+45):new Vector2(-318,-314);
         footer.gameObject.SetActive(true);
         skipLoot.gameObject.SetActive(Chest && page.min==0);
-        skipLoot.interactable=true;
+        SetActionAvailable(skipLoot,true);
         if(Chest){
             ((RectTransform)skipLoot.transform).anchoredPosition=new Vector2(143,-height/2+45);
             ((RectTransform)reroll.transform).anchoredPosition=new Vector2(-390,-height/2+45);
@@ -265,7 +296,7 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         if(hasMap)DrawMap(page.map);
         search.gameObject.SetActive(!hasMap && !RewardGrid && !Chest && (page?.rows?.Length??0)>PageSize);
         reroll.gameObject.SetActive(!string.IsNullOrWhiteSpace(page?.reroll));
-        reroll.interactable=true;
+        SetActionAvailable(reroll,true);
         if(reroll.gameObject.activeSelf)reroll.GetComponentInChildren<Text>().text=page.reroll;
         DrawRows();
     }
@@ -306,7 +337,8 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         ((RectTransform)previous.transform).anchoredPosition=CommanderGrid?new Vector2(-70,267):RewardGrid?new Vector2(-89,284):new Vector2(-102,204);
         pageNumber.rectTransform.anchoredPosition=CommanderGrid?new Vector2(7,267):RewardGrid?new Vector2(-9,284):new Vector2(-22,204);
         ((RectTransform)next.transform).anchoredPosition=CommanderGrid?new Vector2(85,267):RewardGrid?new Vector2(76,284):new Vector2(63,204);
-        previous.interactable=offset>0;next.interactable=offset+PageSize<visible.Length;
+        SetActionAvailable(previous,offset>0);
+        SetActionAvailable(next,offset+PageSize<visible.Length);
         pageNumber.text=paged?(offset/PageSize+1)+" / "+Mathf.Max(1,(visible.Length+PageSize-1)/PageSize):"";
         if(Chest || Market){
             float x=Chest?-150:-200, y=Chest?181:296;
@@ -339,18 +371,19 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
             footer.text=selected.Count>0?"已选　"+rows[selected[0]].title:"请选择一位主将";
             confirm.GetComponentInChildren<Text>().text=selected.Count>0 && string.IsNullOrEmpty(rows[selected[0]].cardName)?"进入":"确认选择";
         }
-        confirm.interactable=!waitingForPage && page!=null && selected.Count>=page.min && selected.Count<=page.max;
+        bool canConfirm=!waitingForPage && page!=null && selected.Count>=page.min && selected.Count<=page.max;
         if(Chest){
             footer.gameObject.SetActive(false);
             confirm.GetComponentInChildren<Text>().text="领取战利品";
-            confirm.interactable &= selected.Count>0;
+            canConfirm &= selected.Count>0;
         }
         if(Market){
             int total=selected.Sum(i=>rows[i].control.cost);
             footer.text=selected.Count==0?"":$"已选 {selected.Count} 件　·　合计 {total} 金币";
             confirm.GetComponentInChildren<Text>().text=selected.Count==0?"离开集市":total>page.gold?"金币不足":"确认购买";
-            confirm.interactable &= total<=page.gold;
+            canConfirm &= total<=page.gold;
         }
+        SetActionAvailable(confirm,canConfirm);
     }
 
     private void DrawChestLoot(RogueRow row,int index,int slot,int count,bool picked)
@@ -436,16 +469,12 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         var card=FindPreview(row);
         Sprite sprite=null;
         bool hasArt=card!=null && CardImageLibrary.TryLoadThumbnail(card,out sprite);
-        if(hasArt || (!Market && CardImageLibrary.TryLoadCardBack(out sprite))){
+        if(hasArt){
             var image=ReplayWidgets.Rect(face,"CardArt",0,Market?30:17,Market?119:150,Market?166:204).gameObject.AddComponent<Image>();
             image.sprite=sprite;image.preserveAspect=true;image.raycastTarget=false;
-        }
-        else if(Market){
-            var summary=RulesLabel(face,row.detail,0,25,width-20,157,15);
-            summary.overflowMode=TextOverflowModes.Ellipsis;
-        }
-        var caption=ReplayWidgets.Label(face,row.title,0,Market?-73:sprite!=null?-97:0,width-12,44,19,TextAnchor.MiddleCenter);
-        caption.resizeTextForBestFit=true;caption.resizeTextMinSize=15;caption.resizeTextMaxSize=19;
+            var caption=ReplayWidgets.Label(face,row.title,0,Market?-73:-97,width-12,44,19,TextAnchor.MiddleCenter);
+            caption.resizeTextForBestFit=true;caption.resizeTextMinSize=15;caption.resizeTextMaxSize=19;
+        }else DrawCardSummary(face,row,width-22);
         if(Market){
             var price=ReplayWidgets.Label(face,$"{row.control.cost} 金币",0,-105,width-10,27,18,TextAnchor.MiddleCenter);
             price.color=MenuVisualTheme.MainAccent;
@@ -453,6 +482,23 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         if(!picked)return;
         var badge=ReplayWidgets.Panel(face,"Picked",0,103,90,28,MenuVisualTheme.Primary);
         ReplayWidgets.Label(badge,"已选",0,0,86,27,17,TextAnchor.MiddleCenter);
+    }
+
+    private static void DrawCardSummary(Transform face,RogueRow row,float width)
+    {
+        var name=ReplayWidgets.Label(face,row.title,0,62,width,47,20);
+        name.resizeTextForBestFit=true;name.resizeTextMinSize=13;name.resizeTextMaxSize=20;
+        var type=ReplayWidgets.Label(face,CardTypeText.Line(row.typeLine),0,19,width,38,17);
+        type.resizeTextForBestFit=true;type.resizeTextMinSize=12;type.resizeTextMaxSize=17;
+        type.color=MenuVisualTheme.MainAccent;
+        bool costShown=!string.IsNullOrEmpty(row.manaCost);
+        if(costShown){
+            var cost=RulesLabel(face,row.manaCost,0,-17,width,32,19);
+            cost.alignment=TextAlignmentOptions.MidlineLeft;
+            cost.enableAutoSizing=true;cost.fontSizeMin=12;cost.fontSizeMax=19;
+        }
+        var summary=RulesLabel(face,row.detail,0,costShown?-62:-45,width,costShown?54:88,16);
+        summary.overflowMode=TextOverflowModes.Ellipsis;
     }
 
     private void DrawCommanderTile(RogueRow row,int index,int slot,bool picked)
@@ -472,7 +518,9 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         var edge=picked?MenuVisualTheme.MainAccent:row.disabled?Color.Lerp(MenuVisualTheme.Etching,MenuVisualTheme.Silver,.55f):MenuVisualTheme.Silver;
         if(hasArt){
             ReplayWidgets.Panel(tile,"NameRule",0,-56,242,2,edge).GetComponent<Image>().raycastTarget=false;
-            var state=ReplayWidgets.Label(tile,picked?"已选择":row.disabled?"未解锁":"可选择",0,-104,225,25,16);
+        }
+        if(!string.IsNullOrEmpty(row.cardName)){
+            var state=ReplayWidgets.Label(tile,picked?"已选择":row.disabled?"未解锁 · 查看条件":"可选择",0,-104,225,25,16);
             state.color=picked?edge:MenuVisualTheme.Silver;
         }
         var caption=ReplayWidgets.Label(tile,row.title,0,hasArt?-78:0,225,36,21,TextAnchor.MiddleLeft);
@@ -506,30 +554,42 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         }
         artwork.sprite=sprite;artwork.enabled=sprite!=null;
         detailTitle.text=row?.title??"";
-        commanderNotes.gameObject.SetActive(CommanderGrid);
+        string type=CardTypeText.Line(row?.typeLine);
+        if(string.IsNullOrEmpty(type) && !string.IsNullOrEmpty(row?.cardName) && FindPreview(row) is CardDefinition printed)
+            type=GamePreferences.CardType(printed);
+        detailType.text=type;
+        detailType.gameObject.SetActive(!string.IsNullOrEmpty(type));
+        commanderScroll.gameObject.SetActive(CommanderGrid);
+        summaryCaption.gameObject.SetActive(CommanderGrid);
+        rulesCaption.gameObject.SetActive(CommanderGrid);
         commanderDivider.gameObject.SetActive(CommanderGrid);
         var detailRect=(RectTransform)detailScroll.transform;
         if(CommanderGrid){
             artwork.rectTransform.sizeDelta=new Vector2(224,310);
             artwork.rectTransform.anchoredPosition=new Vector2(-128,136);
             float columnX=sprite!=null?119:0, columnWidth=sprite!=null?246:492;
-            detailTitle.rectTransform.sizeDelta=new Vector2(columnWidth,106);
-            detailTitle.rectTransform.anchoredPosition=new Vector2(columnX,215);
             detailTitle.alignment=TextAnchor.LowerLeft;
             detailTitle.verticalOverflow=VerticalWrapMode.Truncate;
+            float typeHeight=PlaceDetailType(columnX,174,columnWidth,true);
+            detailTitle.rectTransform.sizeDelta=new Vector2(columnWidth,111-typeHeight);
+            detailTitle.rectTransform.anchoredPosition=new Vector2(columnX,180+typeHeight+(111-typeHeight)/2);
             string[] sections=(row?.detail??"").Split(new[]{"\n\n"},2,StringSplitOptions.None);
-            commanderNotes.text=CardSymbolText.Format((row?.disabled==true?"解锁条件\n":"")+sections[0]);
-            commanderNotes.rectTransform.anchoredPosition=new Vector2(columnX,62);
-            commanderNotes.rectTransform.sizeDelta=new Vector2(columnWidth,170);
+            summaryCaption.text=row?.disabled==true?"解锁条件":"远征玩法";
+            summaryCaption.rectTransform.anchoredPosition=new Vector2(columnX,152);
+            summaryCaption.rectTransform.sizeDelta=new Vector2(columnWidth,32);
+            var summaryRect=(RectTransform)commanderScroll.transform;
+            summaryRect.anchoredPosition=new Vector2(columnX,54);
+            summaryRect.sizeDelta=new Vector2(columnWidth,158);
+            commanderNotes.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,columnWidth-22);
+            Fit(commanderNotes,sections[0],158);
+            commanderScroll.StopMovement();
+            commanderScroll.verticalNormalizedPosition=1;
             string rules=sections.Length==2?sections[1]:"";
-            if(commanderNotes.preferredHeight>170){
-                rules=sections[0]+"\n\n"+rules;
-                commanderNotes.text=row?.disabled==true?"解锁条件见下方":"远征说明见下方";
-            }
-            detailRect.anchoredPosition=new Vector2(0,-168);
-            detailRect.sizeDelta=new Vector2(498,235);
+            rulesCaption.gameObject.SetActive(rules.Length>0);
+            detailRect.anchoredPosition=new Vector2(0,-185);
+            detailRect.sizeDelta=new Vector2(498,200);
             detail.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,458);
-            Fit(detail,rules,235);
+            Fit(detail,rules,200);
             detailScroll.verticalNormalizedPosition=1;
             return;
         }
@@ -541,9 +601,39 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         detailRect.anchoredPosition=new Vector2(0,sprite!=null?-187:-26);
         detailRect.sizeDelta=new Vector2(410,sprite!=null?142:442);
         string body=row?.detail??"";
+        if(sprite==null && !string.IsNullOrEmpty(row?.manaCost))
+            body=row.manaCost+(string.IsNullOrEmpty(body)?"":"\n\n"+body);
+        if(DeckManagement && sprite!=null){
+            artwork.rectTransform.sizeDelta=new Vector2(166,226);
+            artwork.rectTransform.anchoredPosition=new Vector2(-117,133);
+            detailTitle.rectTransform.sizeDelta=new Vector2(188,116);
+            float nameHeight=Mathf.Min(116,Mathf.Ceil(detailTitle.preferredHeight));
+            float typeHeight=PlaceDetailType(94,0,188);
+            float typeTop=136+(typeHeight-nameHeight)/2;
+            detailTitle.rectTransform.sizeDelta=new Vector2(188,nameHeight);
+            detailTitle.rectTransform.anchoredPosition=new Vector2(94,typeTop+nameHeight/2+3);
+            detailType.rectTransform.anchoredPosition=new Vector2(94,typeTop-typeHeight/2-3);
+            detailRect.anchoredPosition=new Vector2(0,-122);
+            detailRect.sizeDelta=new Vector2(410,250);
+        }else{
+            float typeHeight=PlaceDetailType(0,sprite!=null?-114:202,384);
+            detailRect.anchoredPosition-=new Vector2(0,typeHeight/2);
+            detailRect.sizeDelta-=new Vector2(0,typeHeight);
+        }
         detail.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,378);
-        Fit(detail,body,sprite!=null?134:430);
+        Fit(detail,body,Mathf.CeilToInt(detailRect.sizeDelta.y));
         detailScroll.verticalNormalizedPosition=1;
+    }
+
+    private float PlaceDetailType(float x,float edge,float width,bool fromBottom=false)
+    {
+        if(!detailType.gameObject.activeSelf)return 0;
+        var rect=detailType.rectTransform;
+        rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
+        float height=Mathf.Clamp(Mathf.Ceil(detailType.preferredHeight),24,72);
+        rect.sizeDelta=new Vector2(width,height);
+        rect.anchoredPosition=new Vector2(x,edge+(fromBottom?height:-height)/2);
+        return height;
     }
 
     private void DrawMap(RogueMapNode[] nodes)
@@ -639,7 +729,13 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
                 selected.Clear();selected.Add(index);Submit(false);
             });
             MenuVisualTheme.StyleDeckTool(button,false);
-            button.interactable=!command.disabled;
+            if(command.disabled){
+                button.GetComponent<Image>().color=MenuVisualTheme.Etching;
+                var tint=button.colors;
+                tint.disabledColor=MenuVisualTheme.Recess;
+                button.colors=tint;
+            }
+            SetActionAvailable(button,!command.disabled);
         }
         var markers=new Dictionary<int,Image>();
         for(int i=0;i<nodes.Length;i++){
@@ -714,13 +810,67 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         MenuVisualTheme.StyleRulesDialogFrame(sheet);
     }
 
+    private void DrawDecisionSheet()
+    {
+        bool setup=page.layout=="expeditionSetup";
+        var rows=page.rows;
+        float width=setup?924:596, height=setup?468:244;
+        decisionSheet=ReplayWidgets.Panel(panel.parent,"CampaignDecision",0,0,width,height,MenuVisualTheme.ArchivePanel);
+        var sheet=decisionSheet;
+        var group=sheet.gameObject.AddComponent<CanvasGroup>();
+        MenuVisualTheme.StyleArchiveLintel(sheet,68,.55f);
+        var title=ReplayWidgets.Label(sheet,page.title,0,height/2-34,width-64,54,30);
+        MenuTypography.Use(title,MenuTypography.Face.Heading);
+        MenuTypography.OutlineOnArt(title);
+        if(setup){
+            var start=rows[0];
+            bool hasArt=CardImageLibrary.TryLoadExpeditionPortrait(start.cardName,false,out var face)
+                || CardImageLibrary.TryLoadFullCard(FindPreview(start),out face);
+            if(hasArt){
+                var card=ReplayWidgets.Rect(sheet,"CommanderArt",-326,0,208,290).gameObject.AddComponent<Image>();
+                card.sprite=face;card.preserveAspect=true;card.raycastTarget=false;
+            }
+            float x=hasArt?118:0, column=hasArt?620:850;
+            ReplayWidgets.Label(sheet,"远征玩法",x,132,column,36,21).color=MenuVisualTheme.MainAccent;
+            DrawReadingArea(sheet,"Strategy",x,57,column,108,page.body,false);
+            ReplayWidgets.Panel(sheet,"ThemeDivider",x,-12,column,1,MenuVisualTheme.Etching);
+            ReplayWidgets.Label(sheet,"牌组主题",x,-39,column,36,21).color=MenuVisualTheme.MainAccent;
+            DrawReadingArea(sheet,"Themes",x,-99,column,76,start.detail,false);
+        }else{
+            var body=ReplayWidgets.Label(sheet,page.body,0,1,width-72,76,21);
+            body.alignment=TextAnchor.MiddleLeft;
+        }
+        float y=-height/2+43;
+        ReplayWidgets.Panel(sheet,"FooterDivider",0,y+39,width-54,1,MenuVisualTheme.Etching);
+        void AddAction(int index,float x,float buttonWidth,bool primary){
+            var row=rows[index];
+            var button=ReplayWidgets.Button(sheet,row.title,x,y,buttonWidth,()=>{
+                if(waitingForPage || !group.interactable)return;
+                selected.Clear();selected.Add(index);
+                Submit(false);
+                group.interactable=!waitingForPage;
+            },primary);
+            MenuVisualTheme.StyleDeckTool(button,primary);
+            SetActionAvailable(button,!row.disabled);
+        }
+        if(setup){
+            AddAction(rows.Length-1,-width/2+97,138,false);
+            for(int i=1;i<rows.Length-1;i++)AddAction(i,-width/2+108+i*159,148,false);
+            AddAction(0,width/2-118,182,true);
+        }else{
+            AddAction(0,-100,180,false);
+            AddAction(1,100,180,true);
+        }
+        MenuVisualTheme.StyleRulesDialogFrame(sheet);
+    }
+
     private void Submit(bool redraw,bool skip=false)
     {
         if(!waitingForPage && page!=null && session.AnswerRogue(page.seq,skip || (Market && redraw)?Array.Empty<int>():selected.ToArray(),redraw)){
             waitingForPage=true;
-            confirm.interactable=false;
-            reroll.interactable=false;
-            skipLoot.interactable=false;
+            SetActionAvailable(confirm,false);
+            SetActionAvailable(reroll,false);
+            SetActionAvailable(skipLoot,false);
         }
     }
 

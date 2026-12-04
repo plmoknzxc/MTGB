@@ -106,9 +106,15 @@ public static class CardArtImportService
 
     public static bool Remove(CardDefinition card, int faceIndex = 0)
     {
-        if (!TryGetPath(card, faceIndex, out string path)) return false;
+        return TryGetPath(card, faceIndex, out string path) && Remove(card, faceIndex, path);
+    }
+
+    public static bool Remove(CardDefinition card, int faceIndex, string path)
+    {
+        if (!List(card, faceIndex).Contains(path)) return false;
+        bool selected = TryGetPath(card, faceIndex, out string current) && current == path;
         File.Delete(path);
-        Select(card, faceIndex, null);
+        if (selected) Select(card, faceIndex, null);
         return true;
     }
 }

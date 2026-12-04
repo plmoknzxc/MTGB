@@ -24,56 +24,96 @@ public sealed partial class MainMenuController
 
     private string localArtworkDirectory;
 
+    private static RectTransform LocalArtworkBackdrop(RectTransform parent,string name)
+    {
+        var shade=PuzzleModal(parent,name);
+        IntegratedUiUtility.Stretch(shade,0,0,0,0);
+        shade.GetComponent<Image>().color=new Color(.03f,.04f,.06f,.60f);
+        return shade;
+    }
+
     private void OpenLocalArtwork(CardDefinition card)
     {
         var root=(RectTransform)deckBuilderGroup.transform;
-        var shade=PuzzleModal(root,"LocalArtwork");
-        var panel=MenuVisualTheme.ArchiveSection(shade,"Gallery","本地异画",0,0,790,730,MenuVisualTheme.SideAccent);
+        var shade=LocalArtworkBackdrop(root,"LocalArtwork");
+        var panel=MenuVisualTheme.ArchiveSection(shade,"Gallery","本地异画",0,0,790,700,MenuVisualTheme.SideAccent);
         var faces=previewFaceIndexes.FindAll(index=>{
             try { CardArtImportService.GetPath(card,index); return true; }
             catch (ArgumentException) { return false; }
         });
         int facePosition=Mathf.Max(0,faces.IndexOf(CurrentPreviewFace));
         int face=faces[facePosition];
-        var heading=ReplayWidgets.Label(panel,"",0,262,710,54,24,TextAnchor.MiddleCenter);
-        var art=ReplayWidgets.Rect(panel,"CardImage",0,26,276,376).gameObject.AddComponent<Image>();
-        art.preserveAspect=true;
-        var caption=ReplayWidgets.Label(panel,"",0,-189,690,44,20,TextAnchor.MiddleCenter);
+        var heading=ReplayWidgets.Label(panel,"",0,224,710,54,24,TextAnchor.MiddleCenter);
+        const int perPage=6;
+        var frames=new Image[perPage];
+        var pictures=new Image[perPage];
+        var caption=ReplayWidgets.Label(panel,"",0,-218,690,44,20,TextAnchor.MiddleCenter);
+        ReplayWidgets.Panel(panel,"ActionsRule",0,-250,726,1,MenuVisualTheme.Etching).GetComponent<Image>().raycastTarget=false;
         string[] paths=Array.Empty<string>();
         int index=0;
-        Button prev=null,next=null,apply=null,reset=null;
-        prev=PuzzleButton(panel,"上一张",-230,26,130,()=>{index--;Draw();});
-        next=PuzzleButton(panel,"下一张",230,26,130,()=>{index++;Draw();});
-        apply=PuzzleButton(panel,"使用此图",0,-254,194,()=>{CardArtImportService.Select(card,face,paths[index]);Refresh();},true);
-        reset=PuzzleButton(panel,"恢复此面",218,-254,194,()=>{CardArtImportService.Select(card,face,null);Refresh();});
-        PuzzleButton(panel,"导入图片",-218,-254,194,()=>{
+        Button prev=null,next=null,apply=null,reset=null,remove=null,import=null;
+        for(int i=0;i<perPage;i++) {
+            int slot=i;
+            var frame=ReplayWidgets.Panel(panel,"ArtworkSlot"+i,0,0,1,1,MenuVisualTheme.Etching);
+            frames[i]=frame.GetComponent<Image>();
+            var button=frame.gameObject.AddComponent<Button>();
+            button.targetGraphic=frames[i];
+            button.onClick.AddListener(()=>{index=index/perPage*perPage+slot;Draw();});
+            var picture=ReplayWidgets.Rect(frame,"CardImage",0,0,1,1).gameObject.AddComponent<Image>();
+            picture.preserveAspect=true;
+            picture.raycastTarget=false;
+            pictures[i]=picture;
+        }
+        prev=PuzzleButton(panel,"上一页",-285,-218,130,()=>{index=(index/perPage-1)*perPage;Draw();});
+        next=PuzzleButton(panel,"下一页",285,-218,130,()=>{index=(index/perPage+1)*perPage;Draw();});
+        apply=PuzzleButton(panel,"使用此图",-86,-297,156,()=>{CardArtImportService.Select(card,face,paths[index]);Refresh(paths[index]);},true);
+        reset=PuzzleButton(panel,"恢复默认",86,-297,156,()=>{CardArtImportService.Select(card,face,null);Refresh(paths[index]);});
+        import=PuzzleButton(panel,"导入图片",-258,-297,156,()=>{
             string directory=Directory.Exists(localArtworkDirectory)?localArtworkDirectory:Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
             OpenTransferFile(shade,"LocalArtworkFile","导入卡面图片",".png",Directory.Exists(directory)?directory:null,null,(path,_)=>{
-                CardArtImportService.Import(card,path,face);
+                string imported=CardArtImportService.Import(card,path,face);
                 localArtworkDirectory=Path.GetDirectoryName(path);
-                Refresh();
+                Refresh(imported);
             },".jpg",".jpeg");
         });
+        remove=PuzzleButton(panel,"删除此图",258,-297,156,()=>{
+            var confirmation=LocalArtworkBackdrop(shade,"DeleteArtwork");
+            var box=MenuVisualTheme.ArchiveSection(confirmation,"Confirm","删除本地异画",0,0,600,260,MenuVisualTheme.SideAccent);
+            var prompt=ReplayWidgets.Label(box,"删除当前浏览的这张异画？",0,10,520,64,24,TextAnchor.MiddleCenter);
+            string selectedPath=paths[index];
+            PuzzleButton(box,"取消",-112,-72,180,()=>ClosePuzzleModal(shade,confirmation));
+            PuzzleButton(box,"删除",112,-72,180,()=>{
+                try {
+                    CardArtImportService.Remove(card,face,selectedPath);
+                    ClosePuzzleModal(shade,confirmation);
+                    Refresh(selectedPath);
+                } catch(IOException) { prompt.text="删除失败，请检查文件是否被占用。"; }
+                catch(UnauthorizedAccessException) { prompt.text="没有权限删除这张异画。"; }
+            },true);
+        });
         if(faces.Count>1)
-            PuzzleButton(panel,"切换牌面",-110,-319,192,()=>{
+            PuzzleButton(panel,"切换牌面",145,304,144,()=>{
                 facePosition=(facePosition+1)%faces.Count;
                 face=faces[facePosition];
-                Reload();
+                Reload(null);
             });
-        PuzzleButton(panel,"关闭",faces.Count>1?110:0,-319,192,()=>ClosePuzzleModal(root,shade));
+        PuzzleButton(panel,"关闭",306,304,114,()=>ClosePuzzleModal(root,shade));
 
-        void Reload()
+        foreach(var button in new[]{prev,next,apply,reset,remove}) DisabledButtonVisual.Bind(button);
+
+        void Reload(string preferred)
         {
             paths=CardArtImportService.List(card,face);
             CardArtImportService.TryGetPath(card,face,out string active);
-            index=Mathf.Max(0,Array.IndexOf(paths,active));
+            int found=Array.IndexOf(paths,preferred??active);
+            index=found>=0 ? found : preferred!=null && paths.Length>0 ? Mathf.Clamp(index,0,paths.Length-1) : 0;
             Draw();
         }
-        void Refresh()
+        void Refresh(string preferred)
         {
             RefreshArtwork();
             cardArtPanel.RefreshLocalSelection();
-            Reload();
+            Reload(preferred);
         }
         void Draw()
         {
@@ -82,16 +122,55 @@ public sealed partial class MainMenuController
             bool hasArt=paths.Length>0;
             bool active=CardArtImportService.TryGetPath(card,face,out string current);
             bool inUse=hasArt && active && paths[index]==current;
-            if(hasArt) art.sprite=CardImageLibrary.LoadLocalArtworkPreview(paths[index]);
-            else {CardImageLibrary.TryLoadFullCard(card,face,out var original);art.sprite=original;}
-            art.enabled=art.sprite!=null;
-            caption.text=hasArt?$"{index+1} / {paths.Length}"+(inUse?"  ·  使用中":""):"选择 PNG 或 JPEG 卡面图片";
-            prev.gameObject.SetActive(paths.Length>1);next.gameObject.SetActive(paths.Length>1);
-            prev.interactable=index>0;next.interactable=index+1<paths.Length;
-            apply.interactable=hasArt && !inUse && art.enabled;
-            reset.interactable=active;
+            int first=index/perPage*perPage;
+            int count=hasArt?Math.Min(perPage,paths.Length-first):1;
+            int columns=count==4?2:Math.Min(3,count);
+            int rows=(count+columns-1)/columns;
+            float cellWidth=726f/columns,cellHeight=382f/rows;
+            for(int slot=0;slot<perPage;slot++) {
+                var frame=frames[slot];
+                var picture=pictures[slot];
+                frame.gameObject.SetActive(slot<count);
+                if(slot>=count){ picture.sprite=null;continue; }
+                int item=first+slot;
+                Sprite sprite;
+                if(hasArt) sprite=CardImageLibrary.LoadLocalArtworkPreview(paths[item]);
+                else CardImageLibrary.TryLoadFullCard(card,face,out sprite);
+                picture.sprite=sprite;
+                picture.enabled=sprite!=null;
+                float aspect=sprite!=null?sprite.rect.width/sprite.rect.height:268f/374;
+                float width=Mathf.Min(cellWidth-12,(cellHeight-10)*aspect);
+                var size=new Vector2(width,width/aspect);
+                int row=slot/columns, rowCount=Math.Min(columns,count-row*columns);
+                frame.rectTransform.anchoredPosition=new Vector2((slot%columns-(rowCount-1)*.5f)*cellWidth,((rows-1)*.5f-row)*cellHeight);
+                frame.rectTransform.sizeDelta=size+Vector2.one*6;
+                picture.rectTransform.sizeDelta=size;
+                frame.color=hasArt && item==index?MenuVisualTheme.MainAccent:MenuVisualTheme.Recess;
+                frame.raycastTarget=hasArt;
+            }
+            bool paged=paths.Length>perPage;
+            caption.text=!hasArt?"尚未导入异画 · 当前显示默认卡图":
+                (paged?$"第 {first/perPage+1} / {(paths.Length+perPage-1)/perPage} 页":$"共 {paths.Length} 张")+
+                (paths.Length>1?$" · 已选第 {index+1} 张":"")+(inUse?" · 使用中":"");
+            caption.rectTransform.sizeDelta=new Vector2(paged?408:690,44);
+            prev.gameObject.SetActive(paged);next.gameObject.SetActive(paged);
+            prev.interactable=first>0;next.interactable=first+count<paths.Length;
+            foreach(var action in new[]{apply,reset,remove}) action.gameObject.SetActive(hasArt);
+            var importRect=(RectTransform)import.transform;
+            importRect.anchoredPosition=new Vector2(hasArt?-258:0,-297);
+            MenuVisualTheme.StyleDeckTool(import,!hasArt);
+            apply.GetComponentInChildren<Text>(true).text=inUse?"使用中":"使用此图";
+            SetActionAvailable(apply,hasArt && !inUse && pictures[index%perPage].enabled);
+            SetActionAvailable(reset,active);
+            remove.interactable=hasArt;
         }
-        Reload();
+        void SetActionAvailable(Button button,bool available)
+        {
+            button.interactable=available;
+            button.GetComponent<Image>().enabled=available;
+            button.targetGraphic.enabled=available;
+        }
+        Reload(null);
     }
 
     private void CreateCardPreviewChrome()

@@ -12,6 +12,7 @@ public static class CardArtImportValidation
         string first = Path.Combine(CardImageLibrary.ExternalRoot, "2ED", "162.jpg");
         string second = Path.Combine(CardImageLibrary.ExternalRoot, "10E", "376.jpg");
         string key = card.PrintingKey;
+        string official = PrintingKeyUtility.BuildImagePath(Path.Combine(CardImageLibrary.OfficialPackRoot,"zh-CN"),card.setCode.ToUpperInvariant(),"1",".jpg");
         try
         {
             string target = CardArtImportService.Import(card, first);
@@ -44,10 +45,25 @@ public static class CardArtImportValidation
             Require(CardImageLibrary.TryLoadFullCard(card, out sprite) && sprite != null, "Restore base art");
             CardArtImportService.Select(card,0,other);
             Require(CardImageLibrary.TryLoadFullCard(card,out sprite) && CardImageLibrary.TryGetImageSource(sprite,out path) && path==other,"Localized fallback hid selected artwork");
-            return "PASS: two variants, duplicate import, selected scan beats localized fallback, same-frame switch, invalid input preservation, exact printing, back face, reset and restore";
+            Directory.CreateDirectory(Path.GetDirectoryName(official));
+            File.Copy(first,official);
+            CardImageLibrary.InvalidateMissingImages();
+            Require(CardImageLibrary.TryFindImagePath(card,0,out path) && path==other,"New official package hid selected artwork");
+            Require(CardImageLibrary.TryFindImagePath(card,0,out path,false) && string.Equals(path,official,StringComparison.OrdinalIgnoreCase),"Package directory not discoverable");
+            CardArtImportService.Select(card,0,null);
+            Require(CardImageLibrary.TryLoadFullCard(card,out sprite) && CardImageLibrary.TryGetImageSource(sprite,out path)
+                && string.Equals(path,official,StringComparison.OrdinalIgnoreCase) && CardArtImportService.List(card,0).Length==2,"Default did not restore exact packaged image");
+            CardArtImportService.Select(card,0,other);
+            Require(!CardArtImportService.Remove(card,0,official),"Official image accepted for deletion");
+            Require(CardArtImportService.Remove(card,0,target) && CardArtImportService.TryGetPath(card,0,out path) && path==other,"Inactive deletion changed active variant");
+            Require(CardArtImportService.Remove(card,0,other) && !CardArtImportService.TryGetPath(card,0,out _) && CardArtImportService.List(card,0).Length==0,"Active deletion failed");
+            Require(CardArtImportService.TryGetPath(card,1,out _) && File.Exists(first) && File.Exists(official),"Removal affected another face or original file");
+            return "PASS: selected and inactive variant deletion, protected originals, two variants, duplicate import, selected scan survives official package, exact packaged image restored, same-frame switch, invalid input preservation, back face";
         }
         finally
         {
+            if (File.Exists(official)) File.Delete(official);
+            if (Directory.Exists(Path.GetDirectoryName(official))) Directory.Delete(Path.GetDirectoryName(official),false);
             CardArtImportService.Select(card,0,null);
             CardArtImportService.Select(card,1,null);
             string fixture=Path.Combine(CardArtImportService.Root,card.setCode.ToUpperInvariant());

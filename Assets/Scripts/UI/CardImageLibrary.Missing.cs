@@ -48,7 +48,7 @@ public static partial class CardImageLibrary
         if(ReplayExportWorker.ImageRoots is { Length: > 0 } roots)return imageRoots=roots;
         string external=ExternalRoot,persistent=PersistentRoot;
         return imageRoots=string.Equals(external,persistent,StringComparison.OrdinalIgnoreCase)
-            ?new[]{external,AlternateExternalRoot}:new[]{external,AlternateExternalRoot,persistent};
+            ?new[]{OfficialPackRoot,external,AlternateExternalRoot}:new[]{OfficialPackRoot,external,AlternateExternalRoot,persistent};
     }
     private static void ResetMissingImages()
     {

@@ -9,31 +9,49 @@ public sealed partial class MainMenuController
 
     private void OpenLocalPlayPage()
     {
-        if (AwaitCardData(OpenLocalPlayPage)) return;
+        pendingDataEntry=null;
+        loadingStatus.gameObject.SetActive(false);
         SetScreenVisible(startScreenGroup, false);
         SetScreenVisible(deckBuilderGroup, false);
         var root = ShowLocalPage("LocalModes", "LocalModesPage", AiText("本地模式","Local play","ローカルモード"),
             AiText("返回主菜单","Main menu","メインメニュー"), () => {
+                if(dataLoading)loadingStatus.gameObject.SetActive(false);
                 CloseLocalPage();
                 ShowStartScreenNow();
             });
         var heading = ReplayWidgets.Label(root, AiText("选择玩法","Choose a mode","モード選択"),
             -400, 274, 840, 56, 30);
         MenuTypography.Use(heading, MenuTypography.Face.Heading);
+        void WithCards(Action enter)
+        {
+            if(!AwaitCardData(enter)){enter();return;}
+            if(dataLoading)heading.text=loadingStatus.text;
+            else{
+                CloseLocalPage();
+                ShowStartScreenNow();
+            }
+        }
+        void OpenExpedition()
+        {
+            pendingDataEntry=null;
+            loadingStatus.gameObject.SetActive(false);
+            heading.text=AiText("选择玩法","Choose a mode","モード選択");
+            RogueCampaignPanel.Open();
+        }
         var modes = ReplayWidgets.Rect(root, "Modes", 0, -80, 1640, 620);
         var grid = modes.gameObject.AddComponent<GridLayoutGroup>();
         grid.cellSize = new Vector2(520, 140);
         grid.spacing = new Vector2(34, 26);
         AddLocalMode(modes, "LocalDuelMode", LocalDuelTitle(),
-            AiText("选择双方卡组与对局规则","Choose both decks and the match rules","双方のデッキと対戦ルールを選択"), () => OpenLocalDuelSetup());
+            AiText("选择双方卡组与对局规则","Choose both decks and the match rules","双方のデッキと対戦ルールを選択"), () => WithCards(() => OpenLocalDuelSetup()));
         AddLocalMode(modes, "LocalFourPlayerMode", LocalFourTitle(),
-            AiText("选择席位、队伍和四份牌组","Choose seats, teams and four decks","席順・チーム・4つのデッキを選択"), () => OpenLocalDuelSetup(true));
+            AiText("选择席位、队伍和四份牌组","Choose seats, teams and four decks","席順・チーム・4つのデッキを選択"), () => WithCards(() => OpenLocalDuelSetup(true)));
         AddLocalMode(modes, "LocalSealedMode", AiText("限制赛 · 现开","Limited · Sealed","リミテッド · シールド"),
-            AiText("开六包组牌，对战独立牌池的 AI","Open six packs and play against AI","6パックで構築し、AIと対戦"), OpenSealedSets);
+            AiText("开六包组牌，对战独立牌池的 AI","Open six packs and play against AI","6パックで構築し、AIと対戦"), () => WithCards(OpenSealedSets));
         AddLocalMode(modes, "LocalPuzzleMode", AiText("残局挑战","Puzzles","詰めマジック"),
-            AiText("挑战预设局面，或创作自己的残局","Play or create a starting position","局面に挑戦・オリジナル問題を作成"), () => OpenPuzzleLibrary());
+            AiText("挑战预设局面，或创作自己的残局","Play or create a starting position","局面に挑戦・オリジナル問題を作成"), () => WithCards(() => OpenPuzzleLibrary()));
         AddLocalMode(modes, "RogueCommanderMode", AiText("指挥官远征 (Forge)","Rogue Commander (Forge)","ローグ・コマンダー (Forge)"),
-            AiText("选择指挥官，沿分支路线挑战时空守卫","Build a deck and battle through the planes","統率者と共に次元を巡る"), RogueCampaignPanel.Open);
+            AiText("选择指挥官，沿分支路线挑战时空守卫","Build a deck and battle through the planes","統率者と共に次元を巡る"), OpenExpedition);
         if (RogueCampaignPanel.ReturnToCampaign) {
             RogueCampaignPanel.ReturnToCampaign=false;
             RogueCampaignPanel.Open();
@@ -96,6 +114,7 @@ public sealed partial class MainMenuController
     private void CloseLocalPage()
     {
         if (localPlayCanvas == null) return;
+        pendingDataEntry=null;
         localPlayCanvas.gameObject.SetActive(false);
         Destroy(localPlayCanvas.gameObject);
         localPlayCanvas = null;

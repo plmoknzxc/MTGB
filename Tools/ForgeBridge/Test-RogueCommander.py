@@ -36,6 +36,9 @@ def encounter(profile, lose_seat, prior, seed, play_to_defeat=False):
     conceded = False
     picked_reward = False
     inspected_map = False
+    starting_cards = None
+    revisit_roster = False
+    first_roster = None
     route_tools_seen = set()
     before_removal = None
     checked_undo = False
@@ -70,6 +73,15 @@ def encounter(profile, lose_seat, prior, seed, play_to_defeat=False):
                 if m["type"] == "rogue":
                     q = m["rogue"]
                     rows = q["rows"]
+                    if q.get("layout") == "commanders":
+                        roster = [r for r in rows if r.get("cardName")]
+                        locked = [r["disabled"] for r in roster]
+                        assert roster and locked == sorted(locked), "Locked commanders precede available ones"
+                        assert all(r["detail"].strip() for r in roster if r["disabled"])
+                        if first_roster is None:
+                            first_roster = roster
+                        else:
+                            assert roster == first_roster, "Returning from a preview changed the commander roster"
                     if q["title"] == "埋伏！" and rows:
                         assert any(r["title"] == "迎战" and "随机时空" in r["detail"] for r in rows), rows
                     if q["title"] == "达成成就":
@@ -78,7 +90,20 @@ def encounter(profile, lose_seat, prior, seed, play_to_defeat=False):
                     assert len(pages)<130, pages[-9:]
                     available = [i for i, r in enumerate(rows) if not r["disabled"]]
                     ids = available[:q["min"]]
-                    if q["title"].startswith("远征路线 · 第"):
+                    if q.get("layout")=="expeditionSetup" and starting_cards is None:
+                        ids=[next(i for i,r in enumerate(rows) if r["title"]=="起始牌组")]
+                    elif q.get("layout")=="expeditionSetup" and revisit_roster:
+                        ids=[next(i for i,r in enumerate(rows) if r["title"]=="返回")]
+                        revisit_roster=False
+                    elif q.get("layout")=="startingDeck":
+                        assert [rows[i]["control"]["kind"] for i in available]==["leave"]
+                        assert all(r.get("typeLine") and "manaCost" in r for r in rows if r.get("cardName"))
+                        assert any(r.get("manaCost")=="" for r in rows if r.get("cardName"))
+                        assert any(r["control"]["kind"]=="commander" and r["cardName"] for r in rows)
+                        starting_cards={r["control"]["key"]:r["control"]["count"] for r in rows if r["control"]["kind"]=="main"}
+                        assert starting_cards
+                        revisit_roster=True
+                    elif q["title"].startswith("远征路线 · 第"):
                         row = int(q["title"].split("第 ")[1].split(" 层")[0])
                         map_rows.append(row)
                         assert q.get("layout")=="route" and q.get("map")
@@ -108,6 +133,8 @@ def encounter(profile, lose_seat, prior, seed, play_to_defeat=False):
                         main=[r for r in rows if r["control"]["kind"]=="main"]
                         assert main and any(r["control"]["kind"]=="land" for r in rows)
                         counts={r["control"]["key"]:r["control"]["count"] for r in main}
+                        if starting_cards is not None:
+                            assert counts==starting_cards, "Preset differs from the actual starting deck"
                         undo=next(i for i,r in enumerate(rows) if r["control"]["kind"]=="undo")
                         removable=next((r for r in main if r["control"]["cost"]==1 and not r["disabled"]),None)
                         if prior and not checked_undo and before_removal is None and removable:
@@ -131,6 +158,7 @@ def encounter(profile, lose_seat, prior, seed, play_to_defeat=False):
                         ids=available[:1]
                     elif conceded and not picked_reward and q["max"]>0 and q["title"]=="选择卡牌奖励":
                         assert q.get("layout")=="cardRewards" and all(r["cardName"] for r in rows)
+                        assert all(r.get("typeLine") and "manaCost" in r for r in rows)
                         ids = available[:1]
                         picked_reward = bool(ids)
                     send(type="rogue-choice", seq=q["seq"], selected=ids)

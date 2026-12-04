@@ -206,9 +206,15 @@ public sealed class GamePreferences : MonoBehaviour
             held.Add(UnityEngine.AddressableAssets.Addressables.ResourceManager.Acquire(font));
             var tmp=LocalizationSettings.AssetDatabase.GetLocalizedAssetAsync<TMP_FontAsset>("Presentation", "TmpFont", locale);
             held.Add(UnityEngine.AddressableAssets.Addressables.ResourceManager.Acquire(tmp));
-            await Task.WhenAll(strings.Task,font.Task,tmp.Task);
-            await Task.WhenAll(localeTables.ConvertAll(operation=>operation.Task));
             string code=locale.Identifier.Code;
+            string cardPath=Path.Combine(Application.streamingAssetsPath,"CardTranslations",code+".txt");
+            string flavorPath=Path.Combine(Application.streamingAssetsPath,"CardFlavor."+code+".jsonl");
+            var cardLoad=catalogs.TryGetValue(code,out var knownCards)
+                ? Task.FromResult(knownCards) : Task.Run(()=>ReadCards(cardPath));
+            var flavorLoad=flavorCatalogs.TryGetValue(code,out var knownFlavors)
+                ? Task.FromResult(knownFlavors) : Task.Run(()=>CardFlavorCatalog.ReadLocalized(flavorPath));
+            await Task.WhenAll(strings.Task,font.Task,tmp.Task,cardLoad,flavorLoad);
+            await Task.WhenAll(localeTables.ConvertAll(operation=>operation.Task));
             if(this==null || request!=generation) return;
             var nextTable=strings.Result;
             var nextFormats=new List<Tuple<Regex,string>>();
@@ -240,29 +246,14 @@ public sealed class GamePreferences : MonoBehaviour
             // Specific messages win over a shorter, more general template.
             nextFormats.Sort((a,b)=>b.Item1.ToString().Length.CompareTo(a.Item1.ToString().Length));
             if(LanguageSelectionEnabled) {PlayerPrefs.SetString("UI.Language",code); PlayerPrefs.Save();}
-            // Startup exposes deck editing immediately, so its translated card text must be ready too.
-            if(!catalogs.TryGetValue(code,out var translated))
-            {
-                string path=Path.Combine(Application.streamingAssetsPath,"CardTranslations",code+".txt");
-                translated=await Task.Run(()=>ReadCards(path));
-                if(this==null || request!=generation) return;
-                catalogs[code]=translated;
-            }
-            if(!flavorCatalogs.TryGetValue(code,out var translatedFlavors))
-            {
-                string path=Path.Combine(Application.streamingAssetsPath,"CardFlavor."+code+".jsonl");
-                translatedFlavors=await Task.Run(()=>CardFlavorCatalog.ReadLocalized(path));
-                if(this==null || request!=generation) return;
-                flavorCatalogs[code]=translatedFlavors;
-            }
             // Publish one complete locale, rather than mixing its interface with
             // the previous locale's card catalog while a read is still pending.
             table=nextTable; Font=font.Result; TmpFont=tmp.Result;
             formats.Clear(); formats.AddRange(nextFormats);
             aliases.Clear();foreach(var pair in nextAliases)aliases[pair.Key]=pair.Value;
             textCache.Clear();ClearLanguageDiagnostics();
-            cards=translated;
-            localizedFlavors=translatedFlavors;
+            cards=catalogs[code]=cardLoad.Result;
+            localizedFlavors=flavorCatalogs[code]=flavorLoad.Result;
             Ready=true; Notify(); BindScene();
         }
         catch(Exception error)

@@ -171,7 +171,7 @@ public sealed partial class MainMenuController : MonoBehaviour
     {
         _ = LoadDataAsync(false);
         SetScreenVisible(startMenuContent, false);
-        while (!GamePreferences.Ready || dataLoading || (ReturningToPuzzlePage && !dataReady)) yield return null;
+        while (!GamePreferences.Ready || (ReturningToPuzzlePage && !dataReady)) yield return null;
         GamePreferences.BindScene();
         SetScreenVisible(startMenuContent, true);
         if (RogueCampaignPanel.ReturnToCampaign) { OpenLocalPlayPage(); yield break; }
@@ -336,6 +336,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         startSettingsButton = startScreenGroup.transform.Find("StartMenuContent/StartSettingsButton").GetComponent<Button>();
         startSettingsButton.onClick.AddListener(OpenStartSettings);
         startUpdateButton = startScreenGroup.transform.Find("StartMenuContent/StartUpdateButton").GetComponent<Button>();
+        startUpdateButton.gameObject.AddComponent<ClientUpdateNotice>();
         startUpdateButton.onClick.AddListener(OpenClientUpdate);
         if (backToTitleButton != null) backToTitleButton.onClick.AddListener(ShowStartScreen);
         if (advancedSearchButton != null) advancedSearchButton.onClick.AddListener(OnAdvancedSearch);
@@ -395,6 +396,7 @@ public sealed partial class MainMenuController : MonoBehaviour
                 null);
             var pickerCatalog = await Task.Run(()=>PickerCatalog(loadedCards),loadingCancellation.Token);
             if (this == null) return;
+            if(forceReload)CardImageLibrary.ClearCache();
             ApplyLoadedData(loadedCards);
             companionCandidates=pickerCatalog.companions;
             attractionCandidates=pickerCatalog.attractions;
@@ -403,18 +405,23 @@ public sealed partial class MainMenuController : MonoBehaviour
             try{await editorRules;}catch(Exception error){Debug.LogWarning("Deck construction metadata: "+error.Message);}
             if(this==null)return;
             dataReady = true;
+            EnsureCollectionIndex();
 
             loadingStatus.gameObject.SetActive(false);
             Debug.Log($"[Startup] Data ready: {timer.ElapsedMilliseconds} ms; cards={cards.Count}; catalog tiles={collectionContent.childCount}");
             if (reopenDeck) ShowDeckBuilder();
             OnlineMatchService service = OnlineMatchService.Instance;
-            if (service != null && service.IsConnected && !service.IsInMatch && !service.EditingCurrentPuzzle.HasValue)
+            if (localPlayCanvas==null && service != null && service.IsConnected && !service.IsInMatch && !service.EditingCurrentPuzzle.HasValue)
                 OnlineLobbyPanel.Show(this, currentDeck);
         }
         catch (OperationCanceledException) { }
         catch (Exception exception)
         {
             if (this == null) return;
+            if(localPlayCanvas!=null && pendingDataEntry!=null){
+                CloseLocalPage();
+                ShowStartScreenNow();
+            }
             if (ReturningToPuzzlePage)
             {
                 PuzzleSceneTransition.Ready(PuzzleSceneTransition.Destination.Menu);
@@ -436,7 +443,6 @@ public sealed partial class MainMenuController : MonoBehaviour
         InvalidateCollectionIndex();
         puzzlePool=null;puzzleNames=null;puzzleDefinitions=null;puzzleSearchTerms=null;
         deckExchange=null;
-        CardImageLibrary.ClearCache();
 
         cards.Clear();
         cards.AddRange(loadedCards);

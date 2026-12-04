@@ -50,6 +50,14 @@ public static partial class CardImageLibrary
     public static string ExternalRoot => Path.Combine(PrintingKeyUtility.ApplicationRoot, FolderName);
     public static string AlternateExternalRoot => Path.Combine(PrintingKeyUtility.ApplicationRoot, AlternateFolderName);
     public static string PersistentRoot => Path.Combine(Application.persistentDataPath, FolderName);
+    public static string OfficialPackRoot => Path.GetFullPath(Path.Combine(Application.persistentDataPath, "OfficialCardImages"));
+
+    private static IEnumerable<string> InstalledSetFolders(string root, string set)
+    {
+        if (string.Equals(set, "CON", StringComparison.OrdinalIgnoreCase) &&
+            ImageDirectoryExists(Path.Combine(root, "_CON"))) yield return "_CON";
+        if (ImageDirectoryExists(Path.Combine(root,set))) yield return set;
+    }
 
     // Preserve the selected local printing for authored battlefield crop layouts.
     public static bool TryGetImageSource(Sprite sprite, out string path)
@@ -159,10 +167,11 @@ public static partial class CardImageLibrary
         if(!PrintingKeyUtility.TryGetPrinting(card,out string setCode,out string collectorNumber))return false;
         foreach(string root in EnumerateRoots())
         {
-            if(!ImageDirectoryExists(Path.Combine(root,GamePreferences.Language,setCode)))continue;
+            string languageRoot=Path.Combine(root,GamePreferences.Language);
+            foreach(string folder in InstalledSetFolders(languageRoot,setCode))
             foreach(string extension in Extensions)
             {
-                string path=PrintingKeyUtility.BuildImagePath(Path.Combine(root,GamePreferences.Language),setCode,collectorNumber,faceIndex,extension);
+                string path=PrintingKeyUtility.BuildImagePath(languageRoot,folder,collectorNumber,faceIndex,extension);
                 if(!File.Exists(path))continue;
                 sprite=LoadSprite(path,thumbnail);
                 if(sprite!=null)return true;
@@ -204,14 +213,17 @@ public static partial class CardImageLibrary
             || !PrintingKeyUtility.IsSafePathSegment(parts[1])
             || !string.IsNullOrEmpty(language) && !PrintingKeyUtility.IsSafePathSegment(language)) return false;
         foreach (string root in string.IsNullOrEmpty(language) ? EnumerateLanguageRoots() : EnumerateRoots())
+        {
+            string artRoot=string.IsNullOrEmpty(language)?root:Path.Combine(root,language);
+            foreach (string set in InstalledSetFolders(artRoot,parts[0]))
             foreach (string extension in Extensions)
             {
-                string artRoot=string.IsNullOrEmpty(language)?root:Path.Combine(root,language);
-                string path = PrintingKeyUtility.BuildImagePath(artRoot, parts[0], parts[1], faceIndex,extension);
+                string path = PrintingKeyUtility.BuildImagePath(artRoot,set,parts[1],faceIndex,extension);
                 if (!File.Exists(path)) continue;
                 sprite = LoadSprite(path);
                 if (sprite != null) return true;
             }
+        }
         return false;
     }
 
@@ -392,13 +404,13 @@ public static partial class CardImageLibrary
         if (includeCustom && CardArtImportService.TryGetPath(card, faceIndex, out string custom)) yield return custom;
 
         foreach (string root in EnumerateLanguageRoots())
+        foreach (string folder in InstalledSetFolders(root,setCode))
         {
-            if(!ImageDirectoryExists(Path.Combine(root,setCode)))continue;
             for (int i = 0; i < Extensions.Length; i++)
             {
                 string candidate = PrintingKeyUtility.BuildImagePath(
                     root,
-                    setCode,
+                    folder,
                     collectorNumber,
                     faceIndex,
                     Extensions[i]);
@@ -417,6 +429,8 @@ public static partial class CardImageLibrary
         if (language == "zh-CN" || language == "ja-JP")
             foreach (string root in EnumerateRoots()) yield return Path.Combine(root, language);
         foreach (string root in EnumerateRoots()) yield return root;
+        if (language != "zh-CN")
+            foreach (string root in EnumerateRoots()) yield return Path.Combine(root, "zh-CN");
     }
 
     private static IEnumerable<string> EnumerateRoots()

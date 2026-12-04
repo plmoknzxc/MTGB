@@ -11,6 +11,7 @@ final class RogueText {
     private final Map<String,String> words = new HashMap<>();
     private final Map<String,String> campaignLabels;
     private final Map<String,String> oracle = new HashMap<>();
+    private final Map<String,String> types = new HashMap<>();
     private final List<Map.Entry<Pattern,String>> formats = new ArrayList<>();
     RogueText(Path assets) throws Exception {
         try (var in = getClass().getResourceAsStream("/zh.json")) {
@@ -32,6 +33,7 @@ final class RogueText {
         for (String line : cardLines) {
             String[] fields = line.split("\\|",4);
             if(fields.length >= 2 && !fields[1].isBlank())words.put(fields[0],fields[1]);
+            if(fields.length >= 3 && !fields[2].isBlank())types.put(fields[0],fields[2]);
             if(fields.length == 4 && !fields[3].isBlank())oracle.put(fields[0],fields[3].replace("\\n","\n"));
         }
         var placeholder=Pattern.compile("\\{\\d+\\}|%[sd]");
@@ -72,6 +74,7 @@ final class RogueText {
         return edition<0?name:name.substring(0,edition);
     }
     String printedRules(String name){return oracle.getOrDefault(name,"");}
+    String type(forge.card.ICardFace face){return types.getOrDefault(face.getName(),face.getType().toString());}
     String eventChoice(String label){return tr(campaignLabels.getOrDefault(label,label));}
     String rules(forge.item.PaperCard card){
         String printed=oracle.get(card.getName());

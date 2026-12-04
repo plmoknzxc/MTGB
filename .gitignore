@@ -63,6 +63,8 @@ ForgeRuntime/
 __pycache__/
 .trae/
 *.csproj
+!/Tools/Validation/ClientUpdates/ClientUpdates.csproj
+/Tools/Validation/ClientUpdates/bin/
 *.sln
 *.user
 *.suo

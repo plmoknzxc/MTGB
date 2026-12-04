@@ -32,6 +32,20 @@ internal sealed class ClientReleaseUpdate
         return new HttpClient(handler){Timeout=TimeSpan.FromSeconds(15)};
     });
     static readonly Regex StableTag=new Regex(@"^v?(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$");
+    internal static Task<HttpResponseMessage> FetchArtwork(string shard, CancellationToken token)
+    {
+        if (shard != null && shard != CardArtPackages.BaseIndex && !Regex.IsMatch(shard, @"\A[a-f0-9]{64}\z"))
+            throw new ArgumentException(nameof(shard));
+        string name = shard == null ? "index.json.gz" : shard == CardArtPackages.BaseIndex ? "base-index.json.gz" : shard + ".zip";
+        return Mirror.Value.GetAsync(MirrorRoot + "art/" + name, HttpCompletionOption.ResponseHeadersRead, token);
+    }
+    internal static async Task<HttpResponseMessage> FetchArtworkIndex(string tier,string etag,CancellationToken token)
+    {
+        string name=tier==CardArtPackages.BaseIndex?"base-index.json.gz":"index.json.gz";
+        using var request=new HttpRequestMessage(HttpMethod.Get,MirrorRoot+"art/"+name);
+        if(System.Net.Http.Headers.EntityTagHeaderValue.TryParse(etag,out var tag)) request.Headers.IfNoneMatch.Add(tag);
+        return await Mirror.Value.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token).ConfigureAwait(false);
+    }
     internal const string FileList="ClientProgramFiles.txt";
     internal readonly Version Version;
     internal readonly string Url,Digest;

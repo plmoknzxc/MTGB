@@ -50,23 +50,21 @@ Assets/Resources/SpecializeCardArt.json 用原物理印刷键、原生 Specializ
 
 Tools/ForgeBridge/Import-SpecializeImages.py --metadata <冻结来源目录> --output <工作目录> --install 从当前Forge卡文与Scryfall原印刷 all_parts 精确关联，不按相似名字猜面。2026-10-10的19原牌/95关联面导入和Unity解码通过，这是数据核对不是95效果case。关联图使用官方英文完整卡面，已有本地图不覆盖。原生状态/费用/移区证据见 .tools/specialize-tail-1010/audit.json，独立payload仍归机制goal。
 
-## 玩家按需下载（无 UI 接口）
+## 在游戏内安装卡图
 
-### 玩家导入自己的卡图（无 UI 接口）
+主界面打开「检查更新」后，可选「基础卡图包」或「完整卡图包」。基础包按规则牌名和牌面选图，中文优先，并保留程序按印刷键直接读取的辅助图。完整包包含基础包和图库中其余已收录的印刷及语言版本。本机已有该档卡图时，入口显示「校验」，尚未安装时显示「下载」。校验会检查文件是否存在、长度、上次写入时间和创建时间。正式服在发布卡图时生成静态清单。客户端随包携带一份清单，首次使用也会向服务器确认版本；只有服务器清单已变更或本地没有有效副本时才下载清单正文。首次遇到的卡图和发生变化的卡图会核对 SHA-256。校验完成后可选「逐张复检」，重新读取全部卡图并核对内容。缺图或损坏时显示补齐所需的分包和下载量。
 
-Unity 主线程调用 `CardArtImportService.Import(card, sourceFile, faceIndex)`，接受 PNG/JPG/JPEG 实际内容；每张图 16 MiB 以内，宽高各 100～4096 像素。当前输入是完整卡面，原样保存字节，不裁剪、不压缩、不自动套卡框。`faceIndex` 默认 0；背面使用 1，只允许卡牌数据已定义的面。
+游戏从正式服下载独立 ZIP，每包约 32 MiB，按清单核对整包和卡图的 SHA-256。取消或中断后，再次选择同一包即可补齐缺少的卡图。新安装的官方图保存在 `Application.persistentDataPath/OfficialCardImages`。从外部手动解压时，也可将 ZIP 内的系列目录放进游戏的 `CardImages`。聚流系列的文件夹使用 `_CON`，兼容 Windows 解压。原有图库仍可读取。完整包复用基础包的 155 个分包，再下载 400 个补充分包。
 
-个人图片放在 `Application.persistentDataPath/CustomCardImages/<SET>/<NUMBER>.image`，背面为 `<NUMBER>_2.image`。`.image` 是内部统一文件名，内容仍是输入的 PNG 或 JPEG，避免换格式后旧文件抢占优先级。源文件保持原样，替换个人图先验证、再原子替换；导入失败保留旧个人图。
+指挥官远征的专用肖像和时空图随程序放在 `StreamingAssets/ExpeditionPortraits` 与 `StreamingAssets/PlanarArt`。牌组、集市或奖励中的正常卡面使用卡图库。
 
-- `TryGetPath(card, faceIndex, out path)` 检查该面的个人图片。
-- `Remove(card, faceIndex)` 移除该面的个人覆盖，恢复基础图/下载图或同卡回退图。
-- `Changed` 事件带印刷键和牌面索引，UI 收到后重新加载对应卡图。
-- 显示顺序为：精确版本个人图 → 精确版本基础/下载图 → 同规则卡已有官方图。其他版本的个人图不参与回退。
-- 下载状态排除个人覆盖：导入个人图后仍可下载官方图，两者不会相互覆盖。
-- 个人图只影响本机显示，不修改卡组身份、规则或联机哈希，也不上传给对手。
-- 目前每个印刷版本每面保存一张个人覆盖；尚无文件选择 UI、个人异画收藏列表。为未收录异画导入图片只能作为现有版本的本地外观，不能凭图片新增 Forge 印刷版本或卡牌规则。
+2026-12-04 的基础清单收录 37,345 张，分为 155 个 ZIP。完整清单收录 159,053 张，合计 555 个 ZIP，下载量为 17.10 GiB。制作时逐张解码并记录 SHA-256。Windows 资源管理器从正式服样包解出 259 张卡图，逐张核对通过，其中包括使用 `_CON` 目录的聚流卡图。
 
-`CardArtImportValidation.Run()` 在 Unity Editor 中验证导入、替换、失败保护、双面、显示与恢复；测试使用独立随机印刷键，结束移除测试覆盖。
+### 玩家导入自己的异画
+
+`CardArtImportService.Import(card, sourceFile, faceIndex)` 接受 PNG、JPG、JPEG 完整卡面。上限 16 MiB，宽高各 100～4096 像素。导入保留原始文件内容。同一印刷版本的同一面可保留多张异画，重复导入相同内容会复用已有文件。
+
+个人图库位于 `Application.persistentDataPath/CustomCardImages`。新异画保存在对应牌面的 `.image.gallery` 子目录，旧版的单张 `.image` 也可继续使用。当前选择的异画优先于官方卡图。切回默认卡图会保留收藏；安装基础包或完整包也会保留收藏和选择。在「本地异画」里翻到要移除的版本，点「删除此图」并确认。删除当前使用的版本会恢复该牌面的默认卡图，导入时使用的原文件仍在。
 
 ### 图包覆盖范围
 
