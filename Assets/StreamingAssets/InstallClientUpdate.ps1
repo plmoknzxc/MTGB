@@ -44,6 +44,17 @@ try {
     }
     if (!$player.WaitForExit(120000)) { throw 'The game is still running. Close it and retry the update.' }
     $exited = $true
+    # A managed top-level entry may have disappeared entirely in the new release.
+    foreach ($name in $entries) {
+        if (!$name -or $name -ne [IO.Path]::GetFileName($name) -or $name -in '.', '..') { throw 'Invalid program entry.' }
+        if ($files.Name -ccontains $name) { continue }
+        $target = Join-Path $root $name
+        if (Test-Path -LiteralPath $target) {
+            if ((Get-Item -LiteralPath $target -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Cannot replace a linked program entry.' }
+            Move-Entry $target (Join-Path $backup $name)
+            $old.Add($name)
+        }
+    }
     foreach ($item in $files) {
         $target = Join-Path $root $item.Name
         if (Test-Path -LiteralPath $target) {

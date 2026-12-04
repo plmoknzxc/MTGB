@@ -1,4 +1,4 @@
-"""Build the cumulative Windows asset consumed by the in-game update checker."""
+"""Build a full Windows update or a file-level patch against a published package."""
 import argparse
 import hashlib
 import json
@@ -9,7 +9,26 @@ import zipfile
 from pathlib import Path
 
 
-def pack(client, destination, mirror_manifest=False):
+PATCH_INDEX = "mtgb-patch.json"
+VERSION_FILE = "MTGB_Data/mtgb-version.txt"
+
+
+def base_inventory(package):
+    with zipfile.ZipFile(package) as archive:
+        if PATCH_INDEX in archive.namelist():
+            manifest = json.loads(archive.read(PATCH_INDEX))
+            if manifest["schema"] != 1:
+                raise ValueError("Unknown patch schema")
+            return manifest["to"], {name: digest for name, _, digest in manifest["files"]}
+        version = archive.read(VERSION_FILE).decode("utf-8-sig").strip()
+        files = {}
+        for entry in archive.infolist():
+            with archive.open(entry) as stream:
+                files[entry.filename] = hashlib.file_digest(stream, "sha256").hexdigest()
+        return version, files
+
+
+def pack(client, destination, mirror_manifest=False, base=None, history=None):
     client = client.resolve(strict=True)
     data = client / "MTGB_Data"
     version = (data / "mtgb-version.txt").read_text(encoding="utf-8-sig").strip()
@@ -25,11 +44,25 @@ def pack(client, destination, mirror_manifest=False):
     if destination.is_relative_to(client):
         raise ValueError("Choose an output directory outside the installed client")
     destination.mkdir(parents=True, exist_ok=True)
-    package = destination / "MTGB-Windows-x64.zip"
+    previous, old_files = base_inventory(base) if base else (None, {})
+    releases = []
+    if base:
+        if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", previous) or (
+                tuple(map(int, previous.split("."))) >= tuple(map(int, version.split(".")))):
+            raise ValueError("The patch base must be an older client version")
+        if mirror_manifest:
+            if not history:
+                raise ValueError("Supply the existing mirror releases.json with --history")
+            releases = json.loads(Path(history).read_bytes())
+            if not any(r["tag_name"] in ("v" + previous, "patch-v" + previous) for r in releases):
+                raise ValueError("Mirror history is missing the patch base")
+    name = f"MTGB-Windows-x64-from-{previous}.zip" if base else "MTGB-Windows-x64.zip"
+    package = destination / name
     with tempfile.NamedTemporaryFile(dir=destination, suffix=".partial", delete=False) as temp:
         pending = Path(temp.name)
     try:
         with zipfile.ZipFile(pending, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as archive:
+            inventory = []
             for name in roots:
                 root = client / name
                 if root.parent != client:
@@ -38,7 +71,17 @@ def pack(client, destination, mirror_manifest=False):
                     if entry.is_symlink() or not entry.resolve().is_relative_to(client):
                         raise ValueError(f"Linked program file: {entry}")
                     if entry.is_file():
-                        archive.write(entry, entry.relative_to(client).as_posix())
+                        relative = entry.relative_to(client).as_posix()
+                        if base:
+                            with entry.open("rb") as source:
+                                digest = hashlib.file_digest(source, "sha256").hexdigest()
+                            inventory.append([relative, entry.stat().st_size, digest])
+                            if old_files.get(relative) == digest:
+                                continue
+                        archive.write(entry, relative)
+            if base:
+                archive.writestr(PATCH_INDEX, json.dumps({"schema": 1, "from": previous, "to": version,
+                                 "files": inventory}, separators=(",", ":"), ensure_ascii=False))
         with zipfile.ZipFile(pending) as archive:
             failed = archive.testzip()
             if failed:
@@ -49,10 +92,12 @@ def pack(client, destination, mirror_manifest=False):
         if mirror_manifest:
             asset = {"name": package.name, "state": "uploaded", "size": package.stat().st_size,
                      "digest": "sha256:" + digest}
-            release = {"tag_name": "v" + version, "draft": False, "prerelease": False, "assets": [asset]}
+            tag = ("patch-v" if base else "v") + version
+            release = {"tag_name": tag, "draft": False, "prerelease": False, "assets": [asset]}
+            releases = [release] + [r for r in releases if r["tag_name"] != tag]
             with tempfile.NamedTemporaryFile(dir=destination, suffix=".tmp", mode="w", encoding="utf-8",
                                              delete=False) as manifest:
-                json.dump([release], manifest)
+                json.dump(releases, manifest)
             os.replace(manifest.name, destination / "releases.json")
         print(f"v{version}  {package}  {package.stat().st_size} bytes  sha256:{digest}")
     finally:
@@ -63,7 +108,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("client", type=Path)
     parser.add_argument("destination", type=Path)
+    parser.add_argument("--base", type=Path, help="Previous published full or patch ZIP; emit only changed files")
+    parser.add_argument("--history", type=Path, help="Current mirror releases.json to retain the bootstrap and patch chain")
     parser.add_argument("--mirror-manifest", action="store_true",
                         help="Also write releases.json for the game's HTTPS update mirror")
     args = parser.parse_args()
-    pack(args.client, args.destination, args.mirror_manifest)
+    pack(args.client, args.destination, args.mirror_manifest, args.base, args.history)

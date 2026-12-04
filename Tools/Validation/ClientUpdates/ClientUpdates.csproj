@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../Assets/Scripts/Networking/ClientReleaseUpdate.cs" Link="ClientReleaseUpdate.cs" />
+    <Compile Include="../../../Assets/Scripts/Networking/ClientReleaseUpdate.Patch.cs" Link="ClientReleaseUpdate.Patch.cs" />
     <Compile Include="../../../Assets/Scripts/Networking/CardArtPackages.cs" Link="CardArtPackages.cs" />
     <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" />
   </ItemGroup>

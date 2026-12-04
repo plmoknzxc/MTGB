@@ -74,6 +74,7 @@ try{
     await Reject<HttpRequestException>(()=>ClientReleaseUpdate.CheckAsync(installed,token,offline),"offline is not up to date");
     await Reject<OperationCanceledException>(()=>ClientReleaseUpdate.CheckAsync(installed,new CancellationToken(true),http),"canceled check");
     await CardArtPackageTests.Run(temp.FullName);
+    await ClientPatchTests.Run(temp.CreateSubdirectory("patches").FullName,roots);
     if(args.Length==2){
         string output=temp.CreateSubdirectory("full-client").FullName;
         ClientReleaseUpdate.Extract(args[0],output,Version.Parse(args[1]),roots,token);

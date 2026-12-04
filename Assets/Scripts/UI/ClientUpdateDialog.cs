@@ -178,7 +178,7 @@ public sealed class ClientUpdateDialog : MonoBehaviour
 
     void ShowAvailable(ClientReleaseUpdate release,string installedVersion,bool canInstall)
     {
-        message.text="发现新版本  "+installedVersion+"  →  "+release.Version+"\n更新包 "+Math.Ceiling(release.Size/1048576d)+" MB，是否更新？";
+        message.text="发现新版本  "+installedVersion+"  →  "+release.Version+"\n"+(release.IsPatch?"增量更新包 ":"更新包 ")+Math.Ceiling(release.Size/1048576d)+" MiB，是否更新？";
         if(canInstall)
             Buttons("更新并重启",()=>Install(release),"稍后再说",Close);
         else{

@@ -11,7 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 
-internal sealed class ClientReleaseUpdate
+internal sealed partial class ClientReleaseUpdate
 {
     internal const string AssetName="MTGB-Windows-x64.zip";
     const string Repository="plmoknzxc/MTGB";
@@ -50,12 +50,17 @@ internal sealed class ClientReleaseUpdate
     internal readonly Version Version;
     internal readonly string Url,Digest;
     internal readonly long Size;
+    readonly string packageName;
+    readonly Version patchBase;
+    internal bool IsPatch => patchBase != null;
     bool mirrorFirst;
 
-    ClientReleaseUpdate(Version version,string tag,JObject asset)
+    ClientReleaseUpdate(Version version,string tag,JObject asset,Version from=null)
     {
         Version=version;
-        Url="https://github.com/"+Repository+"/releases/download/"+tag+"/"+AssetName;
+        patchBase=from;
+        packageName=from==null?AssetName:"MTGB-Windows-x64-from-"+from+".zip";
+        Url="https://github.com/"+Repository+"/releases/download/"+tag+"/"+packageName;
         Size=(long?)asset?["size"]??0;
         Digest=(string)asset?["digest"];
     }
@@ -68,12 +73,21 @@ internal sealed class ClientReleaseUpdate
     {
         foreach(var release in page.OfType<JObject>()){
             string tag=(string)release["tag_name"]??"";
-            if((bool?)release["draft"]!=false || (bool?)release["prerelease"]!=false || !StableTag.IsMatch(tag))continue;
-            var version=System.Version.Parse(tag.TrimStart('v'));
-            if(version<=installed || newest!=null && version<=newest.Version)continue;
+            bool patchTag=tag.StartsWith("patch-v",StringComparison.Ordinal);
+            string stable=patchTag?tag.Substring(6):tag;
+            if((bool?)release["draft"]!=false || (bool?)release["prerelease"]!=false || !StableTag.IsMatch(stable))continue;
+            var version=System.Version.Parse(stable.TrimStart('v'));
+            if(version<=installed)continue;
             var assets=release["assets"] as JArray;
-            var asset=assets?.OfType<JObject>().FirstOrDefault(a=>(string)a["name"]==AssetName && (string)a["state"]=="uploaded");
-            newest=new ClientReleaseUpdate(version,tag,asset);
+            var uploaded=assets?.OfType<JObject>().Where(a=>(string)a["state"]=="uploaded");
+            var delta=uploaded?.FirstOrDefault(a=>(string)a["name"]=="MTGB-Windows-x64-from-"+installed+".zip");
+            var candidate=new ClientReleaseUpdate(version,tag,delta,installed);
+            if(!candidate.HasPackage){
+                if(patchTag)continue; // Other bases are reached by installing their preceding patch first.
+                candidate=new ClientReleaseUpdate(version,tag,uploaded?.FirstOrDefault(a=>(string)a["name"]==AssetName));
+            }
+            if(newest==null || version>newest.Version || version==newest.Version && candidate.IsPatch)
+                newest=candidate;
         }
         return newest;
     }
@@ -138,14 +152,18 @@ internal sealed class ClientReleaseUpdate
         }
         token.ThrowIfCancellationRequested();
         progress.Report("正在准备安装文件…");
-        await Task.Run(()=>Extract(zip,Path.Combine(stage,"payload"),Version,programEntries,token),token).ConfigureAwait(false);
+        string payload=Path.Combine(stage,"payload");
+        if(IsPatch){
+            progress.Report("正在校验本地文件并准备增量更新…");
+            await Task.Run(()=>ExtractPatch(zip,payload,Directory.GetParent(stage).FullName,patchBase,Version,programEntries,token),token).ConfigureAwait(false);
+        }else await Task.Run(()=>Extract(zip,payload,Version,programEntries,token),token).ConfigureAwait(false);
         File.Delete(zip);
     }
 
     async Task Download(string zip,bool mirror,IProgress<string> progress,CancellationToken token,HttpClient transport)
     {
         string source=mirror?"游戏服务器":"GitHub";
-        string url=mirror?MirrorRoot+"v"+Version+"/"+AssetName:Url;
+        string url=mirror?MirrorRoot+"v"+Version+"/"+packageName:Url;
         progress.Report("正在连接"+source+"…");
         using(var request=new HttpRequestMessage(HttpMethod.Get,url)){
             request.Headers.UserAgent.ParseAdd("MTGB-Updater/2");
@@ -212,6 +230,11 @@ internal sealed class ClientReleaseUpdate
             using var input=entry.Open();
             input.CopyTo(output);
         }
+        ValidatePayload(payload,expected);
+    }
+
+    static void ValidatePayload(string payload,Version expected)
+    {
         foreach(string required in new[]{"MTGB.exe","UnityPlayer.dll","MTGB_Data/globalgamemanagers","MTGB_Data/Managed/Assembly-CSharp.dll",
                 "MTGB_Data/StreamingAssets/InstallClientUpdate.ps1","MTGB_Data/StreamingAssets/"+FileList,
                 "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll","ForgeRuntime/runtime.json","ForgeRuntime/jre/bin/java.exe"}){
