@@ -10,12 +10,19 @@ public sealed partial class ForgeBattlefieldController
     private RectTransform endShade;
     private Text resultHeading,resultSummary;
     private MenuThemeStyle resultTheme;
-    private string EndDestination(OnlineMatchEndedMessage ended) => service.IsLocalAiMatch ? "返回主菜单"
+    private string LimitedRoomName()
+    {
+        var config = service.LobbyState.config;
+        return SealedPool.RoomName(config.formatId, config.sealedBoosters, config.draftDoublePick);
+    }
+
+    private string EndDestination(OnlineMatchEndedMessage ended) => service.IsSealedPlayer ? "返回" + LimitedRoomName() : service.IsLocalAiMatch ? "返回主菜单"
         : !service.IsSpectator && ended.series?.betweenGames==true ? "前往换备" : "返回房间";
 
     private string EndSummary(OnlineMatchEndedMessage ended)
     {
         var board=ended.finalView?.forge;
+        if (service.IsSealedPlayer) return $"即将返回{LimitedRoomName()}，可用本次牌池调整牌组。";
         if (!ended.aborted && ended.winnerSeat>0 && board!=null) {
             if (board.commanderEvent==OnlineRoomConfig.Arkenstone) {
                 var winner=Array.Find(board.players,p=>p.seat==ended.winnerSeat);

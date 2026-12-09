@@ -52,8 +52,13 @@ public sealed partial class OnlineLobbyPanel
         roomBanlistLabel.gameObject.SetActive(hasVariant);
         roomBanlistDropdown.gameObject.SetActive(hasVariant);
         LayoutCreationForm(showBracket, isSealed, hasVariant);
-        sealedPacks.Root.gameObject.SetActive(isSealed);
-        hostButton.transform.parent.Find("Heading").GetComponent<UnityEngine.UI.Text>().text = isSealed ? "现开补充包" : "对局规则";
+        bool drafting=LimitedDraft.IsDraft(format);
+        draftSetup.SetVisible(drafting);
+        limitedModeLabel.gameObject.SetActive(isSealed);
+        limitedMode.gameObject.SetActive(isSealed);
+        limitedMode.interactable=cardFormatDropdown.interactable;
+        sealedPacks.Root.gameObject.SetActive(isSealed && !drafting);
+        hostButton.transform.parent.Find("Heading").GetComponent<UnityEngine.UI.Text>().text = drafting ? "轮抓设置" : isSealed ? "现开补充包" : "对局规则";
         teamLabel.gameObject.SetActive(!isSealed);
         teamDropdown.gameObject.SetActive(!isSealed);
         planarLabel.gameObject.SetActive(!isSealed);

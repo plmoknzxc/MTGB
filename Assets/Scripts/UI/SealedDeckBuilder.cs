@@ -12,21 +12,24 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
     private RectTransform root, main, library, mainGrid, poolGrid, ghost;
     private ScrollRect poolScroll;
     private DeckCardDetailsView inspector;
-    private Image preview;
+    private LimitedCardPreview cardPreview;
     private Text mainCount, poolCount, feedback, emptyPool, reserveHint;
     private GameObject emptyDeck;
     private Button done;
     private InputField search;
     private Dropdown pack;
+    private int packLayoutRevision = -1;
     private RectTransform filterPanel;
     private Button advanced, resetFilters;
     private readonly List<Button> colorButtons = new();
+    private readonly List<Button> basicLandButtons = new();
     private Dropdown typeFilter, valueFilter, rarityFilter;
     private int colorMask;
     private InputField ruleWords;
     private string[] ruleTerms = Array.Empty<string>();
     private static readonly CardType[] FilterTypes = { CardType.None, CardType.Creature, CardType.Instant,
-        CardType.Sorcery, CardType.Enchantment, CardType.Artifact, CardType.Planeswalker, CardType.Land };
+        CardType.Sorcery, CardType.Enchantment, CardType.Artifact, CardType.Planeswalker, CardType.Land,
+        CardType.Battle, CardType.Kindred };
     private static readonly char[] FilterRarities = { default, 'C', 'U', 'R', 'M' };
     private int FilterCount => (colorMask == 0 ? 0 : 1) + (typeFilter.value > 0 ? 1 : 0)
         + (valueFilter.value > 0 ? 1 : 0) + (rarityFilter.value > 0 ? 1 : 0) + (ruleTerms.Length > 0 ? 1 : 0);
@@ -57,12 +60,32 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         ui.DrawLayout(canvas, action);
         ui.Refresh();
         ui.Inspect(ui.cards[(ui.deck.cards.FirstOrDefault()?.PrintingKey) ?? pool.opened[0]]);
+        if (!GamePreferences.Ready) GamePreferences.Changed += ui.RefreshLoadedCardText;
         return ui;
     }
 
     private void Close() { gameObject.SetActive(false); Destroy(gameObject); }
     private void Update() { if (valid != null && !valid()) Close(); }
-    private void OnDestroy() => inspector?.Dispose();
+    private void LateUpdate()
+    {
+        if (pack != null && packLayoutRevision != GamePreferences.Revision) LayoutPoolControls();
+    }
+    private void OnDestroy()
+    {
+        GamePreferences.Changed -= RefreshLoadedCardText;
+        inspector?.Dispose();
+    }
+
+    private void RefreshLoadedCardText()
+    {
+        if (!GamePreferences.Ready) return;
+        GamePreferences.Changed -= RefreshLoadedCardText;
+        var lands = pool.BasicLands();
+        for (int i = 0; i < lands.Length; i++)
+            basicLandButtons[i].GetComponentInChildren<Text>().text = "＋ " + GamePreferences.CardName(cards[lands[i]]);
+        cardPreview.RefreshText();
+        RefreshPool();
+    }
 
     private static Button Tool(Transform parent, string label, float x, float y, float width, Action click, bool primary = false)
     {
@@ -96,7 +119,7 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         root = ReplayWidgets.Rect(canvas.transform, "SealedPage", 0, 0, 1872, 1032);
         MenuTypography.Scope(root);
         Tool(root, "返回", -881, 482, 110, Close);
-        string heading = SealedPool.Title(pool.format, pool.boosterSets);
+        string heading = SealedPool.Title(pool.format, pool.boosterSets, pool.draftDoublePick);
         var title = ReplayWidgets.Label(root, heading, -405, 482, 810, 58, 34);
         MenuTypography.Use(title, MenuTypography.Face.Heading);
         MenuTypography.OutlineOnArt(title);
@@ -105,12 +128,13 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
 
         var left = Section(root, "Inspector", -761, 350, MenuVisualTheme.Stone);
         Heading(left, "卡牌详情", 0, 316, MenuVisualTheme.ArchivePaper);
-        preview = ReplayWidgets.Panel(left, "Preview", 0, 212, 273, 382, Color.white).GetComponent<Image>();
+        var preview = ReplayWidgets.Panel(left, "Preview", 0, 212, 273, 382, Color.white).GetComponent<Image>();
         preview.preserveAspect = true;
         preview.raycastTarget = false;
         ReplayWidgets.VerticalScroll(left, "Details", 0, -226, 326, 464, out var detailContent);
         detailContent.sizeDelta = Vector2.zero;
         inspector = new DeckCardDetailsView(ReplayWidgets.Label(detailContent, "", 0, 0, 0, 0));
+        cardPreview = new LimitedCardPreview(preview,inspector,left,99,435);
 
         main = Section(root, "SealedMain", -99, 946, MenuVisualTheme.MainAccent);
         mainCount = Heading(main, "", -226, 450, MenuVisualTheme.MainAccent);
@@ -125,35 +149,43 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         string[] basics = pool.BasicLands();
         for (int i = 0; i < basics.Length; i++) {
             string key = basics[i];
-            Tool(main, "＋ " + GamePreferences.CardName(cards[key]), -185 + i * 138, -422, 126,
-                () => { Move(key, 1); Select(mainTiles[key]); });
+            basicLandButtons.Add(Tool(main, "＋ " + GamePreferences.CardName(cards[key]), -185 + i * 138, -422, 126,
+                () => { Move(key, 1); Select(mainTiles[key]); }));
         }
 
         library = Section(root, "SealedPool", 662, 548, MenuVisualTheme.SideAccent);
-        poolCount = Heading(library, "", -102, 310, MenuVisualTheme.SideAccent);
-        var filters = new List<string> { "全部六包" };
-        filters.AddRange(Enumerable.Range(1, SealedPool.Packs).Select(i => $"第 {i} 包 · {pool.SetAt(i - 1)}"));
-        pack = OnlineLobbyPanel.AddDropdown(library, "PackFilter", new Vector2(162, 435), new Vector2(184, 42),
+        poolCount = Heading(library, "", -184, 146, MenuVisualTheme.SideAccent);
+        bool drafted = LimitedDraft.IsDraft(pool.format);
+        var filters = new List<string> { drafted ? "全部抓牌" : "全部六包" };
+        filters.AddRange(Enumerable.Range(1, drafted ? LimitedDraft.Rounds : SealedPool.Packs).Select(i =>
+            pool.format == "cube" ? $"第 {i} 包" : $"第 {i} 包 · {SealedEditionPicker.Caption(pool.SetAt(i - 1))}"));
+        pack = OnlineLobbyPanel.AddDropdown(library, "PackFilter", new Vector2(0, 383), new Vector2(510, 46),
             GamePreferences.Font ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), filters);
         MenuVisualTheme.StyleArchiveDropdown(pack);
-        search = ReplayWidgets.Input(library, "", -80, 377, 352);
-        var placeholder = ReplayWidgets.Label(search.transform, "搜索牌名或规则文字", 0, 0, 328, 44, 19);
+        pack.template.gameObject.AddComponent<SealedPackListLayout>();
+        foreach (var label in new[] { pack.captionText, pack.itemText }) {
+            label.GetComponent<PreferenceText>().wrapDropdownText = true;
+            PreferenceText.SetSize(label, 22);
+        }
+        search = ReplayWidgets.Input(library, "", 6, 435, 222);
+        var placeholder = ReplayWidgets.Label(search.transform, "牌名或规则文字", 0, 0, 204, 44, 19);
         placeholder.color = MenuVisualTheme.Stone;
         search.placeholder = placeholder;
         MenuVisualTheme.StyleSearchInput(search);
-        advanced = Tool(library, "高级搜索", 182, 377, 148, ToggleFilters);
-        poolScroll = AddGrid(library, "PoolCards", -34, 526, 756, 3, out poolGrid);
+        advanced = Tool(library, "高级搜索", 190, 435, 130, ToggleFilters);
+        poolScroll = AddGrid(library, "PoolCards", -51, 526, 722, 3, out poolGrid);
         reserveHint = ReplayWidgets.Label(library, "", 0, -438, 510, 40, 17);
         reserveHint.color = MenuVisualTheme.Stone;
         emptyPool = ReplayWidgets.Label(library, "没有符合条件的牌", 0, 40, 480, 54, 22, TextAnchor.MiddleCenter);
         BuildFilters();
-        pack.onValueChanged.AddListener(_ => FilterChanged());
+        LayoutPoolControls();
+        pack.onValueChanged.AddListener(_ => { LayoutPoolControls(); FilterChanged(); });
         search.onValueChanged.AddListener(_ => FilterChanged());
     }
 
     private void BuildFilters()
     {
-        filterPanel = ReplayWidgets.Panel(library, "AdvancedFilters", 0, 218, 512, 246, MenuVisualTheme.Recess);
+        filterPanel = ReplayWidgets.Panel(library, "AdvancedFilters", 0, 184, 512, 246, MenuVisualTheme.Recess);
         ReplayWidgets.Label(filterPanel, "颜色", -208, 89, 72, 38, 18).color = MenuVisualTheme.Stone;
         string[] colors = { "白", "蓝", "黑", "红", "绿", "无色" };
         for (int i = 0; i < colors.Length; i++) {
@@ -174,7 +206,8 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
             dropdown.onValueChanged.AddListener(_ => FilterChanged());
             return dropdown;
         }
-        typeFilter = Field("TypeFilter", "牌张类别", -165, "不限", "生物", "瞬间", "法术", "结界", "神器", "鹏洛客", "地");
+        typeFilter = Field("TypeFilter", "牌张类别", -165, FilterTypes.Select(type =>
+            type == CardType.None ? "不限" : CardTypeText.Term(type.ToString())).ToArray());
         valueFilter = Field("ManaValueFilter", "法术力值", 0, "不限", "0", "1", "2", "3", "4", "5", "6", "7 及以上");
         rarityFilter = Field("RarityFilter", "稀有度", 165, "不限", "普通", "非普通", "稀有", "秘稀");
 
@@ -201,12 +234,25 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
 
     private void ToggleFilters()
     {
-        bool show = !filterPanel.gameObject.activeSelf;
-        filterPanel.gameObject.SetActive(show);
+        filterPanel.gameObject.SetActive(!filterPanel.gameObject.activeSelf);
+        LayoutPoolControls();
+    }
+
+    private void LayoutPoolControls()
+    {
+        packLayoutRevision = GamePreferences.Revision;
+        var field = (RectTransform)pack.transform;
+        var option = pack.options[pack.value];
+        float height = SealedPackListLayout.LayoutTitle(pack.captionText, option.text);
+        option.text = pack.captionText.text;
+        field.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        field.anchoredPosition = new Vector2(0, 406 - height / 2);
+        float top = 406 - height - 8;
+        filterPanel.anchoredPosition = new Vector2(0, top - filterPanel.rect.height / 2);
+        if (filterPanel.gameObject.activeSelf) top -= filterPanel.rect.height + 10;
         var rect = (RectTransform)poolScroll.transform;
-        float inset = show ? 256 : 0;
-        rect.sizeDelta = new Vector2(rect.sizeDelta.x, 756 - inset);
-        rect.anchoredPosition = new Vector2(0, -34 - inset / 2);
+        rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, top + 412);
+        rect.anchoredPosition = new Vector2(0, (top - 412) / 2);
     }
 
     private bool MatchesFilters(CardDefinition card)
@@ -343,13 +389,7 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
     {
         if (inspected == card) return;
         inspected = card;
-        if (CardImageLibrary.TryLoadFullCard(card, out var sprite)) {
-            preview.sprite = sprite;
-            preview.color = Color.white;
-            var fallback = preview.transform.Find("FallbackText");
-            if (fallback != null) fallback.gameObject.SetActive(false);
-        } else MainMenuController.BindTileArt(preview, card);
-        inspector.Show(card);
+        cardPreview.Show(card);
     }
 
     public void BeginCardHover(MainMenuCardTile tile)
@@ -424,5 +464,113 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         bool adding = tile.Zone == MainMenuCardTileZone.Sideboard;
         if (RectTransformUtility.RectangleContainsScreenPoint(adding ? main : library, eventData.position, eventData.pressEventCamera))
             Move(tile.Card.PrintingKey, adding ? 1 : -1);
+    }
+}
+
+// uGUI initially positions dropdown options using the template's fixed height.
+// Measure the populated popup so only wrapped names take a second line.
+internal sealed class SealedPackListLayout : MonoBehaviour
+{
+    private int revision = -1;
+
+    internal static float LayoutTitle(Text label, string title)
+    {
+        title = title.Replace("\n", "");
+        var settings = label.GetGenerationSettings(Vector2.zero);
+        float available = label.rectTransform.rect.width * label.pixelsPerUnit;
+        float Width(string line) => label.cachedTextGeneratorForLayout.GetPreferredWidth(line, settings);
+        if (available > 0 && Width(title) > available) {
+            // Legacy Text treats unspaced Chinese as a word. Fit one glyph at a time,
+            // keeping Latin set codes and numbers together.
+            var lines = new List<string>();
+            int start = 0;
+            for (int i = 0; i < title.Length;) {
+                int end = i + 1;
+                if (title[i] < 128 && char.IsLetterOrDigit(title[i]))
+                    while (end < title.Length && title[end] < 128 && char.IsLetterOrDigit(title[end])) end++;
+                if (i > start && title[i] != ' ' && Width(title.Substring(start, end - start)) > available) {
+                    lines.Add(title.Substring(start, i - start));
+                    start = i;
+                }
+                i = end;
+            }
+            lines.Add(title.Substring(start));
+            title = string.Join("\n", lines);
+        }
+        label.text = title;
+        return Mathf.Max(42, Mathf.Ceil(label.preferredHeight) + 8);
+    }
+
+    private void LateUpdate()
+    {
+        if (revision == GamePreferences.Revision) return;
+        revision = GamePreferences.Revision;
+        var content = GetComponent<ScrollRect>().content;
+        float top = 0;
+        foreach (RectTransform row in content) {
+            if (!row.gameObject.activeSelf) continue;
+            var label = row.Find("Item Label").GetComponent<Text>();
+            float height = LayoutTitle(label, label.text);
+            row.anchorMin = Vector2.up;
+            row.anchorMax = Vector2.one;
+            row.pivot = new Vector2(.5f, 1);
+            row.sizeDelta = new Vector2(0, height);
+            row.anchoredPosition = new Vector2(0, -top);
+            top += height;
+        }
+        content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, top);
+        ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Min(top, 616));
+        content.anchoredPosition = Vector2.zero;
+    }
+}
+
+// The art and rules share the same face index in both Limited inspectors.
+internal sealed class LimitedCardPreview
+{
+    private readonly Image image;
+    private readonly DeckCardDetailsView rules;
+    private readonly Button flip;
+    private readonly Text missing;
+    private readonly List<int> faces = new();
+    private CardDefinition card;
+    private int position;
+
+    internal LimitedCardPreview(Image image, DeckCardDetailsView rules, Transform toolbar,float x,float y)
+    {
+        this.image=image;
+        this.rules=rules;
+        missing=ReplayWidgets.Label(image.transform,"此面暂无卡图",0,0,image.rectTransform.rect.width-16,68,22,TextAnchor.MiddleCenter);
+        flip=ReplayWidgets.Button(toolbar,"查看背面",x,y,140,()=>{
+            position=(position+1)%faces.Count;
+            Render();
+        });
+        MenuVisualTheme.StyleDeckTool(flip);
+        flip.gameObject.SetActive(false);
+        missing.gameObject.SetActive(false);
+    }
+
+    internal void Show(CardDefinition value)
+    {
+        card=value;
+        position=0;
+        CardImageLibrary.CollectPreviewFaces(card,faces);
+        flip.gameObject.SetActive(faces.Count>1);
+        Render();
+    }
+
+    internal void RefreshText() => Render();
+
+    private void Render()
+    {
+        int face=faces[position];
+        var fallback=image.transform.Find("FallbackText");
+        if(fallback!=null) fallback.gameObject.SetActive(false);
+        bool loaded=CardImageLibrary.TryLoadFullCard(card,face,out var sprite);
+        image.sprite=sprite;
+        image.color=loaded ? Color.white : MenuVisualTheme.Ink;
+        missing.gameObject.SetActive(!loaded && face!=0);
+        if (!loaded && face==0) MainMenuController.BindTileArt(image,card);
+        if(faces.Count>1) flip.GetComponentInChildren<Text>().text=faces.Count>2 ? "下一面" : position==0 ? "查看背面" : "查看正面";
+        rules.Show(card,face,faces.Count>1);
     }
 }

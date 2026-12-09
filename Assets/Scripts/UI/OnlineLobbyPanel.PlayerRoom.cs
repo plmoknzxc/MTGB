@@ -139,7 +139,9 @@ public sealed partial class OnlineLobbyPanel
         bool planes = config?.planechase == true;
         float right = ((RectTransform)roomPlanarDeck.transform.parent).rect.width * .5f;
         roomPlanarDeck.gameObject.SetActive(planes);
-        roomGiantRules.gameObject.SetActive(config?.twoHeadedGiant == true);
+        bool omni = config?.formatId == LimitedDraft.Omniscience;
+        roomGiantRules.gameObject.SetActive(omni || config?.twoHeadedGiant == true);
+        roomGiantRules.GetComponentInChildren<Text>(true).text = omni ? "全知全能规则" : GiantRulesDialog.Title;
         roomEventRules.gameObject.SetActive(!string.IsNullOrEmpty(config?.commanderEvent));
         Place((RectTransform)roomPlanarDeck.transform,new Vector2(right-83,0),new Vector2(166,36));
         Place((RectTransform)roomGiantRules.transform,new Vector2(right-90-(planes ? 178 : 0),0),new Vector2(180,36));

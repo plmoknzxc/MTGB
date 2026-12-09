@@ -7,7 +7,7 @@ using System.IO;
 using System.Threading.Tasks;
 using UnityEngine;
 
-/// <summary>Owns one persistent Forge process and separately projected seat snapshots.</summary>
+/// <summary>Owns one persistent match engine process and separately projected seat snapshots.</summary>
 public sealed class OnlineMatchSession : IDisposable
 {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -73,10 +73,12 @@ public sealed class OnlineMatchSession : IDisposable
     private readonly ForgeReplayLog replay;
     // The campaign constructs its registered players from a private run. Snapshots replay that
     // specific encounter without querying or changing the player's current campaign.
-    private readonly MatchReplayRecorder rogueReplay;
+    private readonly MatchReplayRecorder snapshotReplay;
+    internal bool IsSa { get; }
+    private string EngineName => IsSa ? "SA" : "Forge";
     public RecordedMatchReplay CompleteReplay(string[] players, int game, int bestOf, int winner, string reason)
     {
-        if (IsRogue) return rogueReplay.Complete(players,game,bestOf,winner,reason);
+        if (snapshotReplay != null) return snapshotReplay.Complete(players,game,bestOf,winner,reason);
         replay.Frame(startup.Elapsed.TotalSeconds,"repeat",null,views);
         return replay.Complete(players, game, bestOf, winner, reason);
     }
@@ -107,7 +109,14 @@ public sealed class OnlineMatchSession : IDisposable
     public OnlineMatchSession(string matchId, DeckDefinition first, DeckDefinition second, int seed, OnlineRoomConfig config = null, string roomId = null, int gameNumber = 1, int aiSeat = 0, bool localPractice = false, string localPuzzle = null)
         : this(matchId, new[] { first, second }, seed, config, roomId, gameNumber, aiSeat, localPractice, localPuzzle) { }
 
-    public OnlineMatchSession(string matchId, DeckDefinition[] decks, int seed, OnlineRoomConfig config, string roomId, int gameNumber, int aiSeat = 0, bool localPractice = false, string localPuzzle = null, int[] aiSeats = null, string rogueSaveDirectory = null)
+    public OnlineMatchSession(string matchId, DeckDefinition[] decks, int seed, OnlineRoomConfig config, string roomId, int gameNumber, int aiSeat = 0, bool localPractice = false, string localPuzzle = null, int[] aiSeats = null, string rogueSaveDirectory = null, bool saPractice = false)
+        : this(null, matchId, decks, seed, config, roomId, gameNumber, aiSeat, localPractice, localPuzzle, aiSeats, rogueSaveDirectory, saPractice)
+    {
+    }
+
+    internal OnlineMatchSession(ExpeditionBattle expeditionBattle, string matchId, DeckDefinition[] decks, int seed,
+        OnlineRoomConfig config, string roomId, int gameNumber, int aiSeat = 0, bool localPractice = false,
+        string localPuzzle = null, int[] aiSeats = null, string rogueSaveDirectory = null, bool saPractice = false)
     {
         if (decks == null || decks.Length != (config?.PlayerCapacity ?? 2) || decks.Any(deck => deck == null))
             throw new ArgumentException("Every player seat needs a deck.", nameof(decks));
@@ -118,51 +127,80 @@ public sealed class OnlineMatchSession : IDisposable
         MatchId = string.IsNullOrWhiteSpace(matchId) ? Guid.NewGuid().ToString("N") : matchId;
 
         RandomSeed = seed;
-        IsRogue = rogueSaveDirectory != null;
-        var runtime = ForgeCardCatalog.ReadConfigForMatch();
+        bool legacyCampaign = rogueSaveDirectory != null;
+        IsRogue = legacyCampaign || expeditionBattle != null;
+        RogueOpponent = expeditionBattle?.opponent;
+        if (expeditionBattle != null && (config?.firstPlayerSeat ?? 0) == 0)
+            throw new ArgumentException("远征开局需要指定先手。", nameof(config));
+        IsSa = saPractice;
+        if (IsSa && (!localPractice || IsRogue || decks.Length != 2 || aiSeat != 2 || localPuzzle != null || config?.formatId != "none"))
+            throw new ArgumentException("SA 练习需要双人本地对局。");
+        var runtime = IsSa ? null : ForgeCardCatalog.ReadConfigForMatch();
         ShuffleAuditFile = Path.Combine(Application.persistentDataPath, "ShuffleAudits", Guid.NewGuid().ToString("N") + ".jsonl.gz");
         for (int i = 0; i < views.Length; i++)
         {
             views[i] = new OnlinePlayerViewState { matchId = MatchId, viewerSeat = i + 1,
-                forge = new ForgeSeatView { seat = i + 1, formatId = config?.formatId, phase = "Starting Forge" } };
+                forge = new ForgeSeatView { seat = i + 1, formatId = config?.formatId, phase = "Starting " + EngineName } };
             views[i].SealHash();
         }
         string directory = Path.Combine(Application.persistentDataPath, "ForgeSessions", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         configPath = Path.Combine(directory, "start.json");
-        File.WriteAllText(configPath, JsonUtility.ToJson(new StartConfig {
+        var opening = JsonUtility.ToJson(new StartConfig {
             session = MatchId, formatId = config?.formatId ?? "none", seed = seed, startingLife = config?.startingLife ?? 20,
             twoHeadedGiant = config?.twoHeadedGiant == true, planechase = config?.planechase == true,
             commanderEvent = OnlineRoomConfig.EventFor(config?.formatId, config?.commanderEvent),
             firstPlayerSeat = config?.firstPlayerSeat ?? 1, useAnte = config?.useAnte == true, decks = decks,
             noShuffle = config?.noShuffle == true, aiSeat = aiSeat, aiSeats = this.aiSeats, localPractice = localPractice,
             localPuzzle = localPuzzle,
-            shuffleAuditFile = ShuffleAuditFile, runtimeHash = runtime.runtimeHash, forgeRevision = runtime.revision,
+            shuffleAuditFile = ShuffleAuditFile, runtimeHash = runtime?.runtimeHash, forgeRevision = runtime?.revision,
             roomId = roomId, gameNumber = gameNumber,
             authorizedAuxiliarySeriesPools = config?.authorizedAuxiliarySeriesPools
-        }));
+        });
+        // JsonUtility expands a null nested object into a zero-life expedition.
+        // The worker selects expedition rules by the presence of this field.
+        if (expeditionBattle != null)
+        {
+            var document = Newtonsoft.Json.Linq.JObject.Parse(opening);
+            document["expeditionBattle"] = Newtonsoft.Json.Linq.JObject.Parse(JsonUtility.ToJson(expeditionBattle));
+            opening = document.ToString(Newtonsoft.Json.Formatting.None);
+        }
+        File.WriteAllText(configPath, opening);
         try
         {
-            string java = Path.IsPathRooted(runtime.java) ? runtime.java : Path.Combine(ForgeCardCatalog.Root, runtime.java);
-            string assets = Path.IsPathRooted(runtime.assets) ? runtime.assets : Path.Combine(ForgeCardCatalog.Root, runtime.assets);
-            string classPath = Path.Combine(ForgeCardCatalog.Root,"classes") + Path.PathSeparator + Path.Combine(ForgeCardCatalog.Root,"lib/*");
-            if (IsRogue) classPath = Path.Combine(assets,"res","rogue","campaign.jar") + Path.PathSeparator + classPath;
-            process = new Process { StartInfo = new ProcessStartInfo {
-                FileName = java,
-                Arguments = "-Djava.awt.headless=true -Dfile.encoding=UTF-8 -Duser.home=" + Quote(directory) +
-                    (IsRogue ? " --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.text=ALL-UNNAMED -Dmtgb.rogue.save="+Quote(rogueSaveDirectory) : "") + " -cp " + Quote(classPath) +
-                    (IsRogue ? " mtgb.bridge.RogueCampaign " : " mtgb.bridge.ForgeBridge ") + Quote(assets) + " " + Quote(configPath),
-                WorkingDirectory = assets, UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
-            }};
-            // Bound JIT startup contention; AI retains a second optimizing compiler.
-            // Full tiered optimization and game/AI worker parallelism remain enabled.
-            string compilerThreads = this.aiSeats.Length > 0 ? "3" : "2";
-            process.StartInfo.Arguments = "-XX:CICompilerCount=" + compilerThreads + (IsRogue ? " " : " -Dmtgb.bridge.lazyCatalog=true ") + process.StartInfo.Arguments;
-            // A puzzle can keep a second worker parked at a verified input.
-            // Start both heaps small; large puzzles can still grow normally.
-            if (!string.IsNullOrEmpty(localPuzzle))
-                process.StartInfo.Arguments = "-Xms16m -XX:+UseSerialGC " + process.StartInfo.Arguments;
+            if (IsSa)
+            {
+                string worker = Path.Combine(Application.streamingAssetsPath, "SaRuntime", "mtgb-sa.exe");
+                if (!File.Exists(worker)) throw new FileNotFoundException("缺少 SA 对局程序。", worker);
+                process = new Process { StartInfo = new ProcessStartInfo {
+                    FileName = worker, Arguments = Quote(configPath), WorkingDirectory = directory,
+                    UseShellExecute = false, CreateNoWindow = true,
+                    RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
+                }};
+            }
+            else
+            {
+                string java = Path.IsPathRooted(runtime.java) ? runtime.java : Path.Combine(ForgeCardCatalog.Root, runtime.java);
+                string assets = Path.IsPathRooted(runtime.assets) ? runtime.assets : Path.Combine(ForgeCardCatalog.Root, runtime.assets);
+                string classPath = Path.Combine(ForgeCardCatalog.Root,"classes") + Path.PathSeparator + Path.Combine(ForgeCardCatalog.Root,"lib/*");
+                if (legacyCampaign) classPath = Path.Combine(assets,"res","rogue","campaign.jar") + Path.PathSeparator + classPath;
+                process = new Process { StartInfo = new ProcessStartInfo {
+                    FileName = java,
+                    Arguments = "-Djava.awt.headless=true -Dfile.encoding=UTF-8 -Duser.home=" + Quote(directory) +
+                        (legacyCampaign ? " --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.text=ALL-UNNAMED -Dmtgb.rogue.save="+Quote(rogueSaveDirectory) : "") + " -cp " + Quote(classPath) +
+                        (legacyCampaign ? " mtgb.bridge.RogueCampaign " : " mtgb.bridge.ForgeBridge ") + Quote(assets) + " " + Quote(configPath),
+                    WorkingDirectory = assets, UseShellExecute = false, CreateNoWindow = true,
+                    RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
+                }};
+                // Bound JIT startup contention; AI retains a second optimizing compiler.
+                // Full tiered optimization and game/AI worker parallelism remain enabled.
+                string compilerThreads = this.aiSeats.Length > 0 ? "3" : "2";
+                process.StartInfo.Arguments = "-XX:CICompilerCount=" + compilerThreads + (legacyCampaign ? " " : " -Dmtgb.bridge.lazyCatalog=true ") + process.StartInfo.Arguments;
+                // A puzzle can keep a second worker parked at a verified input.
+                // Start both heaps small; large puzzles can still grow normally.
+                if (!string.IsNullOrEmpty(localPuzzle))
+                    process.StartInfo.Arguments = "-Xms16m -XX:+UseSerialGC " + process.StartInfo.Arguments;
+            }
             Utf8ProcessIO.Configure(process.StartInfo);
             process.StartInfo.EnvironmentVariables["APPDATA"] = directory;
             process.StartInfo.EnvironmentVariables["LOCALAPPDATA"] = directory;
@@ -178,7 +216,7 @@ public sealed class OnlineMatchSession : IDisposable
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             ValidationBeforeStart?.Invoke(process.StartInfo,configPath);
 #endif
-            if (IsRogue) rogueReplay=new MatchReplayRecorder(MatchId);
+            if (IsRogue || IsSa) snapshotReplay=new MatchReplayRecorder(MatchId);
             else replay=new ForgeReplayLog(JsonUtility.FromJson<StartConfig>(File.ReadAllText(configPath)),runtime.catalogHash);
             process.Start(); process.BeginOutputReadLine(); process.BeginErrorReadLine();
             activeSessions.Add(this);
@@ -219,7 +257,7 @@ public sealed class OnlineMatchSession : IDisposable
                     RogueOpponent=JsonUtility.FromJson<RogueEnvelope>(line).opponent;
                     CampaignPage=null; startup.Restart(); continue;
                 }
-                if (message.type == "fatal") { Failure = "Forge 遇到未适配交互或引擎异常，本局异常终止。"; changed = true; break; }
+                if (message.type == "fatal") { Failure = EngineName + " 遇到未适配交互或引擎异常，本局异常终止。"; changed = true; break; }
                 if (message.type == "invalidPuzzleAttachment")
                 {
                     Failure = "「" + GamePreferences.CardFaceName(message.error) + "」未能结附于指定对象。请在编辑器中检查对象和起始状态。";
@@ -232,9 +270,9 @@ public sealed class OnlineMatchSession : IDisposable
                     // Forge rejected it without executing it and republishes the current request.
                     if (message.error == "stale-request") continue;
                     diagnostics.Enqueue("Rejected envelope: " + line);
-                    Failure = "Forge 拒绝已通过服务器校验的输入，本局异常终止。"; changed = true; break;
+                    Failure = EngineName + " 拒绝已通过服务器校验的输入，本局异常终止。"; changed = true; break;
                 }
-                string digest=!IsRogue && (message.type is "request" or "ended")?ForgeReplayLog.Digest(message):null;
+                string digest=snapshotReplay == null && (message.type is "request" or "ended")?ForgeReplayLog.Digest(message):null;
                 if (message.type == "ended")
                 {
                     MatchRemovals = message.matchRemovals ?? Array.Empty<ForgeMatchRemoval>();
@@ -248,10 +286,10 @@ public sealed class OnlineMatchSession : IDisposable
                     foreach (var view in views)
                     {
                         view.appliedSequence = AppliedSequence; view.forge.request = null; view.forge.awaitingInput = false; view.forge.inputPending = false;
-                        view.outcome = new MatchOutcome { isFinished = true, winnerPlayerId = message.winnerSeat, message = "Forge 对局结束。" };
+                        view.outcome = new MatchOutcome { isFinished = true, winnerPlayerId = message.winnerSeat, message = EngineName + " 对局结束。" };
                         view.SealHash();
                     }
-                    if (IsRogue) rogueReplay.Record(startup.Elapsed.TotalSeconds,message.views);
+                    if (snapshotReplay != null) snapshotReplay.Record(startup.Elapsed.TotalSeconds,message.views);
                     else replay.Frame(startup.Elapsed.TotalSeconds,"ended",digest,views,message.winnerSeat);
                     changed = true; continue;
                 }
@@ -275,7 +313,7 @@ public sealed class OnlineMatchSession : IDisposable
                     views[i].forge = seatView; views[i].appliedSequence = AppliedSequence; views[i].SealHash();
                 }
                 UpdateHeroStepWindow(message.request);
-                if (IsRogue) rogueReplay.Record(startup.Elapsed.TotalSeconds,message.views);
+                if (snapshotReplay != null) snapshotReplay.Record(startup.Elapsed.TotalSeconds,message.views);
                 else replay.Frame(startup.Elapsed.TotalSeconds,"request",digest,views);
                 PassForReadyHero();
                 changed = true;
@@ -286,13 +324,13 @@ public sealed class OnlineMatchSession : IDisposable
                 // stderr alone cannot explain failures in Unity's message processing.
                 diagnostics.Enqueue("Bridge message failure: " + error);
                 diagnostics.Enqueue("Envelope: " + line);
-                Failure = "Forge 桥接消息无效，本局异常终止。"; changed = true; break;
+                Failure = EngineName + " 桥接消息无效，本局异常终止。"; changed = true; break;
             }
         }
         if (Failure == null && !views[0].outcome.isFinished && process.HasExited)
-        { Failure = "Forge 进程意外退出，本局异常终止。"; changed = true; }
+        { Failure = EngineName + " 进程意外退出，本局异常终止。"; changed = true; }
         if (!Ready && CampaignPage == null && startup.Elapsed.TotalSeconds > (IsRogue ? 180 : 60))
-        { Failure = "Forge 启动超时，本局异常终止。"; changed = true; }
+        { Failure = EngineName + " 启动超时，本局异常终止。"; changed = true; }
         if (Failure != null && !diagnosticsWritten)
         {
             // Release the worker before diagnostics and final snapshots allocate more memory.
@@ -387,7 +425,7 @@ public sealed class OnlineMatchSession : IDisposable
             return GameActionResult.Rejected("对局尚未就绪或已经结束。", AppliedSequence);
         if (!concede && (action.type != GameActionType.ConfirmChoice || inputPending || request == null
             || !views[action.playerId - 1].forge.awaitingInput || action.sourceObjectId != request.requestId || action.optionId < 0 || action.optionId >= request.options.Length))
-            return GameActionResult.Rejected("过期请求、无效候选或正在等待 Forge。", AppliedSequence);
+            return GameActionResult.Rejected("过期请求、无效候选或正在等待引擎。", AppliedSequence);
         bool bulkOrder = !concede && request.options[action.optionId].id == "submit-order";
         bool combatGroup = !concede && !bulkOrder && action.optionIds!=null && action.optionIds.Count>0;
         if (bulkOrder) {
@@ -425,7 +463,7 @@ public sealed class OnlineMatchSession : IDisposable
             foreach (var view in views) { view.forge.request = null; view.forge.awaitingInput = false; view.forge.inputPending = true; view.SealHash(); }
             return GameActionResult.Accepted(AppliedSequence, views[action.playerId - 1].viewHash);
         }
-        catch (Exception) { Failure = "无法向 Forge 提交输入。"; return GameActionResult.Rejected(Failure, AppliedSequence); }
+        catch (Exception) { Failure = "无法向 " + EngineName + " 提交输入。"; return GameActionResult.Rejected(Failure, AppliedSequence); }
     }
     internal static bool LegalCombatGroup(ForgeRequest request,int optionIndex,IReadOnlyList<int> members)
     {
@@ -447,7 +485,7 @@ public sealed class OnlineMatchSession : IDisposable
         if (disposed) return;
         disposed = true;
         activeSessions.Remove(this);
-        try{replay?.Dispose();rogueReplay?.Dispose();}
+        try{replay?.Dispose();snapshotReplay?.Dispose();}
         catch(IOException error){UnityEngine.Debug.LogWarning("无法清理录像临时文件："+error.Message);}
         catch(UnauthorizedAccessException error){UnityEngine.Debug.LogWarning("无法清理录像临时文件："+error.Message);}
         StopWorker();

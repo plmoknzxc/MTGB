@@ -28,10 +28,29 @@ final class BridgeMatchFormat {
         return result;
     }
     static boolean commanders() { return id().equals("commander") || id().equals("duelcommander") || id().equals("brawl"); }
+    static final String OMNISCIENCE = "omniscience-draft";
+    static final String EMBLEM = "全知全能徽记";
+
+    static void installDraftEmblems(forge.game.Game game) {
+        if (!OMNISCIENCE.equals(id())) return;
+        String free = "你可以从手上施放咒语，且不支付其法术力费用。";
+        String mana = "加{W}{U}{B}{R}{G}。每回合只能启动一次。";
+        for (var player : game.getPlayers()) {
+            var card = BridgeCommanderEvent.effect(player, EMBLEM, free + "\n" + mana, true);
+            card.addStaticAbility("Mode$ Continuous | EffectZone$ Command | Affected$ Card.nonLand+YouOwn | MayPlay$ True | MayPlayWithoutManaCost$ True | AffectedZone$ Hand | Description$ " + free);
+            card.setSVar("AllowFreeCast", "Always");
+            card.addSpellAbility(forge.game.ability.AbilityFactory.getAbility(
+                "AB$ Mana | Cost$ 0 | ActivationZone$ Command | Produced$ W U B R G | ActivationLimit$ 1 | SpellDescription$ " + mana, card));
+            game.getAction().moveToCommand(card, null);
+        }
+    }
+
     static RegisteredPlayer register(Deck deck) {
         if (!commanders()) {
             if (!deck.getCommanders().isEmpty()) throw new IllegalArgumentException("Room format does not use commanders");
-            return new RegisteredPlayer(deck);
+            var player = new RegisteredPlayer(deck);
+            if (OMNISCIENCE.equals(id())) player.setStartingHand(3);
+            return player;
         }
         String problem=(id().equals("brawl")?DeckFormat.Brawl:DeckFormat.Commander).getDeckConformanceProblem(deck);
         if(problem!=null)throw new IllegalArgumentException("Invalid commander deck: "+problem);

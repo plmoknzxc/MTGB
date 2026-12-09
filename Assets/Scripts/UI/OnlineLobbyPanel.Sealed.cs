@@ -9,7 +9,10 @@ public sealed partial class OnlineLobbyPanel
     private void SyncSealedDeck(OnlineMatchService service)
     {
         var pool = service?.LocalSealedPool;
-        if (pool == editingPool) return;
+        if (pool == editingPool) {
+            if (pool == null && LimitedDraft.IsDraft(service?.LobbyState?.config?.formatId)) selectedDeck = null;
+            return;
+        }
         editingPool = pool;
         selectedDeck = pool == null ? null : service.LocalRegisteredDeck;
         if (pool != null && !pool.Accepts(selectedDeck, out _)) selectedDeck = null;
@@ -20,7 +23,13 @@ public sealed partial class OnlineLobbyPanel
     private void OpenSealedBuilder()
     {
         var pool = editingPool;
-        if (pool == null) return;
+        if (pool == null) {
+            var service=OnlineMatchService.Instance;
+            if(service?.LocalDraftHand != null)
+                DraftPicker.ShowLan(service,() => {SyncSealedDeck(service);OpenSealedBuilder();},
+                    () => this != null && isActiveAndEnabled && service.HasJoinedLobby && !service.IsInMatch);
+            return;
+        }
         bool Current() => this != null && isActiveAndEnabled && !ready && editingPool == pool
             && OnlineMatchService.Instance?.LocalSealedPool == pool && OnlineMatchService.Instance?.IsInMatch != true;
         void Edit() {
@@ -28,6 +37,7 @@ public sealed partial class OnlineLobbyPanel
                 SealedDeckBuilder.Show(pool, selectedDeck, "使用这副牌组", deck => {
                     if (!Current()) return;
                     selectedDeck = deck;
+                    OnlineMatchService.Instance.SubmitDeck(deck);
                     sideboardGridSignature = null;
                     deckRejection = null;
                     Refresh();
@@ -36,7 +46,7 @@ public sealed partial class OnlineLobbyPanel
             } catch (System.Exception ex) { deckRejection = ex.Message; Refresh(); }
         }
         try {
-            if (revealedPool == pool || selectedDeck != null || OnlineMatchService.Instance?.LobbyState?.series?.betweenGames == true) Edit();
+            if (LimitedDraft.IsDraft(pool.format) || revealedPool == pool || selectedDeck != null || OnlineMatchService.Instance?.LobbyState?.series?.betweenGames == true) Edit();
             else SealedPackOpening.Show(pool, Edit, Current);
         } catch (System.Exception ex) { deckRejection = ex.Message; Refresh(); }
     }
@@ -68,8 +78,10 @@ public sealed partial class OnlineLobbyPanel
         sealedEditorButton.gameObject.SetActive(visible);
         if (!visible) return;
         PlaceFromTop(sealedEditorButton.GetComponent<RectTransform>(), 0, RoomInset + 228, RoomDeckWidth, 62);
-        sealedEditorButton.interactable = editingPool != null && !ready && !submittingRoomDeck;
-        SetButtonLabel(sealedEditorButton, selectedDeck == null ? "打开六包 · 构组主牌" :
+        var service=OnlineMatchService.Instance;
+        bool drafting=LimitedDraft.IsDraft(service?.LobbyState?.config?.formatId);
+        sealedEditorButton.interactable = (editingPool != null || service?.LocalDraftHand != null) && !ready && !submittingRoomDeck;
+        SetButtonLabel(sealedEditorButton, selectedDeck == null ? drafting ? (editingPool!=null ? "用所抓牌张组牌" : service.LocalDraftHand!=null ? "进入轮抓" : "等待玩家或 AI 入座") : "打开六包 · 构组主牌" :
             $"调整牌组　主牌 {DeckRepository.GetTotalCount(selectedDeck, false)} / 备牌 {DeckRepository.GetTotalCount(selectedDeck, true)}");
     }
 }

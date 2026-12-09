@@ -18,7 +18,7 @@ using UnityEngine;
     public int startingLife, rulesVersion;
     public int commanderBracket;
     public string[] sealedBoosters;
-    public bool noCommanderBanlist;
+    public bool noCommanderBanlist, draftDoublePick;
     public bool twoHeadedGiant, planechase;
         public string commanderEvent;
     public bool useAnte;
@@ -33,7 +33,7 @@ using UnityEngine;
         lanHosted=lanHosted,allowCustomContent=room.config.allowCustomContent,format=room.config.formatId,
         commanderBracket=DeckCommander.EffectiveBracket(room.config.formatId, room.config.commanderBracket),
         twoHeadedGiant=room.config.twoHeadedGiant, planechase=room.config.planechase,
-        sealedBoosters=room.config.sealedBoosters, noCommanderBanlist=room.config.noCommanderBanlist, commanderEvent=room.config.commanderEvent,
+        sealedBoosters=room.config.sealedBoosters, draftDoublePick=room.config.draftDoublePick, noCommanderBanlist=room.config.noCommanderBanlist, commanderEvent=room.config.commanderEvent,
         bestOf=room.config.bestOf,inMatch=room.SpectatorOnly,state=room.DirectoryState,
         startingLife=room.config.startingLife,useAnte=room.config.useAnte,noShuffle=room.config.noShuffle,
         rulesVersion=3

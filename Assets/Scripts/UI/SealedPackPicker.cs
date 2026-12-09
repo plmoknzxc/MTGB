@@ -6,8 +6,9 @@ using UnityEngine.UI;
 internal sealed class SealedPackPicker
 {
     internal readonly RectTransform Root;
-    private readonly string[] sets = new string[SealedPool.Packs];
-    private readonly Text[] captions = new Text[SealedPool.Packs];
+    private readonly string[] sets;
+    private readonly Text[] captions;
+    private readonly Func<string[],string> title;
     private readonly Text count;
     private readonly Button fill;
     private string lastEdition;
@@ -15,24 +16,32 @@ internal sealed class SealedPackPicker
     internal bool Complete => sets.All(code => code != null);
     internal string[] Selected => (string[])sets.Clone();
 
-    internal SealedPackPicker(Transform parent, Action onChange)
+    internal SealedPackPicker(Transform parent, Action onChange, int packCount = SealedPool.Packs,
+        Func<string[],string> title = null, Func<string,bool> allowed = null)
     {
         changed = onChange;
+        this.title = title ?? (codes => SealedPool.Title(SealedPool.FormatId, codes));
+        sets = new string[packCount];
+        captions = new Text[packCount];
         Root = ReplayWidgets.Rect(parent, "SealedPackPicker", 0, 0, 756, 282);
-        count = ReplayWidgets.Label(Root, "", -145, 113, 450, 42, 23);
+        bool draftRow = packCount == LimitedDraft.Rounds;
+        int headingY = draftRow ? 48 : 113;
+        count = ReplayWidgets.Label(Root, "", -145, headingY, 450, 42, 23);
         count.color = MenuVisualTheme.LibraryAccent;
-        fill = ReplayWidgets.Button(Root, "用所选系列补满", 253, 113, 230, Fill);
+        fill = ReplayWidgets.Button(Root, "用所选系列补满", 253, headingY, 230, Fill);
         fill.GetComponent<RectTransform>().sizeDelta = new Vector2(230, 42);
         MenuVisualTheme.StyleDeckTool(fill);
         for (int i = 0; i < sets.Length; i++) {
-            int x = i % 2 == 0 ? -191 : 191;
+            int x = draftRow ? (i - 1) * 252 : i % 2 == 0 ? -191 : 191;
             int y = 50 - i / 2 * 72;
-            ReplayWidgets.Label(Root, $"第 {i + 1} 包", x - 140, y, 82, 46, 18).color = MenuVisualTheme.Stone;
+            int width = draftRow ? 234 : 268;
+            ReplayWidgets.Label(Root, $"第 {i + 1} 包", draftRow ? x : x - 140, draftRow ? -6 : y,
+                draftRow ? width : 82, draftRow ? 30 : 46, 18).color = MenuVisualTheme.Stone;
             int index = i;
-            var slot = ReplayWidgets.Button(Root, "选择系列", x + 42, y, 268, () =>
-                SealedEditionPicker.Show(Root, index + 1, sets[index], code => Select(index, code)));
+            var slot = ReplayWidgets.Button(Root, "选择系列", draftRow ? x : x + 42, draftRow ? -48 : y, width, () =>
+                SealedEditionPicker.Show(Root, index + 1, sets[index], code => Select(index, code), allowed));
             slot.name = $"Pack{i + 1}";
-            slot.GetComponent<RectTransform>().sizeDelta = new Vector2(268, 46);
+            slot.GetComponent<RectTransform>().sizeDelta = new Vector2(width, 46);
             MenuVisualTheme.StyleDeckTool(slot);
             captions[i] = slot.GetComponentInChildren<Text>();
             captions[i].horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -58,14 +67,14 @@ internal sealed class SealedPackPicker
         changed?.Invoke();
     }
 
-    private void Refresh()
+    internal void Refresh()
     {
         if (lastEdition == null || !sets.Contains(lastEdition))
             lastEdition = sets.FirstOrDefault(code => code != null);
         for (int i = 0; i < sets.Length; i++)
             captions[i].text = sets[i] == null ? GamePreferences.T("选择系列") : SealedEditionPicker.Caption(sets[i]);
         int used = sets.Count(code => code != null);
-        count.text = used == 0 ? $"已选 0 / {sets.Length} 包" : $"{SealedPool.Title(SealedPool.FormatId, sets)}　{used} / {sets.Length} 包";
+        count.text = used == 0 ? $"已选 0 / {sets.Length} 包" : $"{title(sets)}　{used} / {sets.Length} 包";
         fill.interactable = used > 0 && used < sets.Length;
     }
 }

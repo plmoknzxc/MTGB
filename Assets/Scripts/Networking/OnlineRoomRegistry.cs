@@ -20,6 +20,7 @@ public sealed class OnlineRoomConfig
     public int bestOf = 1;
     public string formatId = "none";
     public string[] sealedBoosters;
+    public bool draftDoublePick;
     public int commanderBracket;
     public bool noCommanderBanlist;
     public string commanderEvent;
@@ -164,8 +165,12 @@ public sealed class OnlineRoomState : IDisposable
     public OnlineRoomConfig config = new OnlineRoomConfig();
     public OnlineSeriesState series = new OnlineSeriesState();
     public readonly Dictionary<int, OnlineRoomMember> members = new Dictionary<int, OnlineRoomMember>();
+    internal LimitedDraft draft;
     public OnlineMatchSession match;
     public bool RetainsPlayers => match != null || series?.betweenGames == true && !series.finished;
+    public bool KeepsSealedSeat(OnlineRoomMember player) =>
+        player != null && (player.sealedPool != null || draft != null) && !player.isAi && !player.IsSpectator &&
+        System.Linq.Enumerable.Any(members.Values, other => other != player && other.connected && !other.isAi);
     // Only a public projection survives engine disposal for late spectators.
     public OnlineMatchEndedMessage publicReview;
     public bool HasReviewers => publicReview?.finalView?.forge!=null && System.Linq.Enumerable.Any(members.Values,m=>m.connected&&m.reviewing);

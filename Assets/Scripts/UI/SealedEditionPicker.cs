@@ -18,6 +18,7 @@ internal sealed class SealedEditionPicker : MonoBehaviour
     private readonly Text[] names = new Text[PageSize], dates = new Text[PageSize];
     private SetBrowserPanel.Entry[] matches;
     private Transform owner;
+    private SetBrowserPanel.Entry[] available;
     private Action<string> choose;
     private string selected;
     private int page;
@@ -30,11 +31,12 @@ internal sealed class SealedEditionPicker : MonoBehaviour
         return edition == null ? code : SetBrowserPanel.DisplayName(edition) + " · " + code;
     }
 
-    internal static void Show(Transform owner, int pack, string selected, Action<string> choose)
+    internal static void Show(Transform owner, int pack, string selected, Action<string> choose, Func<string,bool> allowed = null)
     {
         var canvas = ReplayWidgets.Canvas("SealedEditionPicker", 20000);
         canvas.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         var picker = canvas.gameObject.AddComponent<SealedEditionPicker>();
+        picker.available = allowed == null ? Editions.Value : Editions.Value.Where(e => allowed(e.code)).ToArray();
         picker.owner = owner;
         picker.selected = selected;
         picker.choose = choose;
@@ -50,7 +52,7 @@ internal sealed class SealedEditionPicker : MonoBehaviour
         backdrop.transition = Selectable.Transition.None;
         backdrop.onClick.AddListener(Close);
         var panel = ReplayWidgets.Panel(transform, "Series", 0, 0, 848, 698, MenuVisualTheme.Recess);
-        string title = DeckCompanion.Text($"第 {pack} 包 · 选择系列", $"Pack {pack} · Choose a set", $"第{pack}パック · セットを選択");
+        string title = pack == 0 ? "轮抓系列" : DeckCompanion.Text($"第 {pack} 包 · 选择系列", $"Pack {pack} · Choose a set", $"第{pack}パック · セットを選択");
         var heading = ReplayWidgets.Label(panel, title, 0, 0, 600, 64, 31);
         MenuVisualTheme.StyleDeckDialogSurface(panel, heading);
         Button Tool(string caption, float x, float y, float width, Action action) {
@@ -80,12 +82,10 @@ internal sealed class SealedEditionPicker : MonoBehaviour
             dates[i].color = MenuVisualTheme.Stone;
         }
         empty = ReplayWidgets.Label(panel, DeckCompanion.Text("没有匹配的系列","No matching sets","該当するセットがありません"),0,0,760,52,22,TextAnchor.MiddleCenter);
-        var clear = Tool(DeckCompanion.Text("清空本包","Clear this pack","選択を解除"),-305,-298,184,()=>Select(null));
-        clear.interactable = selected != null;
-        previous = Tool(DeckCompanion.Text("上一页","Previous","前へ"), 76,-298,132,()=>{ page--; Draw(); });
-        pageLabel = ReplayWidgets.Label(panel, "",203,-298,110,52,21,TextAnchor.MiddleCenter);
-        next = Tool(DeckCompanion.Text("下一页","Next","次へ"),331,-298,132,()=>{ page++; Draw(); });
-        matches = Editions.Value;
+        previous = Tool(DeckCompanion.Text("上一页","Previous","前へ"), -128,-298,132,()=>{ page--; Draw(); });
+        pageLabel = ReplayWidgets.Label(panel, "",0,-298,110,52,21,TextAnchor.MiddleCenter);
+        next = Tool(DeckCompanion.Text("下一页","Next","次へ"),128,-298,132,()=>{ page++; Draw(); });
+        matches = available;
         page = Mathf.Max(0, Array.FindIndex(matches, e => e.code == selected)) / PageSize;
         Draw();
         search.onValueChanged.AddListener(Filter);
@@ -97,7 +97,7 @@ internal sealed class SealedEditionPicker : MonoBehaviour
     {
         string query = text.Trim();
         bool Contains(string value) => value?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
-        matches = query.Length == 0 ? Editions.Value : Editions.Value.Where(e =>
+        matches = query.Length == 0 ? available : available.Where(e =>
             Contains(e.code) || Contains(e.name) || Contains(e.zh) || Contains(e.ja)).ToArray();
         page = 0;
         Draw();

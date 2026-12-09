@@ -2,7 +2,7 @@
   "scope": "Controlled Forge games using the production bridge. Passing covers only the listed assertions; Unity input/rendering and other cards or edge cases remain unverified.",
   "provenance": {
     "revision": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
-    "fingerprint": "c0518e84b779f943c256a8a40072d9828af435f8c19b8e8390ab0045d7e660eb",
+    "fingerprint": "91eff6a8018ba4c63aebe48017252a43f0cdb230cdda9f463c6d2ad5dae33fdb",
     "cardScripts": 34466,
     "scriptRoots": {
       "cardsfolder": 34466,
@@ -69638,6 +69638,7 @@
     "Tools/ForgeBridge/Test-ManaSnapshot.py",
     "Tools/ForgeBridge/Test-MysticalArchive.py",
     "Tools/ForgeBridge/Test-NetworkBoundaries.py",
+    "Tools/ForgeBridge/Test-OmniscienceDraft.py",
     "Tools/ForgeBridge/Test-OpeningLatency.py",
     "Tools/ForgeBridge/Test-PuzzleObjectives.py",
     "Tools/ForgeBridge/Test-ResolutionRegressions.py",

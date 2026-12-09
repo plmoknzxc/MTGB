@@ -46,8 +46,8 @@ public sealed partial class MainMenuController
             AiText("选择双方卡组与对局规则","Choose both decks and the match rules","双方のデッキと対戦ルールを選択"), () => WithCards(() => OpenLocalDuelSetup()));
         AddLocalMode(modes, "LocalFourPlayerMode", LocalFourTitle(),
             AiText("选择席位、队伍和四份牌组","Choose seats, teams and four decks","席順・チーム・4つのデッキを選択"), () => WithCards(() => OpenLocalDuelSetup(true)));
-        AddLocalMode(modes, "LocalSealedMode", AiText("限制赛 · 现开","Limited · Sealed","リミテッド · シールド"),
-            AiText("开六包组牌，对战独立牌池的 AI","Open six packs and play against AI","6パックで構築し、AIと対戦"), () => WithCards(OpenSealedSets));
+        AddLocalMode(modes, "LocalLimited", AiText("限制赛","Limited","リミテッド"),
+            "现开与多种轮抓玩法", () => WithCards(OpenLimitedModes));
         AddLocalMode(modes, "LocalPuzzleMode", AiText("残局挑战","Puzzles","詰めマジック"),
             AiText("挑战预设局面，或创作自己的残局","Play or create a starting position","局面に挑戦・オリジナル問題を作成"), () => WithCards(() => OpenPuzzleLibrary()));
         AddLocalMode(modes, "RogueCommanderMode", AiText("指挥官远征 (Forge)","Rogue Commander (Forge)","ローグ・コマンダー (Forge)"),
@@ -58,10 +58,40 @@ public sealed partial class MainMenuController
         }
     }
 
-    private void OpenSealedSets()
+    private void OpenLimitedModes()
     {
-        var root = ShowLocalPage("LocalSealed", "SealedSets", "现开", "返回玩法选择", OpenLocalPlayPage);
-        var section = MenuVisualTheme.ArchiveSection(root, "Products", "现开补充包", 0, 0, 850, 588, MenuVisualTheme.LibraryAccent);
+        var root = ShowLocalPage("LocalLimited","LimitedModes","限制赛","返回玩法选择",OpenLocalPlayPage);
+        var nav = MenuVisualTheme.ArchiveSection(root,"Modes","限制玩法",-500,149,386,284,MenuVisualTheme.LibraryAccent);
+        var sealedSection = MenuVisualTheme.ArchiveSection(root,"Products","现开补充包",212,-4,966,590,MenuVisualTheme.LibraryAccent);
+        var draftSection = MenuVisualTheme.ArchiveSection(root,"Draft","轮抓设置",132,43,806,496,MenuVisualTheme.LibraryAccent);
+        BuildLocalSealedSetup(root,sealedSection);
+        var setup = new DraftSetup(draftSection,draftSection.GetComponentInChildren<Text>().transform,false);
+        setup.Root.anchoredPosition=new Vector2(0,-40);
+        var error = ReplayWidgets.Label(draftSection,"",-115,-202,508,56,19);
+        int mode=0;
+        var start=ReplayWidgets.Button(draftSection,"开始轮抓",254,-202,230,
+            () => StartLocalDraft(root,setup,error),true);
+        MenuVisualTheme.StyleDeckTool(start,true);
+        setup.Changed+=() => start.interactable=setup.Complete;
+        var buttons=new Button[CommanderFormatMenu.LimitedModes.Length];
+        void Select(int selected)
+        {
+            mode=selected;
+            sealedSection.gameObject.SetActive(mode==0);
+            draftSection.gameObject.SetActive(mode!=0);
+            start.interactable=setup.Complete;
+            error.text="";
+            for(int i=0;i<buttons.Length;i++) MenuVisualTheme.StyleDeckTool(buttons[i],i==mode);
+        }
+        for(int i=0;i<buttons.Length;i++) {
+            int index=i;
+            buttons[i]=ReplayWidgets.Button(nav,CommanderFormatMenu.LimitedModes[i],0,10-i*73,318,()=>Select(index));
+        }
+        Select(0);
+    }
+
+    private void BuildLocalSealedSetup(RectTransform root, RectTransform section)
+    {
         Button start = null;
         SealedPackPicker picker = null;
         picker = new SealedPackPicker(section, () => start.interactable = picker.Complete);
@@ -82,6 +112,35 @@ public sealed partial class MainMenuController
         });
         MenuVisualTheme.StyleDeckTool(start, true);
         start.interactable = false;
+    }
+
+    private void OpenLocalSealedRoom(OnlineMatchService service)
+    {
+        var pool = service.LocalPracticePool;
+        var root = ShowLocalPage("LocalSealedRoom", "SealedRoom", "本地" + SealedPool.RoomName(pool.format,pool.boosterSets,pool.draftDoublePick), "离开房间", () => {
+            service.LeavePracticeRoom();
+            OpenLocalPlayPage();
+        });
+        var section = MenuVisualTheme.ArchiveSection(root, "Deck", "本次牌池", 0, 0, 850, 430, MenuVisualTheme.LibraryAccent);
+        var packs = ReplayWidgets.Label(section, SealedPool.PackSummary(pool.boosterSets,pool.format), 0, 92, 770, 98, 23);
+        packs.resizeTextForBestFit = true;
+        packs.resizeTextMinSize = 17;
+        packs.resizeTextMaxSize = 23;
+        var info = ReplayWidgets.Label(section, "", 0, 15, 770, 64, 23);
+        void RefreshCounts() => info.text = $"主牌 {DeckRepository.GetTotalCount(service.PracticeDeck, false)} 张　·　备牌 {DeckRepository.GetTotalCount(service.PracticeDeck, true)} 张";
+        RefreshCounts();
+        if (pool.format == LimitedDraft.Omniscience) MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(section,"玩法规则",0,-49,172,() => GiantRulesDialog.Show(root,pool.format,false)));
+        var edit = ReplayWidgets.Button(section, "调整牌组", -151, -110, 266, () =>
+            SealedDeckBuilder.Show(pool, service.PracticeDeck, "使用这副牌组", deck => {
+                service.SetPracticeDeck(deck);
+                RefreshCounts();
+            }, () => root != null && service.LocalPracticePool == pool));
+        var start = ReplayWidgets.Button(section, "开始对局", 151, -110, 266, () => {
+            try { service.StartLocalSealed(pool, service.PracticeDeck); CloseLocalPage(); }
+            catch (Exception ex) { info.text = ex.Message; }
+        });
+        MenuVisualTheme.StyleDeckTool(edit);
+        MenuVisualTheme.StyleDeckTool(start, true);
     }
 
     private static string LocalGiantTitle() => AiText("双头巨人","Two-Headed Giant","双頭巨人戦");

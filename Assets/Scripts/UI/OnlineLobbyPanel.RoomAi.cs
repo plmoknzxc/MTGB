@@ -178,7 +178,7 @@ public sealed partial class OnlineLobbyPanel
 
         var player = lobby.players.Find(p => p.seat == selectedRoomSeat);
         bool host = lobby.hostSeat == localSeat;
-        bool editable = host && !own && !service.IsInMatch && service.EndReview == null &&
+        bool editable = (!LimitedDraft.IsDraft(lobby.config.formatId) || lobby.canAddDraftAi) && host && !own && !service.IsInMatch && service.EndReview == null &&
             lobby.series?.betweenGames != true && lobby.playDrawChooserSeat == 0 && (player == null || player.isAi);
         string title = own ? DeckCompanion.Text("我的出战牌组","My deck","自分のデッキ") :
             editable ? DeckCompanion.Text("AI 出战牌组","AI deck","AI のデッキ") :
@@ -206,13 +206,16 @@ public sealed partial class OnlineLobbyPanel
         {
             PreviewCommanderCheck(service,null);
             publicSeatState.text = player == null ? GamePreferences.T("等待玩家加入") :
+                !player.connected && LimitedDraft.IsDraft(lobby.config.formatId) ? "等待玩家返回，已保留抓牌席位" :
+                !player.connected ? DeckCompanion.Text("等待玩家返回，已保留现开牌池","Waiting for player · sealed pool retained","復帰待ち · カードプール保持中") :
                 player.ready && player.hasDeck ? GamePreferences.T("已准备") : GamePreferences.T("未准备");
             return;
         }
         if (sealedRoom) {
             aiDeckPicker.gameObject.SetActive(false);
             publicSeatState.gameObject.SetActive(true);
-            publicSeatState.text = player == null ? "AI 将用自己的六包组牌" : "AI 已完成现开组牌";
+            publicSeatState.text = LimitedDraft.IsDraft(lobby.config.formatId) ? "AI 会参与轮抓，用它抓到的牌与你对战。" :
+                player == null ? "AI 将用自己的六包组牌" : "AI 已完成现开组牌";
             applyAiButton.gameObject.SetActive(player == null);
             applyAiButton.interactable = !lobby.aiPending;
             SetButtonLabel(applyAiButton, "添加 AI");

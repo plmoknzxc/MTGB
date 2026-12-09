@@ -122,7 +122,7 @@ public static class ForgeBuildMenu
     }
     [Serializable] private sealed class RuntimeManifest { public RuntimeFile[] files; }
 
-    private static readonly string[] ServerResourceFolders = { "ai", "blockdata", "cardsfolder", "defaults", "editions", "effects", "formats", "licenses", "lists", "setlookup", "tokenscripts" };
+    private static readonly string[] ServerResourceFolders = { "ai", "blockdata", "cardsfolder", "cube", "defaults", "editions", "effects", "formats", "licenses", "lists", "setlookup", "tokenscripts" };
 
     public static void CopyRuntimeTo(string root, string linuxJavaRoot = null, bool dedicatedServer = false, bool includeRogueCampaign = false)
     {

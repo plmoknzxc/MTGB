@@ -90,11 +90,43 @@ public sealed partial class OnlineMatchService
         StartLocalDuel(own, opponent, playFirst, settings, null, null);
     }
 
+    internal SealedPool LocalPracticePool { get; private set; }
+    private SealedPool practiceOpponentPool;
+    private DeckDefinition practiceOpponentDeck;
+    internal DeckDefinition PracticeDeck { get; private set; }
+
+    internal void PrepareDraftRoom(SealedPool pool, SealedPool opponent)
+    {
+        var ownDeck=pool.Suggest();
+        var otherDeck=opponent.Suggest();
+        LocalPracticePool=pool;
+        practiceOpponentPool=opponent;
+        PracticeDeck=ownDeck;
+        practiceOpponentDeck=otherDeck;
+    }
+
+    internal void LeavePracticeRoom()
+    {
+        LocalPracticePool = practiceOpponentPool = null;
+        PracticeDeck = practiceOpponentDeck = null;
+    }
+
+    internal void SetPracticeDeck(DeckDefinition deck)
+    {
+        if (!LocalPracticePool.Accepts(deck, out var error)) throw new ArgumentException(error);
+        PracticeDeck = CloneDeck(deck);
+    }
+
     public void StartLocalSealed(SealedPool pool, DeckDefinition deck)
     {
-        var opponentPool = SealedPool.Open(pool.format, pool.boosterSets);
-        StartLocalDuel(deck, opponentPool.Suggest(), true,
-            new OnlineRoomConfig { formatId = pool.format, sealedBoosters = pool.boosterSets, firstPlayerSeat = 0 }, pool, opponentPool);
+        var opponentPool = pool == LocalPracticePool ? practiceOpponentPool : SealedPool.Open(pool.format, pool.boosterSets);
+        var opponentDeck = pool == LocalPracticePool ? practiceOpponentDeck : opponentPool.Suggest();
+        StartLocalDuel(deck, opponentDeck, true,
+            new OnlineRoomConfig { formatId = pool.format, sealedBoosters = pool.boosterSets, draftDoublePick = pool.draftDoublePick, firstPlayerSeat = 0 }, pool, opponentPool);
+        LocalPracticePool = pool;
+        practiceOpponentPool = opponentPool;
+        practiceOpponentDeck = opponentDeck;
+        PracticeDeck = CloneDeck(deck);
     }
 
     private void StartLocalDuel(DeckDefinition own, DeckDefinition opponent, bool playFirst, OnlineRoomConfig settings,
@@ -106,8 +138,6 @@ public sealed partial class OnlineMatchService
             throw new ArgumentException("双头巨人需要为四个席位选择牌组。");
         if(own==null||opponent==null||own.cards==null||opponent.cards==null||settings?.skipDeckCheck != true && (own.cards.Count==0||opponent.cards.Count==0))
             throw new ArgumentException("双方都需要选择已保存的非空卡组。");
-        if(!File.Exists(Path.Combine(ForgeCardCatalog.Root,"classes/mtgb/bridge/ForgeBridge$BridgeAiPlayer.class")))
-            throw new InvalidOperationException("本地 AI 运行资源尚未更新。");
         ClearEndReview();
         string format=settings?.formatId??own.format;
         int life=settings?.startingLife??(format=="brawl"?25:20);
@@ -119,13 +149,25 @@ public sealed partial class OnlineMatchService
             bestOf=1,noCommanderBanlist=DeckCommander.IsFormat(format) && settings?.noCommanderBanlist==true,
             skipDeckCheck=settings?.skipDeckCheck==true,noShuffle=settings?.noShuffle==true,planechase=settings?.planechase==true};
         if (ownPool != null) {
+            config.draftDoublePick = ownPool.draftDoublePick;
             config.sealedBoosters = SealedPool.Recipe(ownPool.format, ownPool.boosterSets);
             config.minimumMainDeckSize = SealedPool.Minimum;
             config.maximumSideboardSize = OnlineMessageGuard.MaxDeckCards;
         }
         if(!ValidateDeck(own,config,out string ownError,ownPool))throw new ArgumentException("你的卡组："+ownError);
         if(!ValidateDeck(opponent,config,out string aiError,opponentPool))throw new ArgumentException("AI 卡组："+aiError);
-        LaunchLocalGame(own, opponent, config, UnityEngine.Random.Range(1,int.MaxValue), null, null);
+        int seed = UnityEngine.Random.Range(1,int.MaxValue);
+#if UNITY_EDITOR_WIN || UNITY_STANDALONE_WIN
+        if (ownPool == null && config.formatId == "none" && config.startingLife == 20 &&
+            !config.planechase && !config.noShuffle && CanUseSaPracticeDeck(own) && CanUseSaPracticeDeck(opponent))
+        {
+            LaunchSaDuel(own, opponent, config, seed);
+            return;
+        }
+#endif
+        if(!File.Exists(Path.Combine(ForgeCardCatalog.Root,"classes/mtgb/bridge/ForgeBridge$BridgeAiPlayer.class")))
+            throw new InvalidOperationException("本地 AI 运行资源尚未更新。");
+        LaunchLocalGame(own, opponent, config, seed, null, null);
     }
 
     public Task StartLocalCommanderMatch(DeckDefinition[] selected, OnlineRoomConfig config, Func<bool> stillOnSetup)
@@ -181,6 +223,29 @@ public sealed partial class OnlineMatchService
     }
 
     internal bool IsRogueMatch { get; private set; }
+    private static bool CanUseSaPracticeDeck(DeckDefinition deck)
+    {
+        if (deck.companion != null || deck.commanders?.Count > 0 || deck.sideboard?.Count > 0 ||
+            deck.attractions?.Count > 0 || deck.contraptions?.Count > 0 || deck.cards == null) return false;
+        long total = 0;
+        foreach (var entry in deck.cards)
+        {
+            if (entry == null || entry.count <= 0 || entry.setCode?.Trim() != "M10" ||
+                entry.collectorNumber?.Trim() is not ("246" or "203" or "172" or "173" or "217" or "61" or "234"))
+                return false;
+            total += entry.count;
+        }
+        return total >= 7 && total <= 250;
+    }
+
+    private void LaunchSaDuel(DeckDefinition own, DeckDefinition opponent, OnlineRoomConfig config, int seed)
+    {
+        var session = new OnlineMatchSession(null, new[] { own, opponent }, seed, config,
+            "local-sa", 1, aiSeat: 2, localPractice: true, saPractice: true);
+        LeavePracticeRoom();
+        LaunchLocalGame(own, opponent, config, seed, null, null, session);
+    }
+
     internal void EnterRogueBattle(OnlineMatchSession session, OnlineRoomConfig config)
     {
         if (session == null || !session.Ready || !session.IsRogue) throw new InvalidOperationException("远征对局尚未就绪。");
@@ -201,7 +266,7 @@ public sealed partial class OnlineMatchService
         LobbyState=new OnlineLobbyState{roomId="local-ai",config=config,players=new List<OnlineLobbyPlayer>()};
         for (int seat=1; seat<=config.PlayerCapacity; seat++) {
             bool bot=seat!=humanSeat;
-            string name=bot ? (config.PlayerCapacity==2?"Forge AI":"Forge AI "+seat) : playerName;
+            string name=bot ? "AI" : playerName;
             if(bot && session.IsRogue && !string.IsNullOrWhiteSpace(session.RogueOpponent)) name=session.RogueOpponent;
             LobbyState.players.Add(new OnlineLobbyPlayer {seat=seat,isAi=bot,displayName=name,connected=true,hasDeck=true,ready=true});
         }

@@ -1,0 +1,13 @@
+[package]
+name = "mtgb-sa"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+mtg-engine = { git = "https://github.com/smallchao/SA-engine", rev = "b49fb2d64dd91bc4cef06ae0cfcad0c2cead17a4" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+strip = true

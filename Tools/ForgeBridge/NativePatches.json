@@ -2,6 +2,19 @@
   "schema": 1,
   "patches": [
     {
+      "id": "expedition-free-mulligan",
+      "reason": "Preserve the first free mulligan for the expedition match worker after moving campaign state out of Forge.",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/mulligan/MulliganService.java",
+      "sourceSha256": "d4ced347709f261e0663edc964ca2e939cf60b0785f13bc2b6bef80724c21c90",
+      "javaPath": "forge/game/mulligan/MulliganService.java",
+      "changes": [
+        {
+          "before": "        boolean firstMullFree = game.getPlayers().size() > 2 || game.getRules().hasAppliedVariant(GameType.Brawl);\n",
+          "after": "        boolean firstMullFree = game.getPlayers().size() > 2 || game.getRules().hasAppliedVariant(GameType.Brawl)\n                || Boolean.getBoolean(\"mtgb.expedition.freeMulligan\");\n"
+        }
+      ]
+    },
+    {
       "source": ".tools/forge-proof/upstream/forge-gui/src/main/java/forge/gamemodes/match/input/InputPayMana.java",
       "sourceSha256": "563f3d0994687de4cdf2af0cb685dc35cdb91e1ce83d34f1b1cca954d6a4e62b",
       "javaPath": "forge/gamemodes/match/input/InputPayMana.java",

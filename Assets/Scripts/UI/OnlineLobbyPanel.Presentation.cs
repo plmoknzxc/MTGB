@@ -226,7 +226,7 @@ public sealed partial class OnlineLobbyPanel
         readyButton.transform.parent.Find("SpectatorInfo").GetComponent<Text>().text=DeckCompanion.Text("开局后，自动进入战场","The battlefield opens when the match starts","対戦開始時に戦場へ自動移動します");
         spectatorPrivacy.transform.Find("SpectatorPrivacyTitle").GetComponent<Text>().text=DeckCompanion.Text("公开观战","Public view","公開情報の観戦");
         spectatorPrivacy.transform.Find("SpectatorPrivacyBody").GetComponent<Text>().text=DeckCompanion.Text("可查看战场、堆叠及公开区域。\n各玩家的手牌和私有选择会保持隐藏。","See the battlefield, stack and public zones.\nHands and private choices stay hidden.","戦場、スタック、公開領域を確認できます。\n手札と非公開の選択は表示されません。");
-        spectatorButton.interactable=service?.HasJoinedLobby==true && service.LobbyState?.series?.betweenGames!=true;
+        spectatorButton.interactable=service?.HasJoinedLobby==true && !LimitedDraft.IsDraft(service.LobbyState?.config?.formatId) && service.LobbyState?.series?.betweenGames!=true;
         SetButtonLabel(spectatorButton,spectator?"加入玩家席":"前往观战席");
         int viewers=service?.LobbyState?.players?.Count(player=>player!=null&&player.seat>(service.LobbyState.config?.PlayerCapacity??2)&&player.connected)??0;
         spectatorCount.text=viewers+DeckCompanion.Text(" 人",""," 人");
@@ -296,7 +296,7 @@ public sealed partial class OnlineLobbyPanel
         badge.color=Color.clear;
         badge.GetComponent<Outline>().enabled=false;
         var state=seatStates[index];
-        state.text=confirmed ? GamePreferences.T("已准备") : player.hasDeck
+        state.text=!player.connected ? DeckCompanion.Text("等待返回","Away","復帰待ち") : confirmed ? GamePreferences.T("已准备") : player.hasDeck
             ? DeckCompanion.Text("已提交 · 未准备","Submitted · Not ready","提出済 · 準備前") : GamePreferences.T("未准备");
         state.color=confirmed ? Color.Lerp(MenuVisualTheme.Silver, new Color(.53f,.83f,.65f), .8f) : MenuVisualTheme.Stone;
         state.resizeTextForBestFit=true; state.resizeTextMinSize=14; state.resizeTextMaxSize=Mathf.RoundToInt(17*GamePreferences.TextScale);

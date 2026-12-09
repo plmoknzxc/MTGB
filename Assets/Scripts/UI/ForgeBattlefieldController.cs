@@ -617,7 +617,10 @@ public sealed partial class ForgeBattlefieldController : MonoBehaviour
         if(req.selectionPurpose=="chooseLibraryCostOwner")return TapPaymentText("选择支付用的坟墓场\n选中玩家后确认","Choose a graveyard\nSelect player and confirm.","支払いに使う墓地を選択\nプレイヤーを選んで確認");
         if(req.selectionPurpose=="putLibraryCost")return TapPaymentText("选择作为费用放回的牌","Choose cards for payment","支払いに使うカードを選択");
         if(req.kind=="InputLondonMulligan")return TapPaymentText($"已保留 · 选择回牌库底\n已选 {req.selectedCount} 张，还需 {req.remainingCount} 张",$"Hand kept · choose cards for the bottom\nSelected {req.selectedCount}; {req.remainingCount} remaining",$"手札をキープ・ライブラリーの一番下に置くカードを選択\n選択済み {req.selectedCount} 枚・あと {req.remainingCount} 枚");
-        if(req.kind.Contains("Mulligan"))return req.remainingCount>0?TapPaymentText($"保留后需放回 {req.remainingCount} 张\n也可以继续调度，重新抓 7 张",$"Keeping requires returning {req.remainingCount} cards\nOr mulligan and draw 7 again",$"キープ後に {req.remainingCount} 枚を戻します\nまたはマリガンして 7 枚引き直します"):TapPaymentText("保留这手牌，或调度重新抓牌","Keep this hand, or mulligan","この手札をキープ、またはマリガン");
+        if(req.kind.Contains("Mulligan")) {
+            int redraw = v.formatId == LimitedDraft.Omniscience ? 3 : 7;
+            return req.remainingCount>0?TapPaymentText($"保留后需放回 {req.remainingCount} 张\n也可以继续调度，重新抓 {redraw} 张",$"Keeping requires returning {req.remainingCount} cards\nOr mulligan and draw {redraw} again",$"キープ後に {req.remainingCount} 枚を戻します\nまたはマリガンして {redraw} 枚引き直します"):TapPaymentText("保留这手牌，或调度重新抓牌","Keep this hand, or mulligan","この手札をキープ、またはマリガン");
+        }
         if(req.kind.Contains("PayMana")) {
             string cost=req.remainingManaCost;
             if(string.IsNullOrEmpty(cost)) {

@@ -84,7 +84,7 @@ public sealed partial class OnlineMatchService
     }
 
     private static bool CanConfigureAi(OnlineRoomState room, OnlineRoomMember actor)
-        => room != null && actor != null && !actor.isAi && !actor.IsSpectator && actor.connected
+        => room != null && room.draft?.Started != true && actor != null && !actor.isAi && !actor.IsSpectator && actor.connected
             && room.hostSeat == actor.seat && !room.RetainsPlayers && !actor.reviewing
             && room.playDrawChooserSeat == 0;
 
@@ -110,6 +110,17 @@ public sealed partial class OnlineMatchService
             BroadcastLobby(room); return;
         }
         if (room.aiPending) { Reject("正在检查 AI 卡组，请稍候。"); return; }
+        if (room.draft != null) {
+            if (previous != null) return;
+            room.members[targetSeat] = new OnlineRoomMember {
+                seat=targetSeat, playerCapacity=2, isAi=true, clientId=AiClientId, displayName="AI",
+                connected=true, sceneReady=true
+            };
+            actor.ready=false;
+            BroadcastLobby(room);
+            SendDraftHands(room);
+            return;
+        }
         long revision = ++room.aiRevision;
         room.pendingAiSeat = targetSeat;
         BroadcastLobby(room);
@@ -144,7 +155,7 @@ public sealed partial class OnlineMatchService
             var fingerprint = AiFingerprint(deck);
             if (previous != null && previous.aiDeckFingerprint == fingerprint) return;
             room.members[targetSeat] = new OnlineRoomMember {
-                seat = targetSeat, playerCapacity = room.config.PlayerCapacity, isAi = true, clientId = AiClientId, displayName = room.config.PlayerCapacity == 2 ? "Forge AI" : "Forge AI " + targetSeat,
+                seat = targetSeat, playerCapacity = room.config.PlayerCapacity, isAi = true, clientId = AiClientId, displayName = "AI",
                 aiDeckFingerprint = fingerprint, sealedPool = pool,
                 connected = true, ready = true, sceneReady = true, deck = deck
             };

@@ -558,6 +558,7 @@ MonoBehaviour:
   Literal: 1
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 26
 --- !u!114 &57183868
@@ -2766,6 +2767,7 @@ MonoBehaviour:
   Literal: 0
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 29
 --- !u!1 &802214521
@@ -3700,6 +3702,7 @@ MonoBehaviour:
   Literal: 1
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 26
 --- !u!114 &1132420141
@@ -4635,6 +4638,7 @@ MonoBehaviour:
   Literal: 1
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 29
 --- !u!114 &1453347819
@@ -4733,6 +4737,7 @@ MonoBehaviour:
   Literal: 1
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 26
 --- !u!114 &1459857509
@@ -4873,6 +4878,7 @@ MonoBehaviour:
   Literal: 0
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 29
 --- !u!1 &1481428406
@@ -5871,6 +5877,7 @@ MonoBehaviour:
   Literal: 0
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 3
   baseSize: 104
 --- !u!1 &1839049010
@@ -6034,6 +6041,7 @@ MonoBehaviour:
   Literal: 1
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 26
 --- !u!114 &1856255891
@@ -6760,6 +6768,7 @@ MonoBehaviour:
   Literal: 0
   KeepVerticalBounds: 0
   FitSingleLineHeight: 0
+  wrapDropdownText: 0
   menuFace: 4
   baseSize: 29
 --- !u!1 &2098407245

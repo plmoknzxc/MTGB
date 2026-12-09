@@ -176,6 +176,11 @@ public sealed partial class MainMenuController : MonoBehaviour
         SetScreenVisible(startMenuContent, true);
         if (RogueCampaignPanel.ReturnToCampaign) { OpenLocalPlayPage(); yield break; }
         var match = OnlineMatchService.Instance;
+        if (match?.LocalPracticePool != null) {
+            SetScreenVisible(startScreenGroup, false);
+            OpenLocalSealedRoom(match);
+            yield break;
+        }
         if (match?.EditingCurrentPuzzle is bool modify)
         {
             SetScreenVisible(startScreenGroup, false);

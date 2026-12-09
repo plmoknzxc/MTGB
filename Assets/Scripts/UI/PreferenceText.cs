@@ -11,6 +11,7 @@ public sealed class PreferenceText : MonoBehaviour
     public bool Literal;
     public bool KeepVerticalBounds;
     public bool FitSingleLineHeight;
+    [SerializeField] internal bool wrapDropdownText;
     internal bool OverArtwork;
     internal bool MediumInk;
     [SerializeField] MenuTypography.Face menuFace;
@@ -104,7 +105,12 @@ public sealed class PreferenceText : MonoBehaviour
                 var font=menuFace==MenuTypography.Face.Default ? GamePreferences.Font : MenuTypography.Native(menuFace);
                 if(font!=null)text.font=font;
             }
-            if(FitSingleLineHeight){
+            if(wrapDropdownText){
+                text.horizontalOverflow=HorizontalWrapMode.Wrap;
+                text.verticalOverflow=VerticalWrapMode.Truncate;
+                text.resizeTextForBestFit=false;
+            }
+            else if(FitSingleLineHeight){
                 // Font line metrics can exceed a fixed dropdown row even when the
                 // visible glyphs look small. Fit vertically without shrinking long names.
                 var settings=text.GetGenerationSettings(new Vector2(10000,0));settings.resizeTextForBestFit=false;

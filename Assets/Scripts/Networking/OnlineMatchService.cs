@@ -360,7 +360,9 @@ public sealed partial class OnlineMatchService : MonoBehaviour
 
     public void Disconnect()
     {
-        if(LocalSeat>0)OnlineClientProfileStore.SaveReconnectToken(currentProfileId,string.Empty,currentRoomId);
+        if(LocalSeat>0 && (!HasLimitedSeat || IsHost ||
+            LobbyState?.players?.Any(p => p.seat != LocalSeat && p.connected && !p.isAi) != true))
+            OnlineClientProfileStore.SaveReconnectToken(currentProfileId,string.Empty,currentRoomId);
         lobbyConnectDeadline = 0;
         pendingLobbyDisconnect = false;
         pendingLobbyDisconnectReason = null;
@@ -530,7 +532,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             supportsFourSeats = true,
             supportsCommanderEvents = true,
             supportsVariantNoBanlist = true, supportsExpandedSealed = true,
-            supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
+            supportsOmniscienceDraft=true, supportsCubePools=true, supportsMixedDraft=true, supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
             manifest = localManifest,
             requestedRoomConfig = CloneRoomConfig(requestedRoomConfig)
         };
@@ -555,7 +557,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             }
             else
             {
-                RemoveLobbyMember(room, member.seat);
+                ReleaseLobbySeat(room, member);
                 roomRegistry.RemoveIfEmpty(room.roomId);
             }
             BroadcastLobby(room);
@@ -575,7 +577,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         }
         else
         {
-            OnlineClientProfileStore.SaveReconnectToken(currentProfileId, string.Empty, currentRoomId);
+            if (!HasLimitedSeat || connectedToLanHost && networkManager.DisconnectReason == LanRoomDissolved)
+                OnlineClientProfileStore.SaveReconnectToken(currentProfileId, string.Empty, currentRoomId);
             HandleLobbyConnectionLost();
         }
     }
@@ -663,6 +666,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         switch (type)
         {
             case OnlineProtocol.Hello:
+            case OnlineProtocol.DraftPick:
             case OnlineProtocol.SubmitDeck:
             case OnlineProtocol.ConfigureAi:
             case OnlineProtocol.SetOpeningSeat:
@@ -689,6 +693,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         switch (envelope.type)
         {
             case OnlineProtocol.Hello: HandleHello(clientId, Deserialize<OnlineHelloMessage>(envelope)); break;
+            case OnlineProtocol.DraftPick: HandleDraftPick(clientId,Deserialize<DraftChoice>(envelope)); break;
             case OnlineProtocol.SubmitDeck: HandleDeck(clientId, Deserialize<OnlineDeckMessage>(envelope)); break;
             case OnlineProtocol.ConfigureAi: HandleConfigureAi(clientId, Deserialize<OnlineAiMessage>(envelope)); break;
             case OnlineProtocol.SetOpeningSeat: HandleOpeningSeat(clientId, Deserialize<OnlinePlayDrawMessage>(envelope)); break;
@@ -725,6 +730,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
 #endif
         switch (envelope.type)
         {
+            case OnlineProtocol.DraftHand: ReceiveDraft(Deserialize<PrivateDraftUpdate>(envelope)); break;
             case OnlineProtocol.Welcome: HandleWelcome(Deserialize<OnlineWelcomeMessage>(envelope)); break;
             case OnlineProtocol.ReplayChunk: ReceiveReplay(Deserialize<OnlineReplayChunk>(envelope)); break;
             case OnlineProtocol.Lobby:
@@ -827,6 +833,9 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             && requestedRoomConfig.noCommanderBanlist && !welcome.supportsVariantNoBanlist) {
             Disconnect(); SetStatus("服务器需要更新才能建立双人指挥官 N/A 房间。"); return;
         }
+        if (requestedRoomAction == "create" && requestedRoomConfig?.formatId == LimitedDraft.Omniscience && !welcome.supportsOmniscienceDraft) {
+            Disconnect(); SetStatus("建立全知全能轮抓房间需要更新服务器。"); return;
+        }
         if (requestedRoomAction == "create" && SealedPool.Supports(requestedRoomConfig?.formatId) && (!welcome.supportsSealed || requestedRoomConfig.formatId == SealedPool.FormatId && !welcome.supportsSealedRecipes
             || SealedPool.UsesNewProducts(requestedRoomConfig.sealedBoosters) && !welcome.supportsExpandedSealed)) {
             Disconnect(); SetStatus("服务器需要更新才能建立现开房间。"); return;
@@ -835,14 +844,20 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         var receivedPool = welcome.sealedPool;
         string roomFormat = !string.IsNullOrEmpty(welcome.roomFormat) ? welcome.roomFormat :
             requestedRoomAction == "create" ? requestedRoomConfig?.formatId : receivedPool?.format;
-        bool expectsPool = welcome.seat <= welcome.playerCapacity && SealedPool.Supports(roomFormat);
+        bool drafting = LimitedDraft.IsDraft(roomFormat);
+        if (requestedRoomAction == "create" && LimitedDraft.IsDraft(requestedRoomConfig?.formatId)
+            && roomFormat != requestedRoomConfig.formatId) {
+            Disconnect(); SetStatus("服务器需要更新才能建立所选的轮抓房间。"); return;
+        }
+        if (drafting && !welcome.supportsDraft) { Disconnect(); SetStatus("此轮抓房间需要新版服务器。"); return; }
+        bool expectsPool = (!drafting || receivedPool?.opened?.Length > 0) && welcome.seat <= welcome.playerCapacity && SealedPool.Supports(roomFormat);
         LocalSealedPool = expectsPool ? receivedPool : null;
         if (expectsPool && (receivedPool == null || receivedPool.format != roomFormat || !receivedPool.HasValidPackList())) {
             Disconnect();
             SetStatus("收到的现开牌池与补充包配置不符，请重新连接房间。");
             return;
         }
-        if (LocalSealedPool != null || welcome.seat > welcome.playerCapacity) clientRegisteredDeck = null;
+        if (drafting || LocalSealedPool != null || welcome.seat > welcome.playerCapacity) clientRegisteredDeck = null;
         localPlayerCapacity = welcome.playerCapacity == 4 ? 4 : 2;
         if(requestedRoomAction=="create" && (requestedRoomConfig?.twoHeadedGiant==true || requestedRoomConfig?.planechase==true) && !welcome.supportsTableVariants) { Disconnect(); SetStatus("服务器需要更新才能开启所选玩法。"); return; }
         if(requestedRoomAction=="create" && requestedRoomConfig?.UsesCommanderEventSettings==true && (!welcome.supportsCommanderEvents || (OnlineRoomConfig.IsSeriesParty(requestedRoomConfig.commanderEvent) && !welcome.supportsSeriesParties) || (OnlineRoomConfig.IsQuestParty(requestedRoomConfig.commanderEvent) && !welcome.supportsQuestParties) ||
@@ -899,6 +914,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             RejectClient(clientId, "reconnect-rejected", "重连房间不存在或令牌已失效。");
             return;
         }
+        if (!roomExisted && LimitedDraft.IsDraft(hello.requestedRoomConfig?.formatId) &&
+            (!hello.supportsDraft || !LimitedDraft.ValidProduct(hello.requestedRoomConfig.formatId,hello.requestedRoomConfig.sealedBoosters))) {
+            RejectClient(clientId,"draft-settings","轮抓需要支持抓牌的客户端和有效的牌池。"); return;
+        }
         if (!roomExisted && hello.requestedRoomConfig?.formatId == SealedPool.FormatId &&
             !SealedPool.ValidRecipe(hello.requestedRoomConfig.sealedBoosters)) {
             RejectClient(clientId, "sealed-pool", "现开房间需要恰好六个受支持的补充包。"); return;
@@ -913,6 +932,15 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             room.config = SanitizeRoomConfig(hello.requestedRoomConfig);
             room.config.skipDeckCheck = !SealedPool.Supports(room.config.formatId) && networkManager.IsHost && hello.requestedRoomConfig?.skipDeckCheck == true;
             room.series.Reset(room.config.bestOf);
+            if (LimitedDraft.IsDraft(room.config.formatId)) {
+                try { room.draft=new LimitedDraft(room.config.formatId,room.config.sealedBoosters,room.config.draftDoublePick,true); }
+                catch(Exception ex) { roomRegistry.RemoveIfEmpty(room.roomId); RejectClient(clientId,"draft-pool",ex.Message);return; }
+            }
+        }
+        if(room.draft != null && (!hello.supportsDraft || room.config.formatId == LimitedDraft.Omniscience && !hello.supportsOmniscienceDraft || room.config.sealedBoosters.Length > 1 && !hello.supportsMixedDraft
+            || room.config.formatId=="cube" && room.config.sealedBoosters[0]!=LimitedDraft.CubeName && !hello.supportsCubePools)){
+            roomRegistry.RemoveIfEmpty(room.roomId);
+            RejectClient(clientId,"draft-version","进入轮抓房间需要更新客户端。");return;
         }
 
         if (room.config.formatId is ("duelcommander" or "brawl") && room.config.noCommanderBanlist && !hello.supportsVariantNoBanlist) {
@@ -948,7 +976,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
                 RejectClient(clientId, "reconnect-rejected", "重连令牌无效。");
                 return;
             }
-            if (member != null && (member.connected || !member.reconnectWindow.CanResume(now)))
+            bool parked = !room.RetainsPlayers && room.KeepsSealedSeat(member);
+            if (member.connected || !parked && !member.reconnectWindow.CanResume(now))
             {
                 RejectClient(clientId, "reconnect-rejected", "重连席位已占用或已过期。");
                 return;
@@ -974,7 +1003,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             if (room.pendingAiSeat == seat) room.CancelPendingAiCheck();
             room.members.Add(seat, member);
         }
-        if (!member.IsSpectator && SealedPool.Supports(room.config.formatId) && member.sealedPool == null) {
+        if (room.draft == null && !member.IsSpectator && SealedPool.Supports(room.config.formatId) && member.sealedPool == null) {
             try { member.sealedPool = SealedPool.Open(room.config.formatId, room.config.sealedBoosters); }
             catch (Exception ex) {
                 room.members.Remove(member.seat); roomRegistry.RemoveIfEmpty(room.roomId);
@@ -985,6 +1014,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         member.displayName = NormalizeDisplayName(hello.displayName);
         if(PlayerAvatarGraphic.Valid(hello.avatarId))member.avatarId=hello.avatarId;
         member.connected = true;
+        if (room.match == null) member.reviewing = false;
         member.restoring = resuming;
         member.sceneReady = false;
         member.reconnectWindow.Reset();
@@ -996,7 +1026,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             roomFormat = room.config.formatId,
             supportsVariantNoBanlist = true, supportsExpandedSealed = true,
             supportsCommanderEvents = true,
-            supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
+            supportsOmniscienceDraft=true, supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
             reconnectToken = member.reconnectToken,
             serverName = Application.productName,
             resumingMatch = resuming,
@@ -1008,6 +1038,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             manifest = localManifest
         });
         BroadcastLobby(room);
+        if (room.draft != null && !room.draft.Finished) SendDraftHands(room);
         if (resuming || (member.IsSpectator && room.match != null)) SendStartMatch(room, member);
         else if(member.IsSpectator&&room.publicReview!=null&&room.SpectatorOnly) {
             var review=room.SpectatorReview(member.seat);
@@ -1096,6 +1127,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private void HandleSpectator(ulong clientId, OnlineReadyMessage message)
     {
         if (!TryGetMember(clientId, out var room, out var member) || room.match != null || room.series.betweenGames) return;
+        if (room.draft != null) { Send(clientId,OnlineProtocol.Error,new OnlineErrorMessage { message="轮抓席位在本桌期间固定。" }); return; }
         bool spectator = message?.ready == true;
         if (spectator == member.IsSpectator) return;
         int newSeat = spectator ? Enumerable.Range(room.config.PlayerCapacity+1,32).FirstOrDefault(s=>!room.members.ContainsKey(s))
@@ -1114,7 +1146,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         member.seat=newSeat; member.ready=false; member.deck=null; member.registeredDeck=null;
         room.members.Add(newSeat,member); clientLocations[clientId].seat=newSeat;
         if(host)room.hostSeat=newSeat;
-        Send(clientId,OnlineProtocol.Welcome,new OnlineWelcomeMessage { seat=newSeat, playerCapacity=room.config.PlayerCapacity, roomId=room.roomId,roomFormat=room.config.formatId,supportsCommanderEvents=true,supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis=true,supportsSeriesParties=true, supportsQuestParties=true,supportsVariantNoBanlist=true,supportsExpandedSealed=true,
+        Send(clientId,OnlineProtocol.Welcome,new OnlineWelcomeMessage { seat=newSeat, playerCapacity=room.config.PlayerCapacity, roomId=room.roomId,roomFormat=room.config.formatId,supportsCommanderEvents=true,supportsOmniscienceDraft=true,supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis=true,supportsSeriesParties=true, supportsQuestParties=true,supportsVariantNoBanlist=true,supportsExpandedSealed=true,
             sealedPool=member.IsSpectator ? null : member.sealedPool, reconnectToken=member.reconnectToken,lanHosted=IsHost,manifest=localManifest });
         BroadcastLobby(room);
     }
@@ -1531,7 +1563,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             member.restoring = false;
             if(member.connected || !room.series.betweenGames)member.reconnectWindow.Reset();
         }
-        foreach (int seat in room.members.Where(pair => !pair.Value.connected && (!room.series.betweenGames || pair.Value.IsSpectator)).Select(pair => pair.Key).ToList())
+        foreach (int seat in room.members.Where(pair => !pair.Value.connected && !room.KeepsSealedSeat(pair.Value) && (!room.series.betweenGames || pair.Value.IsSpectator)).Select(pair => pair.Key).ToList())
             room.members.Remove(seat);
         RemoveOrphanedAi(room);
         EnsureRoomHost(room);
@@ -1646,11 +1678,12 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         bool changed = false;
         foreach (OnlineRoomMember member in room.members.Values.ToList())
         {
-            if (member.isAi || member.clientId == NetworkManager.ServerClientId) continue; // AI 或主机本地成员
+            if (!member.connected || member.isAi || member.clientId == NetworkManager.ServerClientId) continue;
             bool connectionGone = !connectedIds.Contains(member.clientId);
             bool leaseExpired = !messageGuard.WasSeenWithin(member.clientId, now, LobbyLeaseSeconds);
             if (!connectionGone && !leaseExpired) continue;
-            room.members.Remove(member.seat);
+            member.connected = false;
+            ReleaseLobbySeat(room, member);
             clientLocations.Remove(member.clientId);
             messageGuard.Remove(member.clientId);
             if (!connectionGone) networkManager.DisconnectClient(member.clientId, "Lobby lease expired");
@@ -1668,7 +1701,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             automaticReconnectEnabled = false;
             reconnectingMatch = false;
             IsInMatch = false;
-            OnlineClientProfileStore.SaveReconnectToken(currentProfileId,string.Empty,currentRoomId);
+            if (!HasLimitedSeat) OnlineClientProfileStore.SaveReconnectToken(currentProfileId,string.Empty,currentRoomId);
             ClearLobbyState();
             SetInteractionConnected(false);
             MatchEnded?.Invoke(new OnlineMatchEndedMessage { matchId = matchId, reason = "重连等待时间已过。" });
@@ -1726,13 +1759,14 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             roomId = room.roomId,
             hostSeat = room.hostSeat,
             supportsAiCheckCancellation = true,
+            canAddDraftAi = room.draft != null && !room.draft.Started,
             playDrawChooserSeat = room.playDrawChooserSeat,
             aiPending = room.aiPending,
             config = room.config,
             series = CloneSeriesState(room.series)
         };
         foreach (OnlineRoomMember member in room.members.Values
-                     .Where(item => item != null && item.connected)
+                     .Where(item => item != null && (item.connected || room.KeepsSealedSeat(item)))
                      .OrderBy(item => item.seat))
         {
             state.players.Add(new OnlineLobbyPlayer
@@ -1741,7 +1775,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
                 isAi = member.isAi,
                 displayName = member.displayName,
                 avatarId = member.avatarId,
-                connected = true,
+                connected = member.connected,
                 hasDeck = member.HasAcceptedDeck,
                 ready = member.ready
             });
@@ -1767,12 +1801,18 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         room.hostSeat = next?.seat ?? 0;
     }
 
-    private static bool RemoveLobbyMember(OnlineRoomState room, int seat)
+    private static void ReleaseLobbySeat(OnlineRoomState room, OnlineRoomMember member)
     {
-        if (room == null || !room.members.Remove(seat)) return false;
+        if (!room.KeepsSealedSeat(member)) room.members.Remove(member.seat);
+        else {
+            member.ready = member.reviewing = member.sceneReady = member.restoring = false;
+            member.reconnectWindow.Reset();
+            room.playDrawChooserSeat = 0;
+        }
+        foreach (var gone in room.members.Values.Where(m => !m.connected && !room.KeepsSealedSeat(m)).ToArray())
+            room.members.Remove(gone.seat);
         RemoveOrphanedAi(room);
         EnsureRoomHost(room);
-        return true;
     }
 
     private void SendToServer<T>(string type, T payload)
@@ -2095,6 +2135,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             noShuffle = source?.noShuffle == true
         };
         if (SealedPool.Supports(result.formatId)) {
+            result.draftDoublePick = LimitedDraft.IsDraft(result.formatId) && source.draftDoublePick;
             result.sealedBoosters = SealedPool.Recipe(result.formatId, source.sealedBoosters);
             result.twoHeadedGiant = result.planechase = result.noShuffle = false;
             result.minimumMainDeckSize = SealedPool.Minimum;
@@ -2203,6 +2244,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     {
         IsPreparingMatch=false;
         clientRegisteredDeck=null;
+        LocalDraftHand=null;
         LocalSealedPool=null;
         LobbyState = null;
         ObserveAiLobby(null);

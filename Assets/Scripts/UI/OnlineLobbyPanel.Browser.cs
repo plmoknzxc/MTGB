@@ -32,10 +32,15 @@ public sealed partial class OnlineLobbyPanel
     private bool? fourSeatFormLayout;
     private bool sealedFormLayout;
     private SealedPackPicker sealedPacks;
-    private string SetupFamily => CommanderFormatMenu.RoomFamilies[cardFormatDropdown.value];
+    private string[] RoomFamilies => CommanderFormatMenu.RoomFamilies;
+    private string SetupFamily => RoomFamilies[Mathf.Clamp(cardFormatDropdown.value,0,RoomFamilies.Length-1)];
+    private DraftSetup draftSetup;
+    private Dropdown limitedMode;
+    private Text limitedModeLabel;
     private string SetupVariant => CommanderFormatMenu.Variants[roomVariantDropdown.value];
     private bool SetupNoBanlist => SetupFamily == "commander" && roomBanlistDropdown.value == 1;
-    private string SetupCardFormat => SetupFamily == "commander" ? CommanderFormatMenu.Format(SetupFamily, SetupVariant) : SetupFamily;
+    private string SetupCardFormat => SetupFamily == "commander" ? CommanderFormatMenu.Format(SetupFamily, SetupVariant) :
+        SetupFamily == "limited" ? (limitedMode.value > 0 ? draftSetup.Format : SealedPool.FormatId) : SetupFamily;
     internal static readonly string[] EventKeys = { "", OnlineRoomConfig.Arkenstone, OnlineRoomConfig.Loki, OnlineRoomConfig.Nauctis, OnlineRoomConfig.Dragonstorm, OnlineRoomConfig.Pizza, OnlineRoomConfig.MiddleEarth, OnlineRoomConfig.Frontier, OnlineRoomConfig.Heroes, OnlineRoomConfig.Ixalan };
     internal static string EventName(string key) => key switch {
         OnlineRoomConfig.Arkenstone => DeckCompanion.Text("霍比特人 · 山中之心","The Hobbit · Heart of the Mountain","ホビット · 山の心"),
@@ -100,6 +105,11 @@ public sealed partial class OnlineLobbyPanel
         roomBracketLabel=AddText(setup,"CommanderBracketLabel",string.Empty,Vector2.zero,new Vector2(278,26),18,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
         roomBracketLabel.GetComponent<PreferenceText>().Literal=true;
         roomBracketDropdown=AddDropdown(setup,"CommanderBracketDropdown",Vector2.zero,new Vector2(278,50),browserFont,DeckCommander.BracketOptions());
+        limitedModeLabel=AddText(setup,"LimitedModeLabel","限制玩法",Vector2.zero,new Vector2(278,26),18,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
+        limitedMode=AddDropdown(setup,"LimitedMode",Vector2.zero,new Vector2(278,50),browserFont,CommanderFormatMenu.LimitedModes.ToList());
+        limitedMode.onValueChanged.AddListener(_=>OnSetupFormatChanged());
+        limitedModeLabel.gameObject.SetActive(false);
+        limitedMode.gameObject.SetActive(false);
         roomVariantLabel=AddText(setup,"CommanderVariantLabel","指挥官规则",Vector2.zero,new Vector2(182,26),18,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
         roomVariantDropdown=AddDropdown(setup,"CommanderVariantDropdown",Vector2.zero,new Vector2(182,50),browserFont,
             CommanderFormatMenu.Variants.Select(CommanderFormatMenu.VariantLabel).ToList());
@@ -157,6 +167,9 @@ public sealed partial class OnlineLobbyPanel
             Place((RectTransform)row.Find("Description"),new Vector2(22,-17),new Vector2(672,44));
             Place((RectTransform)row.Find("State"),new Vector2(285,20),new Vector2(154,32));
         }
+        draftSetup = new DraftSetup(rules,rules.Find("Heading"),true);
+        draftSetup.Changed+=Refresh;
+        draftSetup.SetVisible(false);
         sealedPacks = new SealedPackPicker(rules, Refresh);
         sealedPacks.Root.gameObject.SetActive(false);
         hostButton.transform.SetParent(rules,false);
@@ -206,7 +219,8 @@ public sealed partial class OnlineLobbyPanel
             PlaceFromTop((RectTransform)control,x,top+labelHeight+labelGap,width,fieldHeight);
         }
         Field(setup.Find("RoomNameLabel"),roomInput.transform,0,0,580);
-        Field(setup.Find("SetsLabel"),cardFormatDropdown.transform,1,fourSeats?-224:variant?-200:0,fourSeats?132:variant?180:580);
+        Field(setup.Find("SetsLabel"),cardFormatDropdown.transform,1,isSealed?-151:fourSeats?-224:variant?-200:0,isSealed?278:fourSeats?132:variant?180:580);
+        Field(limitedModeLabel.transform,limitedMode.transform,1,151,278);
         Field(roomVariantLabel.transform,roomVariantDropdown.transform,1,fourSeats?-86:-3,fourSeats?126:182);
         Field(roomBanlistLabel.transform,roomBanlistDropdown.transform,1,fourSeats?55:198,fourSeats?138:184);
         Field(roomBracketLabel.transform,roomBracketDropdown.transform,1,212,156);
@@ -223,6 +237,7 @@ public sealed partial class OnlineLobbyPanel
         ModeRow(planarLabel,planarToggle.GetComponent<RectTransform>(),modesTop+64);
         PlaceFromTop((RectTransform)connectionStatusText.transform.parent,0,noticeTop,580,70);
         PlaceFromTop(sealedPacks.Root,0,86,756,282);
+        PlaceFromTop(draftSetup.Root,0,86,756,370);
         PlaceFromTop((RectTransform)hostButton.transform,203,height-76,372,52);
         PlaceFromTop((RectTransform)rules.Find("BackToBrowser"),-203,height-76,372,52);
     }
@@ -295,7 +310,7 @@ public sealed partial class OnlineLobbyPanel
             var titleBinding=title.GetComponent<PreferenceText>();titleBinding.Literal=true;titleBinding.FitSingleLineHeight=true;
             MenuTypography.Use(title,MenuTypography.Face.Heading);
             string life=room.startingLife>0?StartingLifeLabel(room.commanderEvent,room.startingLife):DeckCompanion.Text("生命未提供","Life unavailable","ライフ情報なし");
-            string format=RoomFormatWithBracket(room.format,room.commanderBracket,room.noCommanderBanlist,room.sealedBoosters);
+            string format=RoomFormatWithBracket(room.format,room.commanderBracket,room.noCommanderBanlist,room.sealedBoosters,room.draftDoublePick);
             format+=TableSuffix(room.twoHeadedGiant,room.planechase);
             if(!string.IsNullOrEmpty(room.commanderEvent))format+=" · "+EventName(room.commanderEvent);
             string shuffle=room.rulesVersion>=2?ShuffleRuleLabel(room.noShuffle):DeckCompanion.Text("洗切设置未提供","Shuffle setting unavailable","シャッフル設定不明");
@@ -303,7 +318,14 @@ public sealed partial class OnlineLobbyPanel
             string diy=DeckCompanion.Text("DIY ","DIY ","DIY ")+PermissionLabel(room.allowCustomContent);
             string seats=DeckCompanion.Text("玩家 ","Players ","プレイヤー ")+room.players+"/"+room.PlayerCapacity+" · "+DeckCompanion.Text("观战 ","Spectators ","観戦 ")+room.spectators;
             if(room.aiPlayers>0)seats+=" · AI "+room.aiPlayers;
-            AddText(row.transform,"Permissions",SealedPool.Supports(room.format) ? SealedPool.PackSummary(room.sealedBoosters)+"　"+seats : diy+AnteRuleSuffix(room.rulesVersion>0 && room.useAnte)+" · "+seats,new Vector2(-100,-20),new Vector2(792,30),15,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
+            bool limited=SealedPool.Supports(room.format);
+            var permissions=AddText(row.transform,"Permissions",limited ? SealedPool.PackSummary(room.sealedBoosters,room.format)+"　"+seats : diy+AnteRuleSuffix(room.rulesVersion>0 && room.useAnte)+" · "+seats,new Vector2(-100,-20),new Vector2(792,limited ? 40 : 30),15,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
+            if(limited) {
+                permissions.horizontalOverflow=HorizontalWrapMode.Wrap;
+                permissions.resizeTextForBestFit=true;
+                permissions.resizeTextMinSize=12;
+                permissions.resizeTextMaxSize=15;
+            }
             string roomState=room.state=="sideboarding"?"局间换备":room.state=="review"?"已结束 · 查看战场":room.inMatch?"对局中":"等待开局";
             var detail=AddText(row.transform,"Detail",room.hostName+" · "+GamePreferences.T(roomState),new Vector2(-100,-53),new Vector2(792,28),14,browserFont,TextAnchor.MiddleLeft,MutedTextColor);detail.supportRichText=false;
             detail.GetComponent<PreferenceText>().Literal=true;
@@ -361,6 +383,8 @@ public sealed partial class OnlineLobbyPanel
         }
         if(this==null||generation!=browserGeneration||!gameObject.activeInHierarchy)return;
         createRoomButton.interactable=true;creatingRoom=true;
+        SetLocalizedOptions(limitedMode,CommanderFormatMenu.LimitedModes);
+        SetLocalizedOptions(cardFormatDropdown,Array.ConvertAll(RoomFamilies,CommanderFormatMenu.FamilyLabel));
         customContentToggle.SetIsOnWithoutNotify(false);
         anteToggle.SetIsOnWithoutNotify(false);
         skipDeckCheckToggle.SetIsOnWithoutNotify(false);
@@ -375,6 +399,7 @@ public sealed partial class OnlineLobbyPanel
     {
         if(!ValidatePlayerName())return;
         if(SetupCardFormat == SealedPool.FormatId && !sealedPacks.Complete) { connectionStatusText.text="请选择六个补充包。"; return; }
+        if(LimitedDraft.IsDraft(SetupCardFormat) && !draftSetup.Complete) { connectionStatusText.text="请先选好每包的系列。"; return; }
         if(!BrowserPort(out var port))return;
         if(string.IsNullOrWhiteSpace(roomInput.text)){connectionStatusText.text="请输入房间名称。";return;}
         SaveBrowserIdentity();

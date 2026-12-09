@@ -11,8 +11,8 @@ public sealed partial class ForgeBattlefieldController
     {
         if(replayPlayerNames!=null&&playerSeat>0&&playerSeat<=replayPlayerNames.Length)return replayPlayerNames[playerSeat-1];
         var player=service?.LobbyState?.players?.FirstOrDefault(p=>p!=null&&p.seat==playerSeat);
-        if(player?.displayName=="Forge AI" && player.isAi)
-            return TapPaymentText("电脑对手","Forge AI","コンピューター");
+        if(player?.isAi == true && (player.displayName == "Forge AI" || player.displayName == "SA AI" || player.displayName == "Forge AI " + playerSeat))
+            return "AI";
         return player?.displayName;
     }
     private string PlayerIdentityName(int playerSeat)

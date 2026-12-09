@@ -690,7 +690,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             firstPlayerSeat = 0,
             bestOf = formatDropdown != null && formatDropdown.value == 1 ? 3 : 1,
             formatId = SetupCardFormat,
-            sealedBoosters = isSealed ? sealedPacks.Selected : null,
+            draftDoublePick = LimitedDraft.IsDraft(SetupCardFormat) && draftSetup.DoublePick,
+            sealedBoosters = LimitedDraft.IsDraft(SetupCardFormat) ? draftSetup.Products : isSealed ? sealedPacks.Selected : null,
             twoHeadedGiant=teamDropdown.value==1,planechase=planarToggle.isOn,
             noCommanderBanlist = SetupNoBanlist,
             commanderEvent = OnlineRoomConfig.EventFor(SetupCardFormat,EventKeys[roomEventDropdown.value]),
@@ -843,7 +844,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
 
         if (hostButton != null)
         {
-            hostButton.interactable = canStartConnection && (SetupCardFormat != SealedPool.FormatId || sealedPacks.Complete);
+            hostButton.interactable = canStartConnection && (SetupCardFormat != SealedPool.FormatId || sealedPacks.Complete) &&
+                (!LimitedDraft.IsDraft(SetupCardFormat) || draftSetup.Complete);
             SetButtonLabel(hostButton, serverRoom ? "在服务器建立" : "建立局域网房间");
         }
         if (connectButton != null)
@@ -860,7 +862,11 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             if (ready) readyLabel = "取消准备";
             SetButtonLabel(readyButton, readyLabel);
         }
-        if(leaveRoomButton!=null)leaveRoomButton.interactable=joinedRoom&&service.CanLeaveRoom;
+        if (leaveRoomButton != null) {
+            leaveRoomButton.interactable = joinedRoom && service.CanLeaveRoom;
+            SetButtonLabel(leaveRoomButton, joinedRoom && service.IsHost && SealedPool.Supports(lobby.config?.formatId)
+                ? DeckCompanion.Text("解散房间", "Disband room", "部屋を解散") : GamePreferences.T("离开房间"));
+        }
         if (startMatchButton != null)
         {
             startMatchButton.interactable = roomHost && allPlayersReady && !betweenGames && !service.RoomAiChangePending;
@@ -909,7 +915,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             bool visible=seat <= (lobby?.config?.PlayerCapacity ?? 2);
             seatNames[seat-1].transform.parent.gameObject.SetActive(visible);
             if (!visible) continue;
-            OnlineLobbyPlayer player = lobby?.players?.Find(item => item != null && item.seat == seat && item.connected);
+            OnlineLobbyPlayer player = lobby?.players?.Find(item => item != null && item.seat == seat);
             var nameBinding=seatNames[seat-1].GetComponent<PreferenceText>()??seatNames[seat-1].gameObject.AddComponent<PreferenceText>();
             nameBinding.Literal=player!=null;
             seatNames[seat - 1].text = player == null ? GamePreferences.T("空位") : player.displayName;
@@ -986,7 +992,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             if (config == null) roomRulesText.text = string.Empty;
             else
             {
-                string format = RoomFormatWithBracket(config.formatId,config.commanderBracket,config.noCommanderBanlist,config.sealedBoosters);
+                string format = RoomFormatWithBracket(config.formatId,config.commanderBracket,config.noCommanderBanlist,config.sealedBoosters,config.draftDoublePick);
                 string rules = config.formatId == "none" || string.IsNullOrEmpty(config.formatId)
                     ? "N/A"
                     : config.noCommanderBanlist ? format : format + " · " + DeckCompanion.Text("现行禁限牌表","Current ban list","現行禁止制限");
@@ -994,7 +1000,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
                 rules+=TableSuffix(config.twoHeadedGiant,config.planechase);
                 if(!string.IsNullOrEmpty(config.commanderEvent))rules+=" · "+EventName(config.commanderEvent);
                 if (SealedPool.Supports(config.formatId))
-                    roomRulesText.text = rules + "\n" + SealedPool.PackSummary(config.sealedBoosters) + "\nBO" + config.bestOf + " · " + StartingLifeLabel("", config.startingLife);
+                    roomRulesText.text = (LimitedDraft.IsDraft(config.formatId) ? format : rules) + "\n" + (LimitedDraft.IsDraft(config.formatId) ? ("八人桌 · "+SealedPool.PackSummary(config.sealedBoosters,config.formatId)) : SealedPool.PackSummary(config.sealedBoosters)) + "\nBO" + config.bestOf + " · " + StartingLifeLabel("", config.startingLife);
                 else roomRulesText.text = rules+"\nBO"+config.bestOf+" · "+StartingLifeLabel(config.commanderEvent,config.startingLife)
                     +" · "+ShuffleRuleLabel(config.noShuffle)
                     +(config.skipDeckCheck ? " · "+DeckCompanion.Text("不检查卡组","Deck checks off","デッキ検査なし") : "")
@@ -1183,8 +1189,13 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     {
         if (config == null) return;
         lifeInput?.SetTextWithoutNotify(config.startingLife.ToString());
-        string family = SealedPool.Supports(config.formatId) ? SealedPool.FormatId : CommanderFormatMenu.Family(config.formatId ?? "none");
-        cardFormatDropdown?.SetValueWithoutNotify(Mathf.Max(0,Array.IndexOf(CommanderFormatMenu.RoomFamilies,family)));
+        string family = SealedPool.Supports(config.formatId) ? "limited" : CommanderFormatMenu.Family(config.formatId ?? "none");
+        cardFormatDropdown?.SetValueWithoutNotify(Mathf.Max(0,Array.IndexOf(RoomFamilies,family)));
+        if(family=="limited") {
+            bool drafting=LimitedDraft.IsDraft(config.formatId);
+            limitedMode?.SetValueWithoutNotify(drafting ? 1 : 0);
+            if(drafting) draftSetup?.RestoreMode(config.formatId,config.draftDoublePick);
+        }
         if(family=="commander")roomVariantDropdown?.SetValueWithoutNotify(Array.IndexOf(CommanderFormatMenu.Variants,config.formatId));
         roomBanlistDropdown?.SetValueWithoutNotify(config.noCommanderBanlist ? 1 : 0);
         teamDropdown?.SetValueWithoutNotify(config.twoHeadedGiant?1:0);if(planarToggle!=null)SetPlanarSwitch(config.planechase);
@@ -1215,7 +1226,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         UpdateAnteLabel();
         UpdateNoShuffleLabel();
         SetLocalizedOptions(formatDropdown, new[] { "BO1 · 一局胜负", "BO3 · 三局两胜" });
-        SetLocalizedOptions(cardFormatDropdown, Array.ConvertAll(CommanderFormatMenu.RoomFamilies,CommanderFormatMenu.FamilyLabel));
+        SetLocalizedOptions(cardFormatDropdown, Array.ConvertAll(RoomFamilies,CommanderFormatMenu.FamilyLabel));
         SetLocalizedOptions(roomVariantDropdown,Array.ConvertAll(CommanderFormatMenu.Variants,CommanderFormatMenu.VariantLabel));
         SetLocalizedOptions(roomBanlistDropdown,CommanderFormatMenu.BanlistOptions);
         roomBanlistLabel.text=DeckCompanion.Text("禁限牌表","Ban list","禁止リスト");
@@ -1229,9 +1240,9 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         Refresh();
         if(roomList!=null)DrawBrowserRooms();
     }
-    private static string RoomFormatWithBracket(string format,int bracket,bool noBanlist=false,string[] sealedBoosters=null)
+    private static string RoomFormatWithBracket(string format,int bracket,bool noBanlist=false,string[] sealedBoosters=null,bool doublePick=false)
     {
-        if (SealedPool.Supports(format)) return SealedPool.Title(format, sealedBoosters);
+        if (SealedPool.Supports(format)) return SealedPool.Title(format, sealedBoosters,doublePick);
         string label=CommanderFormatMenu.SelectionLabel(format,noBanlist);
         return format=="commander" ? label+" · "+DeckCommander.BracketLabel(bracket) : label;
     }

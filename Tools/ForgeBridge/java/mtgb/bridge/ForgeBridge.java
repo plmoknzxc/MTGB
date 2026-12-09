@@ -28,7 +28,27 @@ import java.util.concurrent.*;
 
 /** Per-match authoritative Forge process. Only explicit player responses advance choices. */
 public final class ForgeBridge {
-    static final Gson JSON = new Gson();
+    // Naming can offer the whole catalog. The other option fields carry their
+    // protocol defaults and need not be written tens of thousands of times.
+    static final Gson JSON = new GsonBuilder().registerTypeAdapterFactory(new TypeAdapterFactory() {
+        public <T> TypeAdapter<T> create(Gson gson, com.google.gson.reflect.TypeToken<T> type) {
+            if(type.getRawType()!=Option.class)return null;
+            TypeAdapter<T> regular=gson.getDelegateAdapter(this,type);
+            return new TypeAdapter<T>() {
+                public T read(com.google.gson.stream.JsonReader in) throws IOException {return regular.read(in);}
+                public void write(com.google.gson.stream.JsonWriter out,T value) throws IOException {
+                    Option option=(Option)value;
+                    if(option==null || option.cardName==null){regular.write(out,value);return;}
+                    out.beginObject();
+                    out.name("id").value(option.id);
+                    out.name("label").value(option.label);
+                    out.name("cardName").value(option.cardName);
+                    if(option.disabled)out.name("disabled").value(true);
+                    out.endObject();
+                }
+            };
+        }
+    }).create();
     static final PrintStream WIRE = new PrintStream(new FileOutputStream(FileDescriptor.out),true,StandardCharsets.UTF_8);
     static String SESSION;
     static final ExecutorService EDT = Executors.newSingleThreadExecutor(r -> new Thread(r, "mtgb-ui"));
@@ -1668,12 +1688,14 @@ public final class ForgeBridge {
                 List<ZoneType> zones=new ArrayList<>(List.of(ZoneType.Hand,ZoneType.Battlefield,ZoneType.Graveyard,ZoneType.Exile));
                 // Native getActivateAction checks the library permission and exact top
                 // identity. Hidden and unauthorized library cards never become options.
+                if(inp instanceof InputPayMana && BridgeMatchFormat.OMNISCIENCE.equals(BridgeMatchFormat.id()))zones.add(ZoneType.Command);
                 if(inp instanceof InputPassPriority)zones.addAll(List.of(ZoneType.Library,ZoneType.Command,ZoneType.Sideboard));
                 if(inp instanceof InputSelectEntitiesFromList || inp instanceof InputSelectTargets)zones.addAll(List.of(ZoneType.Library,ZoneType.Command,ZoneType.Sideboard,ZoneType.Ante));
                 for(ZoneType z:zones) {
                     for(Card c:game.getCardsIn(z)) {
                         // Priority proposals need one coherent native action, rather
                         // than combining permissions from one mode with another's cost.
+                        if (z==ZoneType.Command && inp instanceof InputPayMana && !(c.isEmblem() && BridgeMatchFormat.EMBLEM.equals(c.getName()) && c.getOwner()==g.controller.getPlayer())) continue;
                         if (z==ZoneType.Command && c.isImmutable() && c.getName().equals("Planar Dice") && c.getOwner()!=g.controller.getPlayer()) continue;
                         ForgeActionLegality.Prediction prediction=inp instanceof InputPassPriority
                             ?ForgeActionLegality.predict(c,g.controller.getPlayer()):null;
@@ -2039,7 +2061,9 @@ public final class ForgeBridge {
             List<Object> tableEffects=new ArrayList<>(game.getDayTime()==null?List.of():List.of(Map.of("id",-2000001,"name",game.isDay()?"Day":"Night","helperArtName",game.isDay()?"Day":"Night","effectMarker",true,"markerKind","game","zone","Command","currentType","Game state","currentRules",game.isDay()?"当前为白昼。":"当前为黑夜。")));
             view.put("turn", game.getPhaseHandler().getTurn());
             view.put("twoHeadedGiant",game.getRules().hasAppliedVariant(GameType.TwoHeadedGiant));
-            boolean planes = game.getRules().hasSharedPlanarDeck() || campaign != null && game.getRules().hasAppliedVariant(GameType.Planechase);
+            boolean expedition = config.has("expeditionBattle") && config.get("expeditionBattle").isJsonObject();
+            boolean planes = game.getRules().hasSharedPlanarDeck()
+                || (campaign != null || expedition) && game.getRules().hasAppliedVariant(GameType.Planechase);
             view.put("planechase",planes);
             if (planes) {
                 var activePlanes = game.getActivePlanes()==null ? List.of() : game.getActivePlanes().stream().map(ForgeBridge::card).toList();
@@ -2149,7 +2173,7 @@ public final class ForgeBridge {
             // decide timing and payment; a public card can remain visible while idle.
             List<Object> playableCommand=new ArrayList<>();
             for(Card c:game.getCardsIn(ZoneType.Command)) {
-                if(c.getOwner()!=acting || c.isImmutable() || c.isFaceDown()
+                if(c.getOwner()!=acting || c.isImmutable() && !(c.isEmblem() && BridgeMatchFormat.EMBLEM.equals(c.getName())) || c.isFaceDown()
                         || !c.getView().canBeShownTo(viewer.getView()))continue;
                 boolean commandAbility=c.getAllPossibleAbilities(acting,true).stream()
                         .anyMatch(a->a.getRestrictions().getZone()==ZoneType.Command);
@@ -2452,6 +2476,7 @@ public final class ForgeBridge {
         if(!c.isFaceDown()) {
             // Public face attributes only. Keep hidden cards' underlying flags private.
             boolean onBattlefield=c.isInZone(ZoneType.Battlefield);
+            if(onBattlefield && !c.getNamedCards().isEmpty())result.put("namedCards",List.copyOf(c.getNamedCards()));
             if(onBattlefield && c.getCurrentStateName()==forge.card.CardStateName.Meld && c.getMeldedWith()!=null)
                 result.put("componentCards",List.of(meldComponent(c),meldComponent(c.getMeldedWith())));
             result.put("harnessed",onBattlefield && c.isHarnessed());
@@ -2941,6 +2966,9 @@ public final class ForgeBridge {
         System.setOut(new PrintStream(System.err,true,StandardCharsets.UTF_8));
         Thread.setDefaultUncaughtExceptionHandler((t,e) -> {if(terminalCancellation(e))finish();else fatal(e);});
         config=JsonParser.parseString(java.nio.file.Files.readString(java.nio.file.Path.of(args[1]))).getAsJsonObject();
+        final var expedition = config.has("expeditionBattle") && config.get("expeditionBattle").isJsonObject()
+            ? new BridgeExpeditionBattle(config.getAsJsonObject("expeditionBattle")) : null;
+        if (expedition != null) System.setProperty("mtgb.expedition.freeMulligan", "true");
         libraryOrder=new BridgeLibraryOrder(config.has("noShuffle")&&config.get("noShuffle").getAsBoolean());
         Player.setLibraryShuffler(cards -> BridgeLibraryShuffle.shuffle(cards,MyRandom.getRandom()));
         config.addProperty("shuffleAlgorithm",libraryOrder.enabled()?"saved-order-v1":BridgeLibraryShuffle.MODEL);
@@ -2958,7 +2986,7 @@ public final class ForgeBridge {
         if(campaign != null || Boolean.getBoolean("mtgb.bridge.lazyCatalog")) {
             System.setProperty("mtgb.bridge.cardNameIndex",assets+"res/cardsfolder/mtgb-name-index.bin");
         }
-        if(Boolean.getBoolean("mtgb.bridge.lazyCatalog") && campaign == null) {
+        if(Boolean.getBoolean("mtgb.bridge.lazyCatalog") && campaign == null && expedition == null) {
             var catalogPath = java.nio.file.Path.of(assets).resolve("../catalog.jsonl").normalize();
             registrations = new FutureTask<>(() -> ForgeCatalog.readRegistrations(catalogPath, config));
             Thread reader = new Thread(registrations, "mtgb-opening-catalog");
@@ -2981,7 +3009,7 @@ public final class ForgeBridge {
         MyRandom.setRandom(new Random(config.get("seed").getAsInt()));
         // The campaign supplies native RegisteredPlayers. Keep the full Forge card pool
         // for rewards, but skip the printing-key map used only by submitted decks.
-        catalog=campaign != null ? Collections.emptyMap() : registrations != null
+        catalog=campaign != null || expedition != null ? Collections.emptyMap() : registrations != null
             ? ForgeCatalog.resolveRegistrations(registrations.get())
             : ForgeCatalog.printings();
         List<RegisteredPlayer> players=new ArrayList<>();
@@ -3022,7 +3050,7 @@ public final class ForgeBridge {
         else if (config.has("aiSeat") && config.get("aiSeat").getAsInt() > 0)
             botSeats.add(config.get("aiSeat").getAsInt());
         for(int seat=1;seat<=seatCount;seat++) {
-            if (campaign != null) break;
+            if (campaign != null || expedition != null) break;
             JsonObject source=decks.get(seat-1).getAsJsonObject();
             Deck deck=new Deck("MTGB Player "+seat);
             loadSection(deck.getMain(),source.getAsJsonArray("cards"));
@@ -3040,10 +3068,11 @@ public final class ForgeBridge {
             players.add(registered);
         }
         if (campaign != null) players.addAll(campaign.prepare());
+        if (expedition != null) players.addAll(expedition.players());
         if(registrationHook!=null)registrationHook.accept(players);
-        GameRules rules=campaign == null ? event.rules(localPuzzle == null ? GameType.Constructed : GameType.Puzzle) : campaign.rules();
+        GameRules rules=expedition != null ? expedition.rules() : campaign == null ? event.rules(localPuzzle == null ? GameType.Constructed : GameType.Puzzle) : campaign.rules();
         rules.setGamesPerMatch(1);
-        if (campaign == null) BridgeMatchFormat.apply(rules);
+        if (campaign == null && expedition == null) BridgeMatchFormat.apply(rules);
         rules.setPlayForAnte(config.has("useAnte") && config.get("useAnte").getAsBoolean());
         Match match=new Match(rules,players,"Unity bridge proof"); game=match.createGame();
         for(int i=0;i<seatCount;i++)libraryOrder.register(game.getPlayers().get(i),decks.get(i).getAsJsonObject());
@@ -3090,6 +3119,7 @@ public final class ForgeBridge {
                     }
                 }
                 seriesOwnership.capture();
+                BridgeMatchFormat.installDraftEmblems(game);
                 event.start(game);
                 if(startGameHook!=null)startGameHook.run();
             }); finish(); } catch(Throwable e) { if(terminalCancellation(e))finish();else fatal(e); }

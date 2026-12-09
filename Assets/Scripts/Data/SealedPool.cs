@@ -10,6 +10,8 @@ public sealed class SealedPool
 {
     public string format;
     public string[] opened;
+    public int[] draftRoundSizes;
+    public bool draftDoublePick;
     public string[] boosterSets;
     public const string FormatId = "sealed";
     public const int Packs = 6, PackSize = 15, Minimum = 40;
@@ -29,33 +31,58 @@ public sealed class SealedPool
     private static readonly string[] LandNames = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
     private static readonly Dictionary<string, Product> Products = new();
 
-    public static bool Supports(string id) => id == FormatId || Array.IndexOf(Formats, id) >= 0;
+    public static bool Supports(string id) => LimitedDraft.IsDraft(id) || id == FormatId || Array.IndexOf(Formats, id) >= 0;
     internal static bool UsesNewProducts(string[] sets) => sets != null && sets.Any(s => !OriginalEditions.Any(e => e.code == s));
-    public static string Title(string id, string[] sets = null)
+    public static string Title(string id, string[] sets = null, bool doublePick = false)
     {
-        string title = DeckCompanion.Text("现开", "Sealed", "シールド");
+        if (id == LimitedDraft.Omniscience) return "全知全能轮抓";
         var selected = sets?.Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(2).ToArray();
+        if (LimitedDraft.IsDraft(id)) {
+            string mode = doublePick ? "Pick 2 轮抓" : "轮抓";
+            if (id == "cube") return "Cube " + mode;
+            return selected?.Length > 1 ? (doublePick ? "混沌 Pick 2 轮抓" : "混沌轮抓") : mode;
+        }
+        string title = DeckCompanion.Text("现开", "Sealed", "シールド");
         if (selected?.Length > 1) return DeckCompanion.Text("混沌现开", "Chaos Sealed", "カオス・シールド");
         string code = selected?.FirstOrDefault();
         if (code == null && Array.IndexOf(Formats, id) >= 0) code = id.Substring(7).ToUpperInvariant();
         var edition = Array.Find(Editions, e => e.code == code);
         return edition.code == null ? title : title + " · " + DeckCompanion.Text(edition.name, edition.file, edition.code);
     }
+    internal static string RoomName(string format, string[] sets, bool doublePick)
+    {
+        string mode = LimitedDraft.IsDraft(format) ? Title(format, sets, doublePick)
+            : sets?.Distinct().Count() > 1 ? "混沌现开" : "现开";
+        return mode + "房间";
+    }
+
     public static bool ValidRecipe(string[] sets) => sets?.Length == Packs && sets.All(s => Editions.Any(e => e.code == s));
     public static string[] Recipe(string id, string[] sets)
     {
+        if (LimitedDraft.ValidProduct(id,sets)) return (string[])sets.Clone();
         if (id == FormatId && ValidRecipe(sets)) return (string[])sets.Clone();
         if (Array.IndexOf(Formats, id) >= 0) return Enumerable.Repeat(id.Substring(7).ToUpperInvariant(), Packs).ToArray();
         throw new ArgumentException("请选择六个受支持的补充包。");
     }
-    public static string PackSummary(string[] sets) => sets == null ? "" :
-        string.Join(" · ", sets.GroupBy(s => s).Select(g => g.Key + " ×" + g.Count()));
+    public static string PackSummary(string[] sets, string format = null)
+    {
+        if (format == "cube") {
+            var pool = LimitedDraft.CubeInfo(sets?.FirstOrDefault());
+            return pool.file == null ? "Cube" : $"{pool.label} · {pool.size} 张";
+        }
+        if (sets == null || sets.Length == 0) return "";
+        if (LimitedDraft.IsDraft(format))
+            return sets.Length == 1 ? SealedEditionPicker.Caption(sets[0]) + " ×3"
+                : string.Join(" → ", sets.Select(SealedEditionPicker.Caption));
+        return string.Join("　/　", sets.GroupBy(s => s).Select(g => SealedEditionPicker.Caption(g.Key) + " ×" + g.Count()));
+    }
     public string SetAt(int pack) => boosterSets == null || boosterSets.Length == 0
-        ? format.Substring(7).ToUpperInvariant() : boosterSets[pack];
+        ? format.Substring(7).ToUpperInvariant() : boosterSets[boosterSets.Length == 1 ? 0 : pack];
 
     internal bool HasValidPackList()
     {
         if (!Supports(format) || opened == null) return false;
+        if (LimitedDraft.IsDraft(format)) return LimitedDraft.ValidProduct(format,boosterSets) && draftRoundSizes?.Length == LimitedDraft.Rounds && draftRoundSizes.All(n => n > 0 && n <= 30) && opened.Length == draftRoundSizes.Sum() && opened.All(k => !string.IsNullOrEmpty(k) && k.IndexOf('/') > 0);
         if (format == FormatId || boosterSets?.Length > 0) {
             if (!ValidRecipe(boosterSets)) return false;
             if (format != FormatId && boosterSets.Any(set => set != format.Substring(7).ToUpperInvariant())) return false;
@@ -75,7 +102,7 @@ public sealed class SealedPool
         return offset == opened.Length;
     }
 
-    private int SizeAt(int pack) => SealedBoosterCatalog.TryGet(SetAt(pack), out var p) ? p.size : PackSize;
+    private int SizeAt(int pack) => LimitedDraft.IsDraft(format) ? draftRoundSizes[pack] : SealedBoosterCatalog.TryGet(SetAt(pack), out var p) ? p.size : PackSize;
     internal IEnumerable<string> PackAt(int pack) => opened.Skip(Enumerable.Range(0, pack).Sum(SizeAt)).Take(SizeAt(pack));
 
     private sealed class Product
@@ -118,9 +145,15 @@ public sealed class SealedPool
     public static SealedPool Open(string id) => Open(id, null);
     public static SealedPool Open(string id, string[] sets)
     {
+        if (LimitedDraft.IsDraft(id)) throw new ArgumentException("轮抓牌池必须来自同桌选牌。");
         var recipe = Recipe(id, sets);
         var random = new Random(BitConverter.ToInt32(Guid.NewGuid().ToByteArray(), 0));
-        var keys = new List<string>(Packs * PackSize);
+        return new SealedPool { format = id, boosterSets = recipe, opened = recipe.SelectMany(set => DrawPack(set,random)).ToArray() };
+    }
+
+    internal static List<string> DrawPack(string set, Random random)
+    {
+        var keys = new List<string>();
         void Draw(Product product, char rarity, int count)
         {
             var sheet = new List<string>(product.sheets[rarity]);
@@ -131,23 +164,23 @@ public sealed class SealedPool
                 sheet.RemoveAt(slot);
             }
         }
-        foreach (var set in recipe)
-        {
-            if (SealedBoosterCatalog.TryGet(set, out var booster)) { booster.Draw(random, keys); continue; }
-            var product = GetProduct(set);
-            Draw(product, 'C', 10);
-            Draw(product, 'U', 3);
-            Draw(product, random.Next(8) == 0 ? 'M' : 'R', 1);
-            Draw(product, 'L', 1);
+        if (SealedBoosterCatalog.TryGet(set, out var booster)) {
+            booster.Draw(random, keys);
+            return keys;
         }
-        return new SealedPool { format = id, boosterSets = recipe, opened = keys.ToArray() };
+        var product = GetProduct(set);
+        Draw(product, 'C', 10);
+        Draw(product, 'U', 3);
+        Draw(product, random.Next(8) == 0 ? 'M' : 'R', 1);
+        Draw(product, 'L', 1);
+        return keys;
     }
 
     [NonSerialized] private string[] suppliedLands;
     public string[] BasicLands()
     {
         if (suppliedLands != null) return suppliedLands;
-        string set = SetAt(0);
+        string set = format == "cube" ? "M12" : SetAt(0);
         SealedBoosterCatalog.TryGet(set, out var booster);
         return suppliedLands = LandNames.Select((name, i) => booster != null && !string.IsNullOrEmpty(booster.lands[i])
             ? booster.lands[i] : GetProduct(booster == null ? set : "M12").basic.First(p => p.Value == name).Key).ToArray();
@@ -158,7 +191,8 @@ public sealed class SealedPool
         if (slash <= 0) return false;
         string set = key.Substring(0, slash);
         if (Array.IndexOf(BasicLands(), key) >= 0) return true;
-        for (int i = 0; i < Packs; i++) {
+        if (format == "cube") return false;
+        for (int i = 0; i < (LimitedDraft.IsDraft(format) ? boosterSets.Length : Packs); i++) {
             var code = SetAt(i);
             if (SealedBoosterCatalog.TryGet(code, out var p)) {
                 if (Array.IndexOf(p.basics, key) >= 0) return true;
@@ -168,12 +202,29 @@ public sealed class SealedPool
     }
     internal char RarityOf(string key)
     {
-        for (int i = 0; i < Packs; i++)
+        if (format == "cube") return CubeRarity(key);
+        for (int i = 0; i < (LimitedDraft.IsDraft(format) ? boosterSets.Length : Packs); i++)
             if (SealedBoosterCatalog.TryGet(SetAt(i), out var p) && p.HasPrinting(key, out int index)) return p.ranks[index];
         return GetProduct(key.Substring(0, key.IndexOf('/'))).rarity[key];
     }
 
-    internal string FeaturedPrinting(int pack) => PackAt(pack).OrderByDescending(k => "CUSRM".IndexOf(RarityOf(k))).First();
+    private static char CubeRarity(string key)
+    {
+        var parts = key.Split('/');
+        if (SealedBoosterCatalog.TryGet(parts[0],out var product) && product.HasPrinting(key,out int i)) return product.ranks[i];
+        if (OriginalEditions.Any(e => e.code == parts[0]) && GetProduct(parts[0]).rarity.TryGetValue(key,out char rarity)) return rarity;
+        var card = DeckRepository.ResolveCard(Entry(key), CardDatabaseRepository.LoadAll());
+        var rarityName = CardSearchMetadata.Get(card)?.rarity;
+        return string.IsNullOrEmpty(rarityName) ? '?' : char.ToUpperInvariant(rarityName[0]);
+    }
+
+    internal IEnumerable<string> FeaturedPrintings(int pack)
+    {
+        var contents = PackAt(pack).ToArray();
+        var highlights = contents.Where(key => RarityOf(key) is 'R' or 'M' ||
+            key.StartsWith("SPG/", StringComparison.Ordinal)).ToArray();
+        return highlights.Length > 0 ? highlights : contents.OrderByDescending(key => "CUSRM".IndexOf(RarityOf(key))).Take(1);
+    }
     public static DeckEntry Entry(string key, int count = 1)
     {
         int slash = key.IndexOf('/');
@@ -189,7 +240,7 @@ public sealed class SealedPool
 
     public DeckDefinition Build(IEnumerable<string> main)
     {
-        var deck = new DeckDefinition { format = format, name = Title(format, boosterSets) };
+        var deck = new DeckDefinition { format = format, name = Title(format, boosterSets, draftDoublePick) };
         foreach (string key in opened) Change(deck.sideboard, key, 1);
         foreach (string key in main) { Change(deck.cards, key, 1); Change(deck.sideboard, key, -1); }
         return deck;
@@ -210,7 +261,7 @@ public sealed class SealedPool
             available[key] = count - entry.count;
         }
         if (available.Values.Any(n => n != 0)) return false;
-        if (deck.cards.Sum(e => (long)e.count) < Minimum) { error = "现开主牌至少需要 40 张。"; return false; }
+        if (deck.cards.Sum(e => (long)e.count) < Minimum) { error = "限制赛主牌至少需要 40 张。"; return false; }
         error = null;
         return true;
     }
@@ -220,6 +271,13 @@ public sealed class SealedPool
         var db = CardDatabaseRepository.LoadAll();
         var spells = opened.Select(k => DeckRepository.ResolveCard(Entry(k), db)).ToArray();
         if (spells.Any(c => c == null)) throw new InvalidDataException("现开牌池与本地卡库不一致。");
+        if (format == LimitedDraft.Omniscience) {
+            var picks = spells.OrderBy(c => c.HasType(CardType.Land))
+                .ThenByDescending(c => c.GetManaCost().Total).Take(Minimum).Select(c => c.PrintingKey).ToList();
+            var basicKeys = BasicLands();
+            for (int i = 0; picks.Count < Minimum; i++) picks.Add(basicKeys[i % 5]);
+            return Build(picks);
+        }
         spells = spells.Where(c => !c.HasType(CardType.Land)).ToArray();
         var colors = Enumerable.Range(0, 5).Select(i => (ManaColorFlags)(1 << i)).ToArray();
         var pairs = from a in colors from b in colors where (int)b > (int)a select a | b;

@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2];RUNTIME=ROOT/'ForgeRuntime'
 CFG=json.loads((RUNTIME/'runtime.json').read_text(encoding='utf-8-sig'))
-OUT=ROOT/'Tools/Validation/Reports/CardNames';CLASSES=ROOT/'.tools/card-names/classes'
+OUT=Path(os.environ.get('MTGB_CARD_NAME_REPORT_DIR',ROOT/'Tools/Validation/Reports/CardNames'));CLASSES=ROOT/'.tools/card-names/classes'
 if OUT.exists() and (OUT/'result.txt').exists():shutil.copytree(OUT,ROOT/'.tools/card-names/attempts'/str(time.time_ns()))
 OUT.mkdir(parents=True,exist_ok=True);CLASSES.mkdir(parents=True,exist_ok=True)
 subprocess.run(['javac','-encoding','UTF-8','-cp',str(RUNTIME/'classes')+';'+str(RUNTIME/'lib/*'),'-d',str(CLASSES),str(ROOT/'Tools/ForgeBridge/tests/CardNameFixture.java')],check=True)
@@ -29,6 +29,7 @@ def run(case):
             v=dict(m['views'][seat-1]);v.update(request=m['request'] if m['request']['seat']==seat else None,awaitingInput=m['request']['seat']==seat)
             (OUT/(case+'-'+label+'.json')).write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf8')
         casts=0;choices=0;returning=False;activated=False;initial_hand=None;blocked_opponent=False;deadline=time.monotonic()+150
+        revealed=set()
         try:
             for step in range(300):
                 assert time.monotonic()<deadline,'Deadline'
@@ -44,7 +45,10 @@ def run(case):
                     assert r['seat']==1 and 'cancel' not in ids,'Mandatory naming can cancel'
                     # Native full-pool faces include multiple print/rules variants with
                     # the same canonical name. Submit the original candidate index.
-                    if case=='arbiter':assert set(names)=={'Shock','Opt'},names
+                    if case=='arbiter':
+                        assert set(names)=={'Shock','Opt'},names
+                        revealed={c['id'] for notice in v['notices'] if notice['kind']=='card-reveal' for c in notice['cards'] if c['ownerSeat']==2}
+                        assert revealed, 'Arbiter reveal notice missing'
                     else:
                         assert len(names)>30000,'Full card-name list missing'
                         assert ('Mountain' in names)==case.startswith('needle'),'Nonland restriction lost'
@@ -66,6 +70,9 @@ def run(case):
                         snapshot(m,'resolved');return f'PASS {case}: actual cast/target/payment/name/reveal/discard; exact {expected} named cards removed; unrelated card retained; private hand hidden; priority resumes'
                     elif casts and case.startswith('needle') and source in field:
                         assert choices==1
+                        for viewer in m['views']:
+                            needle=next(c for c in viewer['players'][0]['battlefield'] if c['id']==field[source]['id'])
+                            assert needle.get('namedCards')==[named], 'Chosen name missing from public battlefield snapshot'
                         if case in ('needle-only','needle-other'):
                             if r['seat']==2:
                                 mogg=next(c for c in own_two['battlefield'] if c['name']=='Mogg Fanatic')
@@ -106,8 +113,8 @@ def run(case):
                             assert any(c['name']==source for c in one['hand']),'Source did not return to hand'
                             shock=next(c for c in (one if r['seat']==1 else own_two)['hand'] if c['name']=='Shock')
                             assert 'card:'+str(shock['id']) in ids,'Name restriction did not expire'
-                            assert not two['hand'],'Revealed hand stays visible'
-                            snapshot(m,'released');return f'PASS {case}: actual naming ETB, '+('both casters blocked' if case.startswith('mage') else 'only opponent blocked; revealed nonland list deduplicated')+'; real Unsummon target/payment removes source and restores Shock casting; private sight restored'
+                            assert {c['id'] for c in two['hand']}==revealed & {c['id'] for c in own_two['hand']},'Opponent hand knowledge differs from revealed cards still in hand'
+                            snapshot(m,'released');return f'PASS {case}: actual naming ETB, '+('both casters blocked' if case.startswith('mage') else 'only opponent blocked; revealed nonland list deduplicated')+'; real Unsummon removes source and restores Shock casting; hidden cards stay private'
                 elif 'PayMana' in kind:
                     cost=r['message'].split('Pay Mana Cost:',1)[-1];colors=re.findall(r'\{([WUBRG])\}',cost);allowed=colors or list('WUBRGC')
                     pick=next((i for i in ids if i.startswith('mana:') and i.split(':')[1] in allowed),None)

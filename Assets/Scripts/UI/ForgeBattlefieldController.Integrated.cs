@@ -541,6 +541,11 @@ public sealed partial class ForgeBattlefieldController
         if(card.hasColorBaseline&&card.currentColors!=card.originalColors)statuses.Add(ColoredDetail(TapPaymentText("颜色：","Color: ","色：")+ColorDetail(card.currentColors),ChangedBlue));
         // Put native attribute state before long printed rules so the marker is
         // visible immediately even when the full card text needs scrolling.
+        if(!inspectOriginalState && !card.faceDown && card.namedCards?.Length>0) {
+            var rules=SceneText("InspectPanel/Rules");
+            var names=string.Join(" / ",card.namedCards.Select(GamePreferences.CardFaceName));
+            rules.text=ColoredDetail(TapPaymentText("已指定牌名：","Named card: ","指定したカード名：")+names,ChangedBlue)+"\n\n"+rules.text;
+        }
         var attributeStates=AttributeStateLabels(card);
         if(!inspectOriginalState&&attributeStates.Length>0) {
             var rules=SceneText("InspectPanel/Rules");

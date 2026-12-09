@@ -208,17 +208,7 @@ public sealed partial class MainMenuController
     private void RefreshAvailablePreviewFaces(CardDefinition card)
     {
         int previous = CurrentPreviewFace;
-        previewFaceIndexes.Clear();
-        previewFacePosition = 0;
-        if (card == null) return;
-        previewFaceIndexes.Add(0);
-        if (card.features != null)
-            foreach (var feature in card.features)
-                if (feature != null && feature.faceIndex > 0 && !previewFaceIndexes.Contains(feature.faceIndex))
-                    previewFaceIndexes.Add(feature.faceIndex);
-        if (!previewFaceIndexes.Contains(1) && (CardImageLibrary.HasBackFace(card) || card.forgeSplitType is "Modal" or "Transform"))
-            previewFaceIndexes.Add(1);
-        previewFaceIndexes.Sort();
+        CardImageLibrary.CollectPreviewFaces(card,previewFaceIndexes);
         previewFacePosition = Mathf.Max(0,previewFaceIndexes.IndexOf(previous));
     }
 

@@ -103,22 +103,23 @@ public sealed partial class ForgeBattlefieldController
         bool playerVote=view?.awaitingInput==true && view.request.votingPlayerSeat>0
             && view.request.options.Any(o=>o.id.StartsWith("player:",StringComparison.Ordinal));
         if(view?.awaitingInput!=true || view.request.selectionPurpose=="optionalReplacement" || view.request.selectionPurpose=="costConfirmation" || (!playerVote&&view.request.kind!="dialog"&&view.request.kind!="ChooseNumber"&&view.request.kind!="ChooseModes"&&view.request.kind!="ChooseOptions"&&view.request.kind!="InputConfirm") || IsCardPickerRequest)return false;
-        bool manaProduction=IsManaProductionChoice(view.request);
+        bool naming=view.request.selectionPurpose=="cardName";
+        bool manaProduction=!naming && IsManaProductionChoice(view.request);
         int manaCancel=manaProduction?PresentedCancelOption:-1;
-        bool valueChoice=!manaProduction&&(view.request.kind=="InputConfirm"||RandomChoiceTitle()!=null);
-        var options=view.request.options.Where(o=>playerVote?o.id.StartsWith("player:",StringComparison.Ordinal):
+        bool valueChoice=!naming&&!manaProduction&&(view.request.kind=="InputConfirm"||RandomChoiceTitle()!=null);
+        var options=naming?view.request.options:view.request.options.Where(o=>playerVote?o.id.StartsWith("player:",StringComparison.Ordinal):
             (view.request.selectionPurpose!="costScalar" || o.id!="ok"&&o.id!="cancel") && (manaProduction?o.id!="cancel":valueChoice||o.id!="cancel" && o.id!="ok" && !RepresentedOnBoard(o.id))).ToArray();
         if(options.Length==0)return false;
-        bool sectorChoice=IsSectorChoice(view.request);
-        var source=sectorChoice?SectorChoiceSource(view.request):AbilityChoiceSource();
+        bool sectorChoice=!naming && IsSectorChoice(view.request);
+        var source=naming?null:sectorChoice?SectorChoiceSource(view.request):AbilityChoiceSource();
         Vector2 anchor=clickedChoiceAnchor;
         var sourceVisual=arenaCards.Values.FirstOrDefault(c=>c.root.name=="Card_"+source?.id);
         if(sourceVisual!=null) {
             var corners=new Vector3[4];sourceVisual.face.GetWorldCorners(corners);
             anchor=new Vector2(surface.InverseTransformPoint(sourceVisual.root.position).x,corners.Max(c=>surface.InverseTransformPoint(c).y));
         }
-        bool mana=options.All(o=>ChoiceManaSymbols(o.label,view.request)!=null);
-        bool confirmation=options.All(o=>o.label=="Yes" || o.label=="No" || o.label=="是" || o.label=="否");
+        bool mana=!naming && options.All(o=>ChoiceManaSymbols(o.label,view.request)!=null);
+        bool confirmation=!naming && options.All(o=>o.label=="Yes" || o.label=="No" || o.label=="是" || o.label=="否");
         bool cards=!mana && !confirmation && !sectorChoice;
         if(choiceDismiss==null) {
             choiceDismiss=Panel(surface,"DismissAbilityChoices",Vector2.zero,Vector2.zero,Color.clear);
@@ -145,6 +146,7 @@ public sealed partial class ForgeBattlefieldController
         landChoiceMenu.anchorMin=landChoiceMenu.anchorMax=landChoiceMenu.pivot=new Vector2(.5f,.5f);
         landChoiceMenu.GetComponent<Image>().color=Ink;
         landChoiceMenu.GetComponent<Image>().sprite=IntegratedUiUtility.RoundedRect(500,240,16);
+        if(naming){PresentCardNameChoices(captured);return true;}
         bool numberDock=view.request.paymentMode=="manual" && (view.request.kind=="ChooseNumber"||options.All(o=>int.TryParse(o.label,out _)));
         if(HudTheme!=null&&!numberDock)StyleHudSurface(landChoiceMenu,HudInk,HudEdge);
         if(playerVote){PresentGenericChoices(captured);return true;}
@@ -156,7 +158,6 @@ public sealed partial class ForgeBattlefieldController
         }
         if(valueChoice){PresentValueChoices(options,captured);return true;}
         if(view.request.message=="one: Choose a creature type" || view.request.message=="oneOrNone: Choose a creature type") {PresentCreatureTypeChoices(captured);return true;}
-        if(view.request.selectionPurpose=="cardName") {PresentCardNameChoices(captured);return true;}
         if(view.request.selectionPurpose=="dungeonRoom") {PresentDungeonRoomChoices(source,captured);return true;}
         if(view.request.selectionPurpose=="roomDoor") {PresentRoomDoorChoices(options,captured);return true;}
         if(view.request.kind=="ChooseOptions") {

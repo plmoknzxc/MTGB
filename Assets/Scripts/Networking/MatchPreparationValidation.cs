@@ -10,9 +10,10 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 
-public sealed class MatchPreparationValidation : MonoBehaviour
+public sealed partial class MatchPreparationValidation : MonoBehaviour
 {
     const string Output=".tools/room-browser/preparation-result.txt";
+    string resultPath = Output;
     readonly List<Probe> probes=new List<Probe>();
     OnlineMatchService service;
     sealed class Probe
@@ -22,6 +23,7 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         public OnlineLobbyState lobby;
         public OnlinePlayerViewState view; public OnlineMatchEndedMessage ended;
         public string rejection,error;
+        public PrivateDraftUpdate draft;
         public bool replay;
         public void Send<T>(string type,T payload)
         {
@@ -44,7 +46,7 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         while(true) {
             object step;
             try {if(!routine.MoveNext()){Cleanup();yield break;}step=routine.Current;}
-            catch(Exception e){File.WriteAllText(Output,"FAIL "+e);Cleanup();throw;}
+            catch(Exception e){File.WriteAllText(resultPath,"FAIL "+e);Cleanup();throw;}
             yield return step;
         }
     }
@@ -58,17 +60,18 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         while(service!=null&&service.IsDisconnecting) yield return null;
         running=false;Destroy(gameObject);
     }
-    Probe Connect(string name,string action)
+    Probe Connect(string name,string action,OnlineRoomConfig config=null,string token=null,ushort port=18791,string address="127.0.0.1",string roomId="spectator-test")
     {
         var p=new Probe();probes.Add(p);
         var go=new GameObject(name);DontDestroyOnLoad(go);
         var transport=go.AddComponent<UnityTransport>();p.net=go.AddComponent<NetworkManager>();
         p.net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=false};
-        transport.SetConnectionData("127.0.0.1",18791);
-        var manifest=(OnlineContentManifest)typeof(OnlineMatchService).GetField("localManifest",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(service);
+        transport.SetConnectionData(address,port);
+        var manifest=OnlineContentManifest.Build();
         p.net.OnClientConnectedCallback+=id=> {
             p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.MessageName,(sender,reader)=> {
                 reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);OnlineEnvelopeCodec.Decode(e);
+                if(e.type==OnlineProtocol.DraftHand)p.draft=JsonUtility.FromJson<PrivateDraftUpdate>(e.payload);
                 if(e.type==OnlineProtocol.Welcome)p.welcome=JsonUtility.FromJson<OnlineWelcomeMessage>(e.payload);
                 if(e.type==OnlineProtocol.Lobby)p.lobby=JsonUtility.FromJson<OnlineLobbyState>(e.payload);
                 if(e.type==OnlineProtocol.MatchEnded)p.ended=ServerSnapshotJson.Deserialize<OnlineMatchEndedMessage>(e.payload);
@@ -81,7 +84,8 @@ public sealed class MatchPreparationValidation : MonoBehaviour
                 if(p.view!=null&&(e.type==OnlineProtocol.StartMatch||e.type==OnlineProtocol.ResyncState))
                     p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
-            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="spectator-test",roomAction=action,manifest=manifest,requestedRoomConfig=new OnlineRoomConfig{bestOf=3}});
+            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId=roomId,roomAction=action,manifest=manifest,
+                supportsOmniscienceDraft=true,supportsCubePools=true,supportsMixedDraft=true,supportsDraft=true,supportsExpandedSealed=true,supportsSealed=true,supportsSealedRecipes=true,reconnectToken=token,requestedRoomConfig=config??new OnlineRoomConfig{bestOf=3}});
         };
         Check(p.net.StartClient(),"Probe could not connect");return p;
     }
@@ -90,7 +94,16 @@ public sealed class MatchPreparationValidation : MonoBehaviour
         float end=Time.realtimeSinceStartup+seconds;
         while(!condition()&&Time.realtimeSinceStartup<end)yield return null;
     }
-    void Update(){if(Time.frameCount%150==0)foreach(var p in probes)if(p.net.IsConnectedClient)p.Send(OnlineProtocol.Heartbeat,new OnlineHeartbeatMessage());}
+    double nextProbeHeartbeat;
+    void Update()
+    {
+        double now = Time.realtimeSinceStartupAsDouble;
+        if (now < nextProbeHeartbeat) return;
+        nextProbeHeartbeat = now + 5;
+        foreach (var p in probes)
+            if (p.net.IsConnectedClient)
+                p.Send(OnlineProtocol.Heartbeat,new OnlineHeartbeatMessage { nonce=DateTime.UtcNow.Ticks });
+    }
     static DeckEntry Lands(string name, int count)
     {
         var land = CardDatabaseRepository.LoadAll().First(card => card.cardName == name);

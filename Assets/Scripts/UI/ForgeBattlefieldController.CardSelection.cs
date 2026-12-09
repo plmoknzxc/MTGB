@@ -244,7 +244,7 @@ public sealed partial class ForgeBattlefieldController
         }
     }
     private bool DirectHandSelection => !IsFourPlayerScene && SelectionHand is ForgePlayerView player && player.handCount<=10;
-    private bool IsCardPickerRequest => !UsesTargetWindow && view?.awaitingInput==true && view.request!=null && view.request.selectionPurpose!="optionalReplacement" && view.request.selectionPurpose!="roomDoor" &&
+    private bool IsCardPickerRequest => !UsesTargetWindow && view?.awaitingInput==true && view.request!=null && view.request.selectionPurpose!="optionalReplacement" && view.request.selectionPurpose!="roomDoor" && view.request.selectionPurpose!="cardName" &&
         !DirectHandSelection && !IsManaProductionChoice(view.request) &&
         (IsFourPlayerScene && IsManaPaymentDecision || view.request.kind=="ChoosePile" || (view.request.previewCards?.Length??0)>0 ||
          (view.request.options??Array.Empty<ForgeOption>()).Any(o=>HasChoiceCard(o) &&

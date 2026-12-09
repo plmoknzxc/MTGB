@@ -5,6 +5,7 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class DropdownChevron : MaskableGraphic
 {
+    internal bool UsesMenuTheme { get; set; }
     public static void Apply(Dropdown dropdown)
     {
         StylePopup(dropdown);
@@ -22,7 +23,7 @@ public sealed class DropdownChevron : MaskableGraphic
         rect.pivot = new Vector2(.5f, .5f);
         rect.sizeDelta = new Vector2(16, 16);
         rect.anchoredPosition = new Vector2(-18, 0);
-        if (dropdown.GetComponentInParent<MenuThemePicker>(true) != null ||
+        if (icon.UsesMenuTheme || dropdown.GetComponentInParent<MenuThemePicker>(true) != null ||
             (dropdown.GetComponentInParent<OnlineLobbyPanel>(true) != null &&
              dropdown.GetComponentInParent<MenuTypography>(true) != null))
             MenuVisualTheme.StyleArchiveDropdown(dropdown);

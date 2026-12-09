@@ -17,6 +17,7 @@ public sealed partial class OnlineMatchService
     private readonly System.Collections.Generic.Dictionary<string,bool> replaySaveChoices=new();
     private readonly System.Collections.Generic.HashSet<string> savingReplays=new();
     private Action leaveAfterReplaySave;
+    internal bool IsSealedPlayer => !IsSpectator && SealedPool.Supports(LobbyState?.config?.formatId);
 
     private void BeginEndReview(OnlineMatchEndedMessage ended)
     {
@@ -25,6 +26,13 @@ public sealed partial class OnlineMatchService
         endReplayChoice = OffersEndReplay && GamePreferences.AutoSaveReplays ? true : (bool?)null;
         ReplayChoice = endReplayChoice==true ? ReplayChoiceState.Waiting : ReplayChoiceState.Undecided;
         EndReplayStatus = !OffersEndReplay ? "" : endReplayChoice==true ? "录像接收后自动保存" : "是否保存本局录像？";
+        if (IsSealedPlayer && ended != null) StartCoroutine(ReturnSealedPlayer(ended));
+    }
+
+    private System.Collections.IEnumerator ReturnSealedPlayer(OnlineMatchEndedMessage ended)
+    {
+        yield return new UnityEngine.WaitForSecondsRealtime(4);
+        if (EndReview == ended && IsSealedPlayer) LeaveEndReview(false);
     }
 
     private void ClearEndReview()
@@ -96,14 +104,16 @@ public sealed partial class OnlineMatchService
     public void LeaveEndReview(bool leaveRoom)
     {
         if(EndReview==null)return;
+        bool sealedPlayer = IsSealedPlayer;
+        if (sealedPlayer) leaveRoom = false;
         if(!IsLocalAiMatch&&leaveRoom&&!CanLeaveRoom){EndReplayStatus="本场比赛尚未结束，请前往换备继续比赛。";return;}
-        if(WaitForChosenSave(()=>LeaveEndReview(leaveRoom)))return;
+        if(!sealedPlayer && WaitForChosenSave(()=>LeaveEndReview(leaveRoom)))return;
         if(IsLocalAiMatch){LeaveLocalAiReview();return;}
         if(!leaveRoom)SendToServer<object>(OnlineProtocol.LeaveReview,null);
         ClearEndReview();
         ForgeView = null;
         if (leaveRoom) Disconnect();
-        if(!leaveRoom && !IsSpectator && LobbyState?.series?.betweenGames==true && ForgeBattlefieldController.IsBattlefieldSceneActive)
+        if(!sealedPlayer && !leaveRoom && !IsSpectator && LobbyState?.series?.betweenGames==true && ForgeBattlefieldController.IsBattlefieldSceneActive)
         { OnlineLobbyPanel.OpenSideboarding();return; }
         SceneManager.LoadScene(MainSceneName);
     }

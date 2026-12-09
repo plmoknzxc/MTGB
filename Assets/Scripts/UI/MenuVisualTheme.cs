@@ -462,19 +462,27 @@ public static class MenuVisualTheme
         clip.anchorMin = Vector2.zero; clip.anchorMax = Vector2.one;
         clip.offsetMin = new Vector2(12,0); clip.offsetMax = new Vector2(-34,0);
         dropdown.captionText.alignment = TextAnchor.MiddleLeft;
-        var arrow = dropdown.transform.Find("DropdownChevron")?.GetComponent<Graphic>();
-        if (arrow != null) arrow.color = Stone;
+        var arrow = dropdown.transform.Find("DropdownChevron")?.GetComponent<DropdownChevron>();
+        if (arrow != null) {
+            arrow.UsesMenuTheme = true;
+            arrow.color = Stone;
+        }
         var popup = dropdown.template;
-        popup.GetComponent<Image>().color = ArchivePanel;
+        var theme = MenuThemeCatalog.Current;
+        popup.GetComponent<Image>().color = theme.ControlFill;
+        var viewport = popup.GetComponent<ScrollRect>()?.viewport;
+        if (viewport != null && viewport.TryGetComponent<Image>(out var backing) && backing.color.a > 0)
+            backing.color = theme.ControlFill;
         var border = popup.GetComponent<Outline>();
         if (border != null) { border.effectColor = Etching; border.effectDistance = new Vector2(1,-1); }
         var item = popup.GetComponentInChildren<Toggle>(true);
         var colors = item.colors;
-        colors.normalColor = ArchivePanel;
-        colors.highlightedColor = colors.selectedColor = LitSlate;
-        colors.pressedColor = Slate;
+        colors.normalColor = theme.ControlFill;
+        colors.highlightedColor = theme.ControlHover;
+        colors.selectedColor = ActionFill;
+        colors.pressedColor = ActionPressed;
         item.colors = colors;
-        if (item.graphic != null) item.graphic.color = MistBlue;
+        if (item.graphic != null) item.graphic.color = MainAccent;
         dropdown.itemText.color = ArchivePaper;
     }
 

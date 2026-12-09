@@ -13,6 +13,7 @@ public static class OnlineProtocol
     public const string Hello = "hello";
     public const string Welcome = "welcome";
     public const string Lobby = "lobby";
+    public const string DraftPick = "draft-pick", DraftHand = "draft-hand";
     public const string SubmitDeck = "submit-deck";
     public const string ConfigureAi = "configure-ai";
     public const string SetOpeningSeat = "set-opening-seat";
@@ -56,6 +57,10 @@ public sealed class OnlineHelloMessage
     public string avatarId;
     public bool supportsFourSeats;
     public bool supportsCommanderEvents;
+    public bool supportsDraft;
+    public bool supportsMixedDraft;
+    public bool supportsCubePools;
+    public bool supportsOmniscienceDraft;
     public bool supportsSealed;
     public bool supportsSealedRecipes;
     public bool supportsTableVariants;
@@ -73,10 +78,12 @@ public sealed class OnlineHelloMessage
 [Serializable]
 public sealed class OnlineWelcomeMessage
 {
+    public bool supportsOmniscienceDraft;
     public bool supportsVariantNoBanlist, supportsExpandedSealed;
     public string roomFormat;
     public SealedPool sealedPool;
     public bool supportsCommanderEvents;
+    public bool supportsDraft;
     public bool supportsSealed;
     public bool supportsSealedRecipes;
     public bool supportsTableVariants;
@@ -113,6 +120,7 @@ public sealed class OnlineLobbyState
 {
     public bool supportsOpeningSeat;
     public bool supportsAiCheckCancellation;
+    public bool canAddDraftAi;
     public bool aiPending;
     // Only the participating host receives the identity of the accepted AI deck.
     public string aiDeckName, aiDeckFingerprint;

@@ -24,6 +24,7 @@ public static partial class CardImageLibrary
     internal static Sprite LoadLocalArtworkPreview(string path) => LoadSprite(path, true);
 
     internal static bool TryLoadPlanarArt(string name,out Sprite sprite) => TryLoadReferenceArt("PlanarArt",name,false,out sprite);
+    internal static bool TryLoadExpeditionTrait(string id,out Sprite sprite) => TryLoadReferenceArt("ExpeditionTraits",id,false,out sprite);
     internal static bool TryLoadExpeditionPortrait(string name,bool thumbnail,out Sprite sprite) => TryLoadReferenceArt("ExpeditionPortraits",name,thumbnail,out sprite);
     private static bool TryLoadReferenceArt(string folder,string name,bool thumbnail,out Sprite sprite)
     {
@@ -239,6 +240,20 @@ public static partial class CardImageLibrary
     public static bool TryLoadBackFace(CardDefinition card, out Sprite sprite)
     {
         return TryLoadFullCard(card, 1, out sprite);
+    }
+
+    internal static void CollectPreviewFaces(CardDefinition card,List<int> faces)
+    {
+        faces.Clear();
+        if (card == null) return;
+        faces.Add(0);
+        if (card.features != null)
+            foreach (var feature in card.features)
+                if (feature != null && feature.faceIndex > 0 && !faces.Contains(feature.faceIndex))
+                    faces.Add(feature.faceIndex);
+        if (!faces.Contains(1) && (card.forgeSplitType is "Modal" or "Transform" or "Meld" || HasBackFace(card)))
+            faces.Add(1);
+        faces.Sort();
     }
 
     public static bool HasBackFace(CardDefinition card)
