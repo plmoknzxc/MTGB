@@ -1,0 +1,26 @@
+[metadata]
+Code=MTGBU
+Date=1990-01-01
+Name=MTGB Unnumbered Forge Cards
+Type=Unknown
+
+[cards]
+1 S A-Alrund's Epiphany
+2 S A-Baba Lysaga, Night Witch
+3 S A-Divide by Zero
+4 S A-Esika's Chariot
+5 S A-Faceless Haven
+6 S A-Fires of Invention
+7 S A-Goldspan Dragon
+8 S A-Hullbreaker Horror
+9 S A-Kumano Faces Kakkazan
+10 S A-Luminarch Aspirant
+11 S A-Monster Manual
+12 S A-Omnath, Locus of Creation
+13 S A-The Meathook Massacre
+14 S A-Unholy Heat
+15 S Blinding Radiance
+16 S Goblin Bruiser
+17 S Ogre Painbringer
+18 S Titanic Pelagosaur
+19 S Treetop Recluse

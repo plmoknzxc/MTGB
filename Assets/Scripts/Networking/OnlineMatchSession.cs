@@ -44,6 +44,9 @@ public sealed class OnlineMatchSession : IDisposable
         public int[] aiSeats;
         public bool useAnte, localPractice;
         public bool noShuffle;
+        // Older command recordings omitted the single-ability decision.
+        public bool confirmPlaneswalkerActivation;
+        public bool allowDraftEmblemManaUndo;
         public string shuffleAuditFile, runtimeHash, forgeRevision, roomId;
         public int gameNumber;
         public DeckDefinition[] decks;
@@ -152,7 +155,7 @@ public sealed class OnlineMatchSession : IDisposable
             commanderEvent = OnlineRoomConfig.EventFor(config?.formatId, config?.commanderEvent),
             firstPlayerSeat = config?.firstPlayerSeat ?? 1, useAnte = config?.useAnte == true, decks = decks,
             noShuffle = config?.noShuffle == true, aiSeat = aiSeat, aiSeats = this.aiSeats, localPractice = localPractice,
-            localPuzzle = localPuzzle,
+            localPuzzle = localPuzzle, confirmPlaneswalkerActivation = true, allowDraftEmblemManaUndo = true,
             shuffleAuditFile = ShuffleAuditFile, runtimeHash = runtime?.runtimeHash, forgeRevision = runtime?.revision,
             roomId = roomId, gameNumber = gameNumber,
             authorizedAuxiliarySeriesPools = config?.authorizedAuxiliarySeriesPools

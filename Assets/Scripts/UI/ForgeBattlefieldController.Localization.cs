@@ -24,6 +24,35 @@ public sealed partial class ForgeBattlefieldController
     {
         if(CompletedSingleCardOption(view?.request)>=0)return "";
         if(string.IsNullOrEmpty(message))return message;
+        if (view?.request?.kind?.StartsWith("InputPayMana",StringComparison.Ordinal) == true && message == view.request.message) {
+            var payment = Regex.Match(message.Replace("\r",""),@"^(?<name>[^\n]+) \((?<id>\d+)\) - (?<cost>(?:\{[^{}\n]+\})+): (?<effect>[^\n]+)\n\s*Pay Mana Cost: (?<remaining>(?:\{[^{}\n]+\})+)\z");
+            if (payment.Success && int.TryParse(payment.Groups["id"].Value,out int id)) {
+                var paymentSource = (view.players??Array.Empty<ForgePlayerView>()).SelectMany(p=>p.battlefield??Array.Empty<ForgeCardView>())
+                    .FirstOrDefault(card=>!card.faceDown && card.id==id && card.name==payment.Groups["name"].Value);
+                if (paymentSource!=null) {
+                    string effect = PrintedRuleText(paymentSource,payment.Groups["effect"].Value);
+                    return GamePreferences.CardFaceName(paymentSource.name)+" — "+payment.Groups["cost"].Value+" · "+effect+"\n"+
+                        TapPaymentText("支付法术力费用 ","Pay mana cost ","マナ・コストを支払う ")+payment.Groups["remaining"].Value;
+                }
+            }
+        }
+        if (view?.request?.kind is "Surveil" or "Scry" && message == view.request.message) {
+            string instruction = SelectionInstruction;
+            foreach (var line in message.Replace("\r","").Split('\n').Skip(1)) {
+                int separator = line.IndexOf('：');
+                if (separator < 0 || separator + 1 >= line.Length) continue;
+                string destination = line.Substring(0,separator) switch {
+                    "牌库顶" => TapPaymentText("牌库顶", "Top", "一番上"),
+                    "牌库底" => TapPaymentText("牌库底", "Bottom", "一番下"),
+                    "坟墓场" => TapPaymentText("坟墓场", "Graveyard", "墓地"),
+                    _ => null
+                };
+                if (destination == null) continue;
+                var cards = line.Substring(separator + 1).Split(new[]{" → "},StringSplitOptions.None);
+                instruction += "\n" + destination + " · " + string.Join(" → ",cards.Select(name=>GamePreferences.CardFaceName(name)));
+            }
+            return instruction;
+        }
         if(view?.request?.kind is "InputSelectTargets" or "SelectStackTarget")
             message=FormatTargetSummary(message);
         if(IsCommanderPerpetualReset)return TapPaymentText(

@@ -969,18 +969,28 @@ public sealed partial class MainMenuController : MonoBehaviour
         {
             var button=CreateQuantityButton(rect,name,symbol,0);
             var target=(RectTransform)button.transform;
-            target.anchorMin=target.anchorMax=new Vector2(x,.5f);
-            target.sizeDelta=new Vector2(42,42);
+            target.anchorMin=new Vector2(x-.13f,.5f);
+            target.anchorMax=new Vector2(x+.13f,.5f);
+            target.sizeDelta=new Vector2(0,42);
+            button.GetComponent<Image>().preserveAspect=true;
             return button;
         }
-        Button minus = At(.18f,"Decrease","−");
-        Button plus = At(.82f,"Increase","+");
+        Button minus = At(.13f,"Decrease","−");
+        Button plus = At(.87f,"Increase","+");
         Image countBackground = AddImage(controls.transform, "QuantityCountBackground", MenuVisualTheme.Recess);
         countBackground.sprite = IntegratedUiUtility.RoundedRect(54, 42, 9);
-        Place(countBackground.rectTransform, Vector2.zero, new Vector2(42f,36f));
-        Text countText = AddText(countBackground.transform, "QuantityCount", "x0", 20, Color.white, TextAnchor.MiddleCenter);
+        var countRect=countBackground.rectTransform;
+        countRect.anchorMin=new Vector2(.28f,.5f);
+        countRect.anchorMax=new Vector2(.72f,.5f);
+        countRect.sizeDelta=new Vector2(0,36);
+        countRect.anchoredPosition=Vector2.zero;
+        Text countText = AddText(countBackground.transform, "QuantityCount", "×0", 20, Color.white, TextAnchor.MiddleCenter);
         countText.fontStyle = FontStyle.Bold;
-        Stretch(countText.rectTransform, 0f, 0f, 0f, 0f);
+        countText.resizeTextForBestFit=true;
+        countText.resizeTextMinSize=10;
+        countText.resizeTextMaxSize=20;
+        countText.horizontalOverflow=HorizontalWrapMode.Wrap;
+        Stretch(countText.rectTransform, 0f, 0f, 3f, 3f);
         tile.ConfigureQuantityControls(controls, countText, minus, plus, countBadge);
         minus.onClick.AddListener(() => owner.ChangeCardQuantity(tile, -1));
         plus.onClick.AddListener(() => owner.ChangeCardQuantity(tile, 1));

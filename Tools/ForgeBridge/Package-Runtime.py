@@ -95,6 +95,7 @@ def main():
     shutil.copy2(ROOT / "Assets/StreamingAssets/CardTranslations/zh-CN.supplement.txt", source / "RogueCommander")
     shutil.copy2(ROOT / "Tools/ForgeBridge/Build-RogueCommander.py", source)
     shutil.copytree(ROOT / "Tools/ForgeBridge/card-scripts", source / "card-scripts", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "Tools/ForgeBridge/editions", source / "editions", dirs_exist_ok=True)
     native_source=ROOT/".tools/native-patches/src"
     if native_source.exists():shutil.copytree(native_source,source/"native-patches",dirs_exist_ok=True)
     for name in ("NativePatches.json","Apply-NativePatches.py"):

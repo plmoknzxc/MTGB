@@ -13,18 +13,28 @@ internal sealed class DraftPicker : MonoBehaviour
     private Func<bool> current;
     private Func<bool> partnerConnected;
     private bool pausedForPartner;
-    private RectTransform panel, tiles;
-    private Text title, progress, status, selectionNames, detailHint;
+    private RectTransform panel, tiles, pager;
+    private Text title, progress, status, footerHint, detailHint, pageNumber;
     private Button confirm, poolToggle, previous, next;
     private DraftHand shown;
     private RectTransform detail;
+    private DraftDetailPointer detailPointer;
     private DeckCardDetailsView inspector;
+    private LimitedCardPreview preview;
+    private ScrollRect detailScroll;
+    private DraftCardButton hovered, inspected;
+    private float showAt, hideAt;
     private bool showPool, submitted;
+    private enum PackMotion { Still, Incoming, Outgoing }
+    private PackMotion motion;
+    private CanvasGroup packGroup;
+    private float motionTime;
     private int page;
     private string[] catalogKeys;
     private readonly HashSet<int> selected = new();
     private readonly Dictionary<int,DraftCardButton> cardButtons = new();
     private const int PageSize=16;
+    private const float DetailHoverDelay = .5f;
 
     internal static void ShowLan(OnlineMatchService service, Action finish, Func<bool> current)
     {
@@ -59,7 +69,7 @@ internal sealed class DraftPicker : MonoBehaviour
         ui.showPool=true;
         ui.poolToggle.gameObject.SetActive(false);
         ui.confirm.gameObject.SetActive(false);
-        ui.selectionNames.text="点击卡牌查看详情";
+        ui.footerHint.text="悬停查看卡牌详情";
         var search=ReplayWidgets.Input(ui.panel,"",280,440,560);
         search.placeholder=ReplayWidgets.Label(search.transform,"搜索中英文卡名",0,0,532,46,21);
         search.placeholder.color=MenuVisualTheme.Silver;
@@ -95,27 +105,45 @@ internal sealed class DraftPicker : MonoBehaviour
         foreach (float y in new[]{389f,-382f})
             ReplayWidgets.Panel(ui.panel,"Rule",0,y,1760,2,MenuVisualTheme.Etching).GetComponent<Image>().raycastTarget=false;
         ui.status=ReplayWidgets.Label(ui.panel,"",-714,-427,334,60,28);
-        ui.selectionNames=ReplayWidgets.Label(ui.panel,"",-199,-428,666,58,21);
-        ui.selectionNames.color=MenuVisualTheme.ArchivePaper;
+        ui.footerHint=ReplayWidgets.Label(ui.panel,"",-199,-428,666,58,21);
+        ui.footerHint.color=MenuVisualTheme.ArchivePaper;
         ui.detailHint=ReplayWidgets.Label(ui.panel,"",379,-427,374,48,20,TextAnchor.MiddleRight);
         ui.detailHint.color=MenuVisualTheme.Silver;
-        ui.previous=ReplayWidgets.Button(ui.panel,"上一页",314,-427,128,()=>{ui.page--;ui.Draw();});
-        ui.next=ReplayWidgets.Button(ui.panel,"下一页",463,-427,128,()=>{ui.page++;ui.Draw();});
+        ui.pager=ReplayWidgets.Rect(ui.panel,"Pagination",692,-427,376,52);
+        ui.previous=ReplayWidgets.Button(ui.pager,"上一页",-124,0,128,()=>{ui.page--;ui.Draw();});
+        ui.pageNumber=ReplayWidgets.Label(ui.pager,"",0,0,112,52,21,TextAnchor.MiddleCenter);
+        ui.next=ReplayWidgets.Button(ui.pager,"下一页",124,0,128,()=>{ui.page++;ui.Draw();});
         ui.confirm=ReplayWidgets.Button(ui.panel,"确认取牌",750,-427,260,ui.Confirm,true);
         foreach (var button in ui.panel.GetComponentsInChildren<Button>()) MenuVisualTheme.StyleDeckTool(button,button==ui.confirm);
         MenuTypography.Use(ui.title,MenuTypography.Face.Heading);
         MenuTypography.OutlineOnArt(ui.title);
         return ui;
     }
+    private void OnEnable() => GamePreferences.Changed += RefreshCardNames;
+    private void OnDisable() => GamePreferences.Changed -= RefreshCardNames;
+    private void RefreshCardNames()
+    {
+        foreach (var button in cardButtons.Values) button.RefreshName();
+    }
     private void OnDestroy() => inspector?.Dispose();
     private void Close(){ gameObject.SetActive(false); Destroy(gameObject); }
-    private void Update() => Sync();
+    private void Update()
+    {
+        AdvancePackMotion();
+        Sync();
+        if (!isActiveAndEnabled) return;
+        if (hovered != null && hovered != inspected && Time.unscaledTime >= showAt)
+            Inspect(hovered);
+        if (inspected != null && inspected != hovered && Time.unscaledTime >= hideAt && !detailPointer.IsInside)
+            HideDetail();
+    }
     private void Sync()
     {
         if (!current()) {Close();return;}
         if(catalogKeys!=null)return;
         var hand=read();
         if(hand==null){Close();return;}
+        if(motion==PackMotion.Outgoing)return;
         if(hand.finished){ Close();finish();return; }
         bool paused=partnerConnected?.Invoke()==false;
         if(hand==shown) {
@@ -123,70 +151,108 @@ internal sealed class DraftPicker : MonoBehaviour
             return;
         }
         pausedForPartner=paused;
-        if(shown==null || shown.revision!=hand.revision) { selected.Clear(); page=0; }
+        bool newHand=shown==null || shown.id!=hand.id || shown.revision!=hand.revision;
+        if(newHand) { selected.Clear(); page=0; }
         shown=hand; submitted=false; Draw();
+        if(newHand && !showPool && !hand.waiting && hand.pack.Length>0)
+            BeginPackMotion(PackMotion.Incoming);
     }
     private void Confirm()
     {
-        if(submitted || shown.waiting || partnerConnected?.Invoke()==false || selected.Count!=shown.required) return;
+        if(showPool || motion!=PackMotion.Still || submitted || shown.waiting || partnerConnected?.Invoke()==false || selected.Count!=shown.required) return;
         submitted=true;
-        Controls();
+        BeginPackMotion(PackMotion.Outgoing);
         submit(new DraftChoice{id=shown.id,revision=shown.revision,slots=selected.ToArray()});
+    }
+    private void BeginPackMotion(PackMotion state)
+    {
+        hovered=null;
+        HideDetail();
+        motion=state;
+        motionTime=0;
+        packGroup.blocksRaycasts=false;
+        ApplyPackMotion(0);
+        Controls();
+    }
+    private void AdvancePackMotion()
+    {
+        if(motion==PackMotion.Still)return;
+        float duration=motion==PackMotion.Incoming ? .32f : .24f;
+        motionTime+=Mathf.Min(Time.unscaledDeltaTime,.05f);
+        float progress=Mathf.Clamp01(motionTime/duration);
+        ApplyPackMotion(progress);
+        if(progress<1)return;
+        bool arrived=motion==PackMotion.Incoming;
+        motion=PackMotion.Still;
+        packGroup.blocksRaycasts=arrived;
+        tiles.gameObject.SetActive(arrived);
+        Controls();
+    }
+    private void ApplyPackMotion(float progress)
+    {
+        float direction=shown.round==2 ? 1 : -1;
+        bool incoming=motion==PackMotion.Incoming;
+        float distance=incoming ? -Mathf.Pow(1-progress,3) : progress*progress;
+        tiles.anchoredPosition=new Vector2(direction*distance*390,0);
+        packGroup.alpha=incoming ? 1-Mathf.Pow(1-progress,2) : 1-progress*progress;
     }
     private void Draw()
     {
+        motion=PackMotion.Still;
+        hovered = null;
+        HideDetail();
         if(tiles!=null){tiles.gameObject.SetActive(false);Destroy(tiles.gameObject);}
         cardButtons.Clear();
-        tiles=ReplayWidgets.Rect(panel,"Cards",0,0,1760,755);
+        tiles=ReplayWidgets.Rect(panel,"Cards",0,0,1872,766);
+        packGroup=tiles.gameObject.AddComponent<CanvasGroup>();
         var keys=catalogKeys ?? (showPool ? shown.picked : shown.pack);
         page=Mathf.Clamp(page,0,Math.Max(0,(keys.Length-1)/PageSize));
         if(catalogKeys!=null) {
             status.text=$"{keys.Length} 张";
-            progress.text=keys.Length==0 ? "无匹配卡牌" : $"第 {page+1} / {(keys.Length+PageSize-1)/PageSize} 页";
+            progress.text=keys.Length==0 ? "无匹配卡牌" : "";
         } else {
             title.text=showPool ? "已抓牌池" : SealedPool.Title(shown.format,shown.products,shown.doublePick);
             progress.text=$"第 {shown.round} 包　·　第 {shown.step} 手　　 "+(shown.round==2?"向右传":"向左传") + (string.IsNullOrEmpty(shown.packSet) ? "" : "\n" + SealedEditionPicker.Caption(shown.packSet));
             poolToggle.GetComponentInChildren<Text>().text=showPool ? "回到当前包" : "已抓牌池 · "+shown.picked.Length;
         }
-        previous.gameObject.SetActive(keys.Length>PageSize); next.gameObject.SetActive(keys.Length>PageSize);
+        pager.anchoredPosition=new Vector2(showPool ? 692 : 395,-427);
+        pager.gameObject.SetActive(keys.Length>PageSize);
+        pageNumber.text=$"{page+1} / {Mathf.Max(1,(keys.Length+PageSize-1)/PageSize)}";
         previous.interactable=page>0; next.interactable=(page+1)*PageSize<keys.Length;
-        detailHint.text=showPool ? "点击卡牌查看详情" : "右键查看卡牌详情";
+        detailHint.text="悬停查看卡牌详情";
         detailHint.gameObject.SetActive(catalogKeys==null && keys.Length<=PageSize);
         var db=CardDatabaseRepository.LoadAll();
         int count=Math.Min(PageSize,keys.Length-page*PageSize);
         for(int index=0;index<count;index++){
             int slot=page*PageSize+index;
-            int row=index/8, columns=showPool ? 8 : Math.Min(8,count-row*8);
-            float x=(index%8-(columns-1)*.5f)*221;
-            float y=!showPool && count<=8 ? 0 : 177-row*360;
+            const int columns=8;
+            float x=(index%columns-(columns-1)*.5f)*234;
+            float y=188-(index/columns)*380;
             var card=DeckRepository.ResolveCard(SealedPool.Entry(keys[slot]),db);
-            var tile=ReplayWidgets.Panel(tiles,"Card",x,y,208,326,Color.clear);
-            var frame=ReplayWidgets.Panel(tile,"Edge",0,18,214,294,Color.clear).GetComponent<Image>();
-            var inset=ReplayWidgets.Panel(frame.transform,"Inset",0,0,200,280,MenuVisualTheme.Ink);
-            var face=ReplayWidgets.Panel(inset,"Art",0,0,196,276,MenuVisualTheme.Ink).GetComponent<Image>();
+            var tile=ReplayWidgets.Panel(tiles,"Card",x,y,228,361,Color.clear);
+            var frame=ReplayWidgets.Panel(tile,"Edge",0,15,228,318,Color.clear).GetComponent<Image>();
+            var inset=ReplayWidgets.Panel(frame.transform,"Inset",0,0,220,310,MenuVisualTheme.Ink);
+            var face=ReplayWidgets.Panel(inset,"Art",0,0,218,306,MenuVisualTheme.Ink).GetComponent<Image>();
             face.preserveAspect=true;
             if(CardImageLibrary.TryLoadFullCard(card,out var sprite)){face.sprite=sprite;face.color=Color.white;}
             else MainMenuController.BindTileArt(face,card);
-            var caption=ReplayWidgets.Label(tile,GamePreferences.CardName(card),0,-147,216,44,20,TextAnchor.MiddleCenter);
-            caption.resizeTextForBestFit=true; caption.resizeTextMinSize=14; caption.resizeTextMaxSize=20;
+            var caption=ReplayWidgets.Label(tile,"",0,-168,228,34,26,TextAnchor.MiddleCenter);
+            caption.resizeTextForBestFit=true; caption.resizeTextMinSize=14; caption.resizeTextMaxSize=26;
             MenuTypography.OutlineOnArt(caption);
-            var glow=ReplayWidgets.Rect(tile,"SelectionGlow",0,18,200,280);
+            var glow=ReplayWidgets.Rect(tile,"SelectionGlow",0,15,228,318);
             glow.SetAsFirstSibling();
-            var halo=ReplayWidgets.Rect(glow,"Halo",0,0,232,312).gameObject.AddComponent<SealedRevealGlow>();
-            halo.spread=16;
+            // Keep the broad halo above and beside the art, clear of the name below.
+            var halo=ReplayWidgets.Rect(glow,"Halo",0,9,272,344).gameObject.AddComponent<SealedRevealGlow>();
+            halo.spread=22;
             halo.color=MenuVisualTheme.MainAccent;
             halo.raycastTarget=false;
-            var glint=ReplayWidgets.Rect(glow,"Highlight",0,0,203,283).gameObject.AddComponent<ForgeStackGlow>();
-            glint.CornerRadius=5;
-            glint.WarmMetal=true;
-            glint.Configure(false,true);
             var button=tile.gameObject.AddComponent<DraftCardButton>();
-            button.Bind(frame,glow.gameObject,caption,()=>Inspect(card));
+            button.Bind(frame,glow.gameObject,caption,card,SetHover);
             cardButtons[slot]=button;
             button.transition=Selectable.Transition.None;
             button.onClick.AddListener(()=>{
-                if(showPool){Inspect(card);return;}
-                if(shown.waiting||submitted) return;
+                if(showPool){Inspect(button);return;}
+                if(shown.waiting||submitted||motion!=PackMotion.Still) return;
                 if(!selected.Remove(slot)){
                     if(shown.required==1)selected.Clear();
                     if(selected.Count<shown.required)selected.Add(slot);
@@ -194,45 +260,84 @@ internal sealed class DraftPicker : MonoBehaviour
                 Controls();
             });
         }
-        if (detail!=null) detail.SetAsLastSibling();
-        if(catalogKeys==null) Controls();
+        if(catalogKeys==null) {
+            tiles.gameObject.SetActive(showPool || !(shown.waiting || submitted));
+            Controls();
+        }
     }
-    private void Inspect(CardDefinition card)
+    private void SetHover(DraftCardButton button, bool entered)
     {
-        if(detail!=null) return;
-        detail=ReplayWidgets.Panel(transform,"CardDetails",0,0,0,0,MenuVisualTheme.DialogShade);
-        detail.anchorMin=Vector2.zero; detail.anchorMax=Vector2.one;
-        var box=ReplayWidgets.Panel(detail,"Details",0,0,1080,694,MenuVisualTheme.Recess);
-        var heading=ReplayWidgets.Label(box,"卡牌详情",0,0,800,70,32);
-        MenuVisualTheme.StyleDeckDialogSurface(box,heading,78);
-        var image=ReplayWidgets.Panel(box,"Card",-302,-37,394,550,MenuVisualTheme.Ink).GetComponent<Image>();
+        if (entered) {
+            hovered = button;
+            showAt = Time.unscaledTime + DetailHoverDelay;
+        } else if (hovered == button) {
+            hovered = null;
+            hideAt = Time.unscaledTime + .12f;
+        }
+    }
+    private void HideDetail()
+    {
+        inspected = null;
+        if (detail != null) detail.gameObject.SetActive(false);
+    }
+    private void Inspect(DraftCardButton button)
+    {
+        if (inspected == button) return;
+        if (detail == null) BuildDetail();
+        inspected = button;
+        var tile = (RectTransform)button.transform;
+        Vector2 center = panel.InverseTransformPoint(tile.TransformPoint(tile.rect.center));
+        float offset = (tile.rect.width + detail.rect.width) / 2;
+        float x = center.x > 0 ? center.x - offset : center.x + offset;
+        float y = Mathf.Clamp(center.y, panel.rect.yMin + detail.rect.height / 2, panel.rect.yMax - detail.rect.height / 2);
+        detail.anchoredPosition = new Vector2(x, y);
+        detail.SetAsLastSibling();
+        detail.gameObject.SetActive(true);
+        preview.Show(button.Card);
+        detailScroll.StopMovement();
+        detailScroll.verticalNormalizedPosition = 1;
+    }
+    private void BuildDetail()
+    {
+        detail=ReplayWidgets.Panel(panel,"CardDetails",0,0,878,590,MenuVisualTheme.Recess);
+        detailPointer = detail.gameObject.AddComponent<DraftDetailPointer>();
+        var heading=ReplayWidgets.Label(detail,"卡牌详情",0,0,450,54,26);
+        MenuVisualTheme.StyleDeckDialogSurface(detail,heading,56);
+        var image=ReplayWidgets.Panel(detail,"Card",-246,-27,346,486,MenuVisualTheme.Ink).GetComponent<Image>();
         image.preserveAspect=true;
-        ReplayWidgets.Panel(box,"ColumnRule",-73,-37,2,550,MenuVisualTheme.Etching).GetComponent<Image>().raycastTarget=false;
-        var rules=ReplayWidgets.VerticalScroll(box,"Rules",218,-37,552,550,out var content);
-        rules.viewport.GetComponent<Image>().color=Color.clear;
+        ReplayWidgets.Panel(detail,"ColumnRule",-54,-27,2,486,MenuVisualTheme.Etching).GetComponent<Image>().raycastTarget=false;
+        detailScroll=ReplayWidgets.VerticalScroll(detail,"Rules",190,-27,456,486,out var content);
+        detailScroll.viewport.GetComponent<Image>().color=Color.clear;
         content.sizeDelta=Vector2.zero;
         inspector=new DeckCardDetailsView(ReplayWidgets.Label(content,"",0,0,0,0));
-        var preview=new LimitedCardPreview(image,inspector,box,280,308);
-        preview.Show(card);
-        var close=ReplayWidgets.Button(box,"关闭",429,308,144,()=>{
-            inspector.Dispose(); inspector=null;
-            detail.gameObject.SetActive(false); Destroy(detail.gameObject); detail=null;
-        });
-        MenuVisualTheme.StyleDeckTool(close);
-        MenuVisualTheme.StyleRulesDialogFrame(box);
+        preview=new LimitedCardPreview(image,inspector,detail,350,267);
+        MenuVisualTheme.StyleRulesDialogFrame(detail);
     }
 
     private void Controls()
     {
         foreach(var pair in cardButtons) pair.Value.SetChosen(!showPool && selected.Contains(pair.Key));
-        confirm.interactable=!showPool && !pausedForPartner && !shown.waiting && !submitted && selected.Count==shown.required;
+        poolToggle.interactable=motion==PackMotion.Still;
+        if(motion!=PackMotion.Still)previous.interactable=next.interactable=false;
+        else {
+            previous.interactable=page>0;
+            next.interactable=(page+1)*PageSize<(showPool?shown.picked:shown.pack).Length;
+        }
+        confirm.interactable=motion==PackMotion.Still && !showPool && !pausedForPartner && !shown.waiting && !submitted && selected.Count==shown.required;
         confirm.gameObject.SetActive(!showPool);
         status.text=showPool ? $"已抓 {shown.picked.Length} 张" : $"已选  {selected.Count} / {shown.required}";
-        selectionNames.text=showPool ? (shown.picked.Length==0 ? "取牌后会显示在这里" : $"第 {page+1} / {(shown.picked.Length+PageSize-1)/PageSize} 页") :
+        footerHint.text=showPool ? (shown.picked.Length==0 ? "取牌后会显示在这里" : "") :
             pausedForPartner ? "等待另一位玩家重新连接…" :
-            shown.waiting || submitted ? "已确认，等待另一位玩家取牌…" : selected.Count==0 ? $"点选 {shown.required} 张牌" :
-            string.Join("　·　",selected.OrderBy(i=>i).Select(i=>GamePreferences.CardName(DeckRepository.ResolveCard(SealedPool.Entry(shown.pack[i]),CardDatabaseRepository.LoadAll()))));
+            shown.waiting || submitted ? "已确认，等待另一位玩家取牌…" : selected.Count==0 ? $"点选 {shown.required} 张牌" : "";
     }
+}
+
+internal sealed class DraftDetailPointer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+{
+    internal bool IsInside { get; private set; }
+    public void OnPointerEnter(PointerEventData e) => IsInside = true;
+    public void OnPointerExit(PointerEventData e) => IsInside = false;
+    private void OnDisable() => IsInside = false;
 }
 
 internal sealed class DraftCardButton : Button
@@ -240,23 +345,26 @@ internal sealed class DraftCardButton : Button
     private Image edge;
     private GameObject glow;
     private Text caption;
-    private Action inspect;
+    private string cardName;
+    internal CardDefinition Card {get; private set;}
+    private Action<DraftCardButton,bool> hover;
     private bool hovered,chosen;
-    internal void Bind(Image frame,GameObject light,Text label,Action open){edge=frame;glow=light;caption=label;inspect=open;Paint();}
-    internal void SetChosen(bool value){chosen=value;Paint();}
-    public override void OnPointerEnter(PointerEventData e){base.OnPointerEnter(e);hovered=true;Paint();}
-    public override void OnPointerExit(PointerEventData e){base.OnPointerExit(e);hovered=false;Paint();}
-    public override void OnPointerClick(PointerEventData e)
+    internal void Bind(Image frame,GameObject light,Text label,CardDefinition card,Action<DraftCardButton,bool> onHover)
+    {edge=frame;glow=light;caption=label;Card=card;hover=onHover;RefreshName();}
+    internal void RefreshName()
     {
-        if(e.button==PointerEventData.InputButton.Right){inspect?.Invoke();return;}
-        base.OnPointerClick(e);
+        cardName=GamePreferences.Ready ? GamePreferences.CardName(Card) : "…";
+        Paint();
     }
+    internal void SetChosen(bool value){if(chosen==value)return;chosen=value;Paint();}
+    public override void OnPointerEnter(PointerEventData e){base.OnPointerEnter(e);hovered=true;Paint();hover?.Invoke(this,true);}
+    public override void OnPointerExit(PointerEventData e){base.OnPointerExit(e);hovered=false;Paint();hover?.Invoke(this,false);}
     private void Paint()
     {
         if(!edge)return;
-        edge.rectTransform.sizeDelta=new Vector2(202,282);
-        edge.color=hovered && !chosen ? MenuVisualTheme.Silver : Color.clear;
-        caption.color=chosen ? MenuVisualTheme.MainAccent : MenuVisualTheme.Paper;
+        edge.color=chosen ? MenuVisualTheme.MainAccent : hovered ? MenuVisualTheme.Silver : Color.clear;
+        caption.text=chosen ? "✓ "+cardName : cardName;
+        caption.color=MenuVisualTheme.Paper;
         glow.SetActive(chosen);
     }
 }

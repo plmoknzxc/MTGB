@@ -36,6 +36,11 @@ internal static partial class NativeGeneratedText
         return rule;
     }
     internal static string PublicRule(string rule) {
+        if (rule?.StartsWith("• ",System.StringComparison.Ordinal) == true) {
+            string mode = rule.Substring(2);
+            if (!mode.StartsWith("• ",System.StringComparison.Ordinal))
+                return "• " + GamePreferences.NativeText(mode);
+        }
         int reminder=rule?.IndexOf(" (",System.StringComparison.Ordinal)??-1;
         string keywordName=reminder>=0?rule.Substring(0,reminder):rule;
         if(!string.IsNullOrEmpty(keywordName)&&keywordName.Length<=40)foreach(var entry in DeckKeywordGlossary.All) {
@@ -60,6 +65,18 @@ internal static partial class NativeGeneratedText
             return translated+" — "+GamePreferences.CardFaceName(keyword.Groups[2].Value);
         }
         return rule switch {
+        "Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)" or
+        "Surveil 1. (Look at the top card of your library. You may put that card into your graveyard.)" =>
+            ForLocale("刺探1。（检视你的牌库顶牌。你可以将该牌置入你的坟墓场。）",rule,"諜報１を行う。（あなたのライブラリーの一番上にあるカード１枚を見る。それをあなたの墓地に置いてもよい。）"),
+        "Draw a card." => ForLocale("抓一张牌。",rule,"カード１枚を引く。"),
+        "You may sacrifice a creature. If you do, create a 4/4 green Beast creature token with trample." =>
+            ForLocale("你可以牺牲一个生物。若你如此作，则派出一个4/4绿色、具践踏异能的野兽衍生生物。",rule,"クリーチャー１体を生け贄に捧げてもよい。そうしたなら、トランプルを持つ緑の４/４のビースト・クリーチャー・トークン１体を生成する。"),
+        "Whenever a creature you control dies, put a loyalty counter on each planeswalker you control." =>
+            ForLocale("每当一个由你操控的生物死去时，在每个由你操控的鹏洛客上各放置一个忠诚指示物。",rule,"あなたがコントロールしているクリーチャー１体が死亡するたび、あなたがコントロールしている各プレインズウォーカーの上にそれぞれ忠誠カウンター１個を置く。"),
+        "Target creature you control deals damage equal to its power to target creature or planeswalker an opponent controls." =>
+            ForLocale("目标由你操控的生物对目标由对手操控的生物或鹏洛客造成等同于其力量的伤害。",rule,"あなたがコントロールしているクリーチャー１体と対戦相手がコントロールしているクリーチャーやプレインズウォーカー１体を対象とする。前者は後者に自身のパワーに等しい点数のダメージを与える。"),
+        "Target planeswalker you control deals damage equal to its loyalty to target creature or planeswalker an opponent controls." =>
+            ForLocale("目标由你操控的鹏洛客对目标由对手操控的生物或鹏洛客造成等同于其忠诚的伤害。",rule,"あなたがコントロールしているプレインズウォーカー１体と対戦相手がコントロールしているクリーチャーやプレインズウォーカー１体を対象とする。前者は後者に自身の忠誠度に等しい点数のダメージを与える。"),
         "This token can block only creatures with flying." =>
             ForLocale("此衍生物只能阻挡具有飞行异能的生物。",rule,"このトークンは飛行を持つクリーチャーしかブロックできない。"),
         "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on that creature, then put the card back or put it into your graveyard.)" =>

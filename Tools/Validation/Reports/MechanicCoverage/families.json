@@ -1,7 +1,7 @@
 {
   "provenance": {
     "revision": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
-    "fingerprint": "91eff6a8018ba4c63aebe48017252a43f0cdb230cdda9f463c6d2ad5dae33fdb",
+    "fingerprint": "73eaed1385e569e2f9c5d01e1213aaf59952813d4c9555ebb7baf6097ccd950b",
     "cardScripts": 34466,
     "scriptRoots": {
       "cardsfolder": 34466,
@@ -10990,27 +10990,27 @@
     },
     {
       "path": "Tools/ForgeBridge/java/mtgb/bridge/ForgeBridge.java",
-      "line": 998,
+      "line": 1001,
       "source": "throw new UnsupportedOperationException(\"Unadapted ordering: \"+a[0]);"
     },
     {
       "path": "Tools/ForgeBridge/java/mtgb/bridge/ForgeBridge.java",
-      "line": 1015,
+      "line": 1018,
       "source": "throw new UnsupportedOperationException(\"Unadapted information or control callback: \"+n);"
     },
     {
       "path": "Tools/ForgeBridge/java/mtgb/bridge/ForgeBridge.java",
-      "line": 1021,
+      "line": 1024,
       "source": "throw new UnsupportedOperationException(\"IGuiGame.\"+n+\" \"+Arrays.toString(a));"
     },
     {
       "path": "Tools/ForgeBridge/java/mtgb/bridge/ForgeBridge.java",
-      "line": 1784,
+      "line": 1799,
       "source": "if(!supportedInput(inp)) throw new UnsupportedOperationException(\"Unadapted input: \"+kind);"
     },
     {
       "path": "Tools/ForgeBridge/java/mtgb/bridge/ForgeBridge.java",
-      "line": 1785,
+      "line": 1800,
       "source": "if(opts.isEmpty()) throw new UnsupportedOperationException(\"No supported options for \"+kind+\": \"+g.message);"
     },
     {

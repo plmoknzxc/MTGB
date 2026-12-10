@@ -10,6 +10,7 @@ public sealed partial class ForgeBattlefieldController
     private Transform authored;
     private RectTransform ownHand, otherHand, stackContent, statusMarkersRoot;
     private Button advanceButton, endTurnButton, undoManaButton;
+    private Text undoManaCaption;
     private RectTransform mulliganChoices;
     private Button exitSpectatorButton;
     private bool IsMulliganChoice => view?.awaitingInput==true && (view.request.kind.Contains("Mulligan") || view.request.kind=="InputChooseStartingHand");
@@ -62,9 +63,22 @@ public sealed partial class ForgeBattlefieldController
         phaseText = SceneText("CornerCluster/ControlRow/PhaseText");
         advanceButton = SceneButton("CornerCluster/ControlRow/SkipCombatButton");
         endTurnButton = SceneButton("CornerCluster/ControlRow/EndTurnButton");
-        undoManaButton=Button(Node("CornerCluster/ControlRow"),"UndoMana","撤回 Z",new Vector2(84,146),new Vector2(112,30),()=>{},Ink);
+        var undoSize = new Vector2(108, 30);
+        var undoPosition = FormatActionPosition(PhaseDockTop);
+        undoPosition.x += (FormatActionSize.x - undoSize.x) * .5f;
+        undoManaButton = Button(Node("CornerCluster/ControlRow"), "UndoMana", "撤回",
+            undoPosition, undoSize, () => TryUndoPresentedAction(), HudInk);
+        MenuVisualTheme.StyleDeckTool(undoManaButton);
+        undoManaCaption = undoManaButton.GetComponentInChildren<Text>();
+        IntegratedUiUtility.Place(undoManaCaption.rectTransform, new Vector2(-14, 0), new Vector2(65, 28));
+        undoManaCaption.verticalOverflow = VerticalWrapMode.Overflow;
+        var shortcut = Panel(undoManaButton.transform, "Shortcut", new Vector2(33, 0), new Vector2(22, 21), HudInk);
+        shortcut.GetComponent<Image>().raycastTarget = false;
+        var key = Label(shortcut, "Key", "Z", Vector2.zero, shortcut.sizeDelta, 15, MenuVisualTheme.ArchivePaper);
+        key.alignment = TextAnchor.MiddleCenter;
+        key.verticalOverflow = VerticalWrapMode.Overflow;
+        key.raycastTarget = false;
         undoManaButton.gameObject.SetActive(false);
-        PreferenceText.SetSize(undoManaButton.GetComponentInChildren<Text>(),12);
         Node("GearBox/ConcedeButton").gameObject.SetActive(false);
         var settings=SceneButton("GearBox/SettingsButton");settings.gameObject.SetActive(true);settings.interactable=true;
         foreach(Transform child in settings.transform)child.gameObject.SetActive(false);
@@ -174,7 +188,11 @@ public sealed partial class ForgeBattlefieldController
             {
                 var hand=service?.IsSpectator==true?AnonymousHand(p):VisibleHand(p);
                 if(service?.IsSpectator==true)redesignHandExpanded=true;
-                IntegratedRow(ownHand, hand.Concat(p.seat==ActionPlayerSeat?AvailableExileCards():Array.Empty<ForgeCardView>()).ToArray(), "Hand", 100, 124, 172, 7);
+                // The draft emblem has its own mana button beside the phase controls.
+                var traySources = p.seat == ActionPlayerSeat
+                    ? AvailableExileCards().Where(card => !IsDraftEmblem(card))
+                    : Array.Empty<ForgeCardView>();
+                IntegratedRow(ownHand, hand.Concat(traySources).ToArray(), "Hand", 100, 124, 172, 7);
             }
             else PresentOtherHand(p);
             var field = p.battlefield ?? Array.Empty<ForgeCardView>();
@@ -202,8 +220,8 @@ public sealed partial class ForgeBattlefieldController
         endTurnButton.gameObject.SetActive(false);
         PresentManaPaymentActions();
         undoManaButton.gameObject.SetActive(service?.CurrentPuzzle==null && PresentedManaUndoIndex()>=0);
-        undoManaButton.GetComponentInChildren<Text>().text=TapPaymentText("撤回 Z","Undo Z","戻す Z");
-        undoManaButton.onClick.RemoveAllListeners();undoManaButton.onClick.AddListener(()=>TryUndoPresentedAction());undoManaButton.interactable=canAct;
+        undoManaCaption.text = TapPaymentText("撤回", "Undo", "戻す");
+        undoManaButton.interactable = canAct;
         SetText("CornerCluster/ControlRow/EndTurnButton/Finish", "");
         int count = 0;
         bool localLandChoices=PrepareLandChoices();

@@ -16,7 +16,7 @@ def main(folder, omni):
     deck = {"cards": [{"setCode": "10E", "collectorNumber": "268", "count": 40}]}
     start = folder / "start.json"
     start.write_text(json.dumps(dict(session=mode, formatId=mode, startingLife=20, seed=7,
-                                    firstPlayerSeat=1, decks=[deck, deck])), encoding="utf8")
+                                    firstPlayerSeat=1, allowDraftEmblemManaUndo=True, decks=[deck, deck])), encoding="utf8")
     cp = os.pathsep.join(str(RT / part) for part in ("classes", "lib/*"))
     args = [str(RT / "jre/bin/java"), "-Xmx640m", "-Djava.awt.headless=true",
             "-Dmtgb.bridge.lazyCatalog=true", "-Dfile.encoding=UTF-8", "-cp", cp,
@@ -72,6 +72,12 @@ def main(folder, omni):
                         m.pick(own)
                         after = m.view["players"][seat-1]["manaPool"]
                         assert [a-b for a,b in zip(after,before)] == [1,1,1,1,1,0], (before, after, m.request)
+                        assert own not in m.ids and "undo-mana" in m.ids, m.request
+                        m.pick("undo-mana")
+                        assert m.view["players"][seat-1]["manaPool"] == before
+                        assert own in m.ids and "undo-mana" not in m.ids
+                        m.pick(own)
+                        assert m.view["players"][seat-1]["manaPool"] == after
                         activated.add((turn,seat))
                         continue
                 if activated >= {(1,1),(1,2),(2,1),(2,2)}:

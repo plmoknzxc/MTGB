@@ -1079,6 +1079,17 @@ public class MagicStack /* extends MyObservable */ implements Iterable<SpellAbil
         source.addAbilityActivated(sa);
         thisTurnActivated.add(sa.copy(CardCopyService.getLKICopy(source), true));
     }
+    public void undoDraftEmblemActivation(SpellAbility sa) {
+        for (int i = thisTurnActivated.size() - 1; i >= 0; i--) {
+            SpellAbility entry = thisTurnActivated.get(i);
+            if (entry.getHostCard().getId() == sa.getHostCard().getId()
+                    && entry.getActivatingPlayer() == sa.getActivatingPlayer() && entry.hasParam("MtgbDraftManaUndo")) {
+                thisTurnActivated.remove(i);
+                return;
+            }
+        }
+    }
+
     public List<SpellAbility> getAbilityActivatedThisTurn() {
         return thisTurnActivated;
     }

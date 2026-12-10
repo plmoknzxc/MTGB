@@ -69,7 +69,7 @@ final class BridgeShuffleAudit implements Player.LibraryAudit {
             order.add(card.getId());
             if(known.add(card.getId())){
                 var paper=card.getPaperCard();
-                added.add(Map.of("id",card.getId(),"printing",paper==null?"":paper.getEdition()+"/"+paper.getCollectorNumber(),"name",paper==null?card.getName():paper.getName(),"land",card.isLand()));
+                added.add(Map.of("id",card.getId(),"printing",paper==null?"":ForgeCatalog.key(paper),"name",paper==null?card.getName():paper.getName(),"land",card.isLand()));
             }
         }
         var record=new LinkedHashMap<String,Object>();record.put("gameInstance",instance);record.put("seat",game.getRegisteredPlayers().indexOf(player)+1);

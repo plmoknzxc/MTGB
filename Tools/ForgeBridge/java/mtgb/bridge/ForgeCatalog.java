@@ -14,10 +14,27 @@ import java.util.*;
 /** Exports display data and exact printing identities; effects stay in Forge scripts. */
 public final class ForgeCatalog {
     public static String key(PaperCard card) {
+        return key((forge.item.IPaperCard) card);
+    }
+
+    static String key(forge.item.IPaperCard card) {
         CardEdition edition = FModel.getMagicDb().getEditions().get(card.getEdition());
         String set = edition == null ? card.getEdition() : edition.getScryfallCode();
         if (set == null || set.isBlank()) set = card.getEdition();
+        // Both promo catalogs advertise PRM. Keep its existing unshared numbers,
+        // but address shared numbers by the native edition that resolves them.
+        if ("MBP".equals(card.getEdition()) && "PRM".equalsIgnoreCase(set)
+                && FModel.getMagicDb().getEditions().get("PRM").isTraditionalFrame(card.getCollectorNumber()))
+            set = card.getEdition();
         return set.toUpperCase(Locale.ROOT) + "/" + card.getCollectorNumber();
+    }
+
+    // Unity assigns numeric card IDs in export order. Keep the original positions
+    // when splitting old keys so existing decks and preferences retain their IDs.
+    private static String previousSortKey(String key) {
+        if (key.startsWith("MTGBU/")) return "???/N.A.";
+        if (key.startsWith("MBP/")) return "PRM/" + key.substring(4);
+        return key;
     }
 
     public static Map<String, List<PaperCard>> printings() {
@@ -116,7 +133,11 @@ public final class ForgeCatalog {
         Files.createDirectories(output.toAbsolutePath().getParent());
         Path temporary = output.resolveSibling(output.getFileName() + ".tmp");
         try (BufferedWriter writer = Files.newBufferedWriter(temporary, StandardCharsets.UTF_8)) {
-            for (Map.Entry<String, List<PaperCard>> entry : printings().entrySet()) {
+            var entries = new ArrayList<>(printings().entrySet());
+            entries.sort(Comparator.comparing((Map.Entry<String, List<PaperCard>> e) -> previousSortKey(e.getKey()))
+                    .thenComparing(e -> e.getValue().get(0).getName())
+                    .thenComparing(e -> e.getValue().get(0).getEdition()));
+            for (Map.Entry<String, List<PaperCard>> entry : entries) {
                 for (PaperCard card : entry.getValue()) {
                     Map<String, Object> item = new LinkedHashMap<>();
                     item.put("key", entry.getKey());

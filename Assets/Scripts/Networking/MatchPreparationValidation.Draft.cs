@@ -198,6 +198,7 @@ public sealed partial class MatchPreparationValidation
                 if(steps==0 && scenario=="draft") {
                     DraftPicker.ShowLan(service,()=>{},()=>true);
                     var picker=Object.FindFirstObjectByType<DraftPicker>();
+                    yield return Wait(()=>picker.GetComponentsInChildren<CanvasGroup>().Any(group=>group.name=="Cards" && group.blocksRaycasts));
                     foreach(var tile in picker.GetComponentsInChildren<DraftCardButton>().Take(h.required))
                         tile.onClick.Invoke();
                     var buttons=picker.GetComponentsInChildren<UnityEngine.UI.Button>();

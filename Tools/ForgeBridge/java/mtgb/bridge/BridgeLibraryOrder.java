@@ -50,7 +50,7 @@ final class BridgeLibraryOrder {
         Map<String,Deque<Card>> byPrinting=new HashMap<>();
         for(Card card:current){
             var paper=card.getPaperCard();
-            if(paper!=null)byPrinting.computeIfAbsent((paper.getEdition()+"/"+paper.getCollectorNumber()).toUpperCase(Locale.ROOT),k->new ArrayDeque<>()).add(card);
+            if(paper!=null)byPrinting.computeIfAbsent(ForgeCatalog.key(paper).toUpperCase(Locale.ROOT),k->new ArrayDeque<>()).add(card);
         }
         CardCollection ordered=new CardCollection();
         for(String key:initial){

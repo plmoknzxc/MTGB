@@ -892,7 +892,7 @@ public sealed partial class ForgeBattlefieldController
             }
             float artY=(bodyHeight-bandHeight)*.5f;
             string arenaKey=(four?"Seat"+player.seat:own?"Your":"Opponent")+"Emblem:"+card.id;
-            if(!IsPuzzleGoal(card) && !IsCommanderEventMarker(card) && !IsPlanarDie(card))
+            if(!IsPuzzleGoal(card) && !IsCommanderEventMarker(card) && !IsPlanarDie(card) && !IsDraftEmblem(card))
                 DrawArenaCard(header,card,groups[i].Length,arenaKey,"markers:"+markerKey,new Vector2(SidebarEntryWidth*.5f-52,artY),new Vector2(48,67),false,0,i);
             if(arenaCards.TryGetValue(arenaKey,out var arenaItem)){
                 arenaItem.root.SetAsFirstSibling();
@@ -900,7 +900,7 @@ public sealed partial class ForgeBattlefieldController
                 arenaItem.button.onClick.RemoveAllListeners();
                 arenaItem.button.interactable=false;
             }
-            if((IsCommanderEventMarker(card)||IsPlanarDie(card)) && TryBattlefieldArt(card,out var eventArt)){
+            if((IsCommanderEventMarker(card)||IsPlanarDie(card)||IsDraftEmblem(card)) && TryBattlefieldArt(card,out var eventArt)){
                 var image=Rect(header,"EventArt",Vector2.zero,Vector2.one).gameObject.AddComponent<Image>();
                 float room=Mathf.Max(0,SidebarEntryWidth-Mathf.Max(name.preferredWidth,kindLabel.preferredWidth)-textLeft-52);
                 float width=Mathf.Min(room,bandHeight*eventArt.rect.width/eventArt.rect.height);

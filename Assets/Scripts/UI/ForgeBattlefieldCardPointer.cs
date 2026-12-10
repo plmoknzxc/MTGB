@@ -6,6 +6,7 @@ using UnityEngine.EventSystems;
 // Keeps a stable hit surface while the card face lifts. Layout and input use Canvas coordinates.
 public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, UnityEngine.ICanvasRaycastFilter
 {
+    internal const float FieldDetailDelay = .35f;
     // Raising artwork must not move its original hit area above neighbouring
     // cards. Resolve the resting fan order once per raycast point instead.
     public sealed class HandHitLayout
@@ -111,7 +112,7 @@ public sealed class ForgeBattlefieldCardPointer : MonoBehaviour, IPointerEnterHa
 
     private void LateUpdate()
     {
-        if(hovering&&!dragging&&!combatDragging&&!detailShown&&Time.unscaledTime-hoverStartedAt>=(animated&&!hand ? .35f : .75f)){detailShown=true;enter?.Invoke();}
+        if(hovering&&!dragging&&!combatDragging&&!detailShown&&Time.unscaledTime-hoverStartedAt>=(animated&&!hand ? FieldDetailDelay : .75f)){detailShown=true;enter?.Invoke();}
         if(!animated || root==null || face==null)return;
         if(dragging){
             pickupTime=Mathf.Min(PickupDuration,pickupTime+Time.unscaledDeltaTime);

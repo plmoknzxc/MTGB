@@ -156,9 +156,9 @@ public sealed partial class ForgeBattlefieldController
             const float pad=12;
             float bodyWidth=w-2*pad,artWidth=Mathf.Min(140,w*.31f);
             float portraitBottom=0;
-            if(IsPlanarDie(journalCard) || IsPlaneCard(journalCard)){
+            if(IsPlanarDie(journalCard) || IsPlaneCard(journalCard) || IsDraftEmblem(journalCard)){
                 bool plane=IsPlaneCard(journalCard);
-                float h=plane?142:70;
+                float h=plane?142:IsDraftEmblem(journalCard)?112:70;
                 if(scan!=null){
                     var box=Rect(root,"PlanarArtwork",Vector2.zero,Vector2.zero);
                     JournalPlace(box,pad,6,bodyWidth,h);

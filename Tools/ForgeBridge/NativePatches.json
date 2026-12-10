@@ -1633,6 +1633,62 @@
           "after": "        // CR 800.4a: an object owned by a player who left the game cannot return.\n        if (c.getOwner() != null && !c.getOwner().isInGame()) {\n            return c;\n        }\n\n        // Rule 111.8: A token"
         }
       ]
+    },
+    {
+      "id": "draft-emblem-mana-undo",
+      "reason": "Use normal mana undo for the opt-in draft emblem and restore its activation history after a successful refund.",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/spellability/SpellAbility.java",
+      "sourceSha256": "a77a302cc46677c8c19ad0fd359df020ff591babdfa0b86f4f8b086242bea519",
+      "javaPath": "forge/game/spellability/SpellAbility.java",
+      "changes": [
+        {
+          "before": "    public boolean isUndoable() {\n        return undoable && payCosts.isUndoable() && getHostCard().isInPlay();",
+          "after": "    public boolean isUndoableDraftEmblem() {\n        return hasParam(\"MtgbDraftManaUndo\") && getHostCard().isEmblem() && getHostCard().isInZone(ZoneType.Command);\n    }\n\n    public boolean isUndoable() {\n        return undoable && payCosts.isUndoable() && (getHostCard().isInPlay() || isUndoableDraftEmblem());"
+        },
+        {
+          "before": "            payCosts.refundPaidCost(hostCard);\n            return true;",
+          "after": "            payCosts.refundPaidCost(hostCard);\n            if (isUndoableDraftEmblem()) {\n                hostCard.getAbilityActivatedThisTurn().undoActivation(this);\n                hostCard.getAbilityActivatedThisGame().undoActivation(this);\n                hostCard.getAbilityResolvedThisTurn().undoActivation(this);\n                hostCard.getGame().getStack().undoDraftEmblemActivation(this);\n            }\n            return true;"
+        }
+      ]
+    },
+    {
+      "id": "draft-emblem-mana-limit-undo",
+      "reason": "Keep trigger and payment undo guards while permitting the reversible draft emblem activation limit.",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/ability/effects/ManaEffect.java",
+      "sourceSha256": "55df4fb08523bcdc6f3f8d8ff1e6ff54517ea32018af55e58d55b803dcb6898e",
+      "javaPath": "forge/game/ability/effects/ManaEffect.java",
+      "changes": [
+        {
+          "before": "&& !sa.hasParam(\"ActivationLimit\")",
+          "after": "&& (!sa.hasParam(\"ActivationLimit\") || sa.isUndoableDraftEmblem())"
+        }
+      ]
+    },
+    {
+      "id": "undo-draft-emblem-activation-count",
+      "reason": "Remove one activation for its original ability, grantor and player.",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/card/ActivationTable.java",
+      "sourceSha256": "ff66d8f880f0ef0a79c2506fbf26e7955f0224d2a8bc0fc24f5b11dc86912905",
+      "javaPath": "forge/game/card/ActivationTable.java",
+      "changes": [
+        {
+          "before": "    public int get(SpellAbility sa) {",
+          "after": "    public void undoActivation(SpellAbility sa) {\n        SpellAbility original = getOriginal(sa);\n        Optional<StaticAbility> grantor = Optional.ofNullable(sa.getRootAbility().getGrantorStatic());\n        Multiset<Player> activators = get(original, grantor);\n        if (activators != null && activators.remove(sa.getActivatingPlayer()) && activators.isEmpty()) {\n            remove(original, grantor);\n        }\n    }\n\n    public int get(SpellAbility sa) {"
+        }
+      ]
+    },
+    {
+      "id": "undo-draft-emblem-activation-history",
+      "reason": "Forget the matching activation snapshot when its mana is returned.",
+      "source": ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/zone/MagicStack.java",
+      "sourceSha256": "7c39bee0d80ab94792360e39b68f882d90cbbe576c8a8b4f6546e0310564df2c",
+      "javaPath": "forge/game/zone/MagicStack.java",
+      "changes": [
+        {
+          "before": "    public List<SpellAbility> getAbilityActivatedThisTurn() {",
+          "after": "    public void undoDraftEmblemActivation(SpellAbility sa) {\n        for (int i = thisTurnActivated.size() - 1; i >= 0; i--) {\n            SpellAbility entry = thisTurnActivated.get(i);\n            if (entry.getHostCard().getId() == sa.getHostCard().getId()\n                    && entry.getActivatingPlayer() == sa.getActivatingPlayer() && entry.hasParam(\"MtgbDraftManaUndo\")) {\n                thisTurnActivated.remove(i);\n                return;\n            }\n        }\n    }\n\n    public List<SpellAbility> getAbilityActivatedThisTurn() {"
+        }
+      ]
     }
   ],
   "assetPatches": [
@@ -1797,6 +1853,14 @@
           "after": "TriggerZones$ Battlefield | Secondary$ True"
         }
       ]
+    },
+    {
+      "id": "unnumbered-forge-printings",
+      "source": "Tools/ForgeBridge/editions/MTGB Unnumbered.txt",
+      "sourceSha256": "36986d7e64986c07d6b3422e8655217e0d8c877a2f230fa2b226c55d5be464e2",
+      "assetPath": "assets/res/editions/MTGB Unnumbered.txt",
+      "reason": "Stable internal registration numbers for pinned Forge scripts without edition metadata. These are not official collector numbers.",
+      "changes": []
     }
   ]
 }

@@ -2,7 +2,7 @@
   "scope": "Controlled Forge games using the production bridge. Passing covers only the listed assertions; Unity input/rendering and other cards or edge cases remain unverified.",
   "provenance": {
     "revision": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
-    "fingerprint": "91eff6a8018ba4c63aebe48017252a43f0cdb230cdda9f463c6d2ad5dae33fdb",
+    "fingerprint": "73eaed1385e569e2f9c5d01e1213aaf59952813d4c9555ebb7baf6097ccd950b",
     "cardScripts": 34466,
     "scriptRoots": {
       "cardsfolder": 34466,
@@ -69638,8 +69638,10 @@
     "Tools/ForgeBridge/Test-ManaSnapshot.py",
     "Tools/ForgeBridge/Test-MysticalArchive.py",
     "Tools/ForgeBridge/Test-NetworkBoundaries.py",
+    "Tools/ForgeBridge/Test-NoShuffle.py",
     "Tools/ForgeBridge/Test-OmniscienceDraft.py",
     "Tools/ForgeBridge/Test-OpeningLatency.py",
+    "Tools/ForgeBridge/Test-PlaneswalkerActivation.py",
     "Tools/ForgeBridge/Test-PuzzleObjectives.py",
     "Tools/ForgeBridge/Test-ResolutionRegressions.py",
     "Tools/ForgeBridge/Test-RogueCommander.py",
@@ -70421,24 +70423,6 @@
       "reviewedOn": "2026-10-12"
     },
     {
-      "path": "Tools/ForgeBridge/Test-NoShuffle.py",
-      "kind": "legacy-effect-regression",
-      "sourceHash": "1ef05ce9df953030be89acb76ab872e9af02f5be81e2c276e74ae311d0fe34b9",
-      "sourceGuards": [
-        {
-          "path": "Tools/ForgeBridge/tests/NoShuffleFixture.java",
-          "sha256": "6c5d8b1dd2b8c7fdee0f67387fe49eb8433e0eeee7824bcda4d98415513e46bc"
-        },
-        {
-          "path": "Tools/ForgeBridge/java/mtgb/bridge/BridgeLibraryOrder.java",
-          "sha256": "c4fa9f5abb166b0b4dd62dfe30c797b90e796122fc405039feb8dc7d2be48391"
-        }
-      ],
-      "scope": "Actual opening, London mulligan, next-turn draw, Evolving Wilds search and saved physical-copy order in nine bounded room-rule cases. Existing no-shuffle and deck-arrangement evidence retains its batch identity; opt-in private audit does not add effect coverage. Physical-shuffle increment: ordinary-room Evolving Wilds shuffle, finite-model audit identity; previous batches retain their identity. Pile/mash-v2 increment: same consumers with 10 piles, 3 mashes, 1 cut and bounded packet audit fields; prior proofs retain their runtime identity.",
-      "remaining": "No whole-card-pool, mana consistency guarantee, exact human motor model, public deployment or constrained Linux performance claim. Current increment: Docs/PileMashShuffle.2026-10-22.zh-CN.md; historical riffle-v1 and audit evidence preserved.",
-      "reviewedOn": "2026-10-22"
-    },
-    {
       "path": "Tools/ForgeBridge/Test-PhysicalShuffle.py",
       "kind": "native-input-contract",
       "sourceHash": "3f3ce4b4dbfb0cc72a7baf21cd019a0b3e23c0cd58d4f0bb9aeac05201d240ea",
@@ -70472,6 +70456,10 @@
     },
     {
       "path": "Tools/ForgeBridge/Test-ShuffleAudit.py",
+      "reason": "Classification source missing or changed; review required"
+    },
+    {
+      "path": "Tools/ForgeBridge/Test-NoShuffle.py",
       "reason": "Classification source missing or changed; review required"
     }
   ],

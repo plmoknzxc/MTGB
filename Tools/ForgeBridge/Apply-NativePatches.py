@@ -39,7 +39,7 @@ def reviewed_java_sources(definitions):
 
 def apply_asset_patches(runtime,definitions):
     """Validate every source, destination and context before writing any card script."""
-    scopes=[(runtime/'assets/res'/folder).resolve() for folder in ('cardsfolder','tokenscripts')]
+    scopes=[(runtime/'assets/res'/folder).resolve() for folder in ('cardsfolder','tokenscripts','editions')]
     staged=[]
     for fix in definitions.get('assetPatches',[]):
         original=ROOT/fix['source'];raw=original.read_bytes()

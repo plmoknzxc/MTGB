@@ -1702,8 +1702,12 @@ public abstract class SpellAbility extends CardTraitBase implements ISpellAbilit
         return result;
     }
 
+    public boolean isUndoableDraftEmblem() {
+        return hasParam("MtgbDraftManaUndo") && getHostCard().isEmblem() && getHostCard().isInZone(ZoneType.Command);
+    }
+
     public boolean isUndoable() {
-        return undoable && payCosts.isUndoable() && getHostCard().isInPlay();
+        return undoable && payCosts.isUndoable() && (getHostCard().isInPlay() || isUndoableDraftEmblem());
     }
     public void setUndoable(boolean b) {
         undoable = b;
@@ -1712,6 +1716,12 @@ public abstract class SpellAbility extends CardTraitBase implements ISpellAbilit
     public boolean undo() {
         if (isUndoable() && getActivatingPlayer().getManaPool().accountFor(getManaPart())) {
             payCosts.refundPaidCost(hostCard);
+            if (isUndoableDraftEmblem()) {
+                hostCard.getAbilityActivatedThisTurn().undoActivation(this);
+                hostCard.getAbilityActivatedThisGame().undoActivation(this);
+                hostCard.getAbilityResolvedThisTurn().undoActivation(this);
+                hostCard.getGame().getStack().undoDraftEmblemActivation(this);
+            }
             return true;
         }
         return false;

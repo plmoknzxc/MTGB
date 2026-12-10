@@ -56,6 +56,11 @@ public sealed partial class ForgeBattlefieldController
         sprite = null;
         if (card == null) return false;
         if (card.faceDown) return CardImageLibrary.TryLoadCardBack(out sprite);
+        if (IsDraftEmblem(card)) {
+            sprite = Resources.Load<Sprite>("UI/Battlefield/OmniscienceEmblem");
+            standaloneIllustration = true;
+            return sprite != null;
+        }
         if(IsPlanarDie(card)){
             sprite=Resources.Load<Sprite>("UI/Battlefield/PlanarDie");
             standaloneIllustration=true;

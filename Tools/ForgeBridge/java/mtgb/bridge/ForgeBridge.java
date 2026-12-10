@@ -851,6 +851,9 @@ public final class ForgeBridge {
         forge.game.spellability.SpellAbility votingAbility;
         void publish(Pending request){request.gui=this;ForgeBridge.publish(request);}
         final Map<Integer,forge.game.spellability.SpellAbility> castingAbilities=new HashMap<>();
+        // Forge asks again while preparing additional costs on the game thread.
+        // Only an actual click on the permanent should open the single-choice menu.
+        final ThreadLocal<Card> clickedPermanent=new ThreadLocal<>();
         final Map<Integer,forge.game.spellability.SpellAbility> abilityTextSources=new HashMap<>();
         // Native choices can contain newly created objects that are not in any zone yet.
         // Keep their actual identity only for the lifetime of the choosing callback.
@@ -1505,7 +1508,15 @@ public final class ForgeBridge {
                 List<Object> playable=new ArrayList<>();
                 playable.addAll(values);
                 if(playable.isEmpty())return null;
-                if(playable.size()==1)return playable.get(0);
+                if(playable.size()==1) {
+                    Object only=playable.get(0);
+                    var ability=only instanceof forge.game.spellability.SpellAbilityView view
+                        ? castingAbilities.get(view.getId()) : null;
+                    boolean confirm=config.has("confirmPlaneswalkerActivation") && config.get("confirmPlaneswalkerActivation").getAsBoolean()
+                        && ability!=null && ability.isActivatedAbility() && clickedPermanent.get()==ability.getHostCard()
+                        && (ability.getHostCard().isPlaneswalker() || ability.isPwAbility());
+                    if(!confirm)return only;
+                }
                 playable.add(null);values=playable;
             }
             // A sole spell/ability is not a choice. Keep genuine confirmation dialogs explicit.
@@ -1713,7 +1724,11 @@ public final class ForgeBridge {
                             +(!visible || c.isFaceDown() ? "Face-down card" : c.getName())+" ["+z+"]",() -> {
                                 if(inp instanceof InputSelectEntitiesFromList selection)toggleSelection(g,selection,c);
                                 else if(singleTarget){g.targetDraft=g.targetDraft==c?null:c;g.inputRevision++;}
-                                else g.controller.getInputProxy().selectCard(c.getView(),null,null);
+                                else if(z==ZoneType.Battlefield && (inp instanceof InputPassPriority || inp instanceof InputPayMana)) {
+                                    g.clickedPermanent.set(c);
+                                    try {g.controller.getInputProxy().selectCard(c.getView(),null,null);}
+                                    finally {g.clickedPermanent.remove();}
+                                } else g.controller.getInputProxy().selectCard(c.getView(),null,null);
                             });
                             candidate.requiresPaymentCheck=prediction!=null&&!prediction.payable();
                             candidate.priorityResponse=prediction!=null&&prediction.response();

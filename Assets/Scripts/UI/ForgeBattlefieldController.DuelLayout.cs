@@ -218,12 +218,21 @@ public sealed partial class ForgeBattlefieldController
     }
     private RectTransform planarPanel;
     private UnityEngine.UI.Button clanActionButton;
+    private Image formatActionArt;
+    private static readonly Vector2 FormatActionSize = new Vector2(218, 35);
+    private static Vector2 FormatActionPosition(float top) => new Vector2(36, top + 28);
 
-    private int ClanActionOption()
+    private int FormatActionOption()
     {
         var request = view?.request;
-        if (!canAct || submit == null || request?.kind != "InputPassPriority" || request.seat != seat ||
+        if (!canAct || submitted || submit == null || request?.kind == null || request.seat != seat ||
             request.options == null || service?.IsSpectator == true) return -1;
+        if (view.formatId == LimitedDraft.Omniscience) {
+            if (request.kind != "InputPassPriority" && !request.kind.StartsWith("InputPayMana", StringComparison.Ordinal)) return -1;
+            var emblem = view.players?.FirstOrDefault(p => p.seat == seat)?.emblems?.FirstOrDefault(IsDraftEmblem);
+            return emblem == null ? -1 : Array.FindIndex(request.options, option => !option.disabled && option.id == "card:" + emblem.id);
+        }
+        if (request.kind != "InputPassPriority") return -1;
         var guide = view.players?.FirstOrDefault(p => p.seat == seat)?.effectMarkers?
             .FirstOrDefault(card => card?.name is "光雷驿悬赏" or "英雄任务" || card?.name?.StartsWith("龙暴 · ", StringComparison.Ordinal) == true);
         if (guide == null) return -1;
@@ -232,21 +241,32 @@ public sealed partial class ForgeBattlefieldController
 
     private void PresentClanAction()
     {
-        bool available = (view?.commanderEvent is OnlineRoomConfig.Dragonstorm or OnlineRoomConfig.Frontier or OnlineRoomConfig.Heroes) && ClanActionOption() >= 0;
+        bool draft = view?.formatId == LimitedDraft.Omniscience;
+        bool available = (draft || view?.commanderEvent is OnlineRoomConfig.Dragonstorm or OnlineRoomConfig.Frontier or OnlineRoomConfig.Heroes) && FormatActionOption() >= 0;
         if (!available) {
             if (clanActionButton != null) clanActionButton.gameObject.SetActive(false);
             return;
         }
         if (clanActionButton == null) {
             clanActionButton = Button(Node("CornerCluster/ControlRow"), "ActivateClan",
-                TapPaymentText("氏族异能", "Clan ability", "氏族能力"), Vector2.zero, new Vector2(218,35), () => {
-                    int option = ClanActionOption();
+                TapPaymentText("氏族异能", "Clan ability", "氏族能力"), Vector2.zero, FormatActionSize, () => {
+                    int option = FormatActionOption();
                     if (option >= 0) Choose(option, view.request.requestId);
                 }, HudInk);
             MenuVisualTheme.StyleDeckTool(clanActionButton, primary:true);
         }
         var label = clanActionButton.GetComponentInChildren<UnityEngine.UI.Text>(true);
-        if (label != null) label.text = view.commanderEvent switch {
+        if (draft && formatActionArt == null) {
+            var icon = Rect((RectTransform)clanActionButton.transform, "EmblemArt", Vector2.zero, new Vector2(26,26));
+            icon.anchorMin = icon.anchorMax = new Vector2(0,.5f);
+            icon.anchoredPosition = new Vector2(20,0);
+            formatActionArt = icon.gameObject.AddComponent<Image>();
+            formatActionArt.sprite = Resources.Load<Sprite>("UI/Battlefield/OmniscienceEmblem");
+            formatActionArt.preserveAspect = true;
+            formatActionArt.raycastTarget = false;
+        }
+        if (formatActionArt != null) formatActionArt.gameObject.SetActive(draft);
+        if (label != null) label.text = draft ? TapPaymentText("徽记产费", "Add emblem mana", "紋章からマナを加える") : view.commanderEvent switch {
             OnlineRoomConfig.Frontier => TapPaymentText("地点悬赏", "Bounties", "賞金"),
             OnlineRoomConfig.Heroes => TapPaymentText("招募英雄", "Recruit Hero", "英雄を募集"),
             _ => TapPaymentText("氏族异能", "Clan ability", "氏族能力")
@@ -258,7 +278,7 @@ public sealed partial class ForgeBattlefieldController
             var undo = (RectTransform)undoManaButton.transform;
             top = Mathf.Max(top, undo.anchoredPosition.y + undo.rect.height / 2);
         }
-        ((RectTransform)clanActionButton.transform).anchoredPosition = new Vector2(36, top + 28);
+        ((RectTransform)clanActionButton.transform).anchoredPosition = FormatActionPosition(top);
         clanActionButton.gameObject.SetActive(true);
     }
     private Button planarRoll, planarDetails;

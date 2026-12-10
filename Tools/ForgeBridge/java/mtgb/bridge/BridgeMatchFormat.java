@@ -35,12 +35,13 @@ final class BridgeMatchFormat {
         if (!OMNISCIENCE.equals(id())) return;
         String free = "你可以从手上施放咒语，且不支付其法术力费用。";
         String mana = "加{W}{U}{B}{R}{G}。每回合只能启动一次。";
+        String undo = enabled("allowDraftEmblemManaUndo") ? " | MtgbDraftManaUndo$ True" : "";
         for (var player : game.getPlayers()) {
             var card = BridgeCommanderEvent.effect(player, EMBLEM, free + "\n" + mana, true);
             card.addStaticAbility("Mode$ Continuous | EffectZone$ Command | Affected$ Card.nonLand+YouOwn | MayPlay$ True | MayPlayWithoutManaCost$ True | AffectedZone$ Hand | Description$ " + free);
             card.setSVar("AllowFreeCast", "Always");
             card.addSpellAbility(forge.game.ability.AbilityFactory.getAbility(
-                "AB$ Mana | Cost$ 0 | ActivationZone$ Command | Produced$ W U B R G | ActivationLimit$ 1 | SpellDescription$ " + mana, card));
+                "AB$ Mana | Cost$ 0 | ActivationZone$ Command | Produced$ W U B R G | ActivationLimit$ 1" + undo + " | SpellDescription$ " + mana, card));
             game.getAction().moveToCommand(card, null);
         }
     }
