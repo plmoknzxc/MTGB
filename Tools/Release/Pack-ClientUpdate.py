@@ -76,7 +76,10 @@ def pack(client, destination, mirror_manifest=False, base=None, history=None):
                             with entry.open("rb") as source:
                                 digest = hashlib.file_digest(source, "sha256").hexdigest()
                             inventory.append([relative, entry.stat().st_size, digest])
-                            if old_files.get(relative) == digest:
+                            # Both public 2.0.5 revisions use the same version string. Their only
+                            # different managed file is the updater's player assembly.
+                            mixed_base = previous == "2.0.5" and relative == "MTGB_Data/Managed/Assembly-CSharp.dll"
+                            if old_files.get(relative) == digest and not mixed_base:
                                 continue
                         archive.write(entry, relative)
             if base:

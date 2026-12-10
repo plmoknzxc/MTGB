@@ -178,7 +178,8 @@ public sealed class ClientUpdateDialog : MonoBehaviour
 
     void ShowAvailable(ClientReleaseUpdate release,string installedVersion,bool canInstall)
     {
-        message.text="发现新版本  "+installedVersion+"  →  "+release.Version+"\n"+(release.IsPatch?"增量更新包 ":"更新包 ")+Math.Ceiling(release.Size/1048576d)+" MiB，是否更新？";
+        message.text="发现新版本  "+installedVersion+"  →  "+release.Version+"\n"+(release.IsPatch?"增量更新包 ":"更新包 ")+Math.Ceiling(release.DownloadBytes/1048576d)+" MiB"+
+            (release.StepCount>1?"，将自动完成 "+release.StepCount+" 步更新。":"，是否更新？");
         if(canInstall)
             Buttons("更新并重启",()=>Install(release),"稍后再说",Close);
         else{
@@ -198,7 +199,7 @@ public sealed class ClientUpdateDialog : MonoBehaviour
             stage=Path.Combine(root,".mtgb-update-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(stage);
             message.text="正在连接下载服务器…";
-            Buttons("取消下载",Close);
+            Buttons("取消更新",Close);
             var progress=new Progress<string>(text=>{if(this && !token.IsCancellationRequested && !handedOff)message.text=text;});
             string[] programEntries=File.ReadAllLines(Path.Combine(Application.streamingAssetsPath,ClientReleaseUpdate.FileList));
             await release.PrepareAsync(stage,programEntries,progress,token);

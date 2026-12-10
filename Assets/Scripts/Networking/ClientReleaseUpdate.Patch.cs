@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -14,7 +16,7 @@ internal sealed partial class ClientReleaseUpdate
     const long MaxPayload = 12L * 1024 * 1024 * 1024;
     static readonly Regex DeviceName = new Regex(@"^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)",RegexOptions.IgnoreCase);
 
-    internal static void ExtractPatch(string zip,string payload,string root,Version from,Version to,string[] roots,CancellationToken token)
+    internal static void ExtractPatch(string zip,string payload,string root,Version from,Version to,string[] roots,CancellationToken token,IProgress<string> progress=null)
     {
         using var archive=ZipFile.OpenRead(zip);
         var entries=new Dictionary<string,ZipArchiveEntry>(StringComparer.Ordinal);
@@ -35,6 +37,16 @@ internal sealed partial class ClientReleaseUpdate
         var checkedDirectories=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var buffer=new byte[128*1024];
         long total=0;
+        int completed=0;
+        var timer=Stopwatch.StartNew();
+        var createdDirectories=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Report(bool force=false){
+            if(progress!=null && (force || timer.ElapsedMilliseconds>=250)){
+                progress.Report($"正在校验并准备文件  {100L*completed/Math.Max(1,files.Count)}%\n{completed:N0} / {files.Count:N0} 个文件");
+                timer.Restart();
+            }
+        }
+        Report(true);
         // Reconstruct only the published managed files. Retired files never enter the payload.
         foreach(var item in files){
             token.ThrowIfCancellationRequested();
@@ -49,14 +61,16 @@ internal sealed partial class ClientReleaseUpdate
                 throw new InvalidDataException("增量文件清单包含无效条目。");
             total+=length;
             string target=Path.Combine(payload,name);
-            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            string targetDirectory=Path.GetDirectoryName(target);
+            if(createdDirectories.Add(targetDirectory))Directory.CreateDirectory(targetDirectory);
+            string source=null;
             Stream input;
             if(entries.TryGetValue(name,out var changed)){
                 if(changed.Length!=length)throw new InvalidDataException("增量文件长度不符："+name);
                 entries.Remove(name);
                 input=changed.Open();
             }else{
-                string source=Path.Combine(root,name);
+                source=Path.Combine(root,name);
                 if(!File.Exists(source))throw new InvalidDataException("本地程序文件缺失："+name+"。请修复客户端后重试。");
                 for(string dir=Path.GetDirectoryName(source);dir!=root && checkedDirectories.Add(dir);dir=Path.GetDirectoryName(dir))
                     RejectLinkedFile(dir);
@@ -64,23 +78,46 @@ internal sealed partial class ClientReleaseUpdate
                 input=File.OpenRead(source);
             }
             using(input)
-            using(var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None))
             using(var hash=SHA256.Create()){
-                int read;
-                while((read=input.Read(buffer,0,buffer.Length))>0){
-                    token.ThrowIfCancellationRequested();
-                    if(output.Position>length-read)throw new InvalidDataException("程序文件长度不符："+name);
-                    hash.TransformBlock(buffer,0,read,buffer,0);
-                    output.Write(buffer,0,read);
+                // Keep the source open read-only through hashing and linking. Both trees are
+                // on the installation volume. The swap only renames these files.
+                bool tryLink=source!=null && Environment.OSVersion.Platform==PlatformID.Win32NT;
+                using(var output=tryLink?null:new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                    long processed=0;
+                    int read;
+                    while((read=input.Read(buffer,0,buffer.Length))>0){
+                        token.ThrowIfCancellationRequested();
+                        if(processed>length-read)throw new InvalidDataException("程序文件长度不符："+name);
+                        hash.TransformBlock(buffer,0,read,buffer,0);
+                        output?.Write(buffer,0,read);
+                        processed+=read;
+                        Report();
+                    }
+                    hash.TransformFinalBlock(Array.Empty<byte>(),0,0);
+                    if(processed!=length || !string.Equals(BitConverter.ToString(hash.Hash).Replace("-",""),digest,StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidDataException("程序文件校验失败："+name+"。请修复客户端后重试。");
                 }
-                hash.TransformFinalBlock(Array.Empty<byte>(),0,0);
-                if(output.Position!=length || !string.Equals(BitConverter.ToString(hash.Hash).Replace("-",""),digest,StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("程序文件校验失败："+name+"。请修复客户端后重试。");
+                if(tryLink && !CreateHardLink(target,source,IntPtr.Zero)){
+                    input.Position=0;
+                    using var copy=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+                    int read;
+                    while((read=input.Read(buffer,0,buffer.Length))>0){
+                        token.ThrowIfCancellationRequested();
+                        copy.Write(buffer,0,read);
+                    }
+                }
             }
+            completed++;
+            Report();
         }
+        Report(true);
         if(entries.Count!=0)throw new InvalidDataException("增量包包含清单以外的文件。");
         ValidatePayload(payload,to);
     }
+
+    [DllImport("kernel32.dll",EntryPoint="CreateHardLinkW",CharSet=CharSet.Unicode,ExactSpelling=true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool CreateHardLink(string newPath,string existingPath,IntPtr reserved);
 
     static void RejectLinkedFile(string path)
     {

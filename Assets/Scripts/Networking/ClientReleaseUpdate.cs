@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -54,6 +55,9 @@ internal sealed partial class ClientReleaseUpdate
     readonly Version patchBase;
     internal bool IsPatch => patchBase != null;
     bool mirrorFirst;
+    ClientReleaseUpdate previousStep;
+    internal long DownloadBytes => Size + (previousStep?.DownloadBytes ?? 0);
+    internal int StepCount => 1 + (previousStep?.StepCount ?? 0);
 
     ClientReleaseUpdate(Version version,string tag,JObject asset,Version from=null)
     {
@@ -72,11 +76,9 @@ internal sealed partial class ClientReleaseUpdate
     internal static ClientReleaseUpdate Newest(JArray page,Version installed,ClientReleaseUpdate newest)
     {
         foreach(var release in page.OfType<JObject>()){
-            string tag=(string)release["tag_name"]??"";
+            if(!TryReleaseVersion(release,out var version))continue;
+            string tag=(string)release["tag_name"];
             bool patchTag=tag.StartsWith("patch-v",StringComparison.Ordinal);
-            string stable=patchTag?tag.Substring(6):tag;
-            if((bool?)release["draft"]!=false || (bool?)release["prerelease"]!=false || !StableTag.IsMatch(stable))continue;
-            var version=System.Version.Parse(stable.TrimStart('v'));
             if(version<=installed)continue;
             var assets=release["assets"] as JArray;
             var uploaded=assets?.OfType<JObject>().Where(a=>(string)a["state"]=="uploaded");
@@ -90,6 +92,39 @@ internal sealed partial class ClientReleaseUpdate
                 newest=candidate;
         }
         return newest;
+    }
+
+    static bool TryReleaseVersion(JObject release,out Version version)
+    {
+        version=null;
+        string tag=(string)release["tag_name"]??"";
+        string stable=tag.StartsWith("patch-v",StringComparison.Ordinal)?tag.Substring(6):tag;
+        return (bool?)release["draft"]==false && (bool?)release["prerelease"]==false &&
+            StableTag.IsMatch(stable) && System.Version.TryParse(stable.TrimStart('v'),out version);
+    }
+
+    // Releases can arrive newest first or on different API pages. Keep the cheapest
+    // verified route to every reachable version before considering its successors.
+    internal static ClientReleaseUpdate Plan(JArray releases,Version installed,bool mirrorFirst=false)
+    {
+        var routes=new SortedDictionary<Version,ClientReleaseUpdate> { [installed]=null };
+        var ordered=releases.OfType<JObject>().Where(r=>TryReleaseVersion(r,out _))
+            .OrderBy(r=>{TryReleaseVersion(r,out var version);return version;});
+        foreach(var release in ordered){
+            TryReleaseVersion(release,out var target);
+            if(target<=installed)continue;
+            var single=new JArray(release);
+            foreach(var origin in routes.Where(pair=>pair.Key<target).ToArray()){
+                var step=Newest(single,origin.Key,null);
+                if(step==null || !step.HasPackage)continue;
+                step.previousStep=step.IsPatch?origin.Value:null;
+                step.mirrorFirst=mirrorFirst;
+                if(!routes.TryGetValue(target,out var existing) || step.DownloadBytes<existing.DownloadBytes ||
+                    (step.DownloadBytes==existing.DownloadBytes && step.StepCount<existing.StepCount))
+                    routes[target]=step;
+            }
+        }
+        return routes.Last().Value ?? Newest(releases,installed,null);
     }
 
     internal static async Task<ClientReleaseUpdate> CheckAsync(Version installed,CancellationToken token,HttpClient transport=null)
@@ -118,14 +153,12 @@ internal sealed partial class ClientReleaseUpdate
         response.EnsureSuccessStatusCode();
         var page=JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
         if(page.Count==0)throw new InvalidDataException("服务器版本清单为空。");
-        var release=Newest(page,installed,null);
-        if(release!=null)release.mirrorFirst=true;
-        return release;
+        return Plan(page,installed,true);
     }
 
     static async Task<ClientReleaseUpdate> CheckGithub(Version installed,CancellationToken token,HttpClient transport)
     {
-        ClientReleaseUpdate newest=null;
+        var catalog=new JArray();
         for(int page=1;;page++){
             using var req=new HttpRequestMessage(HttpMethod.Get,ReleasesApi+"?per_page=100&page="+page.ToString(CultureInfo.InvariantCulture));
             req.Headers.UserAgent.ParseAdd("MTGB/"+installed);
@@ -135,12 +168,37 @@ internal sealed partial class ClientReleaseUpdate
             using var response=await transport.SendAsync(req,timeout.Token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             var releases=JArray.Parse(await response.Content.ReadAsStringAsync().ConfigureAwait(false));
-            newest=Newest(releases,installed,newest);
-            if(releases.Count<100)return newest;
+            foreach(var release in releases)catalog.Add(release);
+            if(releases.Count<100)return Plan(catalog,installed);
         }
     }
 
     internal async Task PrepareAsync(string stage,string[] programEntries,IProgress<string> progress,CancellationToken token,HttpClient transport=null)
+    {
+        var steps=new Stack<ClientReleaseUpdate>();
+        for(var step=this;step!=null;step=step.previousStep)steps.Push(step);
+        int count=steps.Count;
+        string source=Directory.GetParent(stage).FullName;
+        for(int i=1;i<=count;i++){
+            token.ThrowIfCancellationRequested();
+            var step=steps.Pop();
+            string target=Path.Combine(stage,i==count?"payload":"step-"+i);
+            IProgress<string> status=count==1?progress:new StepProgress(progress,"第 "+i+" / "+count+" 步 · "+step.Version+"\n");
+            await step.PrepareStep(stage,source,target,programEntries,status,token,transport).ConfigureAwait(false);
+            if(i>1)await Task.Run(()=>Directory.Delete(source,true)).ConfigureAwait(false);
+            source=target;
+        }
+    }
+
+    sealed class StepProgress : IProgress<string>
+    {
+        readonly IProgress<string> progress;
+        readonly string prefix;
+        internal StepProgress(IProgress<string> progress,string prefix){this.progress=progress;this.prefix=prefix;}
+        public void Report(string value)=>progress.Report(prefix+value);
+    }
+
+    async Task PrepareStep(string stage,string source,string payload,string[] programEntries,IProgress<string> progress,CancellationToken token,HttpClient transport)
     {
         string zip=Path.Combine(stage,"client.zip");
         try{
@@ -152,10 +210,9 @@ internal sealed partial class ClientReleaseUpdate
         }
         token.ThrowIfCancellationRequested();
         progress.Report("正在准备安装文件…");
-        string payload=Path.Combine(stage,"payload");
         if(IsPatch){
             progress.Report("正在校验本地文件并准备增量更新…");
-            await Task.Run(()=>ExtractPatch(zip,payload,Directory.GetParent(stage).FullName,patchBase,Version,programEntries,token),token).ConfigureAwait(false);
+            await Task.Run(()=>ExtractPatch(zip,payload,source,patchBase,Version,programEntries,token,progress),token).ConfigureAwait(false);
         }else await Task.Run(()=>Extract(zip,payload,Version,programEntries,token),token).ConfigureAwait(false);
         File.Delete(zip);
     }

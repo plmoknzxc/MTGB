@@ -70,6 +70,34 @@ static class ClientPatchTests
             File.ReadAllText(Path.Combine(payload,"ForgeRuntime/new.txt"))!="added" ||
             File.ReadAllText(Path.Combine(payload,"MTGB.exe"))!="MTGB.exe")
             throw new Exception("Patch payload mismatch");
+        var chain=ClientReleaseUpdate.Plan(releases,new Version("2.0.3"));
+        var second=Directory.GetFiles(v5,"*.zip").Single();
+        if(chain.Version!=new Version("2.0.5") || chain.StepCount!=2 ||
+            chain.DownloadBytes!=bytes.Length+new FileInfo(second).Length)throw new Exception("Incomplete plan");
+        var requested=new List<string>();
+        using var chainedHttp=new HttpClient(new Reply(request=>{
+            var file=Path.GetFileName(request.RequestUri!.AbsolutePath);
+            requested.Add(file);
+            return new ByteArrayContent(File.ReadAllBytes(file==Path.GetFileName(patch)?patch:second));
+        }));
+        var chainStage=Directory.CreateDirectory(Path.Combine(installed,"chain")).FullName;
+        await chain.PrepareAsync(chainStage,roots,new Progress<string>(),CancellationToken.None,chainedHttp);
+        if(!requested.SequenceEqual(new[]{Path.GetFileName(patch),Path.GetFileName(second)}) ||
+            Path.Exists(Path.Combine(chainStage,"step-1")) ||
+            File.ReadAllText(Path.Combine(chainStage,"payload",versionFile))!="2.0.5" ||
+            File.ReadAllText(Path.Combine(chainStage,"payload",assembly))!="new-assembly" ||
+            File.ReadAllText(Path.Combine(installed,versionFile))!="2.0.3")
+            throw new Exception("Multi-step preparation did not stage a single final installation");
+        using var brokenSecond=new HttpClient(new Reply(request=>new ByteArrayContent(bytes)));
+        var failStage=Directory.CreateDirectory(Path.Combine(installed,"failed-chain")).FullName;
+        try{
+            await chain.PrepareAsync(failStage,roots,new Progress<string>(),CancellationToken.None,brokenSecond);
+            throw new Exception("Damaged second step accepted");
+        }catch(InvalidDataException){}
+        if(Directory.Exists(Path.Combine(failStage,"payload")) ||
+            File.ReadAllText(Path.Combine(installed,versionFile))!="2.0.3")
+            throw new Exception("Failed second download modified installation");
+        Console.WriteLine("PASS two incremental hops in one action and failure before installation");
         Write(installed,"MTGB.exe","damaged");
         try{
             ClientReleaseUpdate.ExtractPatch(patch,Path.Combine(work,"rejected"),installed,new Version("2.0.3"),
