@@ -1,19 +1,21 @@
 {
   "summary": {
-    "generatedOn": "2026-10-26",
+    "generatedOn": "2026-12-26",
     "planningStatus": "REVIEW_SOURCE_CHANGES",
     "sourceChanges": [
       "reviewedScripts",
+      "unmappedAPIs",
+      "unmappedDeclarations",
       "unreviewedTests"
     ],
     "coverageRun": null,
     "provenance": {
-      "revision": "4ec5f1a2c32fa90ecb983a72b9eb47aa5c5d7676",
-      "fingerprint": "84dfe17435f5e5bce42470004258d63bf0071bbe13cdacf1dceaffc6a798999f",
-      "cardScripts": 33980,
+      "revision": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
+      "fingerprint": "8242b3b260bf5b437cf7d1c2631b8e532243acdf0571d25bd345ff6babca1160",
+      "cardScripts": 34466,
       "scriptRoots": {
-        "cardsfolder": 33980,
-        "tokenscripts": 854,
+        "cardsfolder": 34466,
+        "tokenscripts": 865,
         "effects": 0
       },
       "structuralSources": [
@@ -23,14 +25,14 @@
         ".tools/forge-proof/upstream/forge-game/src/main/java/forge/game/cost/Cost.java"
       ]
     },
-    "rawEntries": 2900,
+    "rawEntries": 2949,
     "rawStatuses": {
       "需重测": 318,
-      "未登记效果测试": 2582
+      "未登记效果测试": 2631
     },
-    "unregisteredEntries": 2582,
-    "structuralUnregistered": 2008,
-    "executionOrMechanicUnregistered": 574,
+    "unregisteredEntries": 2631,
+    "structuralUnregistered": 2048,
+    "executionOrMechanicUnregistered": 583,
     "knownPlanningPackages": 8,
     "planningModes": {
       "reuse": 3,
@@ -62,10 +64,10 @@
     "unityStatuses": {
       "需重测": 168
     },
-    "unmappedAPIs": 0,
-    "unmappedDeclarations": 100,
-    "unreviewedTests": 12,
-    "reviewedScriptsOutsideEffectManifest": 41,
+    "unmappedAPIs": 2,
+    "unmappedDeclarations": 95,
+    "unreviewedTests": 35,
+    "reviewedScriptsOutsideEffectManifest": 36,
     "currentPendingConcreteWorkItems": 0,
     "currentPendingConcreteWorkByKind": {},
     "userDeferredConcreteWorkItems": 3,
@@ -227,10 +229,10 @@
   },
   "sourceSnapshot": {
     "familyContracts": "201787ee8213d37c3e7476589df75b7254533668bd3d7ccface1a7c9a002c630",
-    "unmappedAPIs": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "unmappedDeclarations": "40af5d549783d0d9f1387bcb4bb9dcfd604744cddbc80af74bc71518e7b37836",
-    "unreviewedTests": "e440356f52baa89178b374103a1d22b45bcad43a66ccf3481f672d57e2b4dfb5",
-    "reviewedScripts": "768bc3b7a0317d88214e4444f6af8479f187e44d22e60458ca4c87099e6bc026",
+    "unmappedAPIs": "44f7565fb59c8e42b9a53a3f9106130bdb749298c6a4171e955a5b76a45ec56e",
+    "unmappedDeclarations": "31621cddb8674f6d05c57e65e6a822f7060623abc4d5a64db2eb89eea2eb3bb3",
+    "unreviewedTests": "4ab1457b4c42a6cc0810b95ba427476f55ba95200b4fc36bcbd9488b448af503",
+    "reviewedScripts": "4099daf875468612c2c0c999a37e9c12c7682706392ebe6119b9b0c12c9b983e",
     "interfaceGaps": "af9eb93b2fa4b48efefdca9220a5b2adca50445f272b9ea3b99135c695c28c58",
     "interfaceUnclassified": "d33d9953f524ad604d3eb7e9af7941921f2f378d04738904cf7cf8145dee3638"
   },
@@ -28363,7 +28365,8 @@
       "executionRule": "选择一组可共享开局/消费者的多个缺失结果，在既有夹具集中补断言；先核对旧证据，仅缺失断言执行。驱动按结果边界保存检查点，失败仅续失败差异；共用UI/语言取代表，批末一次登记。只剩单组可执行或本组修复阻塞时记录原因。",
       "outsideGoalReference": {
         "path": ".agents/skills/mtgb-mechanic-validation/references/scope-exclusions.json",
-        "sha256": "bcbc46df909512c5275885392726cc62eb053c3b44df901473f31efb1ee2c57b"
+        "sha256": "289114b294b68509733d3ff4b9fc2126814cba34aff31a04ffd27c1d86f7c557",
+        "lineEndings": "LF"
       },
       "excludedInputs": [
         {
@@ -67595,17 +67598,17 @@
   },
   "categoryStatuses": {
     "其他脚本模式": {
-      "未登记效果测试": 116
+      "未登记效果测试": 117
     },
     "异能词／待核对文本标签": {
-      "未登记效果测试": 599
+      "未登记效果测试": 627
     },
     "引擎操作": {
       "需重测": 139,
-      "未登记效果测试": 52
+      "未登记效果测试": 54
     },
     "持续异能类型": {
-      "未登记效果测试": 89,
+      "未登记效果测试": 91,
       "需重测": 7
     },
     "持续期限": {
@@ -67617,15 +67620,15 @@
     },
     "机制／效果条目": {
       "需重测": 131,
-      "未登记效果测试": 215
+      "未登记效果测试": 219
     },
     "脚本参数": {
-      "未登记效果测试": 1266,
+      "未登记效果测试": 1277,
       "需重测": 18
     },
     "触发事件": {
       "需重测": 7,
-      "未登记效果测试": 141
+      "未登记效果测试": 142
     },
     "费用类型": {
       "需重测": 10,
@@ -67709,7 +67712,32 @@
       "当前未完成事项由remaining-work.json中R03/R12/R18/R39/R47唯一追踪；逐项完成门槛与原证据复用见该表。早期范围段落仅保留在goal-scope整理-1008/before，不重新生成任务。"
     ]
   },
-  "unmappedAPIs": [],
+  "unmappedAPIs": [
+    {
+      "api": "PutSticker",
+      "cards": [
+        "Aerialephant",
+        "Ambassador Blorpityblorpboop",
+        "Baaallerina",
+        "Bioluminary",
+        "Carnival Carnivore",
+        "Chicken Troupe"
+      ],
+      "cardCount": 36
+    },
+    {
+      "api": "Assimilate",
+      "cards": [
+        "Assimilate the Wounded",
+        "Assimilation Assessor",
+        "Borg Cube",
+        "Borg Queen, Perfection Manifest",
+        "Death Is Irrelevant",
+        "Gift of Perfection"
+      ],
+      "cardCount": 8
+    }
+  ],
   "unmappedDeclarations": {
     "A deck can have any number of cards named CARDNAME.": [
       "Cid, Timeless Artificer",
@@ -67747,12 +67775,6 @@
     "As an additional cost to cast creature spells, you may pay any amount of mana. If you do, that creature enters with that many additional +1/+1 counters on it.": [
       "Chorus of the Conclave"
     ],
-    "AttackedPlayerWithMostLife": [
-      "Scourge of the Throne"
-    ],
-    "AttackerHasUnattackedOpp": [
-      "Suppressor Skyguard"
-    ],
     "Before drawing your opening hand, choose 1, 2, or 3.": [
       "Emissary's Ploy"
     ],
@@ -67769,6 +67791,7 @@
     "CARDNAME can't attack alone.": [
       "Bonded Construct",
       "Militia Rallier",
+      "Pet Sehlat",
       "Raging Kronch",
       "Sightless Brawler",
       "Trusty Companion"
@@ -67923,9 +67946,6 @@
     "Kicked 2": [
       "Illuminate"
     ],
-    "LifePaid": [
-      "Verrak, Warped Sengir"
-    ],
     "LimitSearchLibrary": [
       "Aven Mindcensor"
     ],
@@ -67981,13 +68001,6 @@
     ],
     "Night": [
       "Moonrager's Slash"
-    ],
-    "NoOpponentHasMoreLifeThanAttacked": [
-      "Agent of the Shadow Thieves",
-      "Guild Artisan",
-      "Hardy Outlander",
-      "Sword Coast Sailor",
-      "Veteran Soldier"
     ],
     "NotPlayerTurn": [
       "Angry Mob",
@@ -68070,9 +68083,6 @@
     "Revolt": [
       "Decommission"
     ],
-    "Sacrificed": [
-      "Ashnod the Uncaring"
-    ],
     "Saddled": [
       "Alacrian Armory",
       "Guidelight Matrix",
@@ -68092,6 +68102,14 @@
     ],
     "Spend only colored mana on X. No more than one mana of each color may be spent this way.": [
       "Emblazoned Golem"
+    ],
+    "StickerSheet": [
+      "Ancestral Hot Dog Minotaur",
+      "Carnival Elephant Meteor",
+      "Contortionist Otter Storm",
+      "Cool Fluffy Loxodon",
+      "Cursed Firebreathing Yogurt",
+      "Deep-Fried Plague Myr"
     ],
     "Suspected": [
       "Absolving Lammasu",
@@ -68129,17 +68147,13 @@
       "Bumper Cars",
       "Clown Extruder",
       "Concession Stand",
-      "Drop Tower"
+      "Costume Shop"
     ],
     "While you're searching your library, you may cast CARDNAME from your library.": [
       "Panglacial Wurm"
     ],
     "You assign combat damage of each creature attacking you.": [
       "Defensive Formation"
-    ],
-    "You draw cards from the bottom of your library instead of the top of your library.": [
-      "Lantern of Undersight",
-      "River Song"
     ],
     "You may assign CARDNAME's combat damage divided as you choose among defending player and/or any number of creatures they control.": [
       "Butcher Orgg"
@@ -68176,16 +68190,39 @@
   "unreviewedTests": [
     "Tools/ForgeBridge/Test-AbilityText.py",
     "Tools/ForgeBridge/Test-ActionLegality.py",
+    "Tools/ForgeBridge/Test-AiStrategy.py",
+    "Tools/ForgeBridge/Test-ArtifactPermission.py",
     "Tools/ForgeBridge/Test-AttackWireBoundary.py",
     "Tools/ForgeBridge/Test-CardNotices.py",
     "Tools/ForgeBridge/Test-CatalogLoading.py",
     "Tools/ForgeBridge/Test-ClashKnowledge.py",
+    "Tools/ForgeBridge/Test-CommanderAi.py",
     "Tools/ForgeBridge/Test-CommanderDeckInspector.py",
+    "Tools/ForgeBridge/Test-CommanderEvents.py",
     "Tools/ForgeBridge/Test-CompanionDeckIntegration.py",
     "Tools/ForgeBridge/Test-DeckEditorRules.py",
+    "Tools/ForgeBridge/Test-ExileAlternativeCosts.py",
+    "Tools/ForgeBridge/Test-FourCombatRestrictions.py",
+    "Tools/ForgeBridge/Test-FourSeatDeparture.py",
     "Tools/ForgeBridge/Test-LandDetailBoundary.py",
     "Tools/ForgeBridge/Test-ManaSnapshot.py",
-    "Tools/ForgeBridge/Test-NetworkBoundaries.py"
+    "Tools/ForgeBridge/Test-MysticalArchive.py",
+    "Tools/ForgeBridge/Test-NetworkBoundaries.py",
+    "Tools/ForgeBridge/Test-NoShuffle.py",
+    "Tools/ForgeBridge/Test-OmniscienceDraft.py",
+    "Tools/ForgeBridge/Test-OpeningLatency.py",
+    "Tools/ForgeBridge/Test-PlaneswalkerActivation.py",
+    "Tools/ForgeBridge/Test-PuzzleObjectives.py",
+    "Tools/ForgeBridge/Test-RealityFracture.py",
+    "Tools/ForgeBridge/Test-ResolutionRegressions.py",
+    "Tools/ForgeBridge/Test-RogueCommander.py",
+    "Tools/ForgeBridge/Test-Scry.py",
+    "Tools/ForgeBridge/Test-ShockInteraction.py",
+    "Tools/ForgeBridge/Test-ShuffleAudit.py",
+    "Tools/ForgeBridge/Test-SideboardCasting.py",
+    "Tools/ForgeBridge/Test-StarTrekQ.py",
+    "Tools/ForgeBridge/Test-StockUpOrdering.py",
+    "Tools/ForgeBridge/Test-TableVariants.py"
   ],
   "reviewedScriptsOutsideEffectManifest": [
     {
@@ -68283,43 +68320,6 @@
       ],
       "scope": "Mox Opal cancel/blue activation, evoke cancel/menu, actual Skateboard trigger target/reset/confirm and tapped Welding Jar. trigger-auto is optional, not default.",
       "remaining": "R10 retains mana intent rollback semantics; R11/R51 nonmana evoke cancel resources; R18 real trigger identities. evoke-menu has no archived PASS and is not migrated. Historical source/output review saved at .tools/legacy-proof-review-1006/result.json; not registered current effect PASS.",
-      "reviewedOn": "2026-10-06"
-    },
-    {
-      "path": "Tools/ForgeBridge/Test-Scry.py",
-      "kind": "legacy-effect-regression",
-      "sourceHash": "e3df2457971d7bdca0fb201548d6d5521c1587fad89d7392958447fc18498dfa",
-      "sourceGuards": [
-        {
-          "path": "Tools/ForgeBridge/tests/ScryFixture.java",
-          "sha256": "0e51666b30661bda1d928daf489a5cb2ef10da4c063a4171faca0cb38a16096f"
-        }
-      ],
-      "scope": "Four actual Preordain scry/reset/order/draw branches; fifth case is forced worker fatal/private-diagnostic handling, not a scry effect.",
-      "remaining": "R16 retains specific multi-card/dual-zone ordering differences; worker-fatal result is summary-only contract evidence. No current Preordain version claim. Historical source/output review saved at .tools/legacy-proof-review-1006/result.json; not registered current effect PASS.",
-      "reviewedOn": "2026-10-06"
-    },
-    {
-      "path": "Tools/ForgeBridge/Test-ShockInteraction.py",
-      "kind": "legacy-effect-regression",
-      "sourceHash": "f5cd102559c8fefb14a2f7297345aff7a116a20d04badf7935e7aa05c8069d7a",
-      "sourceGuards": [],
-      "scope": "Actual zero-land unaffordable Shock, land play, target/payment and life 20 to 18; also legacy priority/auto-pass behavior assertions.",
-      "remaining": "Historical zero-land and priority/auto-pass proof preserved; R01/R02 timing and current auto rules remain bounded by modern consumers. No blind legacy re-execution. Historical source/output review saved at .tools/legacy-proof-review-1006/result.json; not registered current effect PASS.",
-      "reviewedOn": "2026-10-06"
-    },
-    {
-      "path": "Tools/ForgeBridge/Test-RealityFracture.py",
-      "kind": "legacy-effect-regression",
-      "sourceHash": "9ebbeedb3937cf00b21ca835bfc14a81f4d57b22620512c9a0cdaa4ffbb24858",
-      "sourceGuards": [
-        {
-          "path": "Tools/ForgeBridge/tests/AdvancedInteractionFixture.java",
-          "sha256": "29856501cb3a47e3014f1d1a2353997c37eaa38d3ecb040e91bac72814a4c930"
-        }
-      ],
-      "scope": "FRA/FRC instantiation count is data validation; separate actual No Admittance cast verifies life 20 to 17 and one Jace token.",
-      "remaining": "R49 receives only concrete uncovered semantic branches; this single historical effect is not 372 tests. Runtime/producer identity absent prevents current PASS. Historical source/output review saved at .tools/legacy-proof-review-1006/result.json; not registered current effect PASS.",
       "reviewedOn": "2026-10-06"
     },
     {
@@ -68965,50 +68965,6 @@
       "scope": "Exact detached native confirmation callback argument, two explicit yes/no answers and context cleanup;17 checks. Zero rule-effect casts/payment; companion actual N54 paid copy evidence stays separate.",
       "remaining": "No distinct new effect proof. Same actor/source native metadata only; no public exposure beyond native permission.",
       "reviewedOn": "2026-10-12"
-    },
-    {
-      "path": "Tools/ForgeBridge/Test-ShuffleAudit.py",
-      "kind": "native-input-contract",
-      "sourceHash": "c3df8aa399d082cf5abee9952fe20f3102695a80010c30e7a66135b517344cff",
-      "sourceGuards": [
-        {
-          "path": "Tools/ForgeBridge/tests/ShuffleAuditFixture.java",
-          "sha256": "a983668adda308febcd78acbff307246b62a43e2979356b84bf55a43888aec05"
-        },
-        {
-          "path": "Tools/ForgeBridge/Inspect-ShuffleAudit.py",
-          "sha256": "bc3ce0638bbac53392030e70f263efdccd886e30cf2864db7fcefb544db984cf"
-        },
-        {
-          "path": "Tools/ForgeBridge/Test-NoShuffle.py",
-          "sha256": "1ef05ce9df953030be89acb76ab872e9af02f5be81e2c276e74ae311d0fe34b9"
-        },
-        {
-          "path": "Tools/ForgeBridge/java/mtgb/bridge/BridgeShuffleAudit.java",
-          "sha256": "7d06f1ca1d0547b43315983b7bd5f44714c09efc316d62f66d2de85df95a13e1"
-        }
-      ],
-      "scope": "Host-private passive observation and persistence: nine native shuffle/draw flows reused as audit consumers; independent event equality, seeded-permutation determinism, bounded queue, writer failure, rotation, graceful game end and crash partial. No new card-effect first verification. Physical-shuffle increment: ordinary-room Evolving Wilds shuffle, finite-model audit identity; previous batches retain their identity. Pile/mash-v2 increment: same consumers with 10 piles, 3 mashes, 1 cut and bounded packet audit fields; prior proofs retain their runtime identity.",
-      "remaining": "No whole-card-pool, mana consistency guarantee, exact human motor model, public deployment or constrained Linux performance claim. Current increment: Docs/PileMashShuffle.2026-10-22.zh-CN.md; historical riffle-v1 and audit evidence preserved.",
-      "reviewedOn": "2026-10-22"
-    },
-    {
-      "path": "Tools/ForgeBridge/Test-NoShuffle.py",
-      "kind": "legacy-effect-regression",
-      "sourceHash": "1ef05ce9df953030be89acb76ab872e9af02f5be81e2c276e74ae311d0fe34b9",
-      "sourceGuards": [
-        {
-          "path": "Tools/ForgeBridge/tests/NoShuffleFixture.java",
-          "sha256": "6c5d8b1dd2b8c7fdee0f67387fe49eb8433e0eeee7824bcda4d98415513e46bc"
-        },
-        {
-          "path": "Tools/ForgeBridge/java/mtgb/bridge/BridgeLibraryOrder.java",
-          "sha256": "c4fa9f5abb166b0b4dd62dfe30c797b90e796122fc405039feb8dc7d2be48391"
-        }
-      ],
-      "scope": "Actual opening, London mulligan, next-turn draw, Evolving Wilds search and saved physical-copy order in nine bounded room-rule cases. Existing no-shuffle and deck-arrangement evidence retains its batch identity; opt-in private audit does not add effect coverage. Physical-shuffle increment: ordinary-room Evolving Wilds shuffle, finite-model audit identity; previous batches retain their identity. Pile/mash-v2 increment: same consumers with 10 piles, 3 mashes, 1 cut and bounded packet audit fields; prior proofs retain their runtime identity.",
-      "remaining": "No whole-card-pool, mana consistency guarantee, exact human motor model, public deployment or constrained Linux performance claim. Current increment: Docs/PileMashShuffle.2026-10-22.zh-CN.md; historical riffle-v1 and audit evidence preserved.",
-      "reviewedOn": "2026-10-22"
     },
     {
       "path": "Tools/ForgeBridge/Test-PhysicalShuffle.py",

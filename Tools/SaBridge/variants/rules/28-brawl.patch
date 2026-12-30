@@ -1,0 +1,90 @@
+--- a/src/seat/commander.rs
++++ b/src/seat/commander.rs
+@@ -13,21 +13,21 @@
+ use crate::pipeline::MoveOpts;
+ use crate::state::{Game, Target, Zone};
+ 
+-/// 指挥官赛制的规则差别：指挥官（40 生命、21 点指挥官伤害）、决斗指挥官（20、21）、Brawl（25／30，没有指挥官伤害）。
++/// 指挥官赛制的规则差别：指挥官（40 生命、21 点指挥官伤害）、决斗指挥官（20，无指挥官伤害）、Brawl（25／30，没有指挥官伤害）。
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+ #[serde(rename_all = "camelCase")]
+ pub struct CommanderRules {
+     pub starting_life: i32,
+     /// 同一个指挥官造成这么多战斗伤害就输（903.10a）；None＝不算指挥官伤害
+     pub damage_limit: Option<i32>,
+-    /// 决斗指挥官（法禁）：两个指挥官（搭档、背景……）只能施放其中一个，施放过一个，另一个到本场对局结束都不能施放
++    /// 决斗指挥官（法禁）：从统帅区首次施放主将后，本局只能从统帅区施放同一位主将
+     #[serde(default)]
+     pub partner_lock: bool,
+ }
+ 
+ impl CommanderRules {
+     pub const COMMANDER: CommanderRules = CommanderRules { starting_life: 40, damage_limit: Some(21), partner_lock: false };
+-    pub const DUEL: CommanderRules = CommanderRules { starting_life: 20, damage_limit: Some(21), partner_lock: true };
++    pub const DUEL: CommanderRules = CommanderRules { starting_life: 20, damage_limit: None, partner_lock: true };
+     pub const BRAWL: CommanderRules = CommanderRules { starting_life: 25, damage_limit: None, partner_lock: false };
+ }
+ 
+@@ -241,9 +241,9 @@
+         ManaCost { generic: 2 * n, ..ManaCost::default() }
+     }
+ 
+-    /// 决斗指挥官的搭档锁：这位主人的另一个指挥官施放过，这个就不能施放（不论从哪个区）。
++    /// 决斗指挥官的搭档锁：仅限制从统帅区施放（Duel Commander 301.5）。
+     pub(crate) fn partner_cast_locked(&self, card: ObjectId) -> bool {
+-        if !self.seat.rules.is_some_and(|r| r.partner_lock) || self.seat.commander_cast.is_empty() {
++        if self.obj(card).zone != Zone::Command || !self.seat.rules.is_some_and(|r| r.partner_lock) || self.seat.commander_cast.is_empty() {
+             return false;
+         }
+         let Some(root) = self.commander_root(card) else { return false };
+@@ -288,8 +288,8 @@
+         match ev {
+             Event::SpellCast { card, .. } => {
+                 if let Some(r) = self.commander_root(*card) {
+-                    self.seat.commander_cast.insert(r);
+                     if self.obj(*card).ext.cast_from == Some(Zone::Command) {
++                        self.seat.commander_cast.insert(r);
+                         *self.seat.tax.entry(r).or_insert(0) += 1;
+                     }
+                 }
+@@ -328,7 +328,14 @@
+         }
+         for (owner, root) in self.seat.commanders.clone() {
+             let now = self.commander_now(root);
+-            if matches!(self.obj(now).zone, Zone::Graveyard | Zone::Exile) && !self.seat.declined.contains(&now) && !self.player(owner).lost {
++            if self.seat.declined.contains(&now) || self.player(owner).lost {
++                continue;
++            }
++            // A fresh command-zone object records one Arena choice per return.
++            let reset = self.seat.rules == Some(CommanderRules::BRAWL)
++                && now != root && self.obj(now).zone == Zone::Command
++                && !self.perpetual_effects_on(now).is_empty();
++            if reset || matches!(self.obj(now).zone, Zone::Graveyard | Zone::Exile) {
+                 self.seat.asking = Some(now);
+                 self.awaiting = Some(Decision::PickOptions { player: owner, source: Some(now), purpose: Purpose::CommandZone, options: vec![Opt::Yes, Opt::No], min: 1, max: 1 });
+                 return true;
+@@ -340,7 +347,23 @@
+     /// 回答「放回命令区吗」。形状已由 check_answer 查过。
+     pub(crate) fn answer_command_zone(&mut self, picks: &[usize]) -> Result<(), EngineError> {
+         let Some(card) = self.seat.asking.take() else { return Err(EngineError::Illegal("没有在问指挥官".into())) };
+-        if picks == [0] {
++        if self.obj(card).zone == Zone::Command && self.seat.rules == Some(CommanderRules::BRAWL) {
++            self.seat.declined.push(card);
++            if picks == [0] {
++                // A shared perpetual modification must still apply to other cards.
++                let marks = &self.fx.perpetual;
++                self.effects.retain_mut(|e| {
++                    if !marks.contains(&e.timestamp) || !e.affected.contains(&card) {
++                        return true;
++                    }
++                    e.affected.retain(|&id| id != card);
++                    !e.affected.is_empty()
++                });
++                let live = &self.effects;
++                self.fx.perpetual.retain(|t| live.iter().any(|e| e.timestamp == *t));
++                self.refresh();
++            }
++        } else if picks == [0] {
+             self.move_object(card, Zone::Command, MoveOpts::default());
+         } else {
+             self.seat.declined.push(card);

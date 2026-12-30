@@ -1,0 +1,47 @@
+--- a/src/seat/attraction.rs
++++ b/src/seat/attraction.rs
+@@ -135,14 +135,8 @@
+         rolls.sort_unstable();
+         let kept = rolls.split_off(adv.min(rolls.len()));
+         self.seat.rolling_to_visit = true;
+-        for d in rolls {
+-            self.emit(Event::DiceRolled { player: p, sides: 6, result: d });
+-        }
++        // finish_rolls emits only the kept dice, once per roll and once per batch.
+         let kept = self.modify_rolls_now(p, 6, kept);
+-        for &r in &kept {
+-            self.emit(Event::DiceRolled { player: p, sides: 6, result: r });
+-        }
+-        self.emit(Event::DiceBatch { player: p, sides: 6, results: kept.clone() });
+         self.seat.rolling_to_visit = false;
+         for r in kept {
+             self.visit_attractions_for_roll(p, r);
+--- a/src/seat/contraption.rs
++++ b/src/seat/contraption.rs
+@@ -106,18 +106,24 @@
+             if !self.is_on_battlefield(cid) {
+                 return Ok(NodeResult::Done);
+             }
++            let old = (self.obj(cid).controller == you).then(|| self.contraption_sprocket(cid)).flatten();
++            let options: Vec<Opt> = sprocket_options().into_iter()
++                .filter(|o| !matches!(o, Opt::Mode(i) if old == Some((*i+1) as u8))).collect();
+             let sprocket = match answer {
+                 None => {
+                     return Ok(NodeResult::Need(Decision::PickOptions {
+                         player: you,
+                         source: Some(src),
+                         purpose: Purpose::ChooseSprocket,
+-                        options: sprocket_options(),
++                        options,
+                         min: 1,
+                         max: 1,
+                     }));
+                 }
+-                Some(Action::PickOptions { picks }) => (picks.first().copied().unwrap_or(0) as u8).min(2) + 1,
++                Some(Action::PickOptions { picks }) => match picks.first().and_then(|&i| options.get(i)) {
++                    Some(Opt::Mode(i)) if picks.len() == 1 => (*i+1) as u8,
++                    _ => return Err(EngineError::Illegal("需要选择另一个曲柄槽".into())),
++                },
+                 Some(a) => return Err(EngineError::Illegal(format!("要选择曲柄槽，不能 {a:?}"))),
+             };
+             self.seat.sprockets.insert(cid, sprocket);

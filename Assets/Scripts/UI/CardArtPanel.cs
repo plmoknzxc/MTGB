@@ -207,7 +207,7 @@ public sealed class CardArtPanel : MonoBehaviour
     public async void Show(CardDefinition source, Action onChanged, Action onLocalArt = null)
     {
         openLocalArt=onLocalArt;
-        if(localArt!=null) localArt.interactable=onLocalArt!=null && !source.forgeAmbiguous && PrintingKeyUtility.TryGetPrinting(source,out _,out _);
+        if(localArt!=null) localArt.interactable=onLocalArt!=null && !source.printingAmbiguous && PrintingKeyUtility.TryGetPrinting(source,out _,out _);
         if(card==source && isActiveAndEnabled && cancellation!=null && !cancellation.IsCancellationRequested)return;
         Close(); gameObject.SetActive(true); transform.SetAsLastSibling();
         card=source;changed=onChanged;selected=null;page=0;
@@ -397,7 +397,7 @@ public sealed class CardArtPanel : MonoBehaviour
     private IEnumerable<int> Faces()
     {
         yield return 0;
-        if (card.forgeSplitType is "Transform" or "Modal") yield return 1;
+        if (card.printingSplitType is "Transform" or "Modal") yield return 1;
         if (card.features!=null)
             foreach (var feature in card.features)
                 if (feature!=null && feature.faceIndex>0) yield return feature.faceIndex;

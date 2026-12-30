@@ -17,7 +17,7 @@ public static class BattlefieldCardLayoutValidation
     const string Output=".tools/battlefield-layout-1008/";
     const string Native=".tools/component-card-1008/native/1791396437633613700/";
     static bool running;
-    static ForgeSeatView Read(string path)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));
+    static DuelSeatView Read(string path)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));
     static void Check(bool ok,string why){if(!ok)throw new Exception(why);File.AppendAllText(Output+"steps.log",why+" PASS\n");}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.65f);Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();}
     static IEnumerator Shot(string name,bool hover=false){if(!hover)GameObject.Find("InspectPanel")?.SetActive(false);yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Output+name+".png");yield return Frame();}
@@ -27,20 +27,20 @@ public static class BattlefieldCardLayoutValidation
     {
         if(running)return;if(!Application.isPlaying)throw new Exception("Play mode required");running=true;ComponentCardFaceDemo.Stop();
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"steps.log","");File.WriteAllText(Output+"result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("CardLayoutValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("CardLayoutValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var test=Validate(ui);
         try{while(true){object next;try{if(!test.MoveNext())break;next=test.Current;}catch(Exception e){File.WriteAllText(Output+"result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"result.txt","PASS: focused original-cost removal, top-anchored battlefield art, larger scan inspection, 1/2/3/7 stack layout and exact two-stack target rays. Archived engine evidence reused; seven objects are display-only.");}
         finally{running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         GamePreferences.SetLanguage("zh-CN");yield return Frame();
         var two=Read(Native+"stack-adventure.json");var one=Read(Native+"stack-giant.json");var three=Read("Tools/Validation/Reports/StackInteractions/spells-three.json");
-        var many=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(three));
-        many.stackItems=Enumerable.Range(0,7).Select(i=>{var e=JsonUtility.FromJson<ForgeStackItem>(JsonUtility.ToJson(three.stackItems[i%three.stackItems.Length]));e.id=10000+i;return e;}).ToArray();many.stack=many.stackItems.Select(e=>e.description).ToArray();many.stackCount=7;
+        var many=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(three));
+        many.stackItems=Enumerable.Range(0,7).Select(i=>{var e=JsonUtility.FromJson<DuelStackItem>(JsonUtility.ToJson(three.stackItems[i%three.stackItems.Length]));e.id=10000+i;return e;}).ToArray();many.stack=many.stackItems.Select(e=>e.description).ToArray();many.stackCount=7;
         foreach(var state in new[]{one,two,three,many,two}) {
             ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(state,1,false,null,null,"");yield return Frame();
             GameObject.Find("InspectPanel")?.SetActive(false);int n=state.stackItems.Length;
@@ -64,11 +64,11 @@ public static class BattlefieldCardLayoutValidation
                 Check(viewport.GetComponent<CanvasGroup>().blocksRaycasts,"restored small stack receives input");
             }
         }
-        var inspect=typeof(ForgeBattlefieldController).GetMethod("InspectIntegrated",BindingFlags.Instance|BindingFlags.NonPublic);
+        var inspect=typeof(BattlefieldController).GetMethod("InspectIntegrated",BindingFlags.Instance|BindingFlags.NonPublic);
         foreach(string name in new[]{"Elvish Visionary","Bonecrusher Giant"}) {
             var card=two.players[0].battlefield.First(c=>c.name==name);var host=GameObject.Find("Card_"+card.id);
             var art=host.GetComponentsInChildren<RawImage>().First(i=>i.name=="Illustration");var source=host.GetComponentsInChildren<RawImage>().First(i=>i.name=="PrintedName");
-            var sprite=typeof(ForgeBattlefieldController).GetMethod("TryBattlefieldArt",BindingFlags.Instance|BindingFlags.NonPublic);object[] args={card,null};sprite.Invoke(ui,args);var full=(Sprite)args[1];
+            var sprite=typeof(BattlefieldController).GetMethod("TryBattlefieldArt",BindingFlags.Instance|BindingFlags.NonPublic);object[] args={card,null};sprite.Invoke(ui,args);var full=(Sprite)args[1];
             float top=(full.rect.y+full.rect.height*.88f)/full.texture.height;
             Check(Mathf.Abs(art.uvRect.yMax-top)<.0001f,name+" battlefield art preserves illustration top");
             Check(art.uvRect.width>0&&source.texture==art.texture,name+" battlefield art keeps source scan");

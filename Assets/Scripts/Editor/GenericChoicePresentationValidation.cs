@@ -15,8 +15,8 @@ public static class GenericChoicePresentationValidation
     {
         if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("GenericChoiceValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("GenericChoiceValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -32,7 +32,7 @@ public static class GenericChoicePresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: real color/villain request replay in zh-CN/en-US/ja-JP; bounds, selected state, count, raycast, option index, duplicate/stale/viewer guards, fixed font, long option scrolling. The effect result is separately asserted by Test-GenericChoices.py.");
         } finally {GamePreferences.SetLanguage(original);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=language;
@@ -40,13 +40,13 @@ public static class GenericChoicePresentationValidation
             while(changing&&GamePreferences.Revision==revision&&Time.realtimeSinceStartup<deadline)yield return null;
             Check(!changing||GamePreferences.Revision!=revision,"Locale not loaded");
             foreach(string name in new[]{"colors-choices-0-0","colors-choices-0-4","villain-choices-0-0","villain-repeat-choices-1-2"}) {
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/GenericChoices/"+name+".json"));
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/GenericChoices/"+name+".json"));
                 int calls=0,last=-1;Action<int> submit=i=>{calls++;last=i;};
                 ui.Present(view,view.seat,true,submit,null,"");yield return new WaitForSecondsRealtime(.18f);Canvas.ForceUpdateCanvases();
                 var menu=GameObject.Find("CardAbilityChoices");
                 Check(menu!=null&&menu.activeInHierarchy,"Generic picker absent");
                 var confirm=menu.transform.Find("GenericConfirm").GetComponent<Button>();
-                Check(confirm.interactable==(ui.OptionIndex("confirm-cards")>=0),"Confirmation gate differs from Forge");
+                Check(confirm.interactable==(ui.OptionIndex("confirm-cards")>=0),"Confirmation gate differs from the recorded request");
                 Check(menu.transform.Find("GenericProgress").GetComponent<Text>().text.Contains(view.request.selectedCount.ToString()),"Selected count absent");
                 var choices=menu.GetComponentsInChildren<Button>().Where(b=>b.name.StartsWith("GenericOption_")).ToArray();
                 Check(choices.Length==view.request.options.Count(o=>o.id.StartsWith("select:")),"Options omitted");
@@ -66,9 +66,9 @@ public static class GenericChoicePresentationValidation
                 ui.Choose(index,view.request.requestId);Check(calls==2,"Current request blocked after stale rejection");
             }
             // Long descriptions and many choices use the same panel without hiding a required action.
-            var large=new ForgeSeatView{seat=1,phase="MAIN1",awaitingInput=true,players=Array.Empty<ForgePlayerView>(),
-                request=new ForgeRequest{requestId=900000,seat=1,kind="ChooseOptions",message="Long choice regression",minCount=1,maxCount=1,
-                    options=Enumerable.Range(0,18).Select(i=>new ForgeOption{id="select:"+i,label=string.Concat(Enumerable.Repeat("完整选项 description 選択肢 ",12))}).ToArray()}};
+            var large=new DuelSeatView{seat=1,phase="MAIN1",awaitingInput=true,players=Array.Empty<DuelPlayerView>(),
+                request=new DuelRequest{requestId=900000,seat=1,kind="ChooseOptions",message="Long choice regression",minCount=1,maxCount=1,
+                    options=Enumerable.Range(0,18).Select(i=>new DuelOption{id="select:"+i,label=string.Concat(Enumerable.Repeat("完整选项 description 選択肢 ",12))}).ToArray()}};
             ui.Present(large,1,true,_=>{},null,"");yield return null;Canvas.ForceUpdateCanvases();
             var scroll=GameObject.Find("CardAbilityChoices").GetComponentsInChildren<ScrollRect>().First();
             Check(scroll.content.rect.height>scroll.viewport.rect.height,"Long choices do not scroll");

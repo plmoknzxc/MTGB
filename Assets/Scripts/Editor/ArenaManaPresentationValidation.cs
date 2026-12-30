@@ -28,9 +28,9 @@ public static class ArenaManaPresentationValidation
     {
         Check(Application.isPlaying&&!Running,"Play required/already running");Running=true;
         Output=".tools/arena-mana-1006/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output);File.WriteAllText(".tools/arena-mana-1006/ui/latest.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ArenaManaValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ArenaManaValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var task=Validate(ui);string language=GamePreferences.Language;
         try {
@@ -38,10 +38,10 @@ public static class ArenaManaPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: actual Arena of Glory paid-cost exert confirmation in zh-CN/en-US/ja-JP; localized exert prompt, bounded compact Yes/No exact-index raycasts, stale/duplicate/nonacting guards, view/return fixed fonts. Existing mana/ability and native exert state consumers reused; no new UI family, native effect or live-network claim.");
         } finally {GamePreferences.SetLanguage(language);Running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         var meta=JsonUtility.FromJson<Result>(File.ReadAllText(".tools/arena-mana-1006/native/cancel-cost-result.json"));Check(meta.status=="PASS","Native cost proof missing");
-        string input=meta.folder+"/exert-confirm-cancel-seat1.json";File.Copy(input,Output+"/native-confirm.json");var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(input));
+        string input=meta.folder+"/exert-confirm-cancel-seat1.json";File.Copy(input,Output+"/native-confirm.json");var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(input));
         bool enabled=ui.enabled;ui.enabled=false;var module=EventSystem.current.currentInputModule;bool moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try {foreach(string lang in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool change=lang!=GamePreferences.Language;GamePreferences.SetLanguage(lang);float until=Time.realtimeSinceStartup+20;while((!GamePreferences.Ready||change&&revision==GamePreferences.Revision)&&Time.realtimeSinceStartup<until)yield return null;Check(GamePreferences.Ready,"Locale unavailable");

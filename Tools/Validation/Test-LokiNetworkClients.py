@@ -307,7 +307,7 @@ class Table:
 
     def pick(self, name, state):
         if state["phase"] == "CLEANUP" and not self.track_passes:
-            # Forge can complete a cleanup prompt while the client is publishing the next turn.
+            # SA can complete a cleanup prompt while the client is publishing the next turn.
             # Give automatic choices time to settle before driving this setup-only step.
             end = time.monotonic() + 0.6
             while time.monotonic() < end:
@@ -765,7 +765,7 @@ class Table:
         actor, p = self.until(
             lambda n, s: s["kind"] == "InputPassPriority" and len(s.get("stack") or []) == 2
         )
-        # Forge projections enumerate the stack in resolution order.
+        # Seat projections enumerate the stack in resolution order.
         response_id = p["stack"][0]["id"]
         self.checkpoint(
             "both spells on stack", actor, p, [(PACT, seat_b), (THOPTER, seat_a)], after_stack=next_hero

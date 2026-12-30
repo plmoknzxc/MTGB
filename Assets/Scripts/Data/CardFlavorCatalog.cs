@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading;
 using UnityEngine;
 
-// Optional display metadata, separate from Forge's authoritative rules catalog.
+// Optional display metadata, separate from the rules catalog.
 public static class CardFlavorCatalog
 {
     [Serializable] public sealed class Entry { public string key, name, text; }
@@ -37,7 +37,7 @@ public static class CardFlavorCatalog
         foreach (var card in cards)
         {
             cancellation.ThrowIfCancellationRequested();
-            if (!card.customContent && !card.forgeAmbiguous && entries.TryGetValue(card.PrintingKey, out var entry)
+            if (!card.customContent && !card.printingAmbiguous && entries.TryGetValue(card.PrintingKey, out var entry)
                 && string.Equals(card.cardName, entry.name, StringComparison.Ordinal))
                 card.flavorText = entry.text;
         }

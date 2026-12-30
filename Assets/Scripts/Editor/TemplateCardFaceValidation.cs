@@ -18,7 +18,7 @@ public static class TemplateCardFaceValidation
     static string native;
     static bool running;
     [Serializable] sealed class Result { public string folder; }
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(native+"/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(native+"/"+name+".json"));
     static void Check(bool value,string why){if(!value)throw new Exception(why);File.AppendAllText(Output+"steps.log",why+" PASS\n");}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.4f);Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();}
     static IEnumerator Shot(string name){GameObject.Find("InspectPanel")?.SetActive(false);yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Output+name+".png");yield return new WaitForEndOfFrame();}
@@ -46,9 +46,9 @@ public static class TemplateCardFaceValidation
         if(running)return;if(!Application.isPlaying)throw new Exception("Play mode required");running=true;
         native=JsonUtility.FromJson<Result>(File.ReadAllText(Root+"native-result.json")).folder;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"steps.log","");File.WriteAllText(Output+"result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("TemplateFaceValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("TemplateFaceValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var test=Validate(ui);
         try {
@@ -62,7 +62,7 @@ public static class TemplateCardFaceValidation
         while((!GamePreferences.Ready||GamePreferences.Language!=language)&&Time.realtimeSinceStartup<end)yield return null;
         Check(GamePreferences.Ready&&GamePreferences.Language==language,language+" resources ready");
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         yield return Language("zh-CN");var stacked=Read("stack-adventure");var before=Read("before-hand");
         ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(stacked,1,true,i=>{},null,"");yield return Frame();
@@ -101,7 +101,7 @@ public static class TemplateCardFaceValidation
         var canvas=GameObject.Find("Canvas").GetComponent<Canvas>();
         var shelf=new GameObject("TemplateComparison",typeof(RectTransform),typeof(Image));shelf.transform.SetParent(canvas.transform,false);
         var sr=(RectTransform)shelf.transform;sr.sizeDelta=new Vector2(1280,600);shelf.GetComponent<Image>().color=new Color(.025f,.04f,.05f,.98f);
-        var method=typeof(ForgeBattlefieldController).GetMethod("PresentComponentFace",BindingFlags.NonPublic|BindingFlags.Instance);
+        var method=typeof(BattlefieldController).GetMethod("PresentComponentFace",BindingFlags.NonPublic|BindingFlags.Instance);
         var cards=new[]{before.players[0].hand.First(c=>c.name=="Bonecrusher Giant"),stacked.stackItems.First(s=>s.source.name=="Stomp").source,Read("stack-giant").stackItems.First(s=>s.source.name=="Bonecrusher Giant").source,Read("stack-visionary").stackItems.First(s=>s.source.name=="Elvish Visionary").source};
         string[] labels={"手牌 · 本体 / 历险费用","堆叠 · 施放历险","堆叠 · 施放本体","堆叠 · 进场抓牌生物"};
         TemplateCardFace stable=null;int costId=0,artId=0;
@@ -131,10 +131,10 @@ public static class TemplateCardFaceValidation
         method.Invoke(ui,new object[]{first,cards[0],false,false});yield return Frame();
         Check(stable.Cost.text==CardSymbolText.Format("{3}{R}")&&stable.AdventureCost.text==CardSymbolText.Format("{2}{R}"),"Permitted native hand restores both adjusted costs without repainting art");
         var previous=JsonUtility.FromJson<Result>(File.ReadAllText(".tools/component-card-1007/native/base-result.json"));
-        var bear=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(previous.folder+"/before-Hand.json")).players[0].hand.First(c=>c.name=="Grizzly Bears");
+        var bear=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(previous.folder+"/before-Hand.json")).players[0].hand.First(c=>c.name=="Grizzly Bears");
         method.Invoke(ui,new object[]{first,bear,false,false});yield return Frame();Check(first.GetComponentInChildren<ComponentCardFace>()!=null,"Existing one-card pilot can replace a template in the same host");
         method.Invoke(ui,new object[]{first,cards[0],false,false});yield return Frame();Check(first.GetComponentInChildren<TemplateCardFace>()!=null,"Template can replace existing one-card pilot in the same host");
-        var live=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Root+"live-proof/casting-options.json"));
+        var live=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Root+"live-proof/casting-options.json"));
         UnityEngine.Object.Destroy(shelf);yield return Frame();ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(live,1,true,i=>{},null,"");yield return Frame();
         var options=UnityEngine.Object.FindObjectsByType<TemplateCardFace>(FindObjectsSortMode.None).Where(f=>f.GetComponentInParent<ScrollRect>()!=null&&f.gameObject.activeInHierarchy).ToArray();
         Check(options.Length==2&&options.Any(f=>f.AdventureCost==null&&f.Cost.text==CardSymbolText.Format("{2}{R}"))&&options.Any(f=>f.AdventureCost!=null&&f.Cost.text==CardSymbolText.Format("{3}{R}")),"Actual native casting dialog separates main/adventure costs");

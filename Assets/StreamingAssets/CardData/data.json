@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "catalogHash": "8d888dd91bd0515d1afbf00a06e41dfd483a9f2eb3d8323a93d0370d12e08285",
+  "printings": 99220,
+  "flavorHash": "94c1d58431e1c3c8bb53067ac609ac7c2febdfbb77f5bbaee707bcfbbfe19d96",
+  "resources": 2049,
+  "constructionHash": "74fb1cef33db5ba2930b67b2b69d662ad51e7dc9476798a2cb1fabe18d3c0855",
+  "databaseHash": "a49bceb180eb31246cbef21a03f9a7162699913ca0263fe9141d7f61c01ca780",
+  "deckRulesHash": "5de7e38a3980403fd834d33d564f2ad9a9384691ad67ca7b066c45dd83387a22"
+}

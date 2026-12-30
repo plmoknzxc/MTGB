@@ -13,13 +13,13 @@ public static class RandomFacesPresentationValidation
     const string Output=".tools/random-faces-review-1004";
     static bool running;
     static void Check(bool condition,string message){if(!condition)throw new Exception(message);}
-    static ForgeSeatView Read(string path)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));
+    static DuelSeatView Read(string path)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));
     public static void Run()
     {
         if(running)return;Check(Application.isPlaying,"Requires Play Mode");running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("RandomFacesValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("RandomFacesValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard());
     }
     static IEnumerator Guard()
@@ -35,7 +35,7 @@ public static class RandomFacesPresentationValidation
     static IEnumerator Shot(string name){yield return Rendered();ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForEndOfFrame();}
     static IEnumerator Validate()
     {
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         UnityEngine.InputSystem.Mouse.current?.WarpCursorPosition(new Vector2(4,4));
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=locale;GamePreferences.SetLanguage(locale);

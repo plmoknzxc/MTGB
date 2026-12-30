@@ -35,7 +35,7 @@ public sealed class DeckTextExchange
 
         alchemyYearSets.TryGetValue(set,out var yearSets);
         var inSet=candidates.Where(c=>yearSets!=null ? yearSets.Contains(c.setCode) :
-                string.Equals(c.setCode,set,StringComparison.OrdinalIgnoreCase) || string.Equals(c.forgeSet,set,StringComparison.OrdinalIgnoreCase))
+                string.Equals(c.setCode,set,StringComparison.OrdinalIgnoreCase) || string.Equals(c.printingSet,set,StringComparison.OrdinalIgnoreCase))
             .GroupBy(c=>c.PrintingKey,StringComparer.OrdinalIgnoreCase).Select(g=>g.First()).ToList();
         var matches=inSet.Where(c=>string.Equals(c.CollectorNumber,number,StringComparison.OrdinalIgnoreCase)).ToList();
         if(matches.Count>0)return matches.Count==1?matches[0]:null;
@@ -60,7 +60,7 @@ public sealed class DeckTextExchange
     public DeckTextExchange(IEnumerable<CardDefinition> cards,IReadOnlyDictionary<string,string> chineseNames=null)
     {
         this.chineseNames=chineseNames;
-        foreach(var card in cards.Where(c=>c!=null && !c.forgeAmbiguous).OrderBy(c=>c.PrintingKey,StringComparer.OrdinalIgnoreCase))
+        foreach(var card in cards.Where(c=>c!=null && !c.printingAmbiguous).OrderBy(c=>c.PrintingKey,StringComparer.OrdinalIgnoreCase))
         {
             if(string.IsNullOrEmpty(card.PrintingKey))continue;
             if(!printings.ContainsKey(card.PrintingKey))printings.Add(card.PrintingKey,card);
@@ -95,6 +95,8 @@ public sealed class DeckTextExchange
             string line=lines[i].Trim();
             if(line.Length==0){if(total>0 && section==0)gap=true;continue;}
             if(line.StartsWith("#name ",StringComparison.OrdinalIgnoreCase)){deck.name=line.Substring(6).Trim();continue;}
+            if(native && line.StartsWith("#commander-colors ",StringComparison.OrdinalIgnoreCase))
+            { deck.commanderColors=line.Substring("#commander-colors ".Length).Trim().ToUpperInvariant();continue; }
             if(native && line.StartsWith("#main-order ",StringComparison.OrdinalIgnoreCase))
             {deck.mainOrder=line.Substring(12).Split(',').ToList();continue;}
             if(native && line.StartsWith("#sideboard-order ",StringComparison.OrdinalIgnoreCase))
@@ -163,9 +165,9 @@ public sealed class DeckTextExchange
                     else
                     {
                         var matches=candidates.Where(c=>string.Equals(c.setCode,set,StringComparison.OrdinalIgnoreCase)
-                            || string.Equals(c.forgeSet,set,StringComparison.OrdinalIgnoreCase)).ToList();
+                            || string.Equals(c.printingSet,set,StringComparison.OrdinalIgnoreCase)).ToList();
                         if(matches.Count==0 && set.Equals("MB1",StringComparison.OrdinalIgnoreCase))
-                            matches=candidates.Where(c=>c.forgeSet=="PLST").ToList();
+                            matches=candidates.Where(c=>c.printingSet=="PLST").ToList();
                         if(matches.Count>0 && matches.Select(c=>Key(c.cardName)).Distinct(StringComparer.OrdinalIgnoreCase).Count()==1)card=matches[0];
                     }
                 }
@@ -194,6 +196,8 @@ public sealed class DeckTextExchange
             result.Errors.Add("逐张排列与牌表中的数量不一致。");
         // Preserve quantities, including draft/casual lists. Format legality belongs to match validation.
         deck.commanderBracket=DeckCommander.EffectiveBracket(deck.format,deck.commanderBracket);
+        if(!string.IsNullOrEmpty(deck.commanderColors)&&!DeckCommanderColors.Valid(deck,out string colorError))
+            result.Errors.Add(colorError);
         if(result.Errors.Count==0)result.Deck=deck;
         return result;
     }

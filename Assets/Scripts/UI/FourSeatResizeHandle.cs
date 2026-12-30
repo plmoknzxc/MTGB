@@ -5,7 +5,7 @@ using UnityEngine.UI;
 public sealed class FourSeatResizeHandle : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler,
     IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
-    private ForgeBattlefieldController controller;
+    private BattlefieldController controller;
     private RectTransform coordinateSpace;
     private Image grip,rule;
     private Color ruleColor;
@@ -16,7 +16,7 @@ public sealed class FourSeatResizeHandle : MonoBehaviour, IPointerEnterHandler, 
     private static readonly Texture2D[] cursors=new Texture2D[4];
     private static FourSeatResizeHandle cursorOwner;
 
-    internal void Bind(ForgeBattlefieldController owner,int index,RectTransform line,RectTransform thumb)
+    internal void Bind(BattlefieldController owner,int index,RectTransform line,RectTransform thumb)
     {
         controller=owner;handle=index;coordinateSpace=(RectTransform)transform.parent;
         grip=thumb.GetComponent<Image>();normal=grip.color;

@@ -21,8 +21,8 @@ public static class StackRestoreListIncrementValidation
         Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");Directory.CreateDirectory(Output+"/sources");
         File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
         foreach(string p in Directory.GetFiles(Base+"/ui-inputs"))File.Copy(p,Output+"/inputs/"+Path.GetFileName(p));
-        foreach(string p in new[]{"Assets/Scripts/Editor/StackRestoreListIncrementValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.Notices.cs","Assets/Scripts/UI/ForgeBattlefieldController.LandChoices.cs","Assets/Scripts/UI/ForgeBattlefieldController.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("StackRestoreListIncrement").AddComponent<ForgeBattlefieldController>();
+        foreach(string p in new[]{"Assets/Scripts/Editor/StackRestoreListIncrementValidation.cs","Assets/Scripts/UI/BattlefieldController.Notices.cs","Assets/Scripts/UI/BattlefieldController.LandChoices.cs","Assets/Scripts/UI/BattlefieldController.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("StackRestoreListIncrement").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine){
@@ -33,14 +33,14 @@ public static class StackRestoreListIncrementValidation
     }
     static IEnumerator Frame(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
     static void Click(Button button){var rect=(RectTransform)button.transform;var pointer=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center))};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);Check(button.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Actual native option ray "+button.name);ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);}
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         string language=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.currentInputModule;bool moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{
             foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}){
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=locale;GamePreferences.SetLanguage(locale);float until=Time.realtimeSinceStartup+12;while((!GamePreferences.Ready||changing&&GamePreferences.Revision==revision)&&Time.realtimeSinceStartup<until)yield return null;Check(GamePreferences.Ready&&GamePreferences.Language==locale,"Exact actual language ready");
             foreach(string scenario in new[]{"two-spells-copy-restore"}){
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Output+"/inputs/"+scenario+".json"));Check(view.request.options.Length==3&&view.stackItems.Length==2,"Actual three options/two spells");
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Output+"/inputs/"+scenario+".json"));Check(view.request.options.Length==3&&view.stackItems.Length==2,"Actual three options/two spells");
                 foreach(var option in view.request.options){
                     int calls=0,last=-1,index=Array.IndexOf(view.request.options,option);ui.Present(null,1,false,null,null,"");ui.Present(view,1,true,i=>{calls++;last=i;},null,"");yield return Frame();
                     var menu=GameObject.Find("CardAbilityChoices");var buttons=menu.GetComponentsInChildren<Button>().Where(b=>b.name.StartsWith("ValueOption_")).ToArray();Check(buttons.Length==3,"Exactly native candidates/cancel");

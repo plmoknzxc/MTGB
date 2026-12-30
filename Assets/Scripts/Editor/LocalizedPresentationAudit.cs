@@ -27,12 +27,12 @@ public static class LocalizedPresentationAudit
     static Report baseline;
     static Dictionary<string, Dictionary<string, string[]>> translations;
     static FieldInfo cardsField = typeof(GamePreferences).GetField("cards", BindingFlags.NonPublic | BindingFlags.Static);
-    const string Output = "Tools/ForgeBridge/Reports/LocalizedPresentationAudit.json";
+    const string Output = "Tools/CardData/Reports/LocalizedPresentationAudit.json";
 
     public static string Start(bool recheck = false)
     {
         EditorApplication.update -= Tick;
-        queue = CardDatabaseRepository.LoadAll().Where(c => !c.forgeAmbiguous)
+        queue = CardDatabaseRepository.LoadAll().Where(c => !c.printingAmbiguous)
             .GroupBy(c => c.cardName).Select(g => g.First()).ToList();
         baseline = recheck ? JsonUtility.FromJson<Report>(File.ReadAllText(Output)) : null;
         if(baseline!=null)

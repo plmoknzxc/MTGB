@@ -16,13 +16,13 @@ public static class CostOrderPresentationValidation
     public static string Output{get;private set;}
     static int checks;
     static void Check(bool value,string label){if(!value)throw new Exception(label);checks++;File.AppendAllText(Output+"/checks.txt",label+"\n");}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Base+"/ui-inputs/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Base+"/ui-inputs/"+name+".json"));
     public static void Run(){
         if(Running||!Application.isPlaying)throw new Exception("Play required/no duplicate run");
         Running=true;checks=0;Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");
         Directory.CreateDirectory(Output+"/sources");File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        foreach(var p in new[]{"Assets/Scripts/Editor/CostOrderPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.CostOrder.cs","Assets/Scripts/UI/ForgeBattlefieldController.LandChoices.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("CostOrderValidation").AddComponent<ForgeBattlefieldController>();
+        foreach(var p in new[]{"Assets/Scripts/Editor/CostOrderPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.CostOrder.cs","Assets/Scripts/UI/BattlefieldController.LandChoices.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("CostOrderValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator work){var tasks=new Stack<IEnumerator>();tasks.Push(work);
@@ -32,7 +32,7 @@ public static class CostOrderPresentationValidation
     }
     static IEnumerator Frame(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
     static void Click(Button button){var rect=(RectTransform)button.transform;var p=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center))};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);Check(button.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Actual topmost ray "+button.name);ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,p,ExecuteEvents.pointerClickHandler);}
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         var locale=GamePreferences.Language;var enabled=ui.enabled;ui.enabled=false;float scale=GamePreferences.TextScale;
         var module=EventSystem.current.currentInputModule;bool input=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{
@@ -46,7 +46,7 @@ public static class CostOrderPresentationValidation
                         ui.Present(null,v.seat,false,null,null,"");ui.Present(v,v.seat,true,i=>{calls++;last=i;},null,"");yield return Frame();
                         var panel=GameObject.Find("CardAbilityChoices");Check(panel!=null,"Native cost order panel "+test+state);
                         Check(((RectTransform)panel.transform).anchoredPosition==Vector2.zero,"Centered cost order");
-                        Check(GameObject.Find("ForgeChoices")==null||!GameObject.Find("ForgeChoices").activeInHierarchy,"No duplicate fallback panel");
+                        Check(GameObject.Find("DuelChoices")==null||!GameObject.Find("DuelChoices").activeInHierarchy,"No duplicate fallback panel");
                         var title=panel.transform.Find("CostOrderTitle").GetComponent<Text>();Check(title.text==(language=="zh-CN"?"排列费用支付顺序":language=="en-US"?"Order cost payments":"コストの支払い順を選択"),"Localized exact title");
                         var rows=panel.GetComponentsInChildren<Button>().Where(b=>b.name.StartsWith("CostOrderOption_")).ToArray();Check(rows.Length==v.request.options.Count(o=>o.id.StartsWith("select:")),"Exactly native option count");
                         foreach(var row in rows){int id=int.Parse(row.name.Substring("CostOrderOption_".Length));var option=v.request.options[id];var text=row.GetComponentInChildren<TextMeshProUGUI>();text.ForceMeshUpdate();

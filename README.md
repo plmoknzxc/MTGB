@@ -1,6 +1,6 @@
 # MTGB
 
-MTGB 是使用 Unity 6 和 Forge 制作的万智牌组卡与联机对战项目，当前主要面向 Windows 双人对局。本仓库同时维护 Unity 客户端和专用服务端源码，共用网络协议与 Forge 桥接，分别构建、交付。
+MTGB 是使用 Unity 6 开发的万智牌组卡与对战项目。Unity 负责界面、房间和对局展示，SA 负责对战结算。单机、局域网房主和独立服务器使用各自平台的本地 SA 进程。联机玩家只提交操作，结算在房主或服务器完成。
 
 [按界面查找实机截图与动图](Captures/README.md)
 
@@ -11,19 +11,21 @@ MTGB 是使用 Unity 6 和 Forge 制作的万智牌组卡与联机对战项目�
 | Unity 场景、脚本和界面素材 | [Assets](Assets/) |
 | 玩家卡组、残局、外置主题和录像 | [Decks](Decks/) · [Puzzles](Puzzles/) · [Themes](Themes/) · [Replays](Replays/) |
 | 卡牌图片与本地缓存说明 | [CardImages](CardImages/README.txt) |
-| Forge 桥接与运行环境 | [桥接工具](Tools/ForgeBridge/) · [Forge 源码与许可说明](ThirdParty/Forge/README.md)。本地运行文件在 `ForgeRuntime/`。 |
-| 当前 Windows 试玩客户端 | 本机构建后运行 `Builds/Updates/v2.0.0/MTGB/MTGB.exe`。 |
+| 对战引擎与数据 | [SA 源码、构建和验证](Tools/SaBridge/) · [数据目录](Assets/StreamingAssets/CardData/) · [资料来源与许可](ThirdParty/CardData/README.md) |
+| Windows 开发客户端 | 本机构建后运行 `Builds/ClientValidation/MTGB.exe`。 |
 | 界面截图、对局验证记录与复测工具 | [截图索引](Captures/README.md) · [对局界面验证记录](Docs/GameplayAuditProgress.zh-CN.md) · [验证工具](Tools/Validation/) |
 
 ## 当前功能
 
-- **组卡与搜索**：按具体印刷版本浏览卡牌，保存主牌、备牌、行侣及辅助牌组；支持主牌费用曲线与类型张数统计、费用／类别排序和打乱，以及卡名、效果文本、颜色、费用、系列、合法性和平台筛选。指挥官卡组编辑支持统帅区、共同主将及可选的主将／行侣适配搜索，当前不开放指挥官对局。
+- **组卡与搜索**：按具体印刷版本浏览卡牌，保存主牌、备牌、行侣及辅助牌组；支持主牌费用曲线与类型张数统计、费用／类别排序和打乱，以及卡名、效果文本、颜色、费用、系列、合法性和平台筛选。指挥官卡组编辑支持统帅区、共同主将及可选的主将／行侣适配搜索。
 - **卡牌详情**：提供简体中文、日文和英文界面与卡牌资料，显示多面牌、关键词说明、关联衍生物及地城、魔戒等机制辅助图。
 - **联机对局**：支持局域网房主、独立服务器、BO1／BO3、局间换备和断线重连；每位玩家只接收其有权查看的状态。
 - **战场交互**：展示手牌、永久物、堆叠、指示物、徽记和延迟效果，支持费用、目标、攻击／阻挡等选择，以及墓地和放逐区查看。
 - **本地卡图**：按界面语言读取本地卡图，缺少对应语言时回退英文，缺图显示缺失提示；异画选择界面提供独立预览与下载入口。
 
-项目仍在开发。卡牌目录可浏览不代表全部卡牌及组合都已验证，复杂交互和视觉表现持续补充；DIY 编辑接口、离线 AI 和多人 Commander 尚未完成。
+本地 AI、多人指挥官和限制赛的验证范围见[对局验证记录](Docs/SaRoomValidation.zh-CN.md)。目录覆盖、专项效果、多人联机、Unity 交互分别计证。项目仍在开发，复杂组合需按场景复测。
+
+**录像兼容性**　含完整画面快照的旧录像仍可播放。仅记录操作、依赖旧引擎重算的录像保留在原位置，当前版本不支持播放，也不会自动转换或删除。
 
 ## 近期更新（2026-10-16）
 
@@ -52,37 +54,39 @@ MTGB 是使用 Unity 6 和 Forge 制作的万智牌组卡与联机对战项目�
 
 ## 开源与第三方许可
 
-自有 Unity 客户端／服务端代码采用 [MIT](LICENSE)，Forge 桥接及原生修改采用 GPLv3；字体、卡牌资料、卡图和 Unity 的许可保持独立。当前版本的 Forge 对应源码和构建说明见 [ThirdParty/Forge](ThirdParty/Forge/README.md)。
+项目自有 Unity 代码的许可见 [LICENSE](LICENSE)。SA 与 Rust 依赖的许可和来源见 [SaRuntime](Assets/StreamingAssets/SaRuntime/)。沿用的卡牌资料和远征改编内容保留原有归属与许可说明，见 [ThirdParty/CardData](ThirdParty/CardData/README.md)。
 
 参阅[第三方声明](THIRD_PARTY_NOTICES.md)和[源码交付／发行边界](Docs/OpenSourceAndDistribution.zh-CN.md)。重绘模板已换用附带许可的开源字体；旧模板字体已移除，并由导入、构建及 CI 校验阻止重新引入。
 
 ## 构建与运行
 
-需要 Unity **6000.3.22f1**、Java 17、Maven、Python 3.11+ 和 PowerShell 7。
+使用 Unity **6000.3.22f1**。运行项目自带的 Windows 版本无需安装 Java。Python 3.11+ 用于核验数据。重新构建引擎还需 PowerShell 7、Rust 工具链和 Cargo.lock 锁定的依赖。
 
-1. 用 Unity 打开项目。
-2. 在项目根目录执行 `pwsh -File Tools/ForgeBridge/Build-Bridge.ps1`，生成便携运行资源。
-3. 在 Unity 执行 `MTGB/验证/项目整体`，检查卡牌目录、真实对局会话和进程隔离。
-4. 执行 `MTGB/构建/Windows 客户端（开发版）`，客户端输出到 `Builds/ForgeValidation`。
+1. 在项目根目录运行 `python -X utf8 Tools/SaBridge/card_data.py`，核对 SA 可执行文件、印刷表、卡库和组牌资料。
+2. 如需重建引擎，运行 `pwsh -File Tools/SaBridge/build.ps1`。构建 Linux 服务器前运行 `pwsh -File Tools/SaBridge/build.ps1 -LinuxServer`，准备 `.tools/sa-server-linux`。
+3. 用 Unity 打开项目，检查主菜单和真实对局。验证方法见[对局验证记录](Docs/SaRoomValidation.zh-CN.md)。
+4. 执行 `MTGB/构建/Windows 客户端（开发版）`，客户端输出到 `Builds/ClientValidation`。
 5. 启动客户端，在组卡界面新建或导入 `.mdk` 牌组，再从大厅创建或加入房间。
 
 ### 客户端与服务端的划分
 
 源码放在同一个 Unity 项目中，修改共享协议与对局逻辑时可以一并提交。构建结果分别发布，服务端无需客户端更新包。
 
-Windows 客户端从主菜单齿轮左侧检查更新。发布新版时，在 Unity 的 Player Settings 中设置三段式版本号，使用项目的 Windows 客户端构建入口，并配齐 Forge 运行环境。在项目根目录执行 `python Tools/Release/Pack-ClientUpdate.py <完整客户端目录> <输出目录>`。将生成的 `MTGB-Windows-x64.zip` 附到本仓库同版本的 GitHub 正式 Release（例如 `v2.0.1`）。更新包包含完整程序文件，可从较早版本直接升级。卡图、卡组、录像、残局和外置主题保存在包外。玩家确认后，客户端会下载、校验 SHA-256 并重启安装。
+Windows 客户端从主菜单齿轮左侧检查更新。发布前设置三段式版本号并构建完整客户端。增量发布、从旧版过渡和跨版本升级见[更新镜像说明](Tools/Release/更新镜像.md)。个人卡组、录像、外置卡图、残局和主题不随程序更新覆盖。
 
 | 产物 | Unity 构建菜单 | 默认输出 |
 | --- | --- | --- |
-| Windows 客户端 | `MTGB/构建/Windows 客户端（开发版）` | `Builds/ForgeValidation` |
+| Windows 客户端 | `MTGB/构建/Windows 客户端（开发版）` | `Builds/ClientValidation` |
 | Windows 专用服务端 | `MTGB/构建/Windows 独立服务器` | `Builds/Server` |
 | Linux 专用服务端 | `MTGB/构建/Linux 独立服务器` | `Builds/LinuxServer` |
 
-专用服务端使用 `Assets/Scenes/DedicatedServer.unity` 和 Unity Server 构建目标；Linux 构建需提供包含 `bin/java` 的 Linux Java 17 运行环境。Windows 服务端启动命令：
+专用服务端使用 `Assets/Scenes/DedicatedServer.unity`，需要安装对应平台的 Unity Dedicated Server 构建模块。Linux 版使用 x86_64-unknown-linux-musl 的 SA 进程。以下是在 Windows 上启动本地服务的示例。
 
 ```powershell
 Builds/Server/MTGBServer.exe -batchmode -nographics -mtgb-server -port 7777
 ```
+
+只在本机做回归测试时，可以另加 `-mtgb-loopback`。该参数将服务限制在本机回环地址，其他设备无法加入。
 
 Linux 服务端从其构建目录启动：
 
@@ -90,14 +94,18 @@ Linux 服务端从其构建目录启动：
 sh ./run-server.sh -port 7777
 ```
 
-当前客户端合并更新与服务端部署分别见[更新包记录](Docs/Release.2026-10-16.zh-CN.md)和[App UI 移除与上一版发布记录](Docs/ServerAppUIRemoval.2026-10-16.zh-CN.md)。服务器凭据、私有配置、运行日志和玩家录像不放入公开仓库。
+[早期更新包记录](Docs/Release.2026-10-16.zh-CN.md)和[原服务端部署记录](Docs/ServerAppUIRemoval.2026-10-16.zh-CN.md)只描述对应历史构建。
 
-Windows 构建包含 Java 和固定 Forge 资源；本次发布包附带 Forge 对应源码，源码下载页也提供独立副本。卡图包另行放置在程序旁的 `CardImages`；运行包、构建产物、本地卡图包、受限字体、恢复场景、凭据和个人录像不提交到 Git。重绘模板的开源字体与许可已随项目提供，见[字体说明](Assets/Resources/UI/CardTemplates/Fonts/README.md)。
+当前客户端和服务端使用 `StreamingAssets/SaRuntime` 与 `StreamingAssets/CardData`，不分发 Forge 引擎或 Java 运行环境。Windows 客户端卡图包另行放置在程序旁的 `CardImages`。构建产物、本地卡图包、受限字体、恢复场景、凭据和个人录像不提交到 Git。
+
+## 验证
+
+运行 `python -B -X utf8 Tools/SaBridge/MechanicCoverage.py` 刷新清单。添加 `--run` 才会执行 SA 协议与模式回归。Unity 实操、画面及正常联机需要独立核对。详见[机制验证](Docs/MechanicValidation.zh-CN.md)。
 
 ## 项目资料
 
-- [项目架构](Docs/ForgeArchitecture.zh-CN.md)
-- [构建与验证](Tools/ForgeBridge/README.zh-CN.md)
+- [SA 引擎与房间验证](Docs/SaRoomValidation.zh-CN.md) · [旧版 Forge 架构](Docs/ForgeArchitecture.zh-CN.md)
+- [SA 构建与验证](Tools/SaBridge/README.md) · [卡牌资料维护](Tools/CardData/README.md)
 - [组卡与牌组格式](Decks/README.md)
 - [战场操作](Docs/ForgeBattlefield.zh-CN.md)
 - [联机架构](Docs/OnlineMultiplayer.zh-CN.md)

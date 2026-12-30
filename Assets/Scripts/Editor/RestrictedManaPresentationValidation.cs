@@ -15,8 +15,8 @@ public static class RestrictedManaPresentationValidation
     {
         if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode.");
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("RestrictedManaValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("RestrictedManaValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator task)
@@ -32,10 +32,10 @@ public static class RestrictedManaPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: actual Cavern 356-type request in zh-CN/en-US/ja-JP; bounded searchable/paged text rows, last native index, empty filter, localized/canonical search, Human exact raycast index, mandatory choice, duplicate/stale/viewer guards, fixed fonts; actual ability and ManaColor requests reuse original choice callbacks. Native payment/results separately proved by five engine cases; missing type translations retain canonical names.");
         } finally {GamePreferences.SetLanguage(original);}
     }
-    static ForgeSeatView Load(string filename)
+    static DuelSeatView Load(string filename)
     {
         var meta=JsonUtility.FromJson<NativeResult>(File.ReadAllText(".tools/restricted-mana-1006/native/cavern-chosen-result.json"));
-        return JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(meta.folder+"/"+filename));
+        return JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(meta.folder+"/"+filename));
     }
     [Serializable] sealed class NativeResult { public string folder; }
     static Button Button(string name)=>GameObject.Find("CardAbilityChoices").GetComponentsInChildren<Button>().First(b=>b.name==name);
@@ -47,7 +47,7 @@ public static class RestrictedManaPresentationValidation
         Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Choice raycast blocked: "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(var language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=language;

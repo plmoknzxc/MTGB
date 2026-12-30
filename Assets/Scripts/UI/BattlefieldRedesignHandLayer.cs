@@ -7,11 +7,11 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class BattlefieldRedesignHandLayer : MonoBehaviour
 {
-    ForgeBattlefieldCardPointer pointer;
+    BattlefieldCardPointer pointer;
     Canvas overlay;
     int layer, order;
 
-    public void Configure(ForgeBattlefieldCardPointer owner, int sortingLayer, int sortingOrder)
+    public void Configure(BattlefieldCardPointer owner, int sortingLayer, int sortingOrder)
     {
         if(pointer!=owner){
             if(pointer!=null)pointer.VisualStateChanged-=Apply;

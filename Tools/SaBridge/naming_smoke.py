@@ -1,11 +1,32 @@
 """Cast Pithing Needle in SA, then exercise the chosen permanent's actual actions."""
 import json
 import pathlib
+import re
+from functools import lru_cache
 import subprocess
 import tempfile
 from collections import Counter
 
 from smoke import DECK, WORKER
+
+
+@lru_cache(maxsize=1)
+def translated_names():
+    # Check display-name coverage only. Keys sent to SA remain canonical.
+    root = pathlib.Path(__file__).resolve().parents[2] / "Assets/StreamingAssets/CardTranslations"
+    han = re.compile(r"[\u3400-\u9fff]")
+    found = set()
+    for suffix in ("", ".supplement", ".arena", ".notes", ".printed", ".gatherer",
+                   ".gatherer-prints", ".whisper", ".remaining-reviewed", ".review", ".rogue"):
+        path = root / f"zh-CN{suffix}.txt"
+        if not path.is_file():
+            continue
+        with path.open(encoding="utf-8-sig") as rows:
+            for line in rows:
+                fields = line.split("|", 3)
+                if len(fields) == 4 and han.search(fields[1]):
+                    found.add(fields[0])
+    return found
 
 
 def run(named):
@@ -41,6 +62,8 @@ def run(named):
                     elif request.get("selectionPurpose") == "cardName":
                         names = {o["cardName"]: k for k, o in opts.items()}
                         assert not triggered and len(names) > 30000
+                        missing = sorted(names.keys() - translated_names())
+                        assert not missing, f"选牌名缺少中文译名，共 {len(missing)} 个，前 30 个为 {missing[:30]}"
                         assert all(n in names for n in ("Lightning Bolt", "Fire", "Ice", "Island"))
                         proc.stdin.write(json.dumps(dict(type="respond", session="needle", seat=1,
                             requestId=request["requestId"], option="choice:invented"))+"\n")
@@ -60,6 +83,7 @@ def run(named):
                                 assert Counter(c["name"] for c in own["graveyardCards"]) == graveyard_before + Counter([discarded])
                                 break
                             if any(s["kind"] == "ability" and s["source"]["name"] == "Merfolk Looter"
+                                   and s["description"] == "抓一张牌，然后弃一张牌。"
                                    for s in view["stackItems"]):
                                 saw_loot_ability = True
                             if view["turnSeat"] == 1 and looter and not looter["summoningSick"] and not looter["tapped"]:
@@ -106,6 +130,6 @@ def run(named):
 
 
 if __name__ == "__main__":
-    for name in ["Merfolk Looter", "Island", "Lightning Bolt"]:
+    for name in ["Merfolk Looter", "Island", "Lightning Bolt", "Treetop Recluse"]:
         run(name)
         print("PASS", name, flush=True)

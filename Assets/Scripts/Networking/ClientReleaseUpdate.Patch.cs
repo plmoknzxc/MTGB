@@ -33,6 +33,11 @@ internal sealed partial class ClientReleaseUpdate
            (string)manifest["to"]!=to.ToString() || !(manifest["files"] is JArray files) ||
            File.ReadAllText(Path.Combine(root,"MTGB_Data","mtgb-version.txt")).Trim()!=from.ToString())
             throw new InvalidDataException("此增量包与当前安装版本不匹配。");
+        // In an upgrade chain starting on a Java client, that older installer
+        // requires two *unchanged local files* even in intermediate payloads.
+        // The new installer never reads, stages or installs these retired paths.
+        bool legacy=(int?)manifest["legacyBase"]==1;
+        int retired=0;
         var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var checkedDirectories=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var buffer=new byte[128*1024];
@@ -54,6 +59,13 @@ internal sealed partial class ClientReleaseUpdate
             string name=(string)row[0]??"", digest=(string)row[2];
             long length=(long)row[1];
             string[] parts=name.Split('/');
+            if(legacy && (name==LegacyClientRetirement.Metadata || name==LegacyClientRetirement.Launcher)){
+                if (!seen.Add(name) || length<=0 || digest==null || !Regex.IsMatch(digest,@"\A[0-9a-fA-F]{64}\z") ||
+                    entries.ContainsKey(name)) throw new InvalidDataException("旧版迁移记录无效。");
+                retired++;
+                completed++;
+                continue;
+            }
             if(!roots.Contains(parts[0],StringComparer.Ordinal) || !seen.Add(name) ||
                 parts.Any(p=>p.Length==0 || p.EndsWith(".") || p.EndsWith(" ") || DeviceName.IsMatch(p) ||
                 p.IndexOfAny(Path.GetInvalidFileNameChars())>=0 || p.Contains("\\") || p.Contains(":")) ||
@@ -110,6 +122,8 @@ internal sealed partial class ClientReleaseUpdate
             completed++;
             Report();
         }
+        if(legacy && (retired!=2 || !seen.Contains(LegacyClientRetirement.Record)))
+            throw new InvalidDataException("旧版迁移记录不完整。");
         Report(true);
         if(entries.Count!=0)throw new InvalidDataException("增量包包含清单以外的文件。");
         ValidatePayload(payload,to);

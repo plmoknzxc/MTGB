@@ -221,7 +221,7 @@ public sealed partial class MainMenuController
                     .OrderByDescending(r=>r.zone==1).Select(r=>r.name).Distinct().Take(3);
                 int filled=0;
                 foreach(string name in visible){
-                    var card=cards.FirstOrDefault(c=>c.cardName==name && !c.forgeAmbiguous);
+                    var card=cards.FirstOrDefault(c=>c.cardName==name && !c.printingAmbiguous);
                     if(card!=null && CardImageLibrary.TryLoadThumbnail(card,out var sprite))faces[side,filled++].sprite=sprite;
                 }
                 for(int i=0;i<3;i++)faces[side,i].enabled=i<filled;

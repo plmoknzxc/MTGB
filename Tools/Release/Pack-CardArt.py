@@ -12,7 +12,7 @@ import zipfile
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-spec = importlib.util.spec_from_file_location("release_images", ROOT / "Tools/ForgeBridge/Package-Client.py")
+spec = importlib.util.spec_from_file_location("release_images", Path(__file__).with_name("Package-Client.py"))
 images = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(images)
 LIMIT = 32 * 1024 * 1024

@@ -216,6 +216,8 @@ public sealed class OnlineMessageGuard
             || !ValidateDeckEntries(deck.sideboard, ref entries, ref cards, out error)
             || !ValidateDeckEntries(deck.attractions, ref entries, ref cards, out error)
             || !ValidateDeckEntries(deck.contraptions, ref entries, ref cards, out error)) return false;
+        if (!SpiresChoices.Valid(deck, out error)) return false;
+        if (!DeckCommanderColors.Valid(deck, out error)) return false;
         if (entries > MaxDeckEntries || cards > MaxDeckCards)
         {
             error = "牌组项目或卡牌总数超过限制。";

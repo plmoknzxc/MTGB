@@ -17,7 +17,9 @@ public static class ReplayValidation
         if (session != null) throw new InvalidOperationException("Already running");
         Result = "RUNNING"; actions = 0;
         var deck = DeckRepository.CreateDefaultDeck(CardDatabaseRepository.LoadAll());
-        session = new OnlineMatchSession(Guid.NewGuid().ToString("N"), deck, deck, 42);
+        var config = new OnlineRoomConfig { formatId="none", bestOf=1, firstPlayerSeat=1, startingLife=20 };
+        session = new OnlineMatchSession(Guid.NewGuid().ToString("N"), new[] {deck,deck}, 42,config,null,1);
+        Check(session.IsSa,"Replay test did not use SA");
         deadline = EditorApplication.timeSinceStartup + 60;
         nextAction = 0;
         EditorApplication.update += Tick;
@@ -39,20 +41,27 @@ public static class ReplayValidation
                 Check(ReplayRepository.FrameAt(copy, -1) == 0 && ReplayRepository.FrameAt(copy, double.MaxValue) == copy.frames.Count - 1, "Timeline boundaries");
                 string root = Path.GetFullPath(Path.Combine(".tools", "replay-validation", Guid.NewGuid().ToString("N")));
                 SamplePath = ReplayRepository.Save(copy, directory: root);
-                string commandFile=Path.Combine(root,"commands.mtgbr");
-                File.WriteAllBytes(commandFile,bytes);
-                var preview=ReplayRepository.ReadPreview(commandFile);
-                var commands=ReplayRepository.Load(commandFile);
-                try{Check(preview.duration==commands.Duration && commands.FrameCount==replay.FrameCount && commands.winnerSeat==2,"Command file preview, seek cache and winner");}
-                finally{commands.ReleaseCache();}
+                string snapshotFile=Path.Combine(root,"snapshots.mtgbr");
+                File.WriteAllBytes(snapshotFile,bytes);
+                var preview=ReplayRepository.ReadPreview(snapshotFile);
+                var snapshots=ReplayRepository.Load(snapshotFile);
+                try{Check(preview.duration==snapshots.Duration && snapshots.FrameCount==replay.FrameCount && snapshots.winnerSeat==2,"Snapshot file preview, timeline and winner");}
+                finally{snapshots.ReleaseCache();}
                 string duplicate = ReplayRepository.Save(copy, directory: root);
                 Check(duplicate != SamplePath && duplicate.EndsWith(" (1).mtgbr"), "Duplicate overwrote replay");
                 Check(ReplayRepository.Load(SamplePath).winnerSeat == 2, "Saved winner");
-                Check(ReferenceEquals(preview, ReplayRepository.ReadPreview(commandFile, true)), "Command preview was read twice");
+                Check(ReferenceEquals(preview, ReplayRepository.ReadPreview(snapshotFile, true)), "Snapshot preview was read twice");
                 var replaced = Path.Combine(root, "replacement.mtgbr");
                 File.WriteAllBytes(replaced, bytes);
                 var originalTime = File.GetLastWriteTimeUtc(replaced);
                 ReplayRepository.ReadPreview(replaced);
+                var legacy = System.Text.Encoding.ASCII.GetBytes("MTGBC1\n");
+                string unsupported = Path.Combine(root,"unsupported.mtgbr");
+                File.WriteAllBytes(unsupported,legacy);
+                Reject(()=>ReplayRepository.ReadPreview(unsupported));
+                Reject(()=>ReplayRepository.Load(unsupported));
+                Reject(()=>ReplayRepository.Decode(legacy));
+                Check(File.ReadAllBytes(unsupported).Length==legacy.Length,"Old file changed");
                 bytes[0] = 0; Reject(() => ReplayRepository.Decode(bytes));
                 File.WriteAllBytes(replaced, bytes);
                 File.SetLastWriteTimeUtc(replaced, originalTime.AddSeconds(2));
@@ -60,7 +69,7 @@ public static class ReplayValidation
                 File.Delete(replaced);
                 copy.version = 99; Reject(() => ReplayRepository.Encode(copy)); copy.version = 1;
                 copy.frames[1].time = -1; Reject(() => ReplayRepository.Encode(copy));
-                Finish("PASS: real Forge recording, immutable states, two viewpoints, per-game metadata, compressed roundtrip, filenames, duplicate suffix, seeking and invalid file rejection. " + SamplePath);
+                Finish("PASS: real SA recording, immutable states, two viewpoints, per-game metadata, compressed roundtrip, filenames, duplicate suffix, seeking and invalid file rejection. " + SamplePath);
                 return;
             }
             if (EditorApplication.timeSinceStartup < nextAction) return;

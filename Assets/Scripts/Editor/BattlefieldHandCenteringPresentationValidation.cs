@@ -14,7 +14,7 @@ public static class BattlefieldHandCenteringPresentationValidation
     static bool running;
     static void Check(bool value,string message){if(!value)throw new Exception(message);}
     static IEnumerator Frame(float t=.5f){yield return new WaitForSecondsRealtime(t);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
-    static ForgeSeatView Read(string file)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/"+file+".json"));
+    static DuelSeatView Read(string file)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/"+file+".json"));
     static Transform CanvasRoot=>GameObject.Find("Canvas").transform;
     static Rect Bounds(RectTransform r){var c=new Vector3[4];r.GetWorldCorners(c);return Rect.MinMaxRect(c.Min(v=>v.x),c.Min(v=>v.y),c.Max(v=>v.x),c.Max(v=>v.y));}
     static void Centered(RectTransform r){Check(Vector2.Distance(Bounds(r).center,Bounds((RectTransform)CanvasRoot).center)<1,"Window off center: "+r.name);}
@@ -26,9 +26,9 @@ public static class BattlefieldHandCenteringPresentationValidation
         Check(Vector2.Distance(center,text.rectTransform.rect.center)<.2f,"Visible life glyphs not centered");
         var position=plate.InverseTransformPoint(text.transform.TransformPoint(center));Check(Mathf.Abs(position.x-110)<.2f&&Mathf.Abs(position.y)<.2f,"Life region misplaced");
     }
-    public static void Run(){Check(Application.isPlaying,"Play Mode required");if(running)return;running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));}
-    static IEnumerator Guard(ForgeBattlefieldController ui){string locale=GamePreferences.Language;var test=Validate(ui);try{while(true){object next;try{if(!test.MoveNext())break;next=test.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt","PASS: zh/en/ja 1.3 text scale; actual life glyph meshes centered in the divider-to-edge region, no caption, 1/20/100/negative numbers; same-size 180-degree opponent hidden/revealed hands, inward hover with matching scale and exact face ordering over player HUD; native nine-card choice and synthetic dense fallback centered, modal above both hands, native library choice centered; view/restore keeps center and font; 575 IDs per player retained. Native requests replayed, expanded density/numeric cases are display adapters, no new Forge effect or network claims.");}finally{running=false;GamePreferences.SetLanguage(locale);ui.RestoreBattlefieldWindows();}}
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    public static void Run(){Check(Application.isPlaying,"Play Mode required");if(running)return;running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();ui.StartCoroutine(Guard(ui));}
+    static IEnumerator Guard(BattlefieldController ui){string locale=GamePreferences.Language;var test=Validate(ui);try{while(true){object next;try{if(!test.MoveNext())break;next=test.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt","PASS: zh/en/ja 1.3 text scale; actual life glyph meshes centered in the divider-to-edge region, no caption, 1/20/100/negative numbers; same-size 180-degree opponent hidden/revealed hands, inward hover with matching scale and exact face ordering over player HUD; native nine-card choice and synthetic dense fallback centered, modal above both hands, native library choice centered; view/restore keeps center and font; 575 IDs per player retained. Native requests replayed, expanded density/numeric cases are display adapters, no new Forge effect or network claims.");}finally{running=false;GamePreferences.SetLanguage(locale);ui.RestoreBattlefieldWindows();}}
+    static IEnumerator Validate(BattlefieldController ui){
         foreach(var locale in new[]{"zh-CN","en-US","ja-JP"}){
             GamePreferences.SetLanguage(locale);float deadline=Time.realtimeSinceStartup+20;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<deadline)yield return null;Check(GamePreferences.Ready,"Locale not ready");
             var mouse=UnityEngine.InputSystem.Mouse.current;if(mouse!=null){UnityEngine.InputSystem.InputSystem.QueueDeltaStateEvent(mouse.position,new Vector2(1,1));UnityEngine.InputSystem.InputSystem.Update();}
@@ -37,11 +37,11 @@ public static class BattlefieldHandCenteringPresentationValidation
                 var text=plate.Find("Life").GetComponent<Text>();foreach(var n in new[]{"20","1","100","-5"}){text.text=n;yield return Frame(.1f);Life(plate);}text.text="20";
             }
             var before=Read("Thoughtseize/before");ui.Present(before,1,true,_=>{},null,"");yield return Frame(1);
-            var own=CanvasRoot.Find("PlayerHandRoot").GetComponentsInChildren<ForgeBattlefieldCardPointer>().First();var size=((RectTransform)own.transform).rect.size;
+            var own=CanvasRoot.Find("PlayerHandRoot").GetComponentsInChildren<BattlefieldCardPointer>().First();var size=((RectTransform)own.transform).rect.size;
             foreach(var tile in CanvasRoot.Find("OpponentHandRoot").GetComponentsInChildren<Image>().Where(i=>i.name.StartsWith("OtherHand_"))){Check(Vector2.Distance(size,tile.rectTransform.rect.size)<.1f,"Hidden hand size differs");Check(Mathf.Abs(Mathf.DeltaAngle(tile.transform.eulerAngles.z,180))<=14.1f,"Hidden hand not inverted");}
             var choice=Read("Thoughtseize/choice");ui.Present(choice,1,true,_=>{},null,"");yield return Frame(1);
             foreach(var handName in new[]{"PlayerHandRoot","OpponentHandRoot"}){
-                bool top=handName=="OpponentHandRoot";var root=CanvasRoot.Find(handName);var cards=root.GetComponentsInChildren<ForgeBattlefieldCardPointer>().OrderBy(p=>p.transform.GetSiblingIndex()).ToArray();
+                bool top=handName=="OpponentHandRoot";var root=CanvasRoot.Find(handName);var cards=root.GetComponentsInChildren<BattlefieldCardPointer>().OrderBy(p=>p.transform.GetSiblingIndex()).ToArray();
                 Check(cards.All(p=>Vector2.Distance(size,((RectTransform)p.transform).rect.size)<.1f),"Hand sizes differ");
                 Check(root.GetSiblingIndex()>CanvasRoot.Find(top?"OpponentPlate":"PlayerPlate").GetSiblingIndex(),"Hand behind player HUD");
                 foreach(var card in new[]{cards.First(),cards.Last()}){
@@ -53,7 +53,7 @@ public static class BattlefieldHandCenteringPresentationValidation
                     card.OnPointerExit(new PointerEventData(EventSystem.current));yield return Frame(.4f);
                 }
             }
-            var denseHand=Read("Thoughtseize/choice");var hand=denseHand.players[1].hand.ToList();for(int i=0;i<6;i++){var c=JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(hand[0]));c.id=900000+i;hand.Add(c);}denseHand.players[1].hand=hand.ToArray();denseHand.players[1].handCount=hand.Count;
+            var denseHand=Read("Thoughtseize/choice");var hand=denseHand.players[1].hand.ToList();for(int i=0;i<6;i++){var c=JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(hand[0]));c.id=900000+i;hand.Add(c);}denseHand.players[1].hand=hand.ToArray();denseHand.players[1].handCount=hand.Count;
             ui.Present(denseHand,1,true,_=>{},null,"");yield return Frame(1);var window=GameObject.Find("CardSelection").GetComponent<RectTransform>();Centered(window);var overlay=CanvasRoot.Find("CardSelectionOverlay");foreach(var name in new[]{"PlayerHandRoot","OpponentHandRoot"})Check(overlay.GetSiblingIndex()>CanvasRoot.Find(name).GetSiblingIndex(),"Hand covers selection");
             var title=window.Find("Title").GetComponent<Text>();int font=title.fontSize;ui.ViewBattlefield();ui.RestoreBattlefieldWindows();yield return Frame();Centered(window);Check(title.fontSize==font,"Restore changes font");
             if(locale=="zh-CN")ScreenCapture.CaptureScreenshot(Output+"/centered-hand-list.png");

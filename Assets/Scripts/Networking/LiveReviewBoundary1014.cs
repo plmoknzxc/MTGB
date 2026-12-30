@@ -115,18 +115,18 @@ public sealed class LiveReviewBoundary1014 : MonoBehaviour
             if(service.LobbyState.playDrawChooserSeat==1)service.ChoosePlayDraw(true);
             else second.Send(OnlineProtocol.ChoosePlayDraw,new OnlinePlayDrawMessage{firstPlayerSeat=1});
         }
-        yield return Wait(()=>service.ForgeView?.forge?.players?.Length==2&&UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()!=null,65);
+        yield return Wait(()=>service.DuelView?.forge?.players?.Length==2&&UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()!=null,65);
         yield return Wait(()=>service.InteractionState==OnlineClientInteractionState.Idle);
-        Check(service.ForgeView?.forge?.players?.Length==2,"No live view");
-        Check(service.ForgeView.forge.players.All(p=>(p.reviewLibrary?.Length??0)==0),"Library exposed before game ended");
+        Check(service.DuelView?.forge?.players?.Length==2,"No live view");
+        Check(service.DuelView.forge.players.All(p=>(p.reviewLibrary?.Length??0)==0),"Library exposed before game ended");
         service.Concede();
         yield return Wait(()=>service.EndReview!=null,20);
         Check(service.EndReview!=null,"No end review");
         yield return new WaitForSecondsRealtime(1);
-        Check(ForgeBattlefieldController.IsBattlefieldSceneActive,"Auto-left battlefield");
+        Check(BattlefieldController.IsBattlefieldSceneActive,"Auto-left battlefield");
         Check(!service.IsInMatch&&service.EndReview.winnerSeat==2,"Wrong result");
         Check(!service.CanSubmitRuleAction,"Result screen permits rule actions");
-        var players=service.ForgeView.forge.players;
+        var players=service.DuelView.forge.players;
         Check(players.Length==2,"Final view lost a player");
         var mine=players.First(p=>p.seat==1);var theirs=players.First(p=>p.seat==2);
         Check(mine.reviewLibrary?.Length==mine.libraryCount&&mine.reviewLibrary.Length>0,"Own remaining library unavailable");
@@ -150,9 +150,9 @@ public sealed class LiveReviewBoundary1014 : MonoBehaviour
         Check(afterQuitViewer.welcome.seat>2&&afterQuitViewer.ended.finalView.forge.players.All(p=>p.hand.Length==0&&(p.reviewLibrary?.Length??0)==0),"Late join after opponent exit lost review or exposed private cards");
         Check(service.EndReplayDecided==AutomaticCase,"Replay decision mode wrong");
         ScreenCapture.CaptureScreenshot("D:/project/MTGB/.tools/live-fixes-1014/end-result"+(AutomaticCase?"-auto":"")+".png");yield return new WaitForEndOfFrame();
-        var controller=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        var result=(RectTransform)typeof(ForgeBattlefieldController).GetField("endDialog",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(controller);
-        var leave=(UnityEngine.UI.Button)typeof(ForgeBattlefieldController).GetField("leaveReviewButton",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(controller);
+        var controller=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        var result=(RectTransform)typeof(BattlefieldController).GetField("endDialog",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(controller);
+        var leave=(UnityEngine.UI.Button)typeof(BattlefieldController).GetField("leaveReviewButton",BindingFlags.NonPublic|BindingFlags.Instance).GetValue(controller);
         Check(GameObject.Find("ReviewBar")==null&&!leave.gameObject.activeSelf,"Unexpected top bar/early leave button");
         result.Find("继续查看").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
         Check(!result.gameObject.activeSelf&&leave.gameObject.activeSelf,"Continue did not enter inspection");
@@ -165,11 +165,11 @@ public sealed class LiveReviewBoundary1014 : MonoBehaviour
         leave.onClick.Invoke();
         if(!AutomaticCase)service.DecideEndReplay(true);yield return Wait(()=>service.EndReplayStatus=="录像已保存",20);
         Check(service.EndReplayStatus=="录像已保存","Replay save failed: "+service.EndReplayStatus);
-        Check(ForgeBattlefieldController.IsBattlefieldSceneActive,"Saving replay left review");
+        Check(BattlefieldController.IsBattlefieldSceneActive,"Saving replay left review");
         result.Find(service.EndReview.series?.betweenGames == true ? "前往换备" : "返回房间").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();yield return new WaitForSecondsRealtime(1);
         Check(service.IsOnline&&service.HasJoinedLobby,"Leaving battlefield disconnected the room");
         Check(AutomaticCase?UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="Main"&&!service.IsOnline:OnlineLobbyPanel.HasBattlefieldLobby&&service.LobbyState.series.betweenGames,"Manual exit/sideboard transition failed");
-        File.WriteAllText(Output,"PASS: real host + opponent + observer; real Forge concession; centered result retained in battlefield; own hand/library/deck; opponent/observer privacy; read-only result; "+(AutomaticCase?"automatic replay save and explicit room exit":"manual replay save; actual leave-battlefield button retains room and enters sideboarding; late native review spectator, private projection, directory state"));
+        File.WriteAllText(Output,"PASS: real host + opponent + observer; real SA concession; centered result retained in battlefield; own hand/library/deck; opponent/observer privacy; read-only result; "+(AutomaticCase?"automatic replay save and explicit room exit":"manual replay save; actual leave-battlefield button retains room and enters sideboarding; late native review spectator, private projection, directory state"));
     }
 }
 #endif

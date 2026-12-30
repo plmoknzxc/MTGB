@@ -74,7 +74,7 @@ public static class KeywordGlossaryValidation
     [Serializable] private sealed class Fixtures { public Fixture[] entries; }
     private static int CheckActualTranslations()
     {
-        var data=JsonUtility.FromJson<Fixtures>(File.ReadAllText("Tools/ForgeBridge/KeywordMechanicFixtures.json"));
+        var data=JsonUtility.FromJson<Fixtures>(File.ReadAllText("Tools/CardData/KeywordMechanicFixtures.json"));
         foreach(var row in data.entries)
         {
             var card=new CardDefinition {cardName=row.card};

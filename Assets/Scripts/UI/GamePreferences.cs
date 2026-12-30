@@ -167,6 +167,10 @@ public sealed class GamePreferences : MonoBehaviour
 #else
         if(instance != null) return;
         var go=new GameObject("GamePreferences"); DontDestroyOnLoad(go); instance=go.AddComponent<GamePreferences>();
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        if (!Application.isBatchMode && !ReplayExportWorker.IsWorker && !OnlineMatchService.HasArgument("-mtgb-server"))
+            go.AddComponent<DesktopFramePacing>();
+#endif
 #endif
     }
 
@@ -380,9 +384,33 @@ public sealed class GamePreferences : MonoBehaviour
     }
     static string TranslateText(string source,int depth,bool native=false)
     {
+        if(string.IsNullOrEmpty(source))return source;
         var exact=table?.GetEntry(source); if(!string.IsNullOrEmpty(exact?.LocalizedValue)) return exact.LocalizedValue;
         if(aliases.TryGetValue(source,out var localized))return localized;
+        if(native && NativeSelectionText.TryScriptPrompt(source,null,out var scriptText))return scriptText;
         if(native&&NativeMessageText.TryTranslate(source,out var structured))return structured;
+        if(native&&NativeSelectionText.TryTranslate(source,out var selection))return selection;
+        if(native && Language=="zh-CN" && depth<2) {
+            // The bridge decorates a complete instruction with a visible source or selection state.
+            int divider=source.IndexOf(" — ",StringComparison.Ordinal);
+            if(divider>0 && source.IndexOf('\n')<0) {
+                string head=source.Substring(0,divider),body=source.Substring(divider+3);
+                if(TryObjectName(head,out var sourceName) || Regex.IsMatch(head,@"^[\u3400-\u9fff·「」（） ()0-9]+$")) {
+                    string result=TranslateText(body,depth+1,true);
+                    if(result!=body)return sourceName+" — "+result;
+                }
+            }
+            const string bottom="[已选回牌库底] ";
+            if(source.StartsWith(bottom,StringComparison.Ordinal))return bottom+NativeText(source.Substring(bottom.Length));
+            if(source[0]=='{' || source[0]=='[' || source[0]=='-' || source[0]=='+') {
+                var activated=Regex.Match(source,@"^(?<cost>(?:\{[^{}\s]+\}(?:, )?)+|\[[+−-]?\d+\]|[+−-]\d+): (?<effect>[^\r\n]+)\z");
+                if(activated.Success) {
+                    string ability=activated.Groups["effect"].Value;
+                    string localizedAbility=TranslateText(ability,depth+1,true);
+                    if(localizedAbility!=ability)return activated.Groups["cost"].Value+"："+localizedAbility;
+                }
+            }
+        }
         foreach(var format in formats)
         {
             Match match;
@@ -405,6 +433,16 @@ public sealed class GamePreferences : MonoBehaviour
             return mana.Groups["cost"].Value+(Language=="ja-JP"?mana.Groups["symbols"].Value.Trim()+"を加える。":"加"+mana.Groups["symbols"].Value.Trim()+"。");
         if(Ready && Language!="en-US" && PublishedAbilityText.TryLookup(source,out string rule))return rule;
         string name=TranslateNativeIdentity(source);
+        if(name==source && depth==0 && Language=="zh-CN" && source.IndexOf(". ",StringComparison.Ordinal)>=0) {
+            // A callback can append another complete instruction or result to
+            // a known rule. Keep a compound message only if every part resolves.
+            var clauses=Regex.Split(source,@"(?<=\.)[ \t]+(?=[A-Z])");
+            if(clauses.Length>1) {
+                var rendered=Array.ConvertAll(clauses,part=>TranslateText(part,depth+1,true));
+                if(rendered.All(part=>Regex.IsMatch(part,@"[\u3400-\u9fff]")&&!BattleTextDiagnostics.HasEnglishProse(part)))
+                    return string.Join("\n",rendered);
+            }
+        }
         if(Ready&&Language!="en-US"&&name==source&&Regex.IsMatch(Regex.Replace(source,@"\{[^}]*\}|<[^>]*>",""),@"[A-Za-z]{2,}"))RememberUntranslated(source);
         return name;
     }
@@ -468,6 +506,8 @@ public sealed class GamePreferences : MonoBehaviour
             }
             value=string.Join("\n",lines);
         }
+        if(Ready && Language=="zh-CN" && BattleTextDiagnostics.HasEnglishProse(value))
+            value=NativeMessageText.RenderDecorated(source,value);
         value=DisplayCardIdentities(value);
         BattleTextDiagnostics.Record("native",source,value);
         return value;
@@ -478,6 +518,7 @@ public sealed class GamePreferences : MonoBehaviour
         if(source.Length>2048)source=source.Substring(0,2048);
         untranslatedNative.Add(source);
     }
+    internal static string NativeFragment(string text) => TranslateText(text,1,true);
     internal static bool IsCardIdentity(string value)
     {
         string name=Regex.Replace(value??"",@" \([0-9]+\)$","");
@@ -547,6 +588,13 @@ public sealed class GamePreferences : MonoBehaviour
         if(ruleCatalog!=cards){nativeRules.Clear();ruleCatalog=cards;}
         if(Ready&&ruleRevision==CardDatabaseRepository.CatalogRevision&&nativeRules.TryGetValue(display,out var text))return text;
         text=NativeText(display);
+        if(Language=="zh-CN") {
+            if(text.Contains(" VERT "))text=text.Replace(" VERT "," ｜ ");
+            if(text.Contains("//Level_")) {
+                text=Regex.Replace(text,@"(等级\s*(\d+))\r?\n//Level_\2//(?=\r?$)","$1",RegexOptions.Multiline);
+                text=Regex.Replace(text,@"^//Level_(\d+)//\r?$","等级 $1",RegexOptions.Multiline);
+            }
+        }
         if(Ready&&CardDatabaseRepository.LoadedCatalog!=null){
             if(ruleRevision!=CardDatabaseRepository.CatalogRevision){nativeRules.Clear();ruleRevision=CardDatabaseRepository.CatalogRevision;}
             if(nativeRules.Count>=2048)nativeRules.Clear();
@@ -558,7 +606,7 @@ public sealed class GamePreferences : MonoBehaviour
     {
         display=RuleText(display);
         if(Ready&&Language!="en-US"&&BattleTextDiagnostics.HasEnglishProse(display)) {
-            BattleTextDiagnostics.Record("catalog-rules",source,display,new ForgeCardView{name=name,printingKey=printing});
+            BattleTextDiagnostics.Record("catalog-rules",source,display,new DuelCardView{name=name,printingKey=printing});
         }
         return display;
     }

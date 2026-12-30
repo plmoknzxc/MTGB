@@ -7,7 +7,8 @@ internal sealed class SealedPackPicker
 {
     internal readonly RectTransform Root;
     private readonly string[] sets;
-    private readonly Text[] captions;
+    private readonly Text[] captions, headings;
+    private bool rounds;
     private readonly Func<string[],string> title;
     private readonly Text count;
     private readonly Button fill;
@@ -23,6 +24,7 @@ internal sealed class SealedPackPicker
         this.title = title ?? (codes => SealedPool.Title(SealedPool.FormatId, codes));
         sets = new string[packCount];
         captions = new Text[packCount];
+        headings = new Text[packCount];
         Root = ReplayWidgets.Rect(parent, "SealedPackPicker", 0, 0, 756, 282);
         bool draftRow = packCount == LimitedDraft.Rounds;
         int headingY = draftRow ? 48 : 113;
@@ -35,11 +37,12 @@ internal sealed class SealedPackPicker
             int x = draftRow ? (i - 1) * 252 : i % 2 == 0 ? -191 : 191;
             int y = 50 - i / 2 * 72;
             int width = draftRow ? 234 : 268;
-            ReplayWidgets.Label(Root, $"第 {i + 1} 包", draftRow ? x : x - 140, draftRow ? -6 : y,
-                draftRow ? width : 82, draftRow ? 30 : 46, 18).color = MenuVisualTheme.Stone;
+            headings[i] = ReplayWidgets.Label(Root, "", draftRow ? x : x - 140, draftRow ? -6 : y,
+                draftRow ? width : 82, draftRow ? 30 : 46, 18);
+            headings[i].color = MenuVisualTheme.Stone;
             int index = i;
             var slot = ReplayWidgets.Button(Root, "选择系列", draftRow ? x : x + 42, draftRow ? -48 : y, width, () =>
-                SealedEditionPicker.Show(Root, index + 1, sets[index], code => Select(index, code), allowed));
+                SealedEditionPicker.Show(Root, rounds ? 0 : index + 1, sets[index], code => Select(index, code), allowed));
             slot.name = $"Pack{i + 1}";
             slot.GetComponent<RectTransform>().sizeDelta = new Vector2(width, 46);
             MenuVisualTheme.StyleDeckTool(slot);
@@ -67,14 +70,18 @@ internal sealed class SealedPackPicker
         changed?.Invoke();
     }
 
-    internal void Refresh()
+    internal void Refresh(bool? useRounds = null)
     {
+        rounds = useRounds ?? rounds;
+        string unit = rounds ? "轮" : "包";
         if (lastEdition == null || !sets.Contains(lastEdition))
             lastEdition = sets.FirstOrDefault(code => code != null);
-        for (int i = 0; i < sets.Length; i++)
+        for (int i = 0; i < sets.Length; i++) {
+            headings[i].text = $"第 {i + 1} {unit}";
             captions[i].text = sets[i] == null ? GamePreferences.T("选择系列") : SealedEditionPicker.Caption(sets[i]);
+        }
         int used = sets.Count(code => code != null);
-        count.text = used == 0 ? $"已选 0 / {sets.Length} 包" : $"{title(sets)}　{used} / {sets.Length} 包";
+        count.text = used == 0 ? $"已选 0 / {sets.Length} {unit}" : $"{title(sets)}　{used} / {sets.Length} {unit}";
         fill.interactable = used > 0 && used < sets.Length;
     }
 }

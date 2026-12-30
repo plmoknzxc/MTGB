@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public sealed class BattlefieldHudGraphic : Image
 {
     internal const float EntryRadius=15;
-    public enum Surface { Journal, Record, Stack, StackHeader, Entry, Phase, Seat, Portrait, Tray, Rail, JournalHeader, OpponentTray }
+    public enum Surface { Journal, Record, Stack, StackHeader, Entry, Phase, Seat, Portrait, Tray, Rail, JournalHeader, OpponentTray, StatusFilter, StackLink }
 
     MenuThemeStyle theme;
     Surface surface;
@@ -15,7 +15,8 @@ public sealed class BattlefieldHudGraphic : Image
     Vector2 inkUv;
     bool targetable;
     float recordOpen;
-    bool UsesPlainTexture => surface is Surface.Seat or Surface.Portrait or Surface.Phase or Surface.Entry or Surface.Rail;
+    bool UsesPlainTexture => surface is Surface.Seat or Surface.Portrait or Surface.Phase or Surface.Entry or Surface.Record or Surface.Rail
+        or Surface.Journal or Surface.Stack or Surface.StatusFilter or Surface.StackLink;
     public override Texture mainTexture => UsesPlainTexture ? Texture2D.whiteTexture : base.mainTexture;
 
     internal void SetRecordOpen(float progress)
@@ -58,7 +59,7 @@ public sealed class BattlefieldHudGraphic : Image
         graphic.trim = accent;
         graphic.targetable = targetable;
         string name = part switch {
-            Surface.Journal => "Journal", Surface.Stack => "Stack", Surface.Portrait => "Avatar",
+            Surface.Portrait => "Avatar",
             Surface.Phase => "Phase", Surface.Seat => "Seat", Surface.Tray or Surface.OpponentTray => "Hand",
             Surface.Rail => "HandRail", _ => "Ink"
         };
@@ -95,7 +96,7 @@ public sealed class BattlefieldHudGraphic : Image
             }
             print.texture=style.Load<Texture2D>(style.DuelSeatBackdrop);
             print.enabled=print.texture!=null;
-            print.color=new Color(1,1,1,.60f);
+            print.color=new Color(1,1,1,.21f);
         }
         graphic.SetVerticesDirty();
     }
@@ -121,66 +122,114 @@ public sealed class BattlefieldHudGraphic : Image
             case Surface.Portrait:
                 DrawPortraitRim(mesh,r);
                 return;
+            case Surface.Journal:
+            case Surface.Stack:
+                DrawSidePanel(mesh,r);
+                return;
             case Surface.JournalHeader:
             case Surface.StackHeader:
                 DrawHorizon(mesh, r);
                 return;
             case Surface.Record:
-                Color wash=Color.Lerp(theme.ControlEdge,trim,.32f),fade=wash;
-                wash.a=.045f+recordOpen*.03f;fade.a=.008f;
-                mesh.AddVert(new Vector2(r.xMin,r.yMin),fade,inkUv);
-                mesh.AddVert(new Vector2(r.xMin,r.yMax),wash,inkUv);
-                mesh.AddVert(new Vector2(r.xMax,r.yMax),wash,inkUv);
-                mesh.AddVert(new Vector2(r.xMax,r.yMin),fade,inkUv);
-                mesh.AddTriangle(0,1,2);mesh.AddTriangle(0,2,3);
-                Color seam=theme.ControlEdge;seam.a=.24f+.13f*recordOpen;
-                Rule(mesh,r.xMin+8,r.xMax-8,r.yMin+1,1,seam);
+                DrawInset(mesh,r,new Color32(32,34,41,255),
+                    Color.Lerp(new Color32(63,66,77,255),trim,recordOpen*.40f));
+                return;
+            case Surface.StatusFilter:
+                // The button supplies the hover and pressed fills behind this rim.
+                DrawInset(mesh,r,Color.clear,targetable?trim:new Color32(75,78,87,255));
+                return;
+            case Surface.StackLink:
+                DrawInset(mesh,r,new Color32(34,37,45,255),
+                    Color.Lerp(new Color32(60,63,73,255),trim,.19f));
                 return;
             case Surface.Entry:
-                Color upper=Color.Lerp(theme.ArchivePanel,trim,targetable?.22f:.085f);
-                Color lower=Color.Lerp(theme.SectionFill,Color.black,.14f);
-                Color rim=Color.Lerp(theme.ControlEdge,trim,.30f);
-                rim.a=targetable?.57f:.27f;
-                StackSurfaceMesh.Draw(mesh,r,Rect.zero,EntryRadius,1,upper,lower,rim);
+                if(targetable){
+                    Color highlight=Color.Lerp(new Color32(32,34,41,255),trim,.12f);
+                    StackSurfaceMesh.Draw(mesh,r,Rect.zero,EntryRadius,1,highlight,highlight,trim);
+                }
                 return;
         }
         base.OnPopulateMesh(mesh);
-        if((surface is Surface.Tray or Surface.OpponentTray) && theme.HandFrame == null)DrawTrayBinding(mesh,r);
-        if(surface==Surface.Journal){
-            Color seam=theme.ControlEdge;seam.a=.32f;
-            float left=r.xMin+3,right=r.xMax-3,top=r.yMax-2,bottom=r.yMin+2;
-            Rule(mesh,left+7,right-7,top,1,seam);
-            Rule(mesh,left+7,right-7,bottom,1,seam);
-            for(int side=0;side<2;side++){
-                float x=side==0?left:right,inward=side==0?1:-1;
-                Line(mesh,new Vector2(x,top-7),new Vector2(x+7*inward,top),1,seam);
-                Line(mesh,new Vector2(x,bottom+7),new Vector2(x+7*inward,bottom),1,seam);
-            }
+        if((surface is Surface.Tray or Surface.OpponentTray) && theme.HandFrame==null)
+            DrawPanelEdge(mesh,r);
+    }
+
+    // A single inset with clipped corners, kept inside its scroll mask.
+    void DrawInset(VertexHelper mesh,Rect r,Color fill,Color edge)
+    {
+        float cut=Mathf.Min(5,Mathf.Min(r.width,r.height)*.25f);
+        float line=1f/Mathf.Max(.6f,canvas==null?1:canvas.scaleFactor);
+        void Point(float x,float y,float dx,float dy){
+            var p=new Vector2(x,y);
+            var q=p+new Vector2(dx,dy)*line;
+            mesh.AddVert(p,edge,inkUv);
+            mesh.AddVert(q,edge,inkUv);
+            mesh.AddVert(q,fill,inkUv);
+        }
+        const float bevel=.4142f;
+        Point(r.xMin+cut,r.yMax,bevel,-1);
+        Point(r.xMax-cut,r.yMax,-bevel,-1);
+        Point(r.xMax,r.yMax-cut,-1,-bevel);
+        Point(r.xMax,r.yMin+cut,-1,bevel);
+        Point(r.xMax-cut,r.yMin,-bevel,1);
+        Point(r.xMin+cut,r.yMin,bevel,1);
+        Point(r.xMin,r.yMin+cut,1,bevel);
+        Point(r.xMin,r.yMax-cut,1,-bevel);
+        for(int i=0;i<24;i+=3){
+            int next=(i+3)%24;
+            mesh.AddTriangle(i,next,next+1);
+            mesh.AddTriangle(i,next+1,i+1);
+            if(i>0&&next!=0&&fill.a>0)mesh.AddTriangle(2,i+2,next+2);
         }
     }
 
-    void DrawTrayBinding(VertexHelper mesh,Rect r)
+    void DrawSidePanel(VertexHelper mesh,Rect r)
     {
-        Color rim=Color.Lerp(theme.ControlEdge,theme.ArchivePaper,.22f);
-        rim.a=.78f;
-        Color glint=Color.Lerp(trim,theme.ArchivePaper,.34f);
-        bool tide=theme.Id=="wandering-emperor-tidelights";
+        // Only the header picks up the table colour. Card names behind the
+        // stack must not bleed through the two columns of text.
+        Color top=Color.Lerp(new Color32(35,37,45,255),theme.ArchivePanel,.14f);
+        Color body=new Color32(22,24,30,255);
+        Color foot=new Color32(18,20,26,255);
+        top.a=.96f;
+        float cut=Mathf.Min(6,Mathf.Min(r.height,r.width)*.15f);
+        void Span(float y,float inset,Color tint)
+        {
+            int n=mesh.currentVertCount;
+            mesh.AddVert(new Vector2(r.xMin+inset,y),tint,inkUv);
+            mesh.AddVert(new Vector2(r.xMax-inset,y),tint,inkUv);
+            if(n==0)return;
+            mesh.AddTriangle(n-2,n,n+1);
+            mesh.AddTriangle(n-2,n+1,n-1);
+        }
+        Span(r.yMax-1.5f,cut+1.5f,top);
+        Span(r.yMax-cut-1.5f,1.5f,top);
+        Span(r.yMax-Mathf.Min(60,r.height*.75f),1.5f,body);
+        Span(r.yMin+cut+1.5f,1.5f,foot);
+        Span(r.yMin+1.5f,cut+1.5f,foot);
+        DrawPanelEdge(mesh,r,true);
+    }
+
+    void DrawPanelEdge(VertexHelper mesh,Rect r,bool sidePanel=false)
+    {
+        // One continuous edge with short accent tips. The captions sit directly
+        // on the theme artwork, including when the hand is folded.
+        Color rim=Color.Lerp(theme.ControlEdge,theme.ArchivePaper,.18f);
+        rim.a=sidePanel?.14f:.62f;
+        Color glint=Color.Lerp(trim,theme.ArchivePaper,.23f);
+        glint.a=sidePanel?.42f:.9f;
+        float tip=Mathf.Min(sidePanel?18:30,r.width*.2f);
         for(int side=0;side<2;side++){
             float dx=side==0?1:-1,x=side==0?r.xMin+1.5f:r.xMax-1.5f;
-            Line(mesh,new Vector2(x,r.yMin+7),new Vector2(x,r.yMax-7),1.8f,rim);
+            Line(mesh,new Vector2(x,r.yMin+7.5f),new Vector2(x,r.yMax-7.5f),1.25f,rim);
             for(int end=0;end<2;end++){
                 float dy=end==0?1:-1,y=end==0?r.yMin+1.5f:r.yMax-1.5f;
                 Vector2 P(float a,float b)=>new(x+dx*a,y+dy*b);
-                Line(mesh,P(0,6),P(6,0),2,glint);
-                Line(mesh,P(6,0),P(34,0),2,glint);
-                if(tide){
-                    Line(mesh,P(4,17),P(4,6),1,rim);
-                    Line(mesh,P(4,6),P(18,6),1,rim);
-                }else Line(mesh,P(4,16),P(16,4),1.6f,rim);
+                Line(mesh,P(0,6),P(6,0),1.8f,glint);
+                Line(mesh,P(6,0),P(tip,0),1.8f,glint);
             }
         }
-        Rule(mesh,r.xMin+34,r.xMax-34,r.yMax-1.5f,1.4f,rim);
-        Rule(mesh,r.xMin+34,r.xMax-34,r.yMin+1.5f,1.4f,rim);
+        Rule(mesh,r.xMin+1.5f+tip,r.xMax-1.5f-tip,r.yMax-1.5f,1.25f,rim);
+        Rule(mesh,r.xMin+1.5f+tip,r.xMax-1.5f-tip,r.yMin+1.5f,1.25f,rim);
     }
 
     void DrawSourceRail(VertexHelper mesh,Rect r)
@@ -220,7 +269,7 @@ public sealed class BattlefieldHudGraphic : Image
     {
         float left=r.xMin, right=r.xMax, top=r.yMax, bottom=r.yMin;
         const float cut=SeatBackdropGraphic.Corner;
-        Color light=Color.Lerp(theme.ArchivePanel,trim,.14f), dark=Color.Lerp(theme.SectionFill,Color.black,.28f);
+        Color light=Color.Lerp(theme.ArchivePanel,trim,.08f), dark=Color.Lerp(theme.SectionFill,Color.black,.28f);
         light.a=.98f;dark.a=.97f;
         mesh.AddVert(new Vector2(left,top),light,inkUv);
         mesh.AddVert(new Vector2(right-cut,top),dark,inkUv);
@@ -241,18 +290,11 @@ public sealed class BattlefieldHudGraphic : Image
     // One continuous ground for the readout and its optional action row.
     void DrawPhasePlate(VertexHelper mesh, Rect r)
     {
-        Color light=Color.Lerp(theme.ArchivePanel,trim,.11f);
-        Color dark=Color.Lerp(theme.SectionFill,Color.black,.32f);
+        Color light=Color.Lerp(theme.ArchivePanel,trim,.065f);
+        Color dark=Color.Lerp(theme.SectionFill,Color.black,.24f);
         light.a=dark.a=.98f;
-        mesh.AddVert(new Vector2(r.xMin,r.yMax),light,inkUv);
-        mesh.AddVert(new Vector2(r.xMax,r.yMax),dark,inkUv);
-        mesh.AddVert(new Vector2(r.xMax,r.yMin),dark,inkUv);
-        mesh.AddVert(new Vector2(r.xMin,r.yMin),Color.Lerp(light,dark,.72f),inkUv);
-        mesh.AddTriangle(0,1,2);mesh.AddTriangle(0,2,3);
-        Color seam=theme.ControlEdge;seam.a=.46f;
-        Rule(mesh,r.xMin,r.xMax,r.yMax-1,1,seam);
-        Rule(mesh,r.xMin,r.xMax,r.yMin+1,1,seam);
-        Rule(mesh,r.xMin,r.xMin+27,r.yMax-1,2,trim);
+        StackSurfaceMesh.Draw(mesh,r,Rect.zero,8,1,light,dark,Color.clear);
+        DrawPanelEdge(mesh,r);
     }
 
     void DrawPortraitRim(VertexHelper mesh, Rect r)
@@ -295,8 +337,7 @@ public sealed class BattlefieldHudGraphic : Image
             for (int x = 0; x < 4; x++)
             {
                 float u = x / 3f;
-                float alpha = x switch { 0 => .15f, 1 => .29f, 2 => .77f, _ => .53f };
-                if(surface==Surface.JournalHeader&&x>=2)alpha*=.55f;
+                float alpha = x switch { 0 => .08f, 1 => .14f, 2 => .39f, _ => .26f };
                 alpha *= y == 0 ? 0 : y == 1 ? .72f : 1f;
                 mesh.AddVert(new Vector2(r.xMin + u*r.width, r.yMin + v*r.height), new Color(1,1,1,alpha),
                     new Vector2(Mathf.Lerp(uv.x,uv.z,start + u*fraction),Mathf.Lerp(uv.y,uv.w,v)));

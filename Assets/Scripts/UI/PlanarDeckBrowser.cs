@@ -48,7 +48,7 @@ public sealed class PlanarDeckBrowser : MonoBehaviour
     void Build(string initial)
     {
         var names = new HashSet<string>(Names, StringComparer.Ordinal);
-        cards = CardDatabaseRepository.LoadAll().Where(c => !c.forgeAmbiguous && names.Contains(c.cardName))
+        cards = CardDatabaseRepository.LoadAll().Where(c => !c.printingAmbiguous && names.Contains(c.cardName))
             .GroupBy(c => c.cardName).ToDictionary(g => g.Key, g => g.First());
         var shade = ReplayWidgets.Panel(transform, "Backdrop", 0, 0, 0, 0, new Color(.025f,.024f,.04f,.82f));
         shade.anchorMin = Vector2.zero; shade.anchorMax = Vector2.one;

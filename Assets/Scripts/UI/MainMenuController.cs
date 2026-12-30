@@ -114,7 +114,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         }
         RefreshDeckDropdown(currentDeck?.name);UpdateDeleteDeckButton();
     }
-    private void OnApplicationFocus(bool focused){if(focused){nextDeckScan=0;RefreshDeckFiles();}}
+    private void OnApplicationFocus(bool focused){if(focused)nextDeckScan=0;}
     private Action pendingUnsavedProceed;
     private Action pendingUnsavedCancel;
     private Action pendingDataEntry;
@@ -196,7 +196,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         }
         Debug.Log($"[Startup] Localized menu ready: {startupTimer.ElapsedMilliseconds} ms; locale={GamePreferences.Language}");
         if (ReplayBrowser.ReopenOnReturn) { ReplayBrowser.ReopenOnReturn = false; OnReplays(); }
-        EnsureCollectionIndex();
+        if (IsDeckBuilderVisible()) EnsureCollectionIndex();
     }
 
     private static bool ReturningToPuzzlePage => OnlineMatchService.Instance?.EditingCurrentPuzzle.HasValue == true
@@ -221,7 +221,11 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     private void Update()
     {
-        if(Time.unscaledTime>=nextDeckScan){nextDeckScan=Time.unscaledTime+1;RefreshDeckFiles();}
+        if (Time.unscaledTime >= nextDeckScan)
+        {
+            nextDeckScan = Time.unscaledTime + 1;
+            if (IsDeckBuilderVisible()) RefreshDeckFiles();
+        }
         DismissQuantityControlsFromPointer();
         if (hoveredTile == null || previewVisible) return;
         if (Time.unscaledTime - hoverStartedAt < (detailsCollapsed ? .55f : HoverPreviewDelay)) return;
@@ -314,7 +318,7 @@ public sealed partial class MainMenuController : MonoBehaviour
 
         if (folderText != null)
         {
-            folderText.text = $"Forge: {ForgeCardCatalog.Root}\nDecks: {DeckRepository.DeckRoot}";
+            folderText.text = $"卡牌资料: {CardDataFiles.Root}\nDecks: {DeckRepository.DeckRoot}";
         }
 
         if (countInput != null && string.IsNullOrWhiteSpace(countInput.text))
@@ -410,7 +414,7 @@ public sealed partial class MainMenuController : MonoBehaviour
             try{await editorRules;}catch(Exception error){Debug.LogWarning("Deck construction metadata: "+error.Message);}
             if(this==null)return;
             dataReady = true;
-            EnsureCollectionIndex();
+            if (IsDeckBuilderVisible()) EnsureCollectionIndex();
 
             loadingStatus.gameObject.SetActive(false);
             Debug.Log($"[Startup] Data ready: {timer.ElapsedMilliseconds} ms; cards={cards.Count}; catalog tiles={collectionContent.childCount}");
@@ -455,6 +459,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         companionCandidates=null;attractionCandidates=null;contraptionCandidates=null;
         cachedCollectionQuery = null;
 
+        deckDirectoryRevision=DeckRepository.DirectoryRevision();
         decks.Clear();
         decks.AddRange(DeckRepository.LoadAll());
         if (decks.Count == 0 && cards.Count > 0 && !DeckRepository.WasExplicitlyEmptied)
@@ -529,6 +534,7 @@ public sealed partial class MainMenuController : MonoBehaviour
         RefreshCommanderEntry();
         RefreshDeckSortControls();
         RefreshDeckFormatControl();
+        RefreshAdvancedSearchButton();
         bool repaintArtwork=artworkLanguage!=GamePreferences.Language;
         artworkLanguage=GamePreferences.Language;
         if(repaintArtwork)detailTokenArtCard=null;
@@ -585,8 +591,11 @@ public sealed partial class MainMenuController : MonoBehaviour
     private void RefreshAdvancedSearchButton()
     {
         if (advancedSearchButton == null) return;
-        MenuVisualTheme.StyleSearchButton(advancedSearchButton,
-            advancedSearch.HasSearchOptions || advancedSearch.CommanderFit || advancedSearch.CompanionFit);
+        bool active=advancedSearch.HasSearchOptions || advancedSearch.CommanderFit || advancedSearch.CompanionFit;
+        MenuVisualTheme.StyleSearchButton(advancedSearchButton,active);
+        var label=advancedSearchButton.GetComponentInChildren<Text>(true);
+        label.GetComponent<PreferenceText>().Literal=true;
+        label.text=active ? DeckCompanion.Text("已应用筛选","Filters on","絞り込み中") : GamePreferences.T("高级搜索");
     }
 
     private void ApplyCollectionQuery(string value)
@@ -844,7 +853,9 @@ public sealed partial class MainMenuController : MonoBehaviour
         if (!GamePreferences.Ready) return false;
         if (card == null || (category == 1 && card.customContent) || (category == 2 && !card.customContent)) return false;
         query = query?.Trim() ?? string.Empty;
-        return query.Length == 0 || (card.cardName ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
+        if (query.Length == 0) return true;
+        if (CardSearchAliases.Matches(card, query) is bool hit) return hit;
+        return (card.cardName ?? string.Empty).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
             || GamePreferences.CardName(card).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
             || GamePreferences.CardRules(card).IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
             || card.PrintingKey.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0
@@ -1077,6 +1088,17 @@ public sealed partial class MainMenuController : MonoBehaviour
     }
 
     private void OnSaveDeck()
+    {
+        if (ChooseMissingCommanderColor(OnSaveDeck)) return;
+        if (currentDeck != null && SpiresChoices.Total(currentDeck) > 0)
+        {
+            SpiresDialog.Show(transform, currentDeck, SaveAfterCircling);
+            return;
+        }
+        SaveAfterCircling();
+    }
+
+    private void SaveAfterCircling()
     {
         if (SaveCurrentDeck(out string path))
         {
@@ -1792,6 +1814,17 @@ public sealed partial class MainMenuController : MonoBehaviour
 
     private void ConfirmSaveAndContinue()
     {
+        if (ChooseMissingCommanderColor(ConfirmSaveAndContinue)) return;
+        if (currentDeck != null && SpiresChoices.Total(currentDeck) > 0)
+        {
+            SpiresDialog.Show(transform, currentDeck, ContinueAfterCircling);
+            return;
+        }
+        ContinueAfterCircling();
+    }
+
+    private void ContinueAfterCircling()
+    {
         if (!SaveCurrentDeck(out _))
         {
             if (unsavedChangesMessageText != null) unsavedChangesMessageText.text = "保存失败：" + lastDeckSaveError;
@@ -1973,6 +2006,7 @@ public sealed partial class MainMenuController : MonoBehaviour
     private void OnOnlineMatch()
     {
         if (AwaitCardData(OnOnlineMatch)) return;
+        RefreshDeckFiles();
         SetOnlineLobbyVisible(true);
         try
         {
@@ -2246,6 +2280,8 @@ public sealed partial class MainMenuController : MonoBehaviour
             sourcePath = source.sourcePath,
             format = source.format,
             commanderBracket = source.commanderBracket,
+            crypticSpiresColors = source.crypticSpiresColors,
+            commanderColors = source.commanderColors,
             banlist = source.banlist,
             commanders = CloneEntries(source.commanders),
             cards = CloneEntries(source.cards),

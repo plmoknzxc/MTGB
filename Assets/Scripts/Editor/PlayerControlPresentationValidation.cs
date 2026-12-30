@@ -19,9 +19,9 @@ public static class PlayerControlPresentationValidation
         if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         if(running)return;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        ForgeControlModeValidation.Policy();
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("PlayerControlValidation").AddComponent<ForgeBattlefieldController>();
+        DuelControlModeValidation.Policy();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("PlayerControlValidation").AddComponent<BattlefieldController>();
         running=true;ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -37,12 +37,12 @@ public static class PlayerControlPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: real whole-turn/both seats/combat-only request replay in zh-CN/en-US/ja-JP; automatic controlled hand with no banner/toggle, mana owner, pool/card/payment/target/attack raycast and original index, independently actionable stale guard, duplicate/viewer guard, release, spectator private projection and AUTO main phase policy. Isolated actual-request replay, not a full network-match test. Effects are separately asserted by Test-PlayerControl.py.");
         }finally{running=false;GamePreferences.SetLanguage(original);}
     }
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/PlayerControl/"+name+".json"));
-    static void HandMatches(ForgeCardView[] cards)
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/PlayerControl/"+name+".json"));
+    static void HandMatches(DuelCardView[] cards)
     {
         var hand=GameObject.Find("PlayerHandRoot").transform;
         var actual=Enumerable.Range(0,hand.childCount).Select(i=>hand.GetChild(i)).Where(t=>t.gameObject.activeInHierarchy&&t.name.StartsWith("Card_")).Select(t=>t.name).OrderBy(n=>n).ToArray();
-        var expected=(cards??Array.Empty<ForgeCardView>()).Select(c=>"Card_"+c.id).OrderBy(n=>n).ToArray();
+        var expected=(cards??Array.Empty<DuelCardView>()).Select(c=>"Card_"+c.id).OrderBy(n=>n).ToArray();
         Check(actual.SequenceEqual(expected),"Wrong player's hand remains displayed");
     }
     static Vector2 Center(Component button)=>RectTransformUtility.WorldToScreenPoint(null,button.transform.TransformPoint(((RectTransform)button.transform).rect.center));
@@ -57,7 +57,7 @@ public static class PlayerControlPresentationValidation
         }
         throw new Exception("Controlled action has no exposed click point: "+button.name);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=language;
@@ -123,7 +123,7 @@ public static class PlayerControlPresentationValidation
                 var publicState=OnlineSpectatorView.Create(new OnlinePlayerViewState{matchId="control-public",forge=controlled},3).forge;
                 Check(publicState.request==null&&publicState.players.All(p=>p.hand.Length==0),"Spectator projection reveals control hand/choice");
                 Check(controlled.players[slave-1].hand.Length>0,"Spectator projection mutated private source");
-                ui.Present(publicState,1,false,null,null,"");yield return null;HandMatches(Array.Empty<ForgeCardView>());
+                ui.Present(publicState,1,false,null,null,"");yield return null;HandMatches(Array.Empty<DuelCardView>());
                 ScreenCapture.CaptureScreenshot(Output+"/"+language+"-"+test+"-spectator.png");yield return new WaitForEndOfFrame();
             }
         }

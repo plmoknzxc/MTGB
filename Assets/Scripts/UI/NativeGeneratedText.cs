@@ -15,6 +15,20 @@ internal static partial class NativeGeneratedText
     {
         if(TryCreateTokens(source,out text))return true;
         text=source switch {
+            // SA can send a complete keyword reminder even when this printing
+            // only lists the keyword. Match whole lines so changed rules survive.
+            "Lifelink (Damage dealt by this creature also causes you to gain that much life.)" =>
+                L("系命（此生物造成多少伤害，你便获得多少生命。）","絆魂（このクリーチャーがダメージを与えると、あなたはその点数に等しい点数のライフも得る。）"),
+            "Reach (This creature can block creatures with flying.)" =>
+                L("延势（此生物能阻挡具飞行异能的生物。）","到達（このクリーチャーは飛行を持つクリーチャーをブロックできる。）"),
+            "Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)" =>
+                L("死触（此牌对生物造成的任何数量之伤害都足以消灭后者。）","接死（これがクリーチャーにダメージを与えたなら、点数に関係なく、そのクリーチャーを破壊する。）"),
+            "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)" =>
+                L("践踏（此生物能对所攻击的牌手或鹏洛客造成过量的战斗伤害。）","トランプル（このクリーチャーは、それが攻撃しているプレイヤーやプレインズウォーカーに余剰の戦闘ダメージを与えられる。）"),
+            "Trample (This creature can deal excess combat damage to the player it's attacking.)" or
+            "Trample (This creature can deal excess combat damage to the player he's attacking.)" or
+            "Trample (This creature can deal excess combat damage to the player she's attacking.)" =>
+                L("践踏（此生物能对所攻击的牌手造成过量的战斗伤害。）","トランプル（このクリーチャーは、それが攻撃しているプレイヤーに余剰の戦闘ダメージを与えられる。）"),
             "How many counters?" => L("选择指示物数量。","カウンターの個数を選ぶ。"),
             "Transformed cards in" => L("已变化的牌","変化したカード"),
             "Behold a Dragon" => L("请援龙","ドラゴンの後見を受ける"),

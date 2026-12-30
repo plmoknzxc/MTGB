@@ -24,7 +24,7 @@ public sealed class PermanentCounterIcon : MaskableGraphic
     {
         var image=Artwork(kind);
         if(image!=null)return image;
-        // Forge can name keyword counters in title case, including "First strike".
+        // The engine can name keyword counters in title case, including "First strike".
         KeywordIcons.TryLoad(kind?.Replace(' ','_'),out var keyword);
         if(keyword!=null)return keyword;
         uint hash=2166136261;

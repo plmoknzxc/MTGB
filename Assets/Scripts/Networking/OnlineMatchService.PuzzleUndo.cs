@@ -14,25 +14,25 @@ public sealed partial class OnlineMatchService
         public bool automatic,decision,resolvingTarget,verified;
         public bool IsTarget => kind is "InputSelectTargets" or "SelectStackTarget";
 
-        // Forge's wire boardKey includes Java map iteration order, which can
+        // A wire boardKey may include engine-local details that
         // differ between workers. Hash the typed state and ordered choices.
-        public static string Position(ForgeSeatView board, ForgeOption[] options) => ServerSnapshotJson.HashFields(new object[] {
+        public static string Position(DuelSeatView board, DuelOption[] options) => ServerSnapshotJson.HashFields(new object[] {
             board.turn, board.turnSeat, board.prioritySeat, board.phase, board.dayTime,
             board.players, board.globalEffects, board.stackItems, options
         });
 
-        // Forge may expose its own mana undo after a cancelled cast even when
+        // The engine may expose its own mana undo after a cancelled cast even when
         // the board is identical. That hidden priority shortcut is not a puzzle decision.
-        public static string DecisionPosition(ForgeSeatView board,string exact)
+        public static string DecisionPosition(DuelSeatView board,string exact)
         {
             var options=board.request.options;
             if(board.request.kind!="InputPassPriority" || !Array.Exists(options,IsManaUndo))return exact;
             return Position(board,options.Where(o=>!IsManaUndo(o)).ToArray());
         }
 
-        internal static bool IsManaUndo(ForgeOption option) => option?.id=="undo-mana" && !option.disabled;
+        internal static bool IsManaUndo(DuelOption option) => option?.id=="undo-mana" && !option.disabled;
 
-        public bool Matches(ForgeSeatView board) => board.request.kind==kind &&
+        public bool Matches(DuelSeatView board) => board.request.kind==kind &&
             board.request.sourceCardId==source && board.request.selectedCount==selected &&
             Position(board,board.request.options)==position;
     }
@@ -52,7 +52,7 @@ public sealed partial class OnlineMatchService
     {
         get {
             if(lastPuzzleDecision<0)return -1;
-            var board=ForgeView?.forge;
+            var board=DuelView?.forge;
             if(board?.awaitingInput!=true || board.request?.kind!="InputPassPriority" || board.request.seat!=LocalSeat)return -1;
             var player=Array.Find(board.players,p=>p.seat==LocalSeat);
             if(player?.manaPool==null || !Array.Exists(player.manaPool,n=>n>0))return -1;
@@ -61,7 +61,7 @@ public sealed partial class OnlineMatchService
     }
     internal bool CanUndoPuzzle => CurrentPuzzle!=null && IsInMatch && !EditingCurrentPuzzle.HasValue &&
         !PuzzleUndoPending && PuzzleUndoMessage==null && pendingPuzzleInput<0 &&
-        lastPuzzleDecision>=0 && puzzleHistory[lastPuzzleDecision].verified && ForgeView?.forge?.awaitingInput==true;
+        lastPuzzleDecision>=0 && puzzleHistory[lastPuzzleDecision].verified && DuelView?.forge?.awaitingInput==true;
     internal bool PuzzleUndoPending { get; private set; }
     internal int PuzzleTimelineRevision { get; private set; }
     internal string PuzzleUndoMessage { get; private set; }
@@ -86,7 +86,7 @@ public sealed partial class OnlineMatchService
         var previous=localAiSession;
         localAiSession=puzzleRestore;
         puzzleRestore=null;
-        ForgeView=localAiSession.GetView(1);
+        DuelView=localAiSession.GetView(1);
         puzzleHistory.RemoveRange(verifiedDecision,puzzleHistory.Count-verifiedDecision);
         verifiedDecision=-1;
         lastPuzzleDecision=puzzleHistory.FindLastIndex(s=>s.decision);
@@ -107,7 +107,7 @@ public sealed partial class OnlineMatchService
         }
     }
 
-    private void RecordPuzzleInput(ForgeSeatView board,int index,int[] order)
+    private void RecordPuzzleInput(DuelSeatView board,int index,int[] order)
     {
         var request=board.request;
         int target=lastPuzzleDecision>=0 && puzzleHistory[lastPuzzleDecision].IsTarget
@@ -127,9 +127,9 @@ public sealed partial class OnlineMatchService
         puzzleHistory.Add(step);
     }
 
-    // Keep every raw input to reproduce Forge's IDs. Only completed player
+    // Keep every raw input to reproduce request IDs. Only completed player
     // decisions are offered as undo stops; an abandoned draft has none.
-    private void CompletePuzzleInput(ForgeSeatView next)
+    private void CompletePuzzleInput(DuelSeatView next)
     {
         if(pendingPuzzleInput<0 || next?.awaitingInput!=true || next.request==null)return;
         int index=pendingPuzzleInput;
@@ -176,8 +176,8 @@ public sealed partial class OnlineMatchService
 
     private void UpdatePuzzleUndo()
     {
-        if(lastPuzzleDecision<0 || PuzzleUndoMessage!=null || ForgeView?.forge?.awaitingInput!=true)return;
-        // The live engine can reverse this tap directly. Starting a second Forge
+        if(lastPuzzleDecision<0 || PuzzleUndoMessage!=null || DuelView?.forge?.awaitingInput!=true)return;
+        // The live engine can reverse this tap directly. Starting a second SA
         // process on Unity's update thread would delay painting the ready controls.
         if(!PuzzleUndoPending && PuzzleManaUndoIndex>=0)return;
         if(verifiedDecision==lastPuzzleDecision)

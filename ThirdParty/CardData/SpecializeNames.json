@@ -1,0 +1,135 @@
+{
+  "Alora, Rogue Companion": {
+    "SpecializeB": "Alora, Cheerful Assassin",
+    "SpecializeG": "Alora, Cheerful Scout",
+    "SpecializeR": "Alora, Cheerful Swashbuckler",
+    "SpecializeU": "Alora, Cheerful Thief",
+    "SpecializeW": "Alora, Cheerful Mastermind"
+  },
+  "Ambergris, Citadel Agent": {
+    "SpecializeB": "Ambergris, Agent of Tyranny",
+    "SpecializeG": "Ambergris, Agent of Balance",
+    "SpecializeR": "Ambergris, Agent of Destruction",
+    "SpecializeU": "Ambergris, Agent of Progress",
+    "SpecializeW": "Ambergris, Agent of Law"
+  },
+  "Gale, Conduit of the Arcane": {
+    "SpecializeB": "Gale, Abyssal Conduit",
+    "SpecializeG": "Gale, Primeval Conduit",
+    "SpecializeR": "Gale, Storm Conduit",
+    "SpecializeU": "Gale, Temporal Conduit",
+    "SpecializeW": "Gale, Holy Conduit"
+  },
+  "Gut, Fanatical Priestess": {
+    "SpecializeB": "Gut, Brutal Fanatic",
+    "SpecializeG": "Gut, Bestial Fanatic",
+    "SpecializeR": "Gut, Furious Fanatic",
+    "SpecializeU": "Gut, Devious Fanatic",
+    "SpecializeW": "Gut, Zealous Fanatic"
+  },
+  "Imoen, Trickster Friend": {
+    "SpecializeB": "Imoen, Occult Trickster",
+    "SpecializeG": "Imoen, Wise Trickster",
+    "SpecializeR": "Imoen, Chaotic Trickster",
+    "SpecializeU": "Imoen, Wily Trickster",
+    "SpecializeW": "Imoen, Honorable Trickster"
+  },
+  "Jaheira, Harper Emissary": {
+    "SpecializeB": "Jaheira, Ruthless Harper",
+    "SpecializeG": "Jaheira, Merciful Harper",
+    "SpecializeR": "Jaheira, Stirring Harper",
+    "SpecializeU": "Jaheira, Insightful Harper",
+    "SpecializeW": "Jaheira, Heroic Harper"
+  },
+  "Karlach, Raging Tiefling": {
+    "SpecializeB": "Karlach, Tiefling Punisher",
+    "SpecializeG": "Karlach, Tiefling Guardian",
+    "SpecializeR": "Karlach, Tiefling Berserker",
+    "SpecializeU": "Karlach, Tiefling Spellrager",
+    "SpecializeW": "Karlach, Tiefling Zealot"
+  },
+  "Klement, Novice Acolyte": {
+    "SpecializeB": "Klement, Death Acolyte",
+    "SpecializeG": "Klement, Nature Acolyte",
+    "SpecializeR": "Klement, Tempest Acolyte",
+    "SpecializeU": "Klement, Knowledge Acolyte",
+    "SpecializeW": "Klement, Life Acolyte"
+  },
+  "Lae'zel, Githyanki Warrior": {
+    "SpecializeB": "Lae'zel, Callous Warrior",
+    "SpecializeG": "Lae'zel, Primal Warrior",
+    "SpecializeR": "Lae'zel, Wrathful Warrior",
+    "SpecializeU": "Lae'zel, Illithid Thrall",
+    "SpecializeW": "Lae'zel, Blessed Warrior"
+  },
+  "Lukamina, Moon Druid": {
+    "SpecializeB": "Lukamina, Scorpion Form",
+    "SpecializeG": "Lukamina, Bear Form",
+    "SpecializeR": "Lukamina, Wolf Form",
+    "SpecializeU": "Lukamina, Crocodile Form",
+    "SpecializeW": "Lukamina, Hawk Form"
+  },
+  "Lulu, Forgetful Hollyphant": {
+    "SpecializeB": "Lulu, Vengeful Hollyphant",
+    "SpecializeG": "Lulu, Wild Hollyphant",
+    "SpecializeR": "Lulu, Inspiring Hollyphant",
+    "SpecializeU": "Lulu, Curious Hollyphant",
+    "SpecializeW": "Lulu, Helpful Hollyphant"
+  },
+  "Rasaad, Monk of Selûne": {
+    "SpecializeB": "Rasaad, Shadow Monk",
+    "SpecializeG": "Rasaad, Sylvan Monk",
+    "SpecializeR": "Rasaad, Warrior Monk",
+    "SpecializeU": "Rasaad, Dragon Monk",
+    "SpecializeW": "Rasaad, Radiant Monk"
+  },
+  "Sarevok the Usurper": {
+    "SpecializeB": "Sarevok, Deadly Usurper",
+    "SpecializeG": "Sarevok, Mighty Usurper",
+    "SpecializeR": "Sarevok, Ferocious Usurper",
+    "SpecializeU": "Sarevok, Deceitful Usurper",
+    "SpecializeW": "Sarevok, Divine Usurper"
+  },
+  "Shadowheart, Sharran Cleric": {
+    "SpecializeB": "Shadowheart, Cleric of Graves",
+    "SpecializeG": "Shadowheart, Cleric of Twilight",
+    "SpecializeR": "Shadowheart, Cleric of War",
+    "SpecializeU": "Shadowheart, Cleric of Trickery",
+    "SpecializeW": "Shadowheart, Cleric of Order"
+  },
+  "Skanos, Dragon Vassal": {
+    "SpecializeB": "Skanos, Black Dragon Vassal",
+    "SpecializeG": "Skanos, Green Dragon Vassal",
+    "SpecializeR": "Skanos, Red Dragon Vassal",
+    "SpecializeU": "Skanos, Blue Dragon Vassal",
+    "SpecializeW": "Skanos, White Dragon Vassal"
+  },
+  "Vhal, Eager Scholar": {
+    "SpecializeB": "Vhal, Scholar of Mortality",
+    "SpecializeG": "Vhal, Scholar of Creation",
+    "SpecializeR": "Vhal, Scholar of Elements",
+    "SpecializeU": "Vhal, Scholar of Prophecy",
+    "SpecializeW": "Vhal, Scholar of Tactics"
+  },
+  "Viconia, Nightsinger's Disciple": {
+    "SpecializeB": "Viconia, Disciple of Blood",
+    "SpecializeG": "Viconia, Disciple of Strength",
+    "SpecializeR": "Viconia, Disciple of Violence",
+    "SpecializeU": "Viconia, Disciple of Arcana",
+    "SpecializeW": "Viconia, Disciple of Rebirth"
+  },
+  "Wilson, Bear Comrade": {
+    "SpecializeB": "Wilson, Fearsome Bear",
+    "SpecializeG": "Wilson, Majestic Bear",
+    "SpecializeR": "Wilson, Ardent Bear",
+    "SpecializeU": "Wilson, Subtle Bear",
+    "SpecializeW": "Wilson, Urbane Bear"
+  },
+  "Wyll, Pact-Bound Duelist": {
+    "SpecializeB": "Wyll of the Fiend Pact",
+    "SpecializeG": "Wyll of the Fey Pact",
+    "SpecializeR": "Wyll of the Blade Pact",
+    "SpecializeU": "Wyll of the Elder Pact",
+    "SpecializeW": "Wyll of the Celestial Pact"
+  }
+}

@@ -22,12 +22,29 @@ public static class ShuffleAuditValidation
     {
         if(!Application.isPlaying||Running)throw new InvalidOperationException("Play required and one test at a time");
         output=directory;Directory.CreateDirectory(output);checks.Clear();Running=true;
-        new GameObject("ShuffleAuditValidation").AddComponent<Host>().StartCoroutine(Guard(Exercise(deckPath)));
+        var host = new GameObject("ShuffleAuditValidation").AddComponent<Host>();
+        // A preceding puzzle or online game may still be returning to the menu.
+        UnityEngine.Object.DontDestroyOnLoad(host.gameObject);
+        host.StartCoroutine(Guard(host, Exercise(deckPath)));
     }
-    static IEnumerator Guard(IEnumerator test)
+    static IEnumerator Guard(Host host, IEnumerator test)
     {
-        while(true){object step;try{if(!test.MoveNext())break;step=test.Current;}catch(Exception e){File.WriteAllText(output+"/result.txt","FAIL "+e);break;}yield return step;}
-        (test as IDisposable)?.Dispose();Running=false;
+        try
+        {
+            while (true)
+            {
+                object step;
+                try { if (!test.MoveNext()) break; step = test.Current; }
+                catch (Exception e) { File.WriteAllText(output + "/result.txt", "FAIL " + e); break; }
+                yield return step;
+            }
+        }
+        finally
+        {
+            (test as IDisposable)?.Dispose();
+            Running = false;
+            if (host != null) UnityEngine.Object.Destroy(host.gameObject);
+        }
     }
     static IEnumerator Exercise(string deckPath)
     {

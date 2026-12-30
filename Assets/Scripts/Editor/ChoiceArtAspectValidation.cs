@@ -14,8 +14,8 @@ public static class ChoiceArtAspectValidation
     static bool running;
     static readonly List<string> observations=new List<string>();
     static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
-    static ForgeSeatView Read(string path)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));
-    static ForgeSeatView Combat(string name){var m=File.ReadLines("Tools/Validation/Reports/CombatAllocation/"+name+".jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>).First(m=>m.request?.kind=="AssignAmount");var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
+    static DuelSeatView Read(string path)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));
+    static DuelSeatView Combat(string name){var m=File.ReadLines("Tools/Validation/Reports/CombatAllocation/"+name+".jsonl").Select(JsonUtility.FromJson<DuelWireMessage>).First(m=>m.request?.kind=="AssignAmount");var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
     static float DisplayAspect(RawImage image){var r=image.rectTransform;return r.TransformVector(Vector3.right*r.rect.width).magnitude/r.TransformVector(Vector3.up*r.rect.height).magnitude;}
     static void Aspect(RawImage image,string label)
     {
@@ -30,9 +30,9 @@ public static class ChoiceArtAspectValidation
     public static void Run()
     {
         Check(Application.isPlaying,"Play Mode required");if(running)return;running=true;observations.Clear();Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("ChoiceArtAspectValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("ChoiceArtAspectValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         string locale=GamePreferences.Language;
         var it=Validate(ui);
@@ -58,7 +58,7 @@ public static class ChoiceArtAspectValidation
             CardArtCrop.Illustration(image,null);Check(image.texture==null&&image.uvRect==new Rect(0,0,1,1),"Missing art retains previous texture/crop");
         }finally{UnityEngine.Object.Destroy(parent);UnityEngine.Object.Destroy(sprite);UnityEngine.Object.Destroy(texture);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         CropMatrix();
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}){

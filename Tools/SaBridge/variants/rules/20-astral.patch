@@ -1,0 +1,94 @@
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -908,7 +908,7 @@
+         }
+         "Table" => {
+             let op = p.take("Op").unwrap_or_default();
+-            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll" | "ReflectToken" | "RandomHand" | "CopyNissa" | "StowMountain" | "Unload" | "GetCooler" | "ResetCoolness" | "DraftExile" | "DragonRoll" | "Midway" | "CopyRolling") {
++            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll" | "ReflectToken" | "RandomHand" | "CopyNissa" | "StowMountain" | "Unload" | "GetCooler" | "ResetCoolness" | "DraftExile" | "DragonRoll" | "Midway" | "CopyRolling" | "AstralStar") {
+                 return Err(Unsupported(format!("Table {op}")));
+             }
+             SeatEffect::Table { op, who: who(p, Defined::You)? }
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -81,6 +81,7 @@
+         let src = item.source;
+         let p = item.controller;
+         match op {
++            "AstralStar" => self.astral_star(p, src),
+             "DraftExile" => self.table_pick_draft(src,p),
+             "Midway" => self.table_midway(item),
+             "DragonRoll" => self.table_dragon(src,p),
+@@ -977,3 +978,72 @@
+         }
+     }
+ }
++
++// Virtual tabletop only. The aim is a location, not a rules target.
++// Each controller has one row, in engine battlefield order.
++impl Game {
++    fn astral_star(&mut self, player: PlayerId, src: ObjectId) {
++        let rows = self
++            .alive()
++            .into_iter()
++            .map(|p| {
++                self.permanents_of(p)
++                    .into_iter()
++                    .filter(|&c| self.is_creature(c))
++                    .collect::<Vec<_>>()
++            })
++            .collect::<Vec<_>>();
++        let options = rows.iter().flatten().copied().collect::<Vec<_>>();
++        if options.is_empty() {
++            return;
++        }
++        let Some(Action::PickCards { cards }) = self.mid_ask(Decision::PickCards {
++            player,
++            source: Some(src),
++            purpose: Purpose::ChooseCard,
++            options,
++            min: 1,
++            max: 1,
++        }) else {
++            return;
++        };
++        let Some(&aim) = cards.first() else { return };
++        let Some((row, i)) = rows
++            .iter()
++            .find_map(|r| r.iter().position(|&c| c == aim).map(|i| (r, i)))
++        else {
++            return;
++        };
++
++        // A fixed one-foot toss. 0 = incomplete rotation, 1 = empty space.
++        // 2..5 = center, 6/7 = center plus the left/right neighbor, if present.
++        let adjacent = match self.rng.below(8) {
++            0 | 1 => return,
++            6 => i.checked_sub(1).and_then(|n| row.get(n)),
++            7 => row.get(i + 1),
++            _ => None,
++        };
++        let start = self.events.len();
++        for &c in std::iter::once(&aim).chain(adjacent) {
++            self.deal_damage(src, Target::Object(c), 3, false);
++        }
++        // Use actual recipients, including redirected damage. Prevention doesn't tap.
++        let hit = self.events[start..]
++            .iter()
++            .filter_map(|ev| match ev {
++                Event::Damage {
++                    source,
++                    target: Target::Object(c),
++                    amount,
++                    ..
++                } if *source == src && *amount > 0 => Some(*c),
++                _ => None,
++            })
++            .collect::<Vec<_>>();
++        for c in hit {
++            if self.is_on_battlefield(c) && self.is_creature(c) && !self.obj(c).tapped {
++                self.tap(c);
++            }
++        }
++    }
++}

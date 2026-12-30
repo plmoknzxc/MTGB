@@ -11,16 +11,16 @@ public static class LandTypePresentationValidation
 {
     const string Output=".tools/land-type-ui";
     static void Check(bool condition,string message){if(!condition)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/LandTypes/"+name+"-view.json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/LandTypes/"+name+"-view.json"));
     public static void Run(){
         Check(Application.isPlaying,"Play Mode required");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("LandTypeValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("LandTypeValidation").AddComponent<BattlefieldController>();
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine){
         while(true){object next;try{if(!routine.MoveNext())yield break;next=routine.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL: "+e);throw;}yield return next;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         var eventSystem=EventSystem.current;eventSystem.enabled=false;
         foreach(var test in new[]{("blood","山脉","{R}"),("blue","海岛","{U}"),("omen","五种基本地","{G}")}){
             var view=Read(test.Item1+"-active");var card=view.players[0].battlefield.Single(c=>c.name=="Wooded Foothills");
@@ -38,7 +38,7 @@ public static class LandTypePresentationValidation
             Check(rules.Contains("Search your library") && rules.Contains("#565C65")== (test.Item1!="omen"),"Original ability not preserved with correct lost color");
             Check(symbolRules.textInfo.characterInfo.Take(symbolRules.textInfo.characterCount).Any(c=>(c.style&TMPro.FontStyles.Strikethrough)!=0)==(test.Item1!="omen"),"Lost rules strikethrough missing or applied to retained rules");
             if(test.Item1!="omen")Check(rules.IndexOf("#70BFFF",StringComparison.Ordinal)<rules.IndexOf("#565C65",StringComparison.Ordinal),"Gained ability must precede lost ability");
-            string changedType=ForgeBattlefieldController.ChangedTypeText("Land - Forest","Land - Mountain");
+            string changedType=BattlefieldController.ChangedTypeText("Land - Forest","Land - Mountain");
             Check(changedType.Contains("<s color=#00000000>树林</s>"),"Lost type strikethrough missing");
             Check(changedType.IndexOf("山脉",StringComparison.Ordinal)<changedType.IndexOf('\n')&&changedType.IndexOf("树林",StringComparison.Ordinal)>changedType.IndexOf('\n'),"Lost type must appear below current type");
             Check(canvas.Find("InspectPanel/TypeLine").GetComponent<Text>().text.Contains(test.Item1=="blue"?"海岛":"山脉"),"Wrong effective type");
@@ -49,7 +49,7 @@ public static class LandTypePresentationValidation
             Check(!canvas.Find("InspectPanel/TypeLine").GetComponent<Text>().text.Contains("山脉"),"Original fetch land still has Mountain");
             originalToggle.onClick.Invoke();
             var restored=Read(test.Item1+"-restored");var original=restored.players[0].battlefield.Single(c=>c.id==card.id);
-            Check(ForgeBattlefieldController.ArenaGroupKey(card)!=ForgeBattlefieldController.ArenaGroupKey(original),"Type change not part of group/render key");
+            Check(BattlefieldController.ArenaGroupKey(card)!=BattlefieldController.ArenaGroupKey(original),"Type change not part of group/render key");
             ui.Present(restored,1,false,null,null,"");yield return null;
             Check(GameObject.Find("Card_"+card.id).transform.Find("Visual/CurrentLandTypes")==null,"Stale badge after source removed");
             Check(canvas.Find("InspectPanel/Rules").GetComponent<Text>().text.Contains("Search your library")&&!canvas.Find("InspectPanel/Rules").GetComponent<Text>().text.Contains("<color="),"Open inspector did not restore original colors");

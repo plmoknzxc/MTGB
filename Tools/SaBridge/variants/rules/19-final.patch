@@ -1,0 +1,120 @@
+--- a/src/card/keyword/rare.rs
++++ b/src/card/keyword/rare.rs
+@@ -506,7 +506,11 @@
+             for l in crate::card::effects::params::split_alt_cost(&line)? {
+                 match crate::card::activated::compile_ability_line(&l, svars)? {
+                     crate::card::activated::AbilityLine::Activated(mut a) => {
+-                        a.ability = Ability { slots: vec![], nodes: vec![kw_node(KwEffect::Specialize)], modes: None };
++                        // The cost compiler stores activation restrictions in a tail node.
++                        // Keep it when substituting the actual specialize operation.
++                        let restrict = crate::card::activated::limits::restriction_of(&a.ability).cloned();
++                        let specialize = Ability { slots: vec![], nodes: vec![kw_node(KwEffect::Specialize)], modes: None };
++                        a.ability = crate::card::activated::limits::attach(specialize, restrict);
+                         acc.activated.push(a);
+                     }
+                     crate::card::activated::AbilityLine::Mana(_) => return Err(bad()),
+--- a/src/card/cost/parts.rs
++++ b/src/card/cost/parts.rs
+@@ -656,6 +656,7 @@
+ /// 用这份法术力施放符合的咒语时给它的附带好处。
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+ pub enum ManaRider {
++    BaseStats { valid: ValidExpr, power: i32, toughness: i32 },
+     /// 它带额外的指示物进场
+     Counters { valid: ValidExpr, kind: CounterKind, amount: crate::card::Amount },
+     /// 它不能被反击
+@@ -667,6 +668,12 @@
+ /// `AddsCounters$ 筛选_种类_数量`、`AddsNoCounter$ True|筛选`、`AddsKeywords$ 关键字 | AddsKeywordsValid$ 筛选 | AddsKeywordsUntil$ UntilEOT`。
+ pub fn take_mana_riders(p: &mut crate::card::script::Params, svars: &std::collections::BTreeMap<String, String>) -> Result<Vec<ManaRider>, Unsupported> {
+     let mut out = Vec::new();
++    if let Some(v) = p.take("SetsCreatureBase") {
++        let Some((a,b)) = v.split_once('/') else {return Err(Unsupported(format!("SetsCreatureBase {v}")))};
++        let power = a.parse().map_err(|_|Unsupported(format!("SetsCreatureBase {v}")))?;
++        let toughness = b.parse().map_err(|_|Unsupported(format!("SetsCreatureBase {v}")))?;
++        out.push(ManaRider::BaseStats { valid:ValidExpr::parse("Creature")?, power, toughness });
++    }
+     if let Some(v) = p.take("AddsCounters") {
+         let parts: Vec<&str> = v.rsplitn(3, '_').collect();
+         let [n, kind, valid] = parts.as_slice() else { return Err(Unsupported(format!("AddsCounters {v}"))) };
+--- a/src/casting/variable_costs.rs
++++ b/src/casting/variable_costs.rs
+@@ -1055,6 +1055,7 @@
+             for r in perks.riders.iter().filter(|_| card.is_some()) {
+                 let card = card.expect("刚判过");
+                 let valid = match r {
++                    crate::card::cost::parts::ManaRider::BaseStats { valid, .. } |
+                     crate::card::cost::parts::ManaRider::Counters { valid, .. } | crate::card::cost::parts::ManaRider::Keywords { valid, .. } => Some(valid),
+                     crate::card::cost::parts::ManaRider::Uncounterable { valid } => valid.as_ref(),
+                 };
+@@ -1065,6 +1066,12 @@
+             let Some(t) = &perks.spent_trigger else { continue };
+             for ctx in self.trigger_matches(&t.mode, &ev, src, ctl) {
+                 found.push(crate::state::PendingTrigger { source: src, controller: ctl, ability: std::sync::Arc::new(t.ability.clone()), optional: t.optional, ctx });
++            }
++        }
++        // Only this particular spell (not the original card) has changed base values.
++        for (spell, _, rider) in &riders {
++            if let crate::card::cost::parts::ManaRider::BaseStats { power, toughness, .. } = rider {
++                std::sync::Arc::make_mut(&mut self.obj_mut(*spell).def).pt = Some((*power,*toughness));
+             }
+         }
+         self.kw.cost.riders.extend(riders);
+@@ -1088,6 +1095,12 @@
+         let ctl = self.obj(id).controller;
+         for (_, src, r) in mine {
+             match r {
++                ManaRider::BaseStats { power, toughness, .. } => {
++                    let timestamp = self.next_timestamp();
++                    let mods = vec![crate::card::Mod::SetPower(crate::card::Amount::Fixed(power)),
++                                    crate::card::Mod::SetToughness(crate::card::Amount::Fixed(toughness))];
++                    self.effects.push(crate::state::ContinuousEffect { source: Some(src), timestamp, affected: vec![id], mods, until_end_of_turn:false });
++                }
+                 ManaRider::Counters { kind, amount, .. } => {
+                     let n = self.eval_amount(&amount, src, ctl, 0, &TriggerCtx::default());
+                     self.add_entering_counters(id, kind, n);
+--- a/src/statics/layers.rs
++++ b/src/statics/layers.rs
+@@ -431,6 +431,22 @@
+             }
+             let _p = mtg_meter::span("套用·层尾（基础攻防、指示物）");
+             if layer == Layer::SetPt {
++                // Check actual layer 7b values, ignoring 7c modifiers and counters.
++                if let Some(combat) = &self.combat {
++                    for &(src,_) in &combat.attackers {
++                        if self.obj(src).def.seat.table_rule.as_deref() != Some("Widescreen")
++                            || !cur.get(&src).is_some_and(|v|!v.abilities_removed) {continue;}
++                        let controller=self.obj(src).controller;
++                        for &id in bf {
++                            if self.obj(id).controller!=controller || !self.obj(id).tapped {continue;}
++                            let Some(v)=cur.get_mut(&id) else{continue};
++                            if v.is(CardType::Creature) && v.power==Some(4) && v.toughness==Some(3) {
++                                v.power=Some(16);
++                                v.toughness=Some(9);
++                            }
++                        }
++                    }
++                }
+                 self.flt_base_snapshot(cur);
+             }
+             if layer == Layer::ModifyPt {
+--- a/src/effects/objects/state.rs
++++ b/src/effects/objects/state.rs
+@@ -182,6 +182,18 @@
+             self.fx.turn_seen = self.turn;
+             self.fx.phases = Default::default();
+         }
++        // An attached copy aura grants full copiable values in layer 1.
++        // Resolve its named card from the installed card library, once per attachment.
++        for &aura in &self.battlefield {
++            let Some(target)=self.obj(aura).attached_to else{continue};
++            let Some(name)=self.obj(aura).def.seat.table_rule.as_deref().and_then(|s|s.strip_prefix("CopyAttached|")) else{continue};
++            if self.fx.copies.iter().any(|c|c.target==target&&c.source==Some(aura)&&c.until==[Until::Unattached(aura,target)]) {continue;}
++            if let Some(def)=self.outside_card(aura,name) {
++                let timestamp=self.obj(aura).timestamp;
++                let looks=def.name.clone();
++                self.fx.copies.push(CopyFx{source:Some(aura),timestamp,target,def,looks,until:vec![Until::Unattached(aura,target)],token_card:None,room:None});
++            }
++        }
+         let static_control = self.static_control_claims();
+         if self.fx.idle() && static_control.is_empty() {
+             return;

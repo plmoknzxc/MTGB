@@ -1,0 +1,1312 @@
+Choose X target cards in a single graveyard	选择X张目标牌（在同一个坟墓场中）。
+Choose X target cards to return from your graveyard	选择X张目标牌（从你的坟墓场移回所选牌）。
+Choose a Merfolk card or a land card	选择一张人鱼牌或地牌。
+Choose a card for the hand	选择一张要置于手上的牌。
+Choose a card other than a basic land card to ban	选择一张基本地以外的牌加以禁用。
+Choose a card to Manifest	选择一张牌显化。
+Choose a condition	选择一个条件。
+Choose a creature card milled this way	选择一张以此法磨入坟墓场的生物牌。
+Choose a creature card to return to the battlefield	选择一张生物牌移回战场。
+Choose a creature card with mana value 2 or less	选择一张法术力值不大于2的生物牌。
+Choose a creature card with mana value X or less	选择一张法术力值不大于X的生物牌。
+Choose a creature, enchantment, or land card from among cards milled this way	在以此法磨掉的牌中选择一张生物、结界或地牌。
+Choose a land to return to its owner's hand	选择一个地，将它移回其拥有者手上。
+Choose a permanent you control for damaged player to gain control of	选择永久物（由你操控，受到伤害的牌手获得所选永久物的操控权）。
+Choose an artifact card with mana value less than or equal to that damage	选择一张法术力值不大于该伤害数量的神器牌。
+Choose an enchantment you control to return to its owner's hand	选择由你操控的一个结界，将它移回其拥有者手上。
+Choose an offer	选择一项提议。
+Choose an opponent to lose life	选择对手（失去生命）。
+Choose another creature card to return to your hand	选择另一张生物牌移回你手上。
+Choose another target creature attacking the same player or planeswalker	选择正在攻击同一位牌手或同一个鹏洛客的另一个目标生物。
+Choose another target creature card with mana value less than or equal to CARDNAME's power	选择其他目标生物牌（法术力值不大于此牌的力量）。
+Choose another target creature controlled by the chosen player	选择其他目标生物（由所选牌手操控）。
+Choose another target creature to fight the first target creature	选择另一个与第一个目标生物互斗的目标生物。
+Choose another target permanent card with mana value less than or equal to the number of counters	选择其他目标永久物牌（法术力值不大于指示物的数量）。
+Choose another target permanent to copy until your next turn	选择其他目标永久物（复制所选对象直到你的下个回合）。
+Choose any number of cards with total mana value X or less from your graveyard to your hand, where X is the total of those results	从你的坟墓场中选择任意数量、法术力值总和不大于X的牌移回手上，X为这些结果的总和。
+Choose any number of creature cards with total power up to this creature's power	选择任意数量的生物牌，其力量总和不能超过此生物的力量。
+Choose any number of creatures you control	选择任意数量由你操控的生物。
+Choose any number of non-Angel creatures you control	选择任意数量由你操控的非天使生物。
+Choose any number of nontoken artifacts and creatures you control	选择任意数量由你操控且不是衍生物的神器和生物。
+Choose any number of other nonland permanents you control	选择任意数量由你操控的其他非地永久物。
+Choose any number of other nontoken creatures you control	选择任意数量由你操控且不是衍生物的其他生物。
+Choose any number of players	选择任意数量的牌手。
+Choose any number of target creatures with equal toughness	选择任意数量的目标生物（防御力相同）。
+Choose any target	选择任意一个目标。
+Choose any target cards in your graveyard	从你的坟墓场中选择任意目标牌。
+Choose four target cards from a single graveyard	选择4张目标牌（来自同一个坟墓场）。
+Choose one or two target attacking creatures	选择一或两个正在攻击的目标生物。
+Choose one or two target creature cards each with mana value 3 or less in your graveyard	从你的坟墓场中选择一或两张目标生物牌，其法术力值须各不大于3。
+Choose one or two target creatures	选择一或两个目标生物。
+Choose one or two target creatures without horsemanship	选择一或两个不具马术的目标生物。
+Choose one target creature that each opponent controls	选择1个目标生物（由每位对手分别操控）。
+Choose one target nonland permanent that each opponent controls	选择1个目标非地永久物（由每位对手分别操控）。
+Choose one, two, or three target creature cards in graveyards	从坟墓场中选择一至三张目标生物牌。
+Choose target Cleric card with lesser mana value	选择目标僧侣牌（法术力值更小）。
+Choose target artifact or creature card in an opponent's graveyard that was put there from their library this turn	选择目标神器或生物牌（在对手的坟墓场中，本回合从其牌库移入该处）。
+Choose target artifact,enchantment or planeswalker card in your graveyard	从你的坟墓场中选择一张目标神器、结界或鹏洛客牌。
+Choose target card exiled with NICKNAME	选择目标牌（以此牌放逐）。
+Choose target card exiled with this creature	选择目标牌（以此生物放逐）。
+Choose target card in defending player's graveyard	选择目标牌（在防御牌手的坟墓场中）。
+Choose target card in opponent's graveyard	选择目标牌（在对手的坟墓场中）。
+Choose target card in that player's graveyard	选择目标牌（在该牌手的坟墓场中）。
+Choose target card in your graveyard that has an adventure	选择目标牌（在你的坟墓场中，具有历险）。
+Choose target card with a kicker ability	选择目标牌（具有增幅异能）。
+Choose target creature an opponent controls (-3/-0)	选择目标生物（由对手操控，-3/-0）。
+Choose target creature an opponent controls to get -1/-1	选择目标生物（由对手操控，得-1/-1）。
+Choose target creature an opponent controls with power less than CARDNAME's power.	选择目标生物（由对手操控，力量小于此牌的力量）。
+Choose target creature card in each opponent's graveyard	选择目标生物牌（在每位对手各自的坟墓场中）。
+Choose target creature card in that player's graveyard	选择目标生物牌（在该牌手的坟墓场中）。
+Choose target creature card in your graveyard that was put there from the battlefield this turn	选择目标生物牌（在你的坟墓场中，本回合从战场移入该处）。
+Choose target creature card in your graveyard to return	选择目标生物牌（在你的坟墓场中，移回所选对象）。
+Choose target creature card in your opponent's graveyard	选择目标生物牌（在你对手的坟墓场中）。
+Choose target creature card with mana value X plus 1 in your graveyard	从你的坟墓场中选择一张法术力值为X加1的目标生物牌。
+Choose target creature card with mana value equal to the spell's mana value in your graveyard	选择目标生物牌（在你的坟墓场中，法术力值等于该咒语的法术力值）。
+Choose target creature card with the chosen type in your graveyard	选择目标生物牌（在你的坟墓场中且属于所选类别）。
+Choose target creature each opponent controls	选择目标生物（由每位对手分别操控）。
+Choose target creature for 3 damage	选择目标生物（受到3点伤害）。
+Choose target creature or Vehicle card in that player's graveyard	选择目标生物或载具牌（在该牌手的坟墓场中）。
+Choose target creature to become a copy	选择目标生物（成为复制品）。
+Choose target creature to copy	选择目标生物（复制所选对象）。
+Choose target creature to fight the first target	选择与第一个目标互斗的目标生物。
+Choose target creature with Infect in your graveyard.	选择目标生物（在你的坟墓场中且具有侵染）。
+Choose target creature with power less than CARDNAME's power	选择目标生物（力量小于此牌的力量）。
+Choose target creature with power or toughness 1 or less	选择目标生物（力量或防御力不大于1）。
+Choose target creature without flying	选择目标生物（不具有飞行）。
+Choose target creature you control to get +1/+1	选择目标生物（由你操控，得+1/+1）。
+Choose target creatures without flying	选择目标生物（不具有飞行）。
+Choose target enchantment you control that doesn't have the same name as another permanent you control.	选择目标结界（由你操控，与由你操控的其他永久物都不同名）。
+Choose target instant or sorcery card in that player's graveyard	选择目标瞬间或法术牌（在该牌手的坟墓场中）。
+Choose target instant or sorcery card in your graveyard or exiled card with flashback you own	选择目标瞬间或法术牌（在你的坟墓场中），或放逐区中由你拥有且具有返照的牌。
+Choose target instant or sorcery card in your opponent's graveyard	选择目标瞬间或法术牌（在你对手的坟墓场中）。
+Choose target instant or sorcery card with mana value equal to the number of coin counters on CARDNAME from your graveyard	选择目标瞬间或法术牌（在你的坟墓场中，法术力值等于此牌上钱币指示物的数量）。
+Choose target instant or sorcery spell that targets only a single permanent or player	选择目标瞬间或法术咒语（仅以一个永久物或一位牌手为目标）。
+Choose target instant or sorcery spell that targets you	选择目标瞬间或法术咒语（以你为目标）。
+Choose target legendary creature card with lesser mana value	选择目标传奇生物牌（法术力值更小）。
+Choose target legendary permanent card not named Staff of Eden, Vault's Key in a graveyard	选择目标传奇永久物牌（在坟墓场中，且名称不是《密室钥匙伊甸权杖》）。
+Choose target monocolored creature.	选择目标单色生物。
+Choose target multicolor cards in your graveyard	从你的坟墓场中选择目标多色牌。
+Choose target nonland permanent not named Detention Sphere	选择目标非地永久物（名称不是《扣留法球》）。
+Choose target nonland permanent other than CARDNAME.	选择目标非地永久物（此牌以外）。
+Choose target nonlegendary creature card in your graveyard that was put there from the battlefield this turn	选择目标非传奇生物牌（在你的坟墓场中，本回合从战场移入该处）。
+Choose target nontoken creature you control that doesn't have the same name as a token you control	选择目标非衍生的生物（由你操控，与由你操控的所有衍生物都不同名）。
+Choose target opponent to lose life equal to the amount of life they lost this turn	选择目标对手（失去等同于该牌手本回合已失去的生命数量的生命）。
+Choose target opponent who controls more land than you	选择目标对手（操控的地比你多）。
+Choose target opponent whose graveyard has fewer creature cards in it than you	选择目标对手（其坟墓场中的生物牌比你坟墓场中的少）。
+Choose target opponent with at least two fewer creature cards in their graveyard than you	选择目标对手（其坟墓场中的生物牌比你的至少少两张）。
+Choose target opponent with at least two more cards in hand than you	选择目标对手（其手牌比你的至少多两张）。
+Choose target opponent with more life than you	选择目标对手（生命比你多）。
+Choose target permanent card in your graveyard that was put there from the battlefield this turn	选择目标永久物牌（在你的坟墓场中，本回合从战场移入该处）。
+Choose target permanent you control or suspended card you own	选择目标永久物（由你操控），或由你拥有且已延缓的牌。
+Choose target permanent you own but don't control	选择目标永久物（由你拥有，不由你操控）。
+Choose target player who controls more creatures than you and is your opponent	选择目标牌手（是对手且操控的生物比你多）。
+Choose target player who has more life than you and is your opponent	选择目标牌手（是对手且生命比你多）。
+Choose target white enchantment you control that doesn't have cumulative upkeep	选择目标白色结界（由你操控，不具有累积维持）。
+Choose two creature cards milled this way	选择两张以此法磨入坟墓场的生物牌。
+Choose two target creatures controlled by the same player	选择2个目标生物（由同一位牌手操控）。
+Choose up one target creature card in your graveyard	从你的坟墓场中选择至多一张目标生物牌。
+Choose up to X other target creatures from the battlefield and/or creature cards from graveyards	选择至多X个其他目标生物，从战场选择生物，和／或从坟墓场选择生物牌。
+Choose up to four target creature cards in your graveyard that were put there from the battlefield this turn	选择至多4张目标生物牌（在你的坟墓场中，本回合从战场移入该处）。
+Choose up to one other target creature (-1/-0)	选择至多1个其他目标生物（-1/-0）。
+Choose up to one other target creature (-2/-0)	选择至多1个其他目标生物（-2/-0）。
+Choose up to one target artifact each opponent controls	选择至多1个目标神器（由每位对手分别操控）。
+Choose up to one target artifact or enchantment each opponent controls	选择至多1个目标神器或结界（由每位对手分别操控）。
+Choose up to one target card in any graveyard that has been discarded or put there from a library this turn	选择至多1张目标牌（在任一坟墓场中，且本回合被弃掉或从牌库进入该坟墓场）。
+Choose up to one target creature card in each opponent's graveyard	选择至多1张目标生物牌（在每位对手各自的坟墓场中）。
+Choose up to one target instant or sorcery card in each opponent's graveyard	选择至多1张目标瞬间或法术牌（在每位对手各自的坟墓场中）。
+Choose up to one target permanent card with mana value less than or equal to NICKNAME's power	选择至多1张目标永久物牌（法术力值不大于此牌的力量）。
+Choose up to six target creature cards with different names in your graveyard	选择至多6张目标生物牌（在你的坟墓场中且名称互不相同）。
+Choose up to two lands you control	选择至多两个由你操控的地。
+Choose up to two nonland permanents you control to return to their owner's hand	选择至多两个由你操控的非地永久物，将它们移回其拥有者手上。
+Choose up to two target cards in a single graveyard	选择至多2张目标牌（在同一个坟墓场中）。
+Clone your other creatures with revealed?	要将你的其他生物变成所展示生物的复制品吗？
+Counter target creature or enchantment spell	反击目标生物或结界咒语。
+Counter target sorcery spell	反击目标法术咒语。
+Counter target spell	反击目标咒语。
+Destroy target creature blocking this creature	消灭正在阻挡此生物的目标生物。
+Do you want TARGETS to gain reach?	要让{目标}获得延势吗？
+Do you want TARGETS to get +3/+3?	要让{目标}得+3/+3吗？
+Do you want TARGETS to get -3/-3?	要让{目标}得-3/-3吗？
+Do you want to put one of those creature cards with mana value 4 or less onto the battlefield instead of putting it into your hand?	要改为从这些生物牌中将一张法术力值不大于4的牌放进战场吗？若如此作，该牌不会置于你手上。
+Exile any number of target nonland permanents you control	放逐任意数量由你操控的目标非地永久物。
+Exile target creature that player controls	放逐由该牌手操控的目标生物。
+Exile with CARDNAME	选择要以此牌放逐的牌。
+For each opponent, choose up to one target creature that player controls	为每位对手各选择至多一个由其操控的目标生物。
+For each opponent, select target noncreature permanent that player controls	为每位对手各选择一个由其操控的目标非生物永久物。
+For each opponent, select up to one target artifact that player controls	为每位对手各选择至多一个由其操控的目标神器。
+For each opponent, select up to one target creature	为每位对手各选择至多一个目标生物。
+For each opponent, select up to one target creature an opponent controls	为每位对手各选择至多一个由对手操控的目标生物。
+For each opponent, select up to one target creature or planeswalker	为每位对手各选择至多一个目标生物或鹏洛客。
+For each opponent, select up to one target creature or planeswalker that player controls	为每位对手各选择至多一个由其操控的目标生物或鹏洛客。
+For each opponent, select up to one target creature that player controls	为每位对手各选择至多一个由其操控的目标生物。
+For each opponent, select up to one target creature that they control	为每位对手各选择至多一个由其操控的目标生物。
+For each opponent, select up to one target creature they control	为每位对手各选择至多一个由其操控的目标生物。
+For each player, choose target nonenchantment, nonland permanent that player controls.	为每位牌手各选择一个由其操控、既非结界也非地的目标永久物。
+For each player, choose up to one target creature card in that player's graveyard	从每位牌手的坟墓场中各选择至多一张目标生物牌。
+For each player, exile up to one target non-Saga, nonland permanent that player controls	放逐每位牌手操控的至多一个既非传纪也非地的目标永久物。
+For each player, select a target instant or sorcery card from their graveyard.	从每位牌手的坟墓场中各选择一张目标瞬间或法术牌。
+For each player, select a target land	为每位牌手各选择一个目标地。
+Goad up to one target creature that opponent controls	煽惑至多一个由该对手操控的目标生物。
+Have them put the card in their hand?	让其将这张牌置于手上吗？
+Have them put the card into their graveyard?	让其将这张牌置入坟墓场吗？
+Pick 1 on the top of library	选择一张置于牌库顶的牌。
+Put all creature cards into your hand?	要将所有生物牌置于你手上吗？
+Put all land cards into your hand?	要将所有地牌置于你手上吗？
+Put an egg counter on another target creature without an egg counter on it.	在另一个上面没有蛋指示物的目标生物上放置一个蛋指示物。
+Put an indestructible counter on up to one target Human.	在至多一个目标人类上放置一个不灭指示物。
+Put an infection counter on target creature defending player controls	在防御牌手操控的目标生物上放置一个感染指示物。
+Put an instant, sorcery, or Faerie card from among the milled cards into your hand	从所磨的牌中选择一张瞬间、法术或仙灵牌置于你手上。
+Put that card on the bottom of your library?	要将该牌置于你的牌库底吗？
+Return TARGETS from graveyard to battlefield under their owners' control?	要将{目标}从坟墓场在其拥有者的操控下移回战场吗？
+Return a card from your graveyard to your hand for each Mines of Moria vote	每有一票投给墨瑞亚矿坑，就将一张牌从你的坟墓场移回你手上。
+Return a creature or planeswalker card milled this way to your hand	将一张以此法磨掉的生物或鹏洛客牌移回你手上。
+Select X target creatures of the chosen creature type	选择X个目标生物（具有所选生物类别）。
+Select X target outlaw creatures in your graveyard	从你的坟墓场中选择X张目标狂徒生物牌。
+Select a card exiled with CARDNAME that shares a name with the played card	从以此牌放逐的牌中选择一张与所使用的牌同名的牌。
+Select a card in a graveyard	从坟墓场中选择一张牌。
+Select a card in your graveyard	从你的坟墓场中选择一张牌。
+Select a card in your hand to exile with a number of time counters equal to its mana value	从你的手牌中选择一张牌放逐，并在其上放置等同于其法术力值数量的计时指示物。
+Select a card in your hand to put on top of your library	从你的手牌中选择一张牌置于牌库顶。
+Select a card to be put into the hand of CARDNAME's controller	选择一张牌置于此牌的操控者手上。
+Select a card to put into that player's hand	选择一张牌置于该牌手手上。
+Select a card to put into your graveyard	选择一张牌置于你的坟墓场。
+Select a card to put into your hand	选择一张牌置于你手上。
+Select a card to put onto the battlefield	选择一张牌放进战场。
+Select a card to put onto the battlefield tapped	选择一张牌横置放进战场。
+Select a card to put onto the graveyard	选择一张牌置于坟墓场。
+Select a commander	选择一位主将。
+Select a commander you own	选择一位由你拥有的主将。
+Select a creature card exiled with CARDNAME	选择一张以此牌放逐的生物牌。
+Select a creature card in a graveyard	从坟墓场中选择一张生物牌。
+Select a creature card in the graveyard of that creature's owner	从该生物拥有者的坟墓场中选择一张生物牌。
+Select a creature card milled this way	选择一张以此法磨掉的生物牌。
+Select a land card in targeted opponent's graveyard	从目标对手的坟墓场中选择一张地牌。
+Select a land to put onto the battlefield tapped under an opponent's control	选择一个地，在对手的操控下横置放进战场。
+Select a land you control to return to its owner's hand	选择一个由你操控的地，将它移回其拥有者手上。
+Select a legendary creature card in your hand	从你的手牌中选择一张传奇生物牌。
+Select a permanent from among the milled cards	从所磨的牌中选择一张永久物牌。
+Select a permanent to put into your hand	选择一张永久物牌置于你手上。
+Select a player to lose 1 life	选择牌手（失去1点生命）。
+Select a player to lose 2 life	选择牌手（失去2点生命）。
+Select a player to lose 7 life	选择牌手（失去7点生命）。
+Select a target creature with flying	选择目标生物（具有飞行）。
+Select a target creature with flying.	选择目标生物（具有飞行）。
+Select a third target creature	选择第三个目标生物。
+Select a third target creature (3 -1/-1 counters)	选择第三个目标生物，在其上放置三个-1/-1指示物。
+Select an artifact card from your hand	从你的手牌中选择一张神器牌。
+Select an artifact creature card or Vehicle card milled this way	选择一张以此法磨掉的神器生物牌或载具牌。
+Select an artifact or creature card in your hand	从你的手牌中选择一张神器或生物牌。
+Select an instant or sorcery card from your hand	从你的手牌中选择一张瞬间或法术牌。
+Select an instant or sorcery card milled this way	选择一张以此法磨掉的瞬间或法术牌。
+Select another artifact you control	选择另一个由你操控的神器。
+Select another creature you control	选择另一个由你操控的生物。
+Select another target artifact or creature to copy	选择其他目标神器或生物（复制所选对象）。
+Select another target artifact to get counters	选择其他目标神器（在其上放置指示物）。
+Select another target attacking creature without flying	选择其他目标进行攻击的生物（不具有飞行）。
+Select another target creature (2 -1/-1 counters)	选择其他目标生物（两个-1/-1指示物）。
+Select another target creature card with lesser mana value in your graveyard	选择其他目标生物牌（在你的坟墓场中且法术力值更小）。
+Select another target creature card with power or toughness 1	选择其他目标生物牌（力量或防御力等于1）。
+Select another target creature to be dealt damage	选择其他目标生物（受到伤害）。
+Select another target creature to copy	选择其他目标生物（复制所选对象）。
+Select another target creature to copy.	选择其他目标生物（复制所选对象）。
+Select another target creature to get +0/+2 and lifelink	选择其他目标生物（得+0/+2并获得系命）。
+Select another target creature to get -1/-1	选择其他目标生物（得-1/-1）。
+Select another target creature to get -2/-0	选择其他目标生物（得-2/-0）。
+Select another target creature to get -2/-2	选择其他目标生物（得-2/-2）。
+Select another target creature to get -3/-3	选择其他目标生物（得-3/-3）。
+Select another target creature to get -4/+0	选择其他目标生物（得-4/+0）。
+Select another target creature with a name sticker on it	选择其他目标生物（上面有名称贴纸）。
+Select another target creature with an art sticker on it	选择其他目标生物（上面有插画贴纸）。
+Select another target creature with flying	选择其他目标生物（具有飞行）。
+Select another target creature with shadow	选择其他目标生物（具有次元幽影）。
+Select another target creature you control	选择另一个由你操控的目标生物。
+Select another target creature you control to copy	选择其他目标生物（由你操控，复制所选对象）。
+Select another target historic permanent you control.	选择由你操控的另一个目标史迹永久物。
+Select another target nontoken creature that is attacking	选择其他目标非衍生的生物（正在攻击）。
+Select another target permanent not named Clever Conjurer	选择其他目标永久物（名称不是《机敏咒法师》）。
+Select another target to deal 2 damage to	选择另一个目标，对其造成2点伤害。
+Select another target to deal 3 damage to	选择另一个目标，对其造成3点伤害。
+Select another target to redirect the damage to	选择另一个目标，将伤害改为对其造成。
+Select any number of Aura cards that were attached to it	选择任意数量先前贴附于它的灵气牌。
+Select any number of creature cards milled this way	选择任意数量以此法磨掉的生物牌。
+Select any number of other nonland permanents you own and control	选择任意数量由你拥有且操控的其他非地永久物。
+Select any number of target artifacts to distribute charge counters to	选择任意数量的目标神器（向所选对象分配充电指示物）。
+Select any number of target attacking creatures controlled by target player's opponents	选择任意数量的目标进行攻击的生物（由目标牌手的对手操控）。
+Select any number of target creature cards in your graveyard with different mana value X or less	选择任意数量的目标生物牌（在你的坟墓场中，法术力值各不相同且均不大于X）。
+Select any number of target creature cards with total mana value X or less from the damaged player's graveyard	选择任意数量的目标生物牌（法术力值总和不大于X，在受到伤害的牌手的坟墓场中）。
+Select any number of target creatures controlled by different players	选择任意数量的目标生物（分别由不同牌手操控）。
+Select any number of target creatures to distribute +1/+1 counters to	选择任意数量的目标生物（向所选对象分配+1/+1指示物）。
+Select any number of target permanent cards with cycling abilities	选择任意数量的目标永久物牌（具有循环异能）。
+Select any number of target players other than the enchanted player	选择任意数量的目标牌手（须是被结附的牌手以外的牌手）。
+Select any number of target players to exile their graveyards	选择任意数量的目标牌手，放逐其坟墓场。
+Select any number of target tapped creatures with different controllers	选择任意数量的目标已横置的生物（由不同牌手操控）。
+Select any other target	选择任意一个其他目标。
+Select any other target (1 damage)	选择任意一个其他目标，对其造成1点伤害。
+Select any other target (3 damage)	选择任意一个其他目标，对其造成3点伤害。
+Select any other target.	选择任意一个其他目标。
+Select any target (2 damage)	选择任意一个目标，对其造成2点伤害。
+Select any target (5 damage)	选择任意一个目标，对其造成5点伤害。
+Select any target that isn't a Dinosaur	选择恐龙以外的任意一个目标。
+Select any target that isn't a Dragon	选择龙以外的任意一个目标。
+Select any target that isn't a commander	选择主将以外的任意一个目标。
+Select any target that was dealt damage this turn	选择本回合受过伤害的任意一个目标。
+Select any target to damage	选择任意一个目标，对其造成伤害。
+Select any target to deal 1 damage to	选择任意一个目标，对其造成1点伤害。
+Select any target to deal 2 damage to	选择任意一个目标，对其造成2点伤害。
+Select any target to deal 5 damage to	选择任意一个目标，对其造成5点伤害。
+Select any target to deal prevented damage to	选择任意一个目标，对其造成等同于所防止伤害的伤害。
+Select any target to deal the damage to	选择任意一个目标，对其造成该伤害。
+Select any target to distribute damage to	选择任意目标，向其分配伤害。
+Select any target to prevent damage	选择任意一个目标，防止对其造成的伤害。
+Select any target to prevent damage to	选择任意一个目标，防止对其造成的伤害。
+Select any target to redirect damage to	选择任意一个目标，改为对其造成伤害。
+Select any target to redirect prevented damage to	选择任意一个目标，将已防止的伤害转向该目标。
+Select any target to redirect the damage to	选择任意一个目标，改为对其造成该伤害。
+Select any targets to distribute damage to	选择任意目标，向其分配伤害。
+Select at least one but no more than two target artifacts or enchantments	选择一或两个目标神器或结界。
+Select one or more creature cards from your graveyard	从你的坟墓场中选择一张或更多生物牌。
+Select one or two creatures to distribute counters to	选择一或两个生物，向其分配指示物。
+Select one or two target creature and/or planeswalker cards in your graveyard	从你的坟墓场中选择一或两张目标生物和／或鹏洛客牌。
+Select one or two target creatures	选择一或两个目标生物。
+Select one or two target creatures an opponent controls	选择一或两个由对手操控的目标生物。
+Select one or two target creatures you control	选择一或两个由你操控的目标生物。
+Select one or two target nonland permanents	选择一或两个目标非地永久物。
+Select one or two target permanent cards in your graveyard	从你的坟墓场中选择一或两张目标永久物牌。
+Select one or two targets to distribute damage to	选择一或两个目标，向其分配伤害。
+Select one, two or three target creatures	选择一至三个目标生物。
+Select one, two or three target creatures you control	选择一至三个由你操控的目标生物。
+Select one, two, or three target creatures you contro	选择一至三个由你操控的目标生物。
+Select one, two, or three target creatures you control	选择一至三个由你操控的目标生物。
+Select permanent card with mana value less than or equal to the number of lands you control	选择永久物牌（法术力值不大于你操控的地的数量）。
+Select permanent card with mana value less than or equal to the sacrificed creature's mana value	选择永久物牌（法术力值不大于所牺牲生物的法术力值）。
+Select target 1/1 creature	选择目标1/1生物。
+Select target Aura attached to a creature	选择目标灵气（贴附在生物上）。
+Select target Aura attached to a creature or land	选择目标灵气（贴附在生物或地上）。
+Select target Aura attached to a creature you control	选择目标灵气（贴附在由你操控的生物上）。
+Select target Aura attached to a land	选择目标灵气（贴附在地上）。
+Select target Aura attached to a permanent	选择目标灵气（贴附在永久物上）。
+Select target Aura or Equipment attached to a creature you control	选择目标灵气或武具（贴附在由你操控的生物上）。
+Select target Elvish Impersonators	选择目标《妖王模仿者》。
+Select target Equipment attached to the creature	选择目标武具（贴附在该生物上）。
+Select target Spirit, creature with disturb, or enchantment.	选择目标精怪、生物（具有惊扰，或是结界）。
+Select target Time Lord you control	选择由你操控的目标时间领主。
+Select target Wall that blocked this turn	选择目标墙（本回合进行过阻挡）。
+Select target activated ability from an artifact source	选择目标起动式异能（来源为神器）。
+Select target activated ability from an artifact, creature, enchantment, or land.	选择目标起动式异能（来源为神器、生物、结界或地）。
+Select target activated ability with a single target	选择目标起动式异能（只有一个目标）。
+Select target activated or triggered ability from a noncreature source	选择目标起动式或触发式异能（来源不是生物）。
+Select target activated or triggered ability from an artifact or enchantment source	选择目标起动式或触发式异能（来源为神器或结界）。
+Select target activated or triggered ability you control from a colorless source	选择目标起动式或触发式异能（由你操控，来源为无色）。
+Select target activated or triggered ability you control from an artifact source	选择目标起动式或触发式异能（由你操控，来源为神器）。
+Select target activated or triggered ability you control from an enchantment source	选择目标起动式或触发式异能（由你操控，来源为结界）。
+Select target any target	选择任意一个目标。
+Select target artifact (1 charge counter)	选择目标神器（一个充电指示物）。
+Select target artifact (2 charge counters)	选择目标神器（两个充电指示物）。
+Select target artifact a player controls	选择目标神器（由一位牌手操控）。
+Select target artifact card in a graveyard or artifact on the battlefield	选择目标神器牌（在坟墓场中），或战场上的神器。
+Select target artifact card in that player's graveyard	选择目标神器牌（在该牌手的坟墓场中）。
+Select target artifact card with mana value equal or less than the amount of life you gained this turn from your graveyard	选择目标神器牌（在你的坟墓场中，法术力值不大于你本回合获得的生命数量）。
+Select target artifact creature that can't block this creature this turn	选择目标神器生物（本回合不能阻挡此生物）。
+Select target artifact creature to block this creature	选择目标神器生物（阻挡此生物）。
+Select target artifact of creature you control	选择由你操控的目标神器或生物。
+Select target artifact opponent controls	选择目标神器（由对手操控）。
+Select target artifact or creature to polymorph	选择目标神器或生物（使其变形）。
+Select target artifact or enchantment an opponent controls with mana value less than or equal to the amount of excess damage	选择目标神器或结界（由对手操控，法术力值不大于过量伤害的数量）。
+Select target artifact or enchantment defending player control	选择目标神器或结界（由防御牌手操控）。
+Select target artifact or enchantment in a graveyard to return	选择目标神器或结界（在坟墓场中，移回所选对象）。
+Select target artifact to copy until end of turn.	选择目标神器（复制所选对象直到回合结束）。
+Select target artifact to copy.	选择目标神器（复制所选对象）。
+Select target artifact token you control to copy	选择目标神器衍生物（由你操控，复制所选对象）。
+Select target artifact with mana value 2 or less (5 or less if kicked)	选择目标神器（法术力值不大于2，若已增幅，则为5或更少）。
+Select target artifact you control to copy	选择目标神器（由你操控，复制所选对象）。
+Select target artifact, battle, enchantment, or creature with flying	选择目标神器、战役、结界或生物（具有飞行）。
+Select target artifact, enchantment or creature with flying	选择目标神器、结界或生物（具有飞行）。
+Select target artifact, enchantment, or creature with flying	选择目标神器、结界或生物（具有飞行）。
+Select target artifact, enchantment, or creature with flying.	选择目标神器、结界或生物（具有飞行）。
+Select target attacking Vampire that isn't a Demon	选择目标进行攻击的吸血鬼（不能是恶魔）。
+Select target attacking creature that's attacking that player	选择目标进行攻击的生物（正在攻击该牌手）。
+Select target attacking creature with flying	选择目标进行攻击的生物（具有飞行）。
+Select target attacking creature with shadow	选择目标进行攻击的生物（具有次元幽影）。
+Select target attacking creature without flying	选择目标进行攻击的生物（不具有飞行）。
+Select target attacking historic creature	选择正在攻击的目标史迹生物。
+Select target attacking legendary creature you control other than NICKNAME	选择目标进行攻击的传奇生物（由你操控，此牌以外）。
+Select target attacking or blocking creature whose controller controls an Island	选择目标进行攻击的或进行阻挡的生物（其操控者操控海岛）。
+Select target attacking or blocking creature with Flying	选择目标进行攻击的或进行阻挡的生物（具有飞行）。
+Select target attacking or blocking creature with flying	选择目标进行攻击的或进行阻挡的生物（具有飞行）。
+Select target aura to move	选择目标灵气（移动所选对象）。
+Select target black or red creature that's attacking or blocking	选择目标黑色或红色生物（正在攻击或阻挡）。
+Select target blue or black creature with flying	选择目标蓝色或黑色生物（具有飞行）。
+Select target card from any graveyard	选择目标牌（在任一坟墓场中）。
+Select target card from defending player's graveyard	选择目标牌（在防御牌手的坟墓场中）。
+Select target card in a graveyard other than a basic land	选择目标牌（在坟墓场中，不能是基本地）。
+Select target card in defending player's graveyard	选择目标牌（在防御牌手的坟墓场中）。
+Select target card named Pass the Torch in your graveyard	选择目标牌（在你的坟墓场中且名称为《焰炬相传》）。
+Select target card of the chosen type in your graveyard	选择目标牌（在你的坟墓场中且属于所选类别）。
+Select target card other than a basic land in an opponent's graveyard	选择目标牌（在对手的坟墓场中，且不能是基本地）。
+Select target card targeted player owns	选择目标牌（由目标牌手拥有）。
+Select target card with a cycling ability from your graveyard	选择目标牌（在你的坟墓场中且具有循环异能）。
+Select target card with flashback you own in exile	选择目标牌（在放逐区中，由你拥有且具有返照）。
+Select target card with the chosen type in your graveyard	选择目标牌（在你的坟墓场中且属于所选类别）。
+Select target card you don't own in exile that has an Adventure	选择放逐区中具有历险且不由你拥有的目标牌。
+Select target card you own in exile that has an Adventure	选择目标牌（由你拥有，在放逐区中，具有历险）。
+Select target commander	选择目标主将。
+Select target commander that entered this turn	选择本回合进场的目标主将。
+Select target commander you own	选择由你拥有的目标主将。
+Select target creature (+1/+1 counter)	选择目标生物（+1/+1指示物）。
+Select target creature (+1/+1)	选择目标生物（+1/+1）。
+Select target creature (+3/+3)	选择目标生物（+3/+3）。
+Select target creature (-1/-1)	选择目标生物（-1/-1）。
+Select target creature (1 -1/-1 counter)	选择目标生物（一个-1/-1指示物）。
+Select target creature (1)	选择目标生物（1）。
+Select target creature (2)	选择目标生物（2）。
+Select target creature (3)	选择目标生物（3）。
+Select target creature (for +3/+0)	选择目标生物（得+3/+0）。
+Select target creature (for first strike)	选择目标生物（获得先攻）。
+Select target creature (perpetual)	选择目标生物（永久改变）。
+Select target creature (until end of turn)	选择目标生物（直到回合结束）。
+Select target creature CARDNAME is blocking	选择正被此牌阻挡的目标生物。
+Select target creature an opponent control	选择目标生物（由对手操控）。
+Select target creature an opponent controls to copy	选择目标生物（由对手操控，复制所选对象）。
+Select target creature an opponent controls with greater power	选择目标生物（由对手操控，力量更大）。
+Select target creature an opponent controls with less or equal power	选择目标生物（由对手操控，力量相同或更小）。
+Select target creature an opponent controls with power less than CARDNAME's power	选择目标生物（由对手操控，力量小于此牌的力量）。
+Select target creature an opponent controls with power less than or equal to CARDNAME's power	选择目标生物（由对手操控，力量不大于此牌的力量）。
+Select target creature an opponent controls with power less than or equal to NICKNAME's power	选择目标生物（由对手操控，力量不大于此牌的力量）。
+Select target creature an opponent controls with power less than or equal to the number of Warriors and Equipment you control	选择目标生物（由对手操控，力量不大于你操控的战士及武具总数）。
+Select target creature an opponent controls with power less than or equal to the number of Warriors you control	选择目标生物（由对手操控，力量不大于你操控的战士数量）。
+Select target creature and up to X other target creatures, where X is the number of Attractions you're visited this turn	选择目标生物，再选择至多X个其他目标生物，X为你本回合造访过的景点数量。
+Select target creature blocked by target Wall this turn to put counters on	选择本回合被目标墙阻挡的目标生物，在其上放置指示物。
+Select target creature blocking CARDNAME	选择正在阻挡此牌的目标生物。
+Select target creature blocking or being blocked by this creature	选择正在阻挡此生物或被此生物阻挡的目标生物。
+Select target creature blocking or blocked by CARDNAME	选择正在阻挡此牌或被此牌阻挡的目标生物。
+Select target creature card exiled with CARDNAME	选择目标生物牌（以此牌放逐）。
+Select target creature card exiled with CARDNAME with mana value X	选择目标生物牌（以此牌放逐，且法术力值为X）。
+Select target creature card exiled with this creature	选择目标生物牌（以此生物放逐）。
+Select target creature card from a graveyard that was put there this turn	选择目标生物牌（在坟墓场中，本回合移入该处）。
+Select target creature card from an opponents graveyard that was put there from the battlefield this turn	选择目标生物牌（在对手的坟墓场中，且本回合从战场进入该坟墓场）。
+Select target creature card in a graveyard that was put there from the battlefield this turn	选择目标生物牌（在坟墓场中，本回合从战场移入该处）。
+Select target creature card in defending player's graveyard	选择目标生物牌（在防御牌手的坟墓场中）。
+Select target creature card in exile with a memory counter on it	选择目标生物牌（在放逐区中，上面有记忆指示物）。
+Select target creature card in your graveyard that's an artifact or that has mana value 3 or less	选择目标生物牌（在你的坟墓场中，是神器或法术力值不大于3）。
+Select target creature card in your graveyard without unearth	选择目标生物牌（在你的坟墓场中，不具有破坟）。
+Select target creature card in your hand with mana value less or equal to this creatures power	选择目标生物牌（在你的手牌中，法术力值不大于此生物的力量）。
+Select target creature card with a sticker on it	选择目标生物牌（上面有贴纸）。
+Select target creature card with lesser mana value	选择目标生物牌（法术力值更小）。
+Select target creature card with lesser power in your graveyard	选择目标生物牌（在你的坟墓场中且力量更小）。
+Select target creature card with lesser power than NICKNAME in your hand	选择目标生物牌（在你的手牌中，力量小于此牌的力量）。
+Select target creature card with mana value less than or equal to Alesha's power	选择目标生物牌（法术力值不大于阿蕾莎的力量）。
+Select target creature card with mana value less than or equal to the number of study counters removed	选择目标生物牌（法术力值不大于所移去的研习指示物数量）。
+Select target creature card with mana value less than or equal to this creature's power in your graveyard	选择目标生物牌（在你的坟墓场中，法术力值不大于此生物的力量）。
+Select target creature card with no abilities in your graveyard	选择目标生物牌（在你的坟墓场中且没有异能）。
+Select target creature card with power less than CARDNAME's power	选择目标生物牌（力量小于此牌的力量）。
+Select target creature card with power less than NICKNAME's	选择目标生物牌（力量小于此牌的力量）。
+Select target creature controlled by a player who was dealt damage by three or more Pirates this turn	选择目标生物（其操控者本回合曾受到三个或更多海盗的伤害）。
+Select target creature controlled by that player	选择目标生物（由该牌手操控）。
+Select target creature controlled by the opponent to your left	选择目标生物（由你左手边的对手操控）。
+Select target creature controlled by the player to your left	选择目标生物（由你左手边的牌手操控）。
+Select target creature current opponent controls	选择目标生物（由当前对手操控）。
+Select target creature defending player control	选择目标生物（由防御牌手操控）。
+Select target creature defending player controls with power less than NICKNAME's power	选择目标生物（由防御牌手操控，力量小于此牌的力量）。
+Select target creature each opponent controls.	选择目标生物（由每位对手分别操控）。
+Select target creature from any graveyard	选择目标生物（在任一坟墓场中）。
+Select target creature in a graveyard that was milled this turn	选择目标生物（在坟墓场中，本回合被磨入该坟墓场）。
+Select target creature in a graveyard to return	选择目标生物（在坟墓场中，移回所选对象）。
+Select target creature in that player's graveyard	选择目标生物（在该牌手的坟墓场中）。
+Select target creature in your graveyard, you may play it this turn	选择目标生物（在你的坟墓场中，你本回合可以使用它）。
+Select target creature it's blocking	选择它正在阻挡的目标生物。
+Select target creature named Fenric	选择目标生物（名称为芬里克）。
+Select target creature opponent controls	选择目标生物（由对手操控）。
+Select target creature or planeswalker (2 damage)	选择目标生物或鹏洛客（2点伤害）。
+Select target creature or planeswalker that's black or red	选择目标生物或鹏洛客（是黑色或红色）。
+Select target creature or planeswalker that's green or white	选择目标生物或鹏洛客（是绿色或白色）。
+Select target creature or planeswalker that's white or blue	选择目标生物或鹏洛客（是白色或蓝色）。
+Select target creature other than CARDNAME	选择目标生物（此牌以外）。
+Select target creature other than CARDNAME that you control	选择目标生物（由你操控，且是此牌以外的永久物）。
+Select target creature other than enchanted creature	选择目标生物（须是被结附的生物以外的生物）。
+Select target creature other than the creature tapped	选择目标生物（须是被横置的生物以外的生物）。
+Select target creature other than this creature	选择目标生物（此生物以外）。
+Select target creature spell with power or toughness 2 or less	选择目标生物咒语（力量或防御力不大于2）。
+Select target creature that blocked or was blocked by a Zombie this turn	选择目标生物（本回合阻挡过灵俑或被灵俑阻挡过）。
+Select target creature that blocked or was blocked by a legendary creature this turn	选择目标生物（本回合阻挡过传奇生物或被传奇生物阻挡过）。
+Select target creature that blocked this turn	选择目标生物（本回合进行过阻挡）。
+Select target creature that can't block this creature this turn	选择目标生物（本回合不能阻挡此生物）。
+Select target creature that crewed it this turn	选择目标生物（本回合搭载过它）。
+Select target creature that dealt damage this turn	选择目标生物（本回合造成过伤害）。
+Select target creature that dealt damage this turn.	选择目标生物（本回合造成过伤害）。
+Select target creature that dealt damage to you this turn	选择目标生物（本回合对你造成过伤害）。
+Select target creature that has a -1/-1 counter on it	选择目标生物（上面有-1/-1指示物）。
+Select target creature that has a -1/-1 counter on it.	选择目标生物（上面有-1/-1指示物）。
+Select target creature that has a fate counter	选择目标生物（上面有命运指示物）。
+Select target creature that has a fate counter on it	选择目标生物（上面有命运指示物）。
+Select target creature that has an activated ability with Tap in its cost.	选择目标生物（具有费用中含横置符号的起动式异能）。
+Select target creature that hasn't been phased out by CARDNAME	选择目标生物（未曾因这张牌而跃离）。
+Select target creature that isn't enchanted	选择目标生物（未被结附）。
+Select target creature that isn't of the chosen type	选择目标生物（不属于所选类别）。
+Select target creature that must block this creature this turn	选择目标生物（本回合必须阻挡此生物）。
+Select target creature that opponent controls	选择目标生物（由该对手操控）。
+Select target creature that player or that planeswalker's controller controls	选择目标生物（由该牌手或该鹏洛客的操控者操控）。
+Select target creature that saddled it this turn	选择目标生物（本回合曾乘驾它）。
+Select target creature that will have all damage dealt to it prevented	选择目标生物（将防止对其造成的所有伤害）。
+Select target creature that's attacking alone	选择目标生物（正在单独攻击）。
+Select target creature that's attacking you	选择目标生物（正在攻击你）。
+Select target creature that's attacking you or a planeswalker you control.	选择目标生物（正在攻击你或由你操控的鹏洛客）。
+Select target creature that's blocking a creature you control	选择目标生物（正在阻挡由你操控的生物）。
+Select target creature that's one or more colors	选择目标生物（具有一种或更多颜色）。
+Select target creature the caster of this spell don't control	选择目标生物（不由此咒语的施放者操控）。
+Select target creature they control	选择目标生物（由其操控）。
+Select target creature to attack	选择目标生物（进行攻击）。
+Select target creature to be dealt 2 damage.	选择目标生物（受到2点伤害）。
+Select target creature to block	选择目标生物（进行阻挡）。
+Select target creature to copy	选择目标生物（复制所选对象）。
+Select target creature to copy.	选择目标生物（复制所选对象）。
+Select target creature to damage	选择目标生物（对其造成伤害）。
+Select target creature to deal damage	选择目标生物（对其造成伤害）。
+Select target creature to entrance	选择目标生物（本回合防止该生物下一次将造成的伤害）。
+Select target creature to gain First Strike	选择目标生物（获得先攻）。
+Select target creature to gain deathtouch	选择目标生物（获得死触）。
+Select target creature to gain double strike	选择目标生物（获得连击）。
+Select target creature to gain first strike	选择目标生物（获得先攻）。
+Select target creature to gain flying	选择目标生物（获得飞行）。
+Select target creature to gain intimidate	选择目标生物（获得威吓）。
+Select target creature to gain shadow	选择目标生物（获得次元幽影）。
+Select target creature to gain trample	选择目标生物（获得践踏）。
+Select target creature to gain vigilance	选择目标生物（获得警戒）。
+Select target creature to get +0/+2	选择目标生物（得+0/+2）。
+Select target creature to get +0/+3	选择目标生物（得+0/+3）。
+Select target creature to get +1/+1	选择目标生物（得+1/+1）。
+Select target creature to get +2/+0 and first strike	选择目标生物（得+2/+0并获得先攻）。
+Select target creature to get +2/+2	选择目标生物（得+2/+2）。
+Select target creature to get +2/+4	选择目标生物（得+2/+4）。
+Select target creature to get +3/+0	选择目标生物（得+3/+0）。
+Select target creature to get +3/+2 and trample	选择目标生物（得+3/+2并获得践踏）。
+Select target creature to get +3/+3	选择目标生物（得+3/+3）。
+Select target creature to get +4/+0	选择目标生物（得+4/+0）。
+Select target creature to get -0/-3	选择目标生物（得-0/-3）。
+Select target creature to get -2/-2	选择目标生物（得-2/-2）。
+Select target creature to get -3/-0	选择目标生物（得-3/-0）。
+Select target creature to get -3/-3	选择目标生物（得-3/-3）。
+Select target creature to get -6/-0	选择目标生物（得-6/-0）。
+Select target creature to get -X/-X	选择目标生物（得-X/-X）。
+Select target creature to get counters	选择目标生物（在其上放置指示物）。
+Select target creature to prevent damage dealt to	选择目标生物（防止将对其造成的伤害）。
+Select target creature to prevent damage to	选择目标生物（防止将对其造成的伤害）。
+Select target creature to put a +1/+1 counter on	选择目标生物（在其上放置一个+1/+1指示物）。
+Select target creature to put counters	选择目标生物（在其上放置指示物）。
+Select target creature to put on top of owner's library	选择目标生物（置于其拥有者的牌库顶）。
+Select target creature to put two +1/+1 counters on	选择目标生物（在其上放置两个+1/+1指示物）。
+Select target creature to redirect damage from	选择目标生物（改变它将造成的伤害的指向）。
+Select target creature to redirect the damage from	选择目标生物（改变它将造成的伤害的指向）。
+Select target creature to redirect the damage to	选择目标生物（将伤害改为对其造成）。
+Select target creature to return from your graveyard	选择目标生物（从你的坟墓场移回所选牌）。
+Select target creature to return to owner's hand	选择目标生物（移回其拥有者手上）。
+Select target creature token that entered the battlefield this turn	选择目标生物衍生物（本回合进场）。
+Select target creature whose combat damage will be prevented	选择目标生物（其战斗伤害将被防止）。
+Select target creature whose controller controls an Island	选择目标生物（其操控者操控海岛）。
+Select target creature with Flying	选择目标生物（具有飞行）。
+Select target creature with a +1/+1 counter	选择目标生物（上面有+1/+1指示物）。
+Select target creature with a -1/-1 counter on it	选择目标生物（上面有-1/-1指示物）。
+Select target creature with a -1/-1 counter on it.	选择目标生物（上面有-1/-1指示物）。
+Select target creature with a bounty counter on it	选择目标生物（上面有赏金指示物）。
+Select target creature with a stun counter on it	选择目标生物（上面有晕眩指示物）。
+Select target creature with defender	选择目标生物（具有守军）。
+Select target creature with defender.	选择目标生物（具有守军）。
+Select target creature with fewer than X +1/+1 counters on it	选择目标生物（上面的+1/+1指示物少于X个）。
+Select target creature with first strike	选择目标生物（具有先攻）。
+Select target creature with flying	选择目标生物（具有飞行）。
+Select target creature with flying an opponent controls	选择目标生物（由对手操控且具有飞行）。
+Select target creature with flying blocked by CARDNAME	选择目标生物（具有飞行且正被此牌阻挡）。
+Select target creature with flying to distribute damage to	选择目标生物（具有飞行，向所选目标分配伤害）。
+Select target creature with flying you control	选择目标生物（由你操控且具有飞行）。
+Select target creature with flying you don't control	选择目标生物（不由你操控且具有飞行）。
+Select target creature with flying.	选择目标生物（具有飞行）。
+Select target creature with horsemanship	选择目标生物（具有马术）。
+Select target creature with islandwalk	选择目标生物（具有海岛行者）。
+Select target creature with mana value less or equal to the number of Plains you control	选择目标生物（法术力值不大于你操控的平原数量）。
+Select target creature with mana value less than or equal to the number of Vampires you control	选择目标生物（法术力值不大于你操控的吸血鬼数量）。
+Select target creature with mana value less than or equal to the number of cards in its controller's graveyard.	选择目标生物（法术力值不大于其操控者坟墓场中生物牌的数量）。
+Select target creature with mana value less than or equal to the number of counters among permanents you control	选择目标生物（法术力值不大于你操控的永久物上的指示物总数）。
+Select target creature with morph.	选择目标生物（具有变身）。
+Select target creature with no counters on it	选择目标生物（上面没有指示物）。
+Select target creature with power greater than or equal to your life total.	选择目标生物（力量不小于你的总生命）。
+Select target creature with power less than CARDNAME's power	选择目标生物（力量小于此牌的力量）。
+Select target creature with power less than or equal to CARDNAME's power	选择目标生物（力量不大于此牌的力量）。
+Select target creature with power less than or equal to the number of Islands you control	选择目标生物（力量不大于你操控的海岛数量）。
+Select target creature with power less than or equal to the number of creatures in its controller's graveyard.	选择目标生物（力量不大于其操控者的坟墓场中生物牌的数量）。
+Select target creature with power less than or equal to the number of creatures you control	选择目标生物（力量不大于你操控的生物数量）。
+Select target creature with power less than or equal to the number of treasure counters on CARDNAME	选择目标生物（力量不大于此牌上珍宝指示物的数量）。
+Select target creature with power less than the number of cards in your graveyard	选择目标生物（力量小于你坟墓场中的牌数）。
+Select target creature with power less than this creature	选择目标生物（力量小于此生物的力量）。
+Select target creature with power or toughness 4 or greater	选择目标生物（力量或防御力不小于4）。
+Select target creature with shadow	选择目标生物（具有次元幽影）。
+Select target creature with the chosen type	选择目标生物（属于所选类别）。
+Select target creature with the greatest power among creatures on the battlefield	选择目标生物（力量在战场上的生物中最大）。
+Select target creature with total power and toughness 5 or less	选择目标生物（力量与防御力之和不大于5）。
+Select target creature with trample	选择目标生物（具有践踏）。
+Select target creature with trample or haste	选择目标生物（具有践踏或敏捷）。
+Select target creature without flying	选择目标生物（不具有飞行）。
+Select target creature without flying that's attacking you	选择目标生物（正在攻击你且不具有飞行）。
+Select target creature without flying you don't control.	选择目标生物（不由你操控且不具有飞行）。
+Select target creature without flying.	选择目标生物（不具有飞行）。
+Select target creature you cast this turn	选择你本回合施放的目标生物。
+Select target creature you control (2 damage)	选择目标生物（由你操控，2点伤害）。
+Select target creature you control of the chosen type	选择目标生物（由你操控，属于所选类别）。
+Select target creature you control or creature card in your graveyard	选择目标生物（由你操控），或你坟墓场中的生物牌。
+Select target creature you control other than enchanted creature	选择目标生物（由你操控，须是被结附的生物以外的生物）。
+Select target creature you control other than that creature	选择目标生物（由你操控，该生物以外）。
+Select target creature you control that dealt combat damage to a player	选择目标生物（由你操控，曾对牌手造成战斗伤害）。
+Select target creature you control that doesn't have a +1/+1 counter on it	选择目标生物（由你操控，上面没有+1/+1指示物）。
+Select target creature you control that's attacking alone	选择目标生物（由你操控，正在单独攻击）。
+Select target creature you control to flicker	选择目标生物（由你操控，放逐所选对象，再将其移回战场）。
+Select target creature you control to move counter to	选择目标生物（由你操控，将指示物移到其上）。
+Select target creature you control to put a +1/+1 counter	选择目标生物（由你操控，在其上放置一个+1/+1指示物）。
+Select target creature you control to put counters	选择目标生物（由你操控，在其上放置指示物）。
+Select target creature you control to redirect damage to	选择目标生物（由你操控，将伤害改为对其造成）。
+Select target creature you control to redirect the damage from	选择目标生物（由你操控，改变它将造成的伤害的指向）。
+Select target creature you control to redirect the damage to	选择目标生物（由你操控，将伤害改为对其造成）。
+Select target creature you control to remove counters	选择目标生物（由你操控，移去指示物）。
+Select target creature you control to return	选择目标生物（由你操控，移回所选对象）。
+Select target creature you control with a +1/+1 counter	选择目标生物（由你操控，上面有+1/+1指示物）。
+Select target creature you control with a power and toughness sticker on it	选择目标生物（由你操控，上面有力量与防御力贴纸）。
+Select target creature you control with the greatest power	选择目标生物（由你操控，力量最大）。
+Select target creature you control with toughness less than CARDNAME's power	选择目标生物（由你操控，防御力小于此牌的力量）。
+Select target creature you control with toxic	选择目标生物（由你操控，具有下毒）。
+Select target creature you control without flying	选择目标生物（由你操控，不具有飞行）。
+Select target creature you control without flying.	选择目标生物（由你操控，不具有飞行）。
+Select target creature you don't control (4 damage)	选择目标生物（不由你操控，4点伤害）。
+Select target creature your opponent controls to detain.	选择目标生物（由对手操控，拘留所选对象）。
+Select target creature, planeswalker, or player to redirect damage from	选择目标生物、鹏洛客或牌手（改变它将造成的伤害的指向）。
+Select target creatures to move +1/+1 counter	选择目标生物（移动+1/+1指示物）。
+Select target creatures to move +1/+1 counters	选择目标生物（移动+1/+1指示物）。
+Select target creatures to move counters	选择目标生物（移动指示物）。
+Select target exiled card with flashback you own	选择放逐区中由你拥有且具有返照的目标牌。
+Select target exiled card with warp	选择放逐区中具有跃迁的目标牌。
+Select target face-down attacking creature you control	选择由你操控且正在攻击的目标牌面朝下生物。
+Select target face-down creature	选择目标牌面朝下生物。
+Select target face-down creature you control	选择由你操控的目标牌面朝下生物。
+Select target face-down creature you don't control.	选择不由你操控的目标牌面朝下生物。
+Select target face-down creature.	选择目标牌面朝下生物。
+Select target face-up card in exile	选择放逐区中牌面朝上的目标牌。
+Select target flying creature.	选择具有飞行的目标生物。
+Select target green creature blocking CARDNAME	选择正在阻挡此牌的目标绿色生物。
+Select target historic card	选择目标史迹牌。
+Select target historic card from your graveyard	从你的坟墓场中选择目标史迹牌。
+Select target historic card in your graveyard	从你的坟墓场中选择目标史迹牌。
+Select target historic nonland permanent	选择目标非地史迹永久物。
+Select target historic permanent card	选择目标史迹永久物牌。
+Select target historic permanent in your graveyard	从你的坟墓场中选择目标史迹永久物牌。
+Select target historic permanent you control	选择由你操控的目标史迹永久物。
+Select target instant or sorcery card from the defending player's graveyard	选择目标瞬间或法术牌（在防御牌手的坟墓场中）。
+Select target instant or sorcery card in attacked player's graveyard	选择目标瞬间或法术牌（在被攻击牌手的坟墓场中）。
+Select target instant or sorcery card in each opponent's graveyard	选择目标瞬间或法术牌（在每位对手各自的坟墓场中）。
+Select target instant or sorcery card with a cycling ability from your graveyard	选择目标瞬间或法术牌（在你的坟墓场中且具有循环异能）。
+Select target instant or sorcery card with mana cost 3 or less	选择目标瞬间或法术牌（法术力费用不大于3）。
+Select target instant or sorcery card with mana value less than or equal to CARDNAME's power	选择目标瞬间或法术牌（法术力值不大于此牌的力量）。
+Select target instant or sorcery spell to change the color of	选择目标瞬间或法术咒语（改变其颜色）。
+Select target instant or sorcery spell to prevent damage from	选择目标瞬间或法术咒语（防止它将造成的伤害）。
+Select target instant or sorcery to return from your graveyard	选择目标瞬间或法术（从你的坟墓场移回所选牌）。
+Select target land card in a graveyard that was milled this turn	选择目标地牌（在坟墓场中，本回合被磨入该坟墓场）。
+Select target land opponent controls.	选择目标地（由对手操控）。
+Select target land that is snow or could produce {C}	选择目标地（是雪境，或能产生{C}）。
+Select target land to become forest	选择目标地（成为树林）。
+Select target land to copy.	选择目标地（复制所选对象）。
+Select target land with an activated ability that isn't a mana ability	选择目标地（具有非法术力的起动式异能）。
+Select target land without a blaze counter	选择目标地（上面没有烈焰指示物）。
+Select target legendary creature to redirect damage from	选择目标传奇生物（改变它将造成的伤害的指向）。
+Select target legendary permanent that's an artifact, creature or enchantment.	选择目标传奇永久物（是神器、生物或结界）。
+Select target loyalty ability of a planeswalker	选择鹏洛客的目标忠诚异能。
+Select target modified creature you control	选择由你操控的目标饰装生物。
+Select target monocolored creature	选择目标单色生物。
+Select target monocolored instant or sorcery card	选择目标单色瞬间或法术牌。
+Select target monocolored permament.	选择目标单色永久物。
+Select target nartifact or enchantment that player controls	选择由该牌手操控的目标神器或结界。
+Select target non-Bear creature card with mana value less than or equal to this creature's power	选择目标非熊生物牌（法术力值不大于此生物的力量）。
+Select target non-Elf creature an opponent controls with power X or less, where X is the number of lands you control	选择由对手操控且力量不大于X的目标非妖精生物，X为你操控的地的数量。
+Select target non-Elf creature whose power and toughness aren't equal.	选择目标非妖精生物（力量与防御力不相等）。
+Select target non-Rogue creature card with equal or lesser power	选择目标非浪客生物牌（力量相同或更小）。
+Select target non-Wall creature the active player has controlled continuously since the beginning of the turn	选择目标非墙生物（主动牌手从本回合开始时起便持续操控它）。
+Select target nonbasic land the caster of this spell don't control	选择目标非基本地（不由此咒语的施放者操控）。
+Select target nonblack creature targeted player controls	选择目标非黑色生物（由目标牌手操控）。
+Select target nonblack creature that entered since your last turn ended	选择目标非黑色生物（自你的上个回合结束后进场）。
+Select target noncommander creature you don't control	选择不由你操控且不是主将的目标生物。
+Select target noncreature nonland card from a graveyard with mana value less then Narset's power	选择目标非生物非地牌（在坟墓场中，法术力值小于娜尔施的力量）。
+Select target nonland card in a graveyard that was put there from anywhere this turn	选择目标非地牌（在坟墓场中，本回合从任一区域移入该处）。
+Select target nonland card in defending player's graveyard	选择目标非地牌（在防御牌手的坟墓场中）。
+Select target nonland card in exile that was put there from your graveyard this turn	选择目标非地牌（在放逐区中，本回合从你的坟墓场移入该处）。
+Select target nonland permanent an opponent controls with less or equal mana value	选择目标非地永久物（由对手操控，法术力值相同或更小）。
+Select target nonland permanent an opponent controls with mana value less or equal to the discarded card	选择目标非地永久物（由对手操控，法术力值不大于被弃掉的牌的法术力值）。
+Select target nonland permanent controlled by opponent of damaging player	选择目标非地永久物（由造成伤害之牌手的对手操控）。
+Select target nonland permanent for its owner to put on the top or bottom of their library	选择目标非地永久物（其拥有者将它置于自己的牌库顶或牌库底）。
+Select target nonland permanent to return to hand	选择目标非地永久物（移回手牌）。
+Select target nonland permanent to return to owner's hand	选择目标非地永久物（移回其拥有者手上）。
+Select target nonland permanent with the lowest mana value.	选择目标非地永久物（法术力值最低）。
+Select target nonland, permanent an opponent controls that isn't exactly two colors.	选择目标非地、永久物（由对手操控，颜色数量不等于二）。
+Select target nonlegendary attacking creature to copy	选择目标非传奇进行攻击的生物（复制所选对象）。
+Select target nonlegendary creature an opponent controls with power less than or equal to the amassed Army's power	选择目标非传奇生物（由对手操控，力量不大于所囤积军队的力量）。
+Select target nonlegendary creature that crewed it this turn	选择目标非传奇生物（本回合搭载过它）。
+Select target nontoken creature attacking that player	选择正在攻击该牌手的目标非衍生的生物。
+Select target nontoken creature you control without flying	选择目标非衍生的生物（由你操控，不具有飞行）。
+Select target nontoken permanent an opponent owns	选择由对手拥有的目标非衍生物永久物。
+Select target opponent or planeswalker to give damage	选择目标对手或鹏洛客（对其造成伤害）。
+Select target opponent to discard their hand	选择目标对手（该牌手弃掉全部手牌）。
+Select target opponent to draw a card	选择目标对手（该牌手抓一张牌）。
+Select target opponent to draw a card and create a Treasure token	选择目标对手（该牌手抓一张牌并派出一个珍宝衍生物）。
+Select target opponent to exchange life totals with	选择目标对手（与所选牌手交换总生命）。
+Select target opponent to gain life	选择目标对手（获得生命）。
+Select target opponent to have each creature they control dealt 1 damage	选择目标对手（对该牌手操控的每个生物各造成1点伤害）。
+Select target opponent to make sacrifices	选择目标对手（由该牌手牺牲）。
+Select target opponent to mill	选择目标对手（磨牌）。
+Select target opponent to reveal their hand	选择目标对手（展示其手牌）。
+Select target opponent whose turn it is	选择目标对手（当前是该牌手的回合）。
+Select target opponent, creature an opponent controls, or planeswalker an opponent controls	选择目标对手、由对手操控的生物或由对手操控的鹏洛客。
+Select target opponent, creature an opponent controls, or planeswalker an opponent controls.	选择目标对手、由对手操控的生物或由对手操控的鹏洛客。
+Select target outlaw card from your graveyard	从你的坟墓场中选择目标狂徒牌。
+Select target permanent (1)	选择目标永久物（1）。
+Select target permanent (2)	选择目标永久物（2）。
+Select target permanent a player controls to be sacrificed.	选择一位牌手操控的目标永久物，供牺牲。
+Select target permanent an opponent controls that shares a card type with it	选择目标永久物（由对手操控，与其具有相同的牌张类别）。
+Select target permanent an opponent controls that shares one of those types	选择目标永久物（由对手操控，具有其中至少一种相同的类别）。
+Select target permanent card exiled with CARDNAME with mana value X	选择目标永久物牌（以此牌放逐，且法术力值为X）。
+Select target permanent card in your graveyard that was put there from anywhere this turn	选择目标永久物牌（在你的坟墓场中，本回合从任一区域移入该处）。
+Select target permanent in opponent's graveyard	选择目标永久物（在对手的坟墓场中）。
+Select target permanent in their graveyard	选择目标永久物（在其坟墓场中）。
+Select target permanent nonland permanent an opponent controls with mana value less than or equal to that spell's mana value	选择目标永久物非地永久物（由对手操控，法术力值不大于该咒语的法术力值）。
+Select target permanent of the chosen color	选择目标永久物（具有所选颜色）。
+Select target permanent or suspended card.	选择目标永久物，或已延缓的牌。
+Select target permanent other than CARDNAME	选择目标永久物（此牌以外）。
+Select target permanent that shares one of those types	选择目标永久物（具有其中至少一种相同的类别）。
+Select target permanent that's one or more colors	选择目标永久物（具有一种或更多颜色）。
+Select target permanent to attach Mask Token	选择目标永久物（将面具衍生物贴附在上面）。
+Select target permanent to make colorless	选择目标永久物（成为无色）。
+Select target permanent to move counter to	选择目标永久物（将指示物移到其上）。
+Select target permanent to move counters from then target permanent to move counters to	选择目标永久物（先选择从哪个永久物移走指示物，再选择把指示物移到哪个目标永久物上）。
+Select target permanent to remove auras	选择目标永久物（移除灵气）。
+Select target permanent to return from your graveyard	选择目标永久物（从你的坟墓场移回所选牌）。
+Select target permanent with a time counter on it or suspended card.	选择目标永久物（上面有计时指示物，或是已延缓的牌）。
+Select target permanent you both own and control	选择由你拥有且由你操控的目标永久物。
+Select target permanent you control named Volo's Journal	选择目标永久物（由你操控，名称为《沃洛的札记》）。
+Select target permanent you neither own nor control	选择既不由你拥有也不由你操控的目标永久物。
+Select target permanent you own or control	选择由你拥有或操控的目标永久物。
+Select target permanents that share a permanent type	选择目标永久物（具有相同的永久物类别）。
+Select target planeswalker that player controls or battle that player protects	选择目标鹏洛客（由该牌手操控），或由该牌手防卫的战役。
+Select target planeswalker that was activated this turn or tapped creature	选择本回合起动过忠诚异能的目标鹏洛客，或目标已横置生物。
+Select target player (to draw a card)	选择目标牌手（该牌手抓一张牌）。
+Select target player (to gain 3 life)	选择目标牌手（该牌手获得3点生命）。
+Select target player (to gain 4 life)	选择目标牌手（该牌手获得4点生命）。
+Select target player (to gain 5 life)	选择目标牌手（该牌手获得5点生命）。
+Select target player (to sacrifice an attacking creature)	选择目标牌手（该牌手牺牲一个进行攻击的生物）。
+Select target player or planeswalker damaged by shield effect	选择目标牌手或鹏洛客（受到护盾效应所造成的伤害）。
+Select target player or planeswalker to damage	选择目标牌手或鹏洛客（对其造成伤害）。
+Select target player other than the owner	选择目标牌手（须是其拥有者以外的牌手）。
+Select target player other than the token's controller	选择目标牌手（须是该衍生物的操控者以外的牌手）。
+Select target player to NOT create a token	选择目标牌手（该牌手不派出衍生物）。
+Select target player to be able to target CARDNAME	选择目标牌手（该牌手将能以此牌为目标）。
+Select target player to create a 2/1 white and black inkling creature token with flying	选择目标牌手（该牌手派出一个2/1、白黑双色、具有飞行异能的墨灵衍生生物）。
+Select target player to create a Treasure token	选择目标牌手（该牌手派出一个珍宝衍生物）。
+Select target player to damage	选择目标牌手（对其造成伤害）。
+Select target player to deal 2 damage to and create two Treasures	选择一位目标牌手，对其造成2点伤害，并派出两个珍宝衍生物。
+Select target player to discard all the cards in their hand, then seek that many nonland cards	选择目标牌手（该牌手弃掉全部手牌，然后寻找等量的非地牌）。
+Select target player to discard their hand and draw	选择目标牌手（该牌手弃掉全部手牌并抓牌）。
+Select target player to draw a card	选择目标牌手（该牌手抓一张牌）。
+Select target player to draw a card and lose 1 life	选择目标牌手（该牌手抓一张牌并失去1点生命）。
+Select target player to draw cards	选择目标牌手（该牌手抓牌）。
+Select target player to draw three cards	选择目标牌手（该牌手抓三张牌）。
+Select target player to draw two cards, then discard a card	选择目标牌手（该牌手抓两张牌，然后弃一张牌）。
+Select target player to draw two cards, then discard two cards	选择目标牌手（该牌手抓两张牌，然后弃两张牌）。
+Select target player to exchange life totals with	选择目标牌手（与所选牌手交换总生命）。
+Select target player to gain 3 life	选择目标牌手（获得3点生命）。
+Select target player to gain control of all of their creatures	选择目标牌手（获得其操控的所有生物的操控权）。
+Select target player to gain control of forest	选择目标牌手（获得树林的操控权）。
+Select target player to gain life	选择目标牌手（获得生命）。
+Select target player to have each creature they control dealt 2 damage and perpetually get +2/+0	选择目标牌手（对该牌手操控的每个生物各造成2点伤害，且它们永久得+2/+0）。
+Select target player to have each creature they control gain lifelink	选择目标牌手（该牌手操控的每个生物获得系命）。
+Select target player to have each creature they control gain trample	选择目标牌手（该牌手操控的每个生物获得践踏）。
+Select target player to lose life	选择目标牌手（失去生命）。
+Select target player to mill	选择目标牌手（磨牌）。
+Select target player to mill cards	选择目标牌手（磨牌）。
+Select target player to put a +1/+1 counter on each creature they control	选择目标牌手（在该牌手操控的每个生物上各放置一个+1/+1指示物）。
+Select target player to put counters	选择目标牌手（在其上放置指示物）。
+Select target player to receive zombie token	选择目标牌手（该牌手获得灵俑衍生物）。
+Select target player to return cards	选择目标牌手（移回所选牌）。
+Select target player to sacrifice an enchantment	选择一位目标牌手，其牺牲一个结界。
+Select target player to shuffle graveyard into library	选择目标牌手（将其坟墓场洗入其牌库）。
+Select target player to take an extra turn	选择目标牌手（进行一个额外回合）。
+Select target player who declared an attacking creature this turn	选择目标牌手（本回合宣告过攻击生物）。
+Select target player who lost life this turn	选择目标牌手（本回合失去过生命）。
+Select target red of green spell	选择目标红色或绿色咒语。
+Select target silver-bordered permanent	选择目标银边永久物。
+Select target sorcery spell to redirect damage from	选择目标法术咒语（改变它将造成的伤害的指向）。
+Select target spell cast from a graveyard	选择目标咒语（从坟墓场施放）。
+Select target spell if it was kicked	选择目标咒语（已增幅）。
+Select target spell or ability that targets a permanent you control	选择目标咒语或异能（以由你操控的永久物为目标）。
+Select target spell or ability that targets a single permanent or player	选择目标咒语或异能（仅以一个永久物或一位牌手为目标）。
+Select target spell or ability that targets only CARDNAME	选择目标咒语或异能（仅以此牌为目标）。
+Select target spell or ability with a single target	选择目标咒语或异能（只有一个目标）。
+Select target spell or ability with one or more targets	选择目标咒语或异能（具有一个或更多目标）。
+Select target spell or permanent that's red or green	选择目标咒语或永久物（是红色或绿色）。
+Select target spell or permanent to change the color of	选择目标咒语或永久物（改变其颜色）。
+Select target spell that is targeting you	选择目标咒语（以你为目标）。
+Select target spell that targets only CARDNAME	选择目标咒语（仅以此牌为目标）。
+Select target spell that targets only a player	选择目标咒语（仅以一位牌手为目标）。
+Select target spell that targets only a single creature	选择目标咒语（仅以一个生物为目标）。
+Select target spell that targets only a single permanent or player	选择目标咒语（仅以一个永久物或一位牌手为目标）。
+Select target spell that targets you	选择目标咒语（以你为目标）。
+Select target spell that wasn't cast from its owner's hand	选择目标咒语（从其拥有者手牌以外的区域施放）。
+Select target spell that's the second spell cast this turn	选择目标咒语（是本回合施放的第二个咒语）。
+Select target spell to make colorless	选择目标咒语（成为无色）。
+Select target spell to prevent damage from	选择目标咒语（防止它将造成的伤害）。
+Select target spell with X in its mana cost	选择目标咒语（法术力费用中含有X）。
+Select target spell with a single target	选择目标咒语（只有一个目标）。
+Select target spell with a single target targeting you	选择目标咒语（仅以你为目标）。
+Select target spell with mana value less than or equal to the number of Faeries you control	选择目标咒语（法术力值不大于你操控的仙灵数量）。
+Select target spell with mana value less than or equal to the number of cards in its controller's graveyard.	选择目标咒语（法术力值不大于其操控者坟墓场中生物牌的数量）。
+Select target spell with the chosen name	选择目标咒语（具有所选名称）。
+Select target spell with the same name as a card exiled	选择目标咒语（与一张被放逐的牌同名）。
+Select target suspected creature you control	选择由你操控的目标嫌疑生物。
+Select target token you control not named Dutiful Replicator	选择目标衍生物（由你操控，名称不是《尽责摹形械》）。
+Select target token you control to copy	选择目标衍生物（由你操控，复制所选对象）。
+Select target unenchanted permanent	选择未被结附的目标永久物。
+Select target up to one target permanent from your graveyard	从你的坟墓场中选择至多一张目标永久物牌。
+Select target white creature that's attacking or blocking	选择目标白色生物（正在攻击或阻挡）。
+Select target white creature to redirect damage from	选择目标白色生物（改变它将造成的伤害的指向）。
+Select target with power less than or equal to the number of +1/+1 counters removed this way	选择力量不大于以此法移去的+1/+1指示物数量的目标。
+Select targets to prevent damage to	选择目标（防止将对其造成的伤害）。
+Select two cards for the graveyard	选择两张要置入坟墓场的牌。
+Select two cards for the hand	选择两张要置于手上的牌。
+Select two cards to be put into the graveyard of CARDNAME's controller	选择两张牌，置入此牌操控者的坟墓场。
+Select two cards to shuffle into the library	选择两张牌洗入牌库。
+Select two different targets	选择两个不同的目标。
+Select two lands to put onto the battlefield tapped under your control	选择两张地牌，在你的操控下横置放进战场。
+Select two target creature cards that share a creature type in your graveyard	选择2张目标生物牌（在你的坟墓场中且具有相同的生物类别）。
+Select two target creatures controlled by the same opponent	选择2个目标生物（由同一位对手操控）。
+Select two target creatures you control that share a creature type	选择2个目标生物（由你操控，具有相同的生物类别）。
+Select two target creatures your team controls	选择2个目标生物（由你的队伍操控）。
+Select two target sorcery cards from a single graveyard	选择2张目标法术牌（来自同一个坟墓场）。
+Select up go one target creature an opponent controls	选择至多一个由对手操控的目标生物。
+Select up to X basic land cards	选择至多X张基本地牌。
+Select up to X creature cards from your graveyard to exile	从你的坟墓场中选择至多X张生物牌放逐。
+Select up to X target artifacts without mana abilities	选择至多X个目标神器（不具有法术力异能）。
+Select up to X target creatures to gain fear	选择至多X个目标生物（获得恐惧）。
+Select up to another target creature or spell	选择至多一个其他目标生物或咒语。
+Select up to eight targets	选择至多八个目标。
+Select up to four target cards from a single graveyard	选择至多4张目标牌（来自同一个坟墓场）。
+Select up to four target cards in targeted player's graveyard	选择至多4张目标牌（在目标牌手的坟墓场中）。
+Select up to four target spells and/or abilities	选择至多四个目标咒语和／或异能。
+Select up to one creature card milled this way	选择至多一张以此法磨掉的生物牌。
+Select up to one other target creature (+1/+1)	选择至多1个其他目标生物（+1/+1）。
+Select up to one other target creature (+2/+2)	选择至多1个其他目标生物（+2/+2）。
+Select up to one other target creature card with lesser toughness from your graveyard to return to your hand	选择至多1张其他目标生物牌（从你的坟墓场中选择防御力更小的牌移回手上）。
+Select up to one other target creature from the battlefield or creature card from a graveyard	选择至多1个其他目标生物，从战场选择生物，或从坟墓场选择生物牌。
+Select up to one other target creature to block	选择至多1个其他目标生物（进行阻挡）。
+Select up to one other target creature to get +1/+1	选择至多1个其他目标生物（得+1/+1）。
+Select up to one other target creature with the same name as this creature	选择至多1个其他目标生物（与此生物同名）。
+Select up to one other target double-faced artifact you control	选择至多一个由你操控的其他目标双面神器。
+Select up to one target Assassin card or card with freerunning from your graveyard	选择至多1张目标杀手牌或牌（在你的坟墓场中且具有自由奔跑）。
+Select up to one target Equipment to attach to CARDNAME	选择至多1个目标武具（将所选对象贴附于此牌）。
+Select up to one target artifact or enchantment each opponent controls	选择至多1个目标神器或结界（由每位对手分别操控）。
+Select up to one target artifact or land you control that isn't a creature or token	选择至多1个目标神器或地（由你操控，既不是生物，也不是衍生物）。
+Select up to one target artifact, enchantment, or creature with flying	选择至多1个目标神器、结界或生物（具有飞行）。
+Select up to one target artifact, enchantment, or creature with flying.	选择至多1个目标神器、结界或生物（具有飞行）。
+Select up to one target card in your graveyard to put on top of your library	选择至多1张目标牌（在你的坟墓场中，置于你的牌库顶）。
+Select up to one target commander creature you control	选择至多一个由你操控的目标主将生物。
+Select up to one target creature (attacks or blocks this combat if able)	选择至多1个目标生物（本次战斗中若能攻击或阻挡便须如此作）。
+Select up to one target creature (can't attack or block this combat)	选择至多1个目标生物（本次战斗中不能攻击或阻挡）。
+Select up to one target creature card exiled with this creature	选择至多1张目标生物牌（以此生物放逐）。
+Select up to one target creature card with mana value less than or equal to the amount of life you lost	选择至多1张目标生物牌（法术力值不大于你失去的生命数量）。
+Select up to one target creature each opponent controls	选择至多1个目标生物（由每位对手分别操控）。
+Select up to one target creature each opponent controls with a rejection counter on it	选择至多1个目标生物（由每位对手分别操控，且上面有拒绝指示物）。
+Select up to one target creature each other player controls	选择至多1个目标生物（由每位其他牌手分别操控）。
+Select up to one target creature each player controls.	选择至多1个目标生物（由每位牌手分别操控）。
+Select up to one target creature other than enchanted creature	选择至多1个目标生物（须是被结附的生物以外的生物）。
+Select up to one target creature that crewed it this turn	选择至多1个目标生物（本回合搭载过它）。
+Select up to one target creature that each opponent controls	选择至多1个目标生物（由每位对手分别操控）。
+Select up to one target creature that opponent controls	选择至多1个目标生物（由该对手操控）。
+Select up to one target creature that player or that planeswalker's controller controls	选择至多1个目标生物（由该牌手或该鹏洛客的操控者操控）。
+Select up to one target creature to copy	选择至多1个目标生物（复制所选对象）。
+Select up to one target creature you control with lesser mana value	选择至多1个目标生物（由你操控，法术力值更小）。
+Select up to one target creature you control without flying	选择至多1个目标生物（由你操控，不具有飞行）。
+Select up to one target creature you don't control with the same mana value	选择至多1个目标生物（不由你操控，法术力值相同）。
+Select up to one target enchantment or creature each player controls	选择至多1个目标结界或生物（由每位牌手分别操控）。
+Select up to one target equipment to attach to NICKNAME	选择至多1个目标武具（将所选对象贴附于此牌）。
+Select up to one target instant or sorcery card exiled with this creature	选择至多1张目标瞬间或法术牌（以此生物放逐）。
+Select up to one target nonland permanent each opponent controls	选择至多1个目标非地永久物（由每位对手分别操控）。
+Select up to one target nonland permanent each player controls	选择至多1个目标非地永久物（由每位牌手分别操控）。
+Select up to one target opponent (They can't attack with creatures)	选择至多1位目标对手（该对手不能用生物攻击）。
+Select up to one target opponent (They can't cast creature spells)	选择至多1位目标对手（该对手不能施放生物咒语）。
+Select up to one target opponent (They can't cast noncreature spells)	选择至多1位目标对手（该对手不能施放非生物咒语）。
+Select up to one target permanent that's one or more colors	选择至多1个目标永久物（具有一种或更多颜色）。
+Select up to one target permanent with an even mana value each opponent controls	选择至多1个目标永久物（由每位对手分别操控，法术力值为偶数）。
+Select up to one target permanent with equal or lesser mana value	选择至多1个目标永久物（法术力值相同或更小）。
+Select up to one target spell (to counter)	选择至多1个目标咒语（反击该咒语）。
+Select up to target instant or sorcery spell from any graveyard	从任一坟墓场中选择至多一张目标瞬间或法术牌。
+Select up to that many other target artifacts, creatures, and/or enchantments	选择至多该数量的其他目标神器、生物和／或结界。
+Select up to that many target creatures	选择至多该数量的目标生物。
+Select up to that many target instant and/or sorcery cards with mana value 3 or less from your graveyard	从你的坟墓场中选择至多该数量的目标瞬间和／或法术牌，其法术力值须各不大于3。
+Select up to that many target lands you control	选择至多该数量由你操控的目标地。
+Select up to that many target nonland permanents from your graveyard	从你的坟墓场中选择至多该数量的目标非地永久物牌。
+Select up to three target cards from your opponents' graveyards	选择至多3张目标牌（在对手的坟墓场中）。
+Select up to three target cards in targeted player's graveyard	选择至多3张目标牌（在目标牌手的坟墓场中）。
+Select up to three target land cards from your graveyad	选择至多3张目标地牌（在你的坟墓场中）。
+Select up to three target permanent cards in graveyards that were put there from the battlefield this turn	选择至多3张目标永久物牌（在坟墓场中，本回合从战场移入该处）。
+Select up to twice X target cards in graveyards	从坟墓场中选择至多2X张目标牌。
+Select up to two Rat creature cards	选择至多两张老鼠生物牌。
+Select up to two basic land cards and or Desert cards	选择至多两张基本地牌和／或沙漠牌。
+Select up to two creature and/or land cards from your graveyard to return to your hand	从你的坟墓场中选择至多两张生物和／或地牌移回手上。
+Select up to two creature cards from your graveyard to return to your hand	从你的坟墓场中选择至多两张生物牌移回手上。
+Select up to two instant and/or sorcery cards from your graveyard to return to your hand	从你的坟墓场中选择至多两张瞬间和／或法术牌移回手上。
+Select up to two target cards from a single graveyard	选择至多2张目标牌（来自同一个坟墓场）。
+Select up to two target cards in that player's graveyard	选择至多2张目标牌（在该牌手的坟墓场中）。
+Select up to two target creature cards from a single graveyard	选择至多2张目标生物牌（来自同一个坟墓场）。
+Select up to two target creature cards with mana value 2 or less to return to the battlefield	选择至多两张法术力值不大于2的目标生物牌移回战场。
+Select up to two target creatures your team controls	选择至多2个目标生物（由你的队伍操控）。
+Select up to two target permanent cards in your graveyard that were put there from the battlefield this turn	选择至多2张目标永久物牌（在你的坟墓场中，本回合从战场移入该处）。
+Select which target opponent's creatures to count	选择一位目标对手，计算由其操控的生物数量。
+TARGETS become a legendary Equipment artifact named Everflame, Heroes' Legacy.	{目标}成为名为“英雄传承永焰剑”的传奇神器～武具。
+Tap any number of untapped creatures you control	横置任意数量由你操控且未横置的生物。
+Tap target creature with power less than or equal to the highest number you noted for cards named Custodi Peacekeeper.	横置目标生物，其力量须不大于你为名称为《平乱柩护》的牌所记录的最大数值。
+Target a player to lose 5 life	选择一位目标牌手，其失去5点生命。
+Target creature an opponent controls	选择由对手操控的目标生物。
+Target creature without first strike, double strike, or vigilance	选择不具先攻、连击或警戒的目标生物。
+Target creature you control	选择由你操控的目标生物。
+Target nonsnow land you control	选择由你操控的目标非雪境地。
+Would you like to conjure a duplicate of the targeted card into the top five cards of your library ?	要将目标牌的一张仿造品咒法到你牌库顶的五张牌中吗？
+Would you like to put the land onto the battlefield tapped?	要将该地横置放进战场吗？
+Would you like to put the permanent onto the battlefield?	要将该永久物放进战场吗？
+You may choose a creature card to put on the battlefield	你可以选择一张生物牌放进战场。
+You may choose a land card milled this way	你可以选择一张以此法磨掉的地牌。
+You may choose a land you control to return to its owner's hand	你可以选择一个由你操控的地，将它移回其拥有者手上。
+You may choose a permanent card milled this way	你可以选择一张以此法磨掉的永久物牌。
+You may choose a permanent card with mana value 3 or less to put on the battlefield	你可以选择一张法术力值不大于3的永久物牌放进战场。
+You may choose up to two land cards	你可以选择至多两张地牌。
+You may exile a creature card from among the cards milled this way.	你可以从以此法磨掉的牌中放逐一张生物牌。
+You may put a card from among them into your hand	你可以将其中一张牌置于手上。
+You may put a card with X in its mana cost from among them into your hand	你可以将其中一张法术力费用含X的牌置于手上。
+You may put a permanent card from among the milled cards into your hand	你可以将所磨牌中的一张永久物牌置于手上。
+You may put an Elf or land card from among the milled cards into your hand	你可以将所磨牌中的一张妖精或地牌置于手上。
+You may put an artifact card from among them into your hand	你可以将其中一张神器牌置于手上。
+You may put an artifact card with mana value 2 or 3 from among the milled cards into your hand	你可以将所磨牌中的一张法术力值为2或3的神器牌置于手上。
+You may put an artifact or land card from among the milled cards into your hand	你可以将所磨牌中的一张神器或地牌置于手上。
+You may put an artifact, creature, or land card from among the milled cards into your hand	你可以将所磨牌中的一张神器、生物或地牌置于手上。
+You may select a Hero or enchantment card	你可以选择一张英雄或结界牌。
+You may select a Plains card or a creature card with mana value 3 or less	你可以选择一张平原牌，或一张法术力值不大于3的生物牌。
+You may select a Saga card and/or a land card.	你可以选择一张传纪牌和／或一张地牌。
+You may select a Vampire card from your hand	你可以从手牌中选择一张吸血鬼牌。
+You may select a creature card	你可以选择一张生物牌。
+You may select a creature card among the cards milled this way	你可以从以此法磨掉的牌中选择一张生物牌。
+You may select a creature card and/or a land card.	你可以选择一张生物牌和／或一张地牌。
+You may select a creature or land card	你可以选择一张生物或地牌。
+You may select a land card	你可以选择一张地牌。
+You may select a land card milled this way	你可以选择一张以此法磨掉的地牌。
+You may select a permanent card	你可以选择一张永久物牌。
+You may select a permanent card milled this way	你可以选择一张以此法磨掉的永久物牌。
+You may select a permanent card to put into your hand	你可以选择一张永久物牌置于手上。
+You may select a permanent card to put on the battlefield with an indestructible counter on it	你可以选择一张永久物牌放进战场，上面有一个不灭指示物。
+You may select a permanent milled this way	你可以选择一张以此法磨掉的永久物牌。
+You may select an artifact card from the cards you milled	你可以从你所磨掉的牌中选择一张神器牌。
+You may select an instant or sorcery card	你可以选择一张瞬间或法术牌。
+You may select any number of legendary and/or enchantment cards.	你可以选择任意数量的传奇牌和／或结界牌。
+You may select up to X land cards	你可以选择至多X张地牌。
+You may select up to two artifact cards	你可以选择至多两张神器牌。
+You may select up to two creature and/or land cards	你可以选择至多两张生物和／或地牌。
+You may select up to two creature cards	你可以选择至多两张生物牌。
+choose any number of artifact creatures with total mana value 6 or less.	选择任意数量的神器生物，其法术力值总和不大于6。
+select target player to discard a card	选择目标牌手（该牌手弃一张牌）。
+select target player to draw a card	选择目标牌手（该牌手抓一张牌）。
+target artifact or creature	选择目标神器或生物。
+target artifact, creature, or land you control	选择由你操控的目标神器、生物或地。
+Unlock a locked door of a Room you control	为一个由你操控的房间解锁一道已锁的门。
+Choose an artifact, creature, enchantment, or land card from your hand onto the battlefield.	从手牌中选择一张神器、生物、结界或地牌放进战场。
+Do not put an artifact, creature, enchantment, or land card from your hand onto the battlefield.	不将手牌中的神器、生物、结界或地牌放进战场。
+Then return a multicolored instant or sorcery card from your graveyard to your hand.	然后将一张多色瞬间或法术牌从你的坟墓场移回你手上。
+At the beginning of your upkeep, if this card is suspended, remove a time counter from it	在你的维持开始时，若此牌已延缓，从其上移去一个计时指示物。
+When the last time counter is removed from this card, if it's exiled, you may play it without paying its mana cost if able.  If you can't, it remains exiled. If you cast a creature spell this way, it gains haste until you lose control of the spell or the permanent it becomes.	当从此牌上移去最后一个计时指示物时，若它已被放逐，你可以使用它且不需支付其法术力费用。如果无法使用，它会继续留在放逐区。若你以此法施放生物咒语，它获得敏捷异能，直到你失去该咒语或其所成永久物的操控权为止。
+Whenever Pygmy Hippo attacks and isn't blocked, you may have defending player activate a mana ability of each land they control and lose all unspent mana. If you do, Pygmy Hippo assigns no combat damage this turn and at the beginning of your postcombat main phase, you add an amount of {C} equal to the amount of mana that player lost this way.	每当矮黑河马攻击且未受阻挡时，你可以令防御牌手起动其操控的每个地各一个法术力异能，然后失去所有未用的法术力。若你如此作，矮黑河马本回合不分配战斗伤害，且在你的战斗后行动阶段开始时，你加等同于该牌手以此法失去的法术力数量的{C}。
+When Racketeer Boss enters, you may choose 2 creature and/or planeswalker cards in your hand. They perpetually gain "When you cast this spell, create a Treasure token and this spell perpetually loses this ability."	当行骗头目进场时，你可以从手牌中选择两张生物和／或鹏洛客牌。它们永久获得「当你施放此咒语时，派出一个珍宝衍生物，且此咒语永久失去此异能。」
+-X: Choose an Elspeth, Teferi, Liliana, Chandra, or Garruk planeswalker card name with mana value X. Create a copy of the card with the chosen name. You may cast the copy without paying its mana cost.	−X：选择一个法术力值为X的艾紫培、泰菲力、莉莲娜、茜卓或贾路鹏洛客牌名。复制所选名称的牌。你可以施放该复制品，且不需支付其法术力费用。
++ Sacrifice an artifact, enchantment or token	另须牺牲一个神器、结界或衍生物
+Converge — Draw a card for each color of mana spent to cast this spell.	聚辉～施放此咒语时每支付过一种颜色的法术力，便抓一张牌。
+As an additional cost to cast this spell, you may sacrifice any number of permanent.nonlands.	你可以牺牲任意数量的非地永久物，以作为施放此咒语的额外费用。
+{T}, Tap an untapped Permanent you control: Add one mana of any color.	{T}，横置一个由你操控且未横置的永久物：加一点任意颜色的法术力。
+You lose 4 life unless you sacrifice a nonland permanent.	除非你牺牲一个非地永久物，否则你失去4点生命。
+You lose 4 life unless you discard a card.	除非你弃一张牌，否则你失去4点生命。
+--CARDS ON BATTLEFIELD:--	战场上的牌
+Search your library for a card, put it into your graveyard, then shuffle.	从你的牌库中搜寻一张牌，将它置入你的坟墓场，然后洗牌。
+Return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield.	将至多两张法术力值总和等于或小于4的生物牌从你的坟墓场移回战场。
+Proliferate.	增殖。
+Draw a card.	抓一张牌。
+You may cast the card.	你可以施放该牌。
+This creature can't be blocked this turn.	此生物本回合不能被阻挡。
+Whenever your ring-bearer attacks, draw a card, then discard a card.	每当你的持戒人攻击时，抓一张牌，然后弃一张牌。
+At the beginning of your end step, draw a card.	在你的结束步骤开始时，抓一张牌。
+Whenever one or more creatures a player controls deal combat damage to you, that player takes the initiative.	每当由一位牌手操控的一个或数个生物对你造成战斗伤害时，该牌手掌握先制。
+Creatures in each sector can be blocked this turn only by creatures in the same sector.	本回合中，每个战区的生物只能被同一战区的生物阻挡。
+You may play those cards for as long as they remain exiled, and you may spend mana as though it were mana of any color to cast them.	于这些牌持续放逐的时段内，你可以使用它们，且你可以将法术力视同任意颜色的法术力来施放它们。
+If this permanent is tapped for mana, it produces colorless mana instead of white mana.	若横置此永久物以产生法术力，它改为产生无色法术力，以替代白色法术力。
+You can't enter this dungeon unless you "venture into Undercity."	除非你「深入地底城」，否则你不能进入此地城。
+Trap! — Target player loses 5 life.  (Leads to: Archive)	陷阱！～目标牌手失去5点生命。（通往：图书库）
+Arena — Goad target creature.  (Leads to: Archive, Catacombs)	斗技场～煽惑目标生物。（通往：图书库、古陵墓）
+Archive — Draw a card.  (Leads to: Throne of the Dead Three)	图书库～抓一张牌。（通往：死亡三神王座）
+当前房间：Secret Entrance	当前房间：秘密入口
+Choose target artifact card in your graveyard. You may cast that card this turn.	选择你坟墓场中的一张目标神器牌。本回合中，你可以施放该牌。
+Select target Card.faceUp	选择目标牌面朝上的牌。
+Choose artifact or creature to tap for Waterbend.	选择要横置以支付截水费用的神器或生物。
+Select a creature to tap.	选择一个生物并将其横置。
+Roll the planar dice. X is equal to the number of times you have previously taken this action this turn.	掷时空骰。X为你本回合此前执行过此动作的次数。
+If a source would deal damage to a permanent or player, it deals double that damage to that permanent or player instead.	若某来源将对永久物或牌手造成伤害，则改为对该永久物或牌手造成两倍的伤害。
+Each player may attack only the nearest opponent in the chosen direction and planeswalkers controller by that opponent.	每位牌手只能攻击所选方向上最近的对手，或由该对手操控的鹏洛客。
+Attack declaration invalid	此次攻击宣告无效。
+another creature or artifact	另一个生物或神器
+Target creature gets +X/+X until end of turn, where X is the number of creatures you control.	目标生物得+X/+X直到回合结束，X为由你操控的生物数量。
+Search your library for a card, put it into your hand, then shuffle.	从你的牌库中搜寻一张牌，将它置于你手上，然后洗牌。
+Return creature to its owner's hand at the beginning of the next end step.	在下一个结束步骤开始时，将该生物移回其拥有者手上。
+Surveil 1.	刺探1。
+Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)	刺探1。（检视你的牌库顶牌。你可以将该牌置入你的坟墓场。）
+You may sacrifice a creature. If you do, create a 4/4 green Beast creature token with trample.	你可以牺牲一个生物。若你如此作，派出一个4/4绿色、具践踏异能的野兽衍生生物。
+When this token dies, remove a loyalty counter from each Garruk you control.	当此衍生物死去时，从每个由你操控的贾路上各移去一个忠诚指示物。
+As this artifact enters, choose a card name.	于此神器进场时，选择一个牌名。
+Activated abilities of sources with the chosen name can't be activated unless they're mana abilities.	具所选名称之来源的起动式异能都不能起动，但法术力异能除外。
+Bolster 3 (Choose a creature with the least toughness among creatures you control and put three +1/+1 counters on it.)	振励3。（从由你操控的生物中选择一个防御力最低者，并在其上放置三个+1/+1指示物。）
+{T}, Pay 1 life: Add one mana of any color.	{T}，支付1点生命：加一点任意颜色的法术力。
+If you were the starting player, this land enters tapped.	若你是先手牌手，此地须横置进场。
+You may cast that card this turn.	本回合中，你可以施放该牌。
+This token can block only creatures with flying.	此衍生物只能阻挡具有飞行异能的生物。
+When this artifact enters, you may discard a card. If you do, draw two cards.	当此神器进场时，你可以弃一张牌。若你如此作，抓两张牌。
+{3}, Sacrifice this artifact: Create a tapped 2/2 colorless Robot artifact creature token.	{3}，牺牲此神器：派出一个已横置的2/2无色机器人衍生神器生物。
+Whenever you roll the Planeswalker symbol on the planar die, planeswalk.	每当你掷时空骰掷出换境面时，进行时空换境。
+Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control.	每当一个由你操控的衍生物进场时，若这是此异能本回合第一次结算，你获得1点生命。若是第二次，抓一张牌。若是第三次，在每个由你操控的生物上各放置一个+1/+1指示物。
+Whenever a creature you control enters, scry 1 and put a plan counter on this enchantment.	每当一个由你操控的生物进场时，占卜1，并在此结界上放置一个计划指示物。
+Whenever a creature you control enters, Warleader's Call deals 1 damage to each opponent.	每当一个由你操控的生物进场时，战领召令对每位对手各造成1点伤害。
+Target creature you control explores. Activate only as a sorcery. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on that creature, then put the card back or put it into your graveyard.)	目标由你操控的生物勘察。只能于法术时机起动。（展示你的牌库顶牌。如果它是地，便将它置于你手上。否则，在该生物上放置一个+1/+1指示物，然后将该牌放回牌库顶或置入你的坟墓场。）
+When this creature enters, if {U}{U} was spent to cast it, draw two cards, then discard a card.	当此生物进场时，若施放它时支付过{U}{U}，抓两张牌，然后弃一张牌。
+Evoke (You may cast this spell for its evoke cost. If you do, it's sacrificed when it enters.)	呼魂（你可以支付此咒语的呼魂费用来施放它。若你如此作，当它进场时将它牺牲。）
+Whenever a nontoken artifact you control enters, create a colorless artifact token named Munitions with "When this token leaves the battlefield, it deals 2 damage to any target."	每当一个由你操控的非衍生物神器进场时，派出一个名为军械的无色衍生神器，且具有「当此衍生物离开战场时，它对任意一个目标造成2点伤害。」
+Its activated abilities can't be activated until your next turn.	直到你的下个回合，不能起动它的起动式异能。
+a 1/1 white Rabbit creature token.	一个1/1白色兔衍生生物。
+target nonland permanent. Its controller draws a card.	目标非地永久物。其操控者抓一张牌。
+Return target permanent card with mana value 3 or less from your graveyard to the battlefield with an indestructible counter on it.	将目标法术力值等于或小于3的永久物牌从你的坟墓场移回战场，且上面有一个不灭指示物。
+That creature becomes a 1/1 white Human creature and loses all abilities.	该生物成为1/1白色人类生物且失去所有异能。
+You create a token that's a copy of it.	你派出一个衍生物，为它的复制品。
+If your library has ten or more cards in it, target opponent looks at the top ten cards of your library and separates them into two face-down piles. Exile one of those piles. Search the other pile for a card, put it into your hand, then shuffle the rest of that pile into your library.	若你的牌库中有十张或更多牌，目标对手检视你牌库顶的十张牌，并将其分为两堆，牌面朝下。放逐其中一堆。从另一堆中搜寻一张牌，置于你手上，再将其余的牌洗入你的牌库。
+Mind Swap — You may have Kavaero, Mind-Bitten enter as a copy of any creature card in a graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition to his other types. When you do, exile that card.	交换心智～你可以使遭啮心智卡瓦罗当成任一坟墓场中一张生物牌的复制品进场，但其名称为究极蜘蛛侠，是4/4，且额外具有蜘蛛、人类、英雄这些类别。当你如此作时，放逐该牌。
+({6}{G}, Exile this card from your graveyard: Put a number of +1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)	（{6}{G}，从你的坟墓场放逐此牌：在目标生物上放置等同于此牌力量的+1/+1指示物。只能于法术时机食腐。）
+Whenever you reveal an instant or sorcery card this way, copy that card and you may cast the copy. That copy costs {2} less to cast.	每当你以此法展示一张瞬间或法术牌时，复制该牌，你可以施放该复制品。你施放该复制品的费用减少{2}。
+If a commander would be put into its owner's hand or library from anywhere, its owner may put it into the command zone instead.	如果某主将将从任何区域置入其拥有者的手牌或牌库，其拥有者可以改为将它置入统帅区。
+Commander Ninjutsu {U}{B} ({U}{B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand or the command zone tapped and attacking.)	主将忍术{U}{B}（{U}{B}，将一个由你操控且未受阻挡的攻击生物移回手上：将此牌从你的手牌或统帅区放进战场，且为横置并正进行攻击。）
+amount of energy to pay	选择要支付的能量数量
+You get X {E} (energy counters), then you may pay any amount of {E}. Destroy each artifact, creature, and enchantment with mana value less than or equal to the amount of {E} paid this way.	你得到X个{E}（能量指示物），然后你可以支付任意数量的{E}。消灭每个法术力值小于或等同于以此法支付的{E}数量的神器、生物和结界。
+Target opponent exiles a creature they control and their graveyard.	目标对手放逐一个由其操控的生物，并放逐其坟墓场。
+Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.	检视你牌库顶的五张牌。将其中两张置于你手上，其余以任意顺序置于你的牌库底。
+Select target non-outlaw creature. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws. Everyone else is fair game.)	选择目标非狂徒生物。（杀手、佣兵、海盗、浪客和邪术师是狂徒。）
+Cumulative upkeep —Put two Cards from the same Graveyard on the bottom of their owner's library (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)	累积维持～将同一坟墓场中的两张牌置于其拥有者的牌库底。（在你的维持开始时，在此永久物上放置一个岁月指示物。除非你为其上每个岁月指示物各支付一次维持费用，否则牺牲它。）
+Each opponent sacrifices a creature or planeswalker with the greatest mana value among creatures and planeswalkers they control. (You may sacrifice a nontoken black creature rather than pay this spell's mana cost.)	每位对手各牺牲一个由其操控的生物或鹏洛客，其法术力值须为其操控的生物和鹏洛客中最高者。（你可以牺牲一个非衍生物的黑色生物来代替支付此咒语的法术力费用。）
+You draw a card.	你抓一张牌。
+Opponent that lost 3 or more life discards 1 card.	失去过至少3点生命的对手弃一张牌。
+As long as Quintorius entered this turn, you may activate the loyalty abilities of planeswalkers you control twice this turn rather than only once.	只要昆托力本回合进过战场，你本回合便可以起动由你操控的鹏洛客的忠诚异能两次。
+Seek a non-Quintorius planeswalker card.	取出一张非昆托力的鹏洛客牌。
+Create a 2/2 colorless Wizard Soldier creature token named Cadet. Then put a +1/+1 counter on each creature you control.	派出一个名为学员的2/2无色法术师／士兵衍生生物。然后在每个由你操控的生物上各放置一个+1/+1指示物。
+Destroy target creature.	消灭目标生物。
+Draw three cards. Then discard a card unless you waterbend {2}. (While paying a waterbend cost, you can tap your artifacts and creatures to help. Each one pays for {1}.)	抓三张牌。然后除非你截水{2}，否则弃一张牌。（你可以横置你的神器和生物来协助支付截水费用。每横置一个，便可支付{1}。）
+Return target creature card from your graveyard to your hand. If this spell was kicked, instead put that card onto the battlefield tapped.	将目标生物牌从你的坟墓场移回你手上。若此咒语已增幅，则改为将该牌横置放进战场。
+Look at the top three cards of your library. Put one of those cards into your hand and the rest on the bottom of your library in any order. Put each of those cards into your hand instead if there are three or more Lesson cards in your graveyard.	检视你牌库顶的三张牌。将其中一张置于你手上，其余以任意顺序置于你的牌库底。若你的坟墓场中有至少三张课程牌，则改为将这些牌全置于你手上。
+At the beginning of your first main phase, put a +1/+1 counter on Zuko.	在你的第一个行动阶段开始时，在苏科上放置一个+1/+1指示物。
+At the beginning of your first main phase, add {R}.	在你的第一个行动阶段开始时，加{R}。
+At the beginning of your first main phase, exile Zuko, then return it to the battlefield under an opponent's control.	在你的第一个行动阶段开始时，放逐苏科，然后将它在一位对手的操控下移回战场。
+Whenever Appa enters or attacks, airbend another target nonland permanent you control.	每当阿柏进场或攻击时，对另一个目标由你操控的非地永久物截气。
+Change the target of target spell or ability with a single target.	改变目标仅有单一目标的咒语或异能之目标。
+Lands you control gain all basic land types until end of turn. Draw a card.	由你操控的地获得所有基本地类别直到回合结束。抓一张牌。
+Whenever you attack a player with one or more creatures with power 4 or greater, draw a card.	每当你以一个或数个力量至少为4的生物攻击一位牌手时，抓一张牌。
+Search your library for a card, put it into your hand, then shuffle. If you have a full party, you may cast a spell with mana value 4 or less from your hand without paying its mana cost.	从你的牌库中搜寻一张牌，置于你手上，然后洗牌。若你的冒险团已满编，你可以从你手上施放一个法术力值等于或小于4的咒语，且不需支付其法术力费用。
+Target creature's controller reveals a card at random from their hand. Friendly fire deals damage to that creature and that player equal to the revealed card's mana value.	目标生物的操控者从其手牌中随机展示一张牌。误伤对该生物和该牌手各造成等同于所展示牌之法术力值的伤害。
+Whenever a creature deals combat damage to you, its controller becomes the monarch.	每当一个生物对你造成战斗伤害时，其操控者成为君主。
+Whenever you take the initiative and at the beginning of your upkeep, venture into Undercity. (If you're in a dungeon, advance to the next room. If not, enter Undercity. You can take the initiative even if you already have it.)	每当你掌握先制时，以及在你的维持开始时，深入地底城。（若你已在地城中，则进入下一个房间。否则，进入地底城。即使你已掌握先制，也可以再次掌握先制。）
+Player N draws three cards, then puts two cards from their hand on top of their library in any order.	{牌手}抓三张牌，然后将两张手牌以任意顺序置于其牌库顶。
+Player N creates two 1/1 black Rat creature tokens with "This creature can't block."	{牌手}派出两个1/1黑色老鼠衍生生物，且具有「此生物不能进行阻挡。」
+Creatures you control gain haste until end of turn.	由你操控的生物获得敏捷异能直到回合结束。
+Player N reveals their hand.	{牌手}展示手牌。
+Player N chooses a nonland card from it.	{牌手}从中选择一张非地牌。
+Player N discards that card.	{牌手}弃掉该牌。
+Player N discards a card.	{牌手}弃一张牌。
+Player N chooses a player.	{牌手}选择一位牌手。
+Player N puts a land card from their hand onto the battlefield.	{牌手}将一张地牌从手牌放进战场。
+Player N draws a card.	{牌手}抓一张牌。
+{T}, Pay 1 life, Sacrifice Scalding Tarn: Search your library for a Island or Mountain card, put it onto the battlefield, then shuffle.	{T}，支付1点生命，牺牲沸腾山湖：从你的牌库中搜寻一张海岛或山脉牌，将它放进战场，然后洗牌。
+Deals 2 damage to each creature.	对每个生物各造成2点伤害。
+CARDNAME deals 4 damage to target player or planeswalker.	此牌对目标牌手或鹏洛客造成4点伤害。
+deals 4 damage to target player or planeswalker.	对目标牌手或鹏洛客造成4点伤害。
+Forge AI has:	AI具有下列异能：
+{R}: Raging Goblin gets +1/+0 until end of turn.	{R}：愤怒鬼怪得+1/+0直到回合结束。
+Search your library for a basic land card, reveal it, put it into your hand, then shuffle.	从你的牌库中搜寻一张基本地牌，展示并置于你手上，然后洗牌。
+Put two +1/+1 counters on target creature.	在目标生物上放置两个+1/+1指示物。
+Goad target creature.	煽惑目标生物。
+Create a 4/1 black Skeleton creature token with menace.	派出一个4/1黑色且具威慑异能的骷髅妖衍生生物。
+Reveal the top ten cards of your library. Put a creature card from among them onto the battlefield with three +1/+1 counters on it. It gains hexproof until your next turn. Then shuffle.	展示你牌库顶的十张牌。将其中一张生物牌放进战场，且其上有三个+1/+1指示物。它获得辟邪异能直到你的下一个回合。然后洗牌。
+When you do, return that card to its owner's hand.	当你如此作时，将该牌移回其拥有者手上。
+Target player loses 5 life.	目标牌手失去5点生命。
+Create a Treasure token.	派出一个珍宝衍生物。
+You may put a land card from your hand onto the battlefield	你可以将一张地牌从手上放进战场。
+You may select a permanent card with mana value 7 or less	你可以选择一张法术力值不大于7的永久物牌。
+Choose target player who controls more creatures than you	选择目标牌手，其操控的生物比你多。
+Choose target player who controls more lands than you	选择目标牌手，其操控的地比你多。
+Choose target player who has more cards in hand than you	选择目标牌手，其手牌比你多。
+Choose target player who has more life than you	选择目标牌手，其生命比你多。
+Choose target player whose graveyard has fewer creature cards in it than yours	选择目标牌手，其坟墓场中的生物牌比你的少。
+Choose up to two target permanent cards in your graveyard that were put there from the battlefield this turn	从你的坟墓场中选择至多两张本回合从战场进入其中的目标永久物牌。
+For each player, select up to one target creature that player controls	对每位牌手，各选择至多一个由其操控的目标生物。
+Select X target cards from a single graveyard	从同一个坟墓场中选择X张目标牌。
+Select X target cards with different mana values from your graveyard	从你的坟墓场中选择X张法术力值各不相同的目标牌。
+Select a second target permanent you control	选择第二个由你操控的目标永久物。
+Select a target land each player controls	对每位牌手，各选择一个由其操控的目标地。
+Select a third target (3 damage)	选择第三个目标（3点伤害）。
+Select a third target creature (4 damage)	选择第三个目标生物（4点伤害）。
+Select another target (2 damage)	选择另一个目标（2点伤害）。
+Select another target creature (-2/-2)	选择另一个目标生物（-2/-2）。
+Select another target creature (-4/-0)	选择另一个目标生物（-4/-0）。
+Select another target creature (3 damage)	选择另一个目标生物（3点伤害）。
+Select another target creature attacking the same player or planeswalker	选择另一个正攻击同一牌手或鹏洛客的目标生物。
+Select another target creature named Fenric	选择另一个名称为芬里克的目标生物。
+Select another target creature to redirect damage to	选择另一个目标生物，将伤害转移给它。
+Select another target creature without an egg counter on it	选择另一个上面没有蛋指示物的目标生物。
+Select another target creature you control with toxic	选择另一个由你操控且具有下毒异能的目标生物。
+Select another target creature, planeswalker, or player to redirect damage to	选择另一个目标生物、鹏洛客或牌手，将伤害转移给该目标。
+Select another target non-Rogue creature card with equal or lesser power from your graveyard	从你的坟墓场中选择另一张力量相同或更小的目标非浪客生物牌。
+Select any number of other target creatures controlled by different players	选择任意数量由不同牌手操控的其他目标生物。
+Select any number of other target creatures with morph abilities	选择任意数量具有变身异能的其他目标生物。
+Select any number of target artifact cards in that player's graveyard	从该牌手的坟墓场中选择任意数量的目标神器牌。
+Select any number of target attacking or blocking creatures without flying	选择任意数量不具飞行异能且正在攻击或阻挡的目标生物。
+Select any number of target creature cards with different mana values	选择任意数量法术力值各不相同的目标生物牌。
+Select any number of target creatures that have -1/-1 counters on them	选择任意数量上面有-1/-1指示物的目标生物。
+Select any number of target nonland permanents with different controllers controlled by opponents	选择任意数量的目标非地永久物，须分别由不同的对手操控。
+Select any number of target permanent cards with cycling abilities in your graveyard	从你的坟墓场中选择任意数量具有循环异能的目标永久物牌。
+Select any target (1 damage)	选择任意一个目标（1点伤害）。
+Select any target other than that permanent	选择该永久物以外的任意一个目标。
+Select any targets	选择任意目标。
+Select first target player	选择第一位目标牌手。
+Select four target cards from a single graveyard	从同一个坟墓场中选择四张目标牌。
+Select one or more target creatures	选择一个或数个目标生物。
+Select one or two other target Vehicles and/or creatures you control	选择一个或两个由你操控的其他目标载具和／或生物。
+Select one or two target Klingons and/or Warriors you control	选择一个或两个由你操控的目标克林贡人和／或战士。
+Select one or two target attacking creatures	选择一个或两个正进行攻击的目标生物。
+Select one or two target creature and/or Spacecraft cards from your graveyard	从你的坟墓场中选择一张或两张目标生物牌和／或太空船牌。
+Select one or two target creature cards with mana value 3 or less in your graveyard	从你的坟墓场中选择一张或两张法术力值不大于3的目标生物牌。
+Select one or two target creatures and/or enchantments you own	选择一个或两个由你拥有的目标生物和／或结界。
+Select one or two target creatures without horsemanship	选择一个或两个不具马术异能的目标生物。
+Select one or two target untapped creatures you control	选择一个或两个由你操控且未横置的目标生物。
+Select one or two targets	选择一个或两个目标。
+Select one, two, or three target attacking or blocking creatures	选择一个、两个或三个正在攻击或阻挡的目标生物。
+Select one, two, or three target creature cards from graveyards	从坟墓场中选择一张、两张或三张目标生物牌。
+Select one, two, or three target creatures	选择一个、两个或三个目标生物。
+Select one, two, or three target creatures with flying	选择一个、两个或三个具有飞行异能的目标生物。
+Select one, two, or three target white and/or blue creatures	选择一个、两个或三个白色和／或蓝色的目标生物。
+Select one, two, or three targets	选择一个、两个或三个目标。
+Select second target artifact you control	选择第二个由你操控的目标神器。
+Select second target player	选择第二位目标牌手。
+Select target Cleric card with lesser mana value in your graveyard	从你的坟墓场中选择一张法术力值较小的目标僧侣牌。
+Select target Elemental creature card in your graveyard with toughness less than this creature's toughness	从你的坟墓场中选择一张防御力小于此生物防御力的目标元素生物牌。
+Select target Equipment you control with mana value 2 or 3	选择一个由你操控且法术力值为2或3的目标武具。
+Select target activated or triggered ability you control from a creature source	选择一个由你操控且来源为生物的目标起动式或触发式异能。
+Select target activated or triggered ability you control from another legendary source that's not a commander	选择一个由你操控的目标起动式或触发式异能，其来源须是另一个非指挥官的传奇来源。
+Select target artifact card in your graveyard with lesser mana value	从你的坟墓场中选择一张法术力值较小的目标神器牌。
+Select target artifact or creature card in an opponent's graveyard that was put there from their library this turn	从任一对手的坟墓场中选择一张本回合从其牌库进入其中的目标神器牌或生物牌。
+Select target artifact or creature to become a copy	选择一个要成为复制品的目标神器或生物。
+Select target artifact that opponent controls	选择一个由该对手操控的目标神器。
+Select target artifact with mana value equal to the amount of unspent mana you have	选择一个目标神器，其法术力值须等同于你尚未用掉的法术力总量。
+Select target attacking legendary creature you control other than Shaun	选择一个尚恩以外、由你操控且正在攻击的目标传奇生物。
+Select target card exiled with Nyla	选择一张由奈拉放逐的目标牌。
+Select target card in a graveyard other than a basic land card	从任一坟墓场中选择一张基本地牌以外的目标牌。
+Select target card named Groffskithur in your graveyard	从你的坟墓场中选择一张名称为聒集兽的目标牌。
+Select target card that has an Adventure in your graveyard	从你的坟墓场中选择一张具有历险的目标牌。
+Select target card with a cycling ability in your graveyard	从你的坟墓场中选择一张具有循环异能的目标牌。
+Select target card with a kicker ability in your graveyard	从你的坟墓场中选择一张具有增幅异能的目标牌。
+Select target card with awaken in your graveyard	从你的坟墓场中选择一张具有醒转异能的目标牌。
+Select target card with foretell in your graveyard	从你的坟墓场中选择一张具有预示异能的目标牌。
+Select target card with the same name as that spell in your graveyard	从你的坟墓场中选择一张与该咒语同名的目标牌。
+Select target colored permanent	选择一个有色目标永久物。
+Select target creature (+2/+0 and first strike)	选择一个目标生物（+2/+0并获得先攻）。
+Select target creature (+2/+2)	选择一个目标生物（+2/+2）。
+Select target creature (+4/+0)	选择一个目标生物（+4/+0）。
+Select target creature (2 damage)	选择一个目标生物（2点伤害）。
+Select target creature an opponent controls that dealt damage this turn	选择一个由对手操控且本回合造成过伤害的目标生物。
+Select target creature an opponent controls with power less than Yasova Dragonclaw's power	选择一个由对手操控且力量小于龙爪娅绍娃的目标生物。
+Select target creature an opponent controls with power less than or equal to The Master's power	选择一个由对手操控且力量不大于催眠者法师的目标生物。
+Select target creature an opponent controls with power less than this creature's power	选择一个由对手操控且力量小于此生物的目标生物。
+Select target creature attacking that player	选择一个正在攻击该牌手的目标生物。
+Select target creature blocking or blocked by this creature	选择一个正阻挡此生物或被此生物阻挡的目标生物。
+Select target creature blocking this creature	选择一个正阻挡此生物的目标生物。
+Select target creature card exiled with Mimeoplasm	选择一张由拟生原浆放逐的目标生物牌。
+Select target creature card exiled with The Darkness Crystal	选择一张由暗之水晶放逐的目标生物牌。
+Select target creature card exiled with this artifact	选择一张由此神器放逐的目标生物牌。
+Select target creature card in a graveyard that was put there this turn	从任一坟墓场中选择一张本回合进入其中的目标生物牌。
+Select target creature card in an opponent's graveyard that was put there from the battlefield this turn	从任一对手的坟墓场中选择一张本回合从战场进入其中的目标生物牌。
+Select target creature card in that player's graveyard	从该牌手的坟墓场中选择一张目标生物牌。
+Select target creature card in your graveyard that was put there from the battlefield this turn	从你的坟墓场中选择一张本回合从战场进入其中的目标生物牌。
+Select target creature card of the chosen type in your graveyard	从你的坟墓场中选择一张具有所选类别的目标生物牌。
+Select target creature card with infect in your graveyard	从你的坟墓场中选择一张具有侵染异能的目标生物牌。
+Select target creature card with lesser mana value in your graveyard	从你的坟墓场中选择一张法术力值较小的目标生物牌。
+Select target creature card with lesser power from your graveyard	从你的坟墓场中选择一张力量较小的目标生物牌。
+Select target creature card with mana value X plus 1 from your graveyard	从你的坟墓场中选择一张法术力值为X加1的目标生物牌。
+Select target creature card with mana value equal to that spell's mana value	选择一张法术力值与该咒语相同的目标生物牌。
+Select target creature card with mana value less than or equal to Winter Soldier's power in your graveyard	从你的坟墓场中选择一张法术力值不大于冬日战士力量的目标生物牌。
+Select target creature card with mutate from your graveyard	从你的坟墓场中选择一张具有合变异能的目标生物牌。
+Select target creature card with power less than this creature's power from your graveyard	从你的坟墓场中选择一张力量小于此生物的目标生物牌。
+Select target creature of an opponent's choice	由一位对手选择一个目标生物。
+Select target creature of your choice	由你选择一个目标生物。
+Select target creature one of their opponents controls	选择一个由该牌手的任一对手操控的目标生物。
+Select target creature or Vehicle card in that player's graveyard	从该牌手的坟墓场中选择一张目标生物牌或载具牌。
+Select target creature other than Halfdane	选择目标生物（半个丹恩以外）。
+Select target creature that attacked or blocked this turn	选择一个本回合攻击或阻挡过的目标生物。
+Select target creature that crewed this Vehicle this turn	选择一个本回合搭载过此载具的目标生物。
+Select target creature that has an activated ability with {T} in its cost	选择一个目标生物，它须具有费用中包含{T}的起动式异能。
+Select target creature that must block	选择一个必须进行阻挡的目标生物。
+Select target creature that target Wall blocked this turn	选择一个本回合被目标墙阻挡过的目标生物。
+Select target creature that will be dealt no combat damage	选择一个不会受到战斗伤害的目标生物。
+Select target creature that will block	选择一个将进行阻挡的目标生物。
+Select target creature that will deal no combat damage	选择一个不会造成战斗伤害的目标生物。
+Select target creature that's blocking this creature	选择一个正阻挡此生物的目标生物。
+Select target creature this creature is blocking	选择一个正被此生物阻挡的目标生物。
+Select target creature to be blocked	选择一个将被阻挡的目标生物。
+Select target creature with a fate counter on it	选择一个上面有命运指示物的目标生物。
+Select target creature with a morph ability	选择一个具有变身异能的目标生物。
+Select target creature with a stun counter	选择一个上面有晕眩指示物的目标生物。
+Select target creature with flying blocked by this creature	选择一个具有飞行异能且正被此生物阻挡的目标生物。
+Select target creature with haste	选择一个具有敏捷异能的目标生物。
+Select target creature with power less than or equal to that creature's power an opponent controls	选择一个由对手操控且力量不大于该生物的目标生物。
+Select target creature with power less than or equal to the highest number you noted	选择一个力量不大于你所记下之最大数字的目标生物。
+Select target creature with power less than or equal to the number of +1/+1 counters removed this way	选择一个目标生物，其力量不得大于以此法移去的+1/+1指示物数量。
+Select target creature with power less than or equal to the number of treasure counters on this enchantment	选择一个目标生物，其力量不得大于此结界上的宝藏指示物数量。
+Select target creature with power less than or equal to this creature's power	选择一个力量不大于此生物的目标生物。
+Select target creature with power less than this creature's power	选择一个力量小于此生物的目标生物。
+Select target creature with power or toughness 1 or less	选择一个力量或防御力不大于1的目标生物。
+Select target creature with that spell's mana value	选择一个法术力值与该咒语相同的目标生物。
+Select target creature with the same name as this creature	选择一个与此生物同名的目标生物。
+Select target creature you control and target creature an opponent controls	选择一个由你操控的目标生物，再选择一个由对手操控的目标生物。
+Select target creature you control other than Rosie Cotton	选择一个罗西·科顿以外由你操控的目标生物。
+Select target creature you control other than this creature	选择一个此生物以外由你操控的目标生物。
+Select target creature you control that dealt combat damage to a player this combat	选择一个由你操控且本次战斗中对牌手造成过战斗伤害的目标生物。
+Select target creature you control with flying	选择一个由你操控且具有飞行异能的目标生物。
+Select target creature you control with toughness less than this creature's power	选择一个由你操控且防御力小于此生物力量的目标生物。
+Select target enchantment card that isn't a God in your graveyard	从你的坟墓场中选择一张非神的目标结界牌。
+Select target enchantment you control that doesn't have the same name as another permanent you control	选择一个由你操控的目标结界，其名称须与由你操控的其他永久物均不相同。
+Select target face-down creature an opponent controls	选择一个由对手操控且牌面朝下的目标生物。
+Select target face-up exiled card	选择一张牌面朝上且已被放逐的目标牌。
+Select target green creature blocking this creature	选择一个正阻挡此生物的绿色目标生物。
+Select target historic permanent card from your graveyard	从你的坟墓场中选择一张目标史迹永久物牌。
+Select target instant or Aura spell that targets a permanent you control	选择目标瞬间或灵气咒语，其目标须包含由你操控的永久物。
+Select target instant or sorcery card in that player's graveyard	从该牌手的坟墓场中选择一张目标瞬间或法术牌。
+Select target instant or sorcery card with a cycling ability in your graveyard	从你的坟墓场中选择一张具有循环异能的目标瞬间或法术牌。
+Select target instant or sorcery card with mana value equal to the number of coin counters on this artifact in your graveyard	从你的坟墓场中选择一张目标瞬间或法术牌，其法术力值须等同于此神器上的钱币指示物数量。
+Select target instant or sorcery spell that targets only a single permanent or player	选择目标瞬间或法术咒语，它须仅以一个永久物或一位牌手为目标。
+Select target instant or sorcery spell that targets you	选择目标瞬间或法术咒语，其目标须包含你。
+Select target instant or sorcery spell with a single target	选择仅指定了一个目标的瞬间或法术咒语。
+Select target land without a blaze counter on it	选择一个上面没有火灾指示物的目标地。
+Select target legendary permanent that's an artifact, creature, or enchantment	选择一个为神器、生物或结界的目标传奇永久物。
+Select target monocolored instant or sorcery card in your graveyard	从你的坟墓场中选择一张单色的目标瞬间或法术牌。
+Select target monocolored permanent	选择一个单色目标永久物。
+Select target non-Assassin historic card in your graveyard	从你的坟墓场中选择一张非杀手的目标史迹牌。
+Select target non-Wall creature the active player controls	选择一个由主动牌手操控的目标非墙生物。
+Select target nonblack creature with toughness less than or equal to the number of cards in your graveyard	选择一个目标非黑色生物，其防御力不得大于你坟墓场中的牌数。
+Select target noncreature permanent each opponent controls	对每位对手，各选择一个由其操控的目标非生物永久物。
+Select target nonland permanent an opponent controls with equal or lesser mana value	选择一个由对手操控且法术力值相同或较小的目标非地永久物。
+Select target nonland permanent an opponent controls with mana value less than or equal to the number of colors of mana spent to cast this creature	选择一个由对手操控的目标非地永久物，其法术力值不得大于施放此生物所用的法术力颜色数量。
+Select target nonland permanent card in that player's graveyard	从该牌手的坟墓场中选择一张目标非地永久物牌。
+Select target nonland permanent controlled by a player who was dealt combat damage by three or more Pirates this turn	选择一个目标非地永久物，其操控者须在本回合受到过三个或更多海盗造成的战斗伤害。
+Select target nonland permanent or suspended card	选择一个目标非地永久物或一张目标已延缓的牌。
+Select target nonlegendary creature an opponent controls with power less than or equal to the Army's power	选择一个由对手操控且力量不大于该军队的目标非传奇生物。
+Select target nonlegendary creature card in your graveyard that was put there from the battlefield this turn	从你的坟墓场中选择一张本回合从战场进入其中的目标非传奇生物牌。
+Select target nontoken creature that's attacking that player	选择一个正攻击该牌手的目标生物（不能是衍生物）。
+Select target nontoken creature you control that doesn't have the same name as a token you control	选择一个由你操控的目标生物。它不能是衍生物，也不能与由你操控的衍生物同名。
+Select target opponent who controls more creatures than you	选择一位操控的生物比你多的目标对手。
+Select target opponent who has at least two fewer creature cards in their graveyard than you do	选择一位坟墓场中的生物牌比你少至少两张的目标对手。
+Select target opponent who has at least two more cards in hand than you do	选择一位手牌比你多至少两张的目标对手。
+Select target opponent who has more life than you	选择一位生命比你多的目标对手。
+Select target outlaw creature cards in your graveyard	从你的坟墓场中选择目标狂徒生物牌。
+Select target permanent another player controls that shares a card type with it	选择一个由其他牌手操控且与之具有相同牌张类别的目标永久物。
+Select target permanent card in your graveyard that was put there this turn	从你的坟墓场中选择一张本回合进入其中的目标永久物牌。
+Select target permanent not named Clever Conjurer	选择一个名称不为机敏咒法师的目标永久物。
+Select target permanent you control or suspended card you own	选择一个由你操控的目标永久物或一张由你拥有的目标已延缓的牌。
+Select target permanent you own but don't control	选择一个由你拥有但不由你操控的目标永久物。
+Select target player dealt damage by Wicked Akuba this turn	选择一位本回合受到过恶姥伤害的目标牌手。
+Select target player other than this artifact's owner	选择一位此神器拥有者以外的目标牌手。
+Select target player who attacked this turn	选择一位本回合攻击过的目标牌手。
+Select target spell or ability an opponent controls that targets a land you control	选择由对手操控的目标咒语或异能，其目标须包含由你操控的地。
+Select target spell or ability that targets a creature	选择目标咒语或异能，其目标须包含生物。
+Select target spell or ability that targets only this creature	选择目标咒语或异能，它须仅以此生物为目标。
+Select target spell or ability that targets you or a creature you control	选择目标咒语或异能，其目标须包含你或由你操控的生物。
+Select target spell that targets a creature	选择目标咒语，其目标须包含生物。
+Select target spell that targets a creature you control	选择目标咒语，其目标须包含由你操控的生物。
+Select target spell that targets a permanent you control	选择目标咒语，其目标须包含由你操控的永久物。
+Select target spell that targets a player	选择目标咒语，其目标须包含牌手。
+Select target spell that targets an artifact or creature you control	选择目标咒语，其目标须包含由你操控的神器或生物。
+Select target spell with the same name as a card exiled with this creature	选择一个与此生物放逐的牌同名的目标咒语。
+Select target spell with {X} in its mana cost	选择一个法术力费用中含有{X}的目标咒语。
+Select target spell you control that wasn't cast	选择一个由你操控且未经施放的目标咒语。
+Select target white enchantment you control that doesn't have cumulative upkeep	选择一个由你操控且不具累积维持异能的白色目标结界。
+Select two other target creatures controlled by different players	选择两个由不同牌手操控的其他目标生物。
+Select two target blocking creatures controlled by the same opponent	选择两个由同一位对手操控且正进行阻挡的目标生物。
+Select two target creature cards that share a creature type from your graveyard	从你的坟墓场中选择两张具有共同生物类别的目标生物牌。
+Select two target creatures controlled by different players	选择两个由不同牌手操控的目标生物。
+Select two target creatures controlled by the same player	选择两个由同一位牌手操控的目标生物。
+Select two target creatures with the same controller	选择两个操控者相同的目标生物。
+Select two target permanents that share a card type	选择两个具有共同牌张类别的目标永久物。
+Select up to X target cards from a single graveyard	从同一个坟墓场中选择至多X张目标牌。
+Select up to four target cards from that player's graveyard	从该牌手的坟墓场中选择至多四张目标牌。
+Select up to four target cards in that player's graveyard	从该牌手的坟墓场中选择至多四张目标牌。
+Select up to four target creature cards in your graveyard that were put there from the battlefield this turn	从你的坟墓场中选择至多四张本回合从战场进入其中的目标生物牌。
+Select up to one hundred target creatures	选择至多一百个目标生物。
+Select up to one other target artifact or creature for each player	对每位牌手，各选择至多一个由其操控的其他目标神器或生物。
+Select up to one other target creature (+0/+2 and lifelink)	选择至多一个其他目标生物（+0/+2并获得系命）。
+Select up to one other target creature (base 4/4)	选择至多一个其他目标生物（基础力量和防御力为4/4）。
+Select up to one other target creature card with lesser toughness in your graveyard	从你的坟墓场中选择至多一张防御力较小的其他目标生物牌。
+Select up to one other target creature with the same name	选择至多一个同名的其他目标生物。
+Select up to one other target enchantment or creature each player controls	对每位牌手，各选择至多一个由其操控的其他目标结界或生物。
+Select up to one target Assassin card or card with freerunning in your graveyard	从你的坟墓场中选择至多一张目标杀手牌或具有自由奔跑异能的牌。
+Select up to one target Equipment attached to that creature	选择至多一个佩带于该生物上的目标武具。
+Select up to one target artifact each opponent controls	对每位对手，各选择至多一个由其操控的目标神器。
+Select up to one target artifact or creature per opponent	对每位对手，各选择至多一个由其操控的目标神器或生物。
+Select up to one target card in a graveyard that was discarded or put there from a library this turn	从任一坟墓场中选择至多一张本回合被弃掉或从牌库进入其中的目标牌。
+Select up to one target colored permanent	选择至多一个有色目标永久物。
+Select up to one target creature (base 1/1)	选择至多一个目标生物（基础力量和防御力为1/1）。
+Select up to one target creature card exiled this way	选择至多一张以此法放逐的目标生物牌。
+Select up to one target creature card from each corrupted opponent's graveyard	从每位在你施放此咒语时有至少三个中毒指示物的对手的坟墓场中，各选择至多一张目标生物牌。
+Select up to one target creature card from each opponent's graveyard	从每位对手的坟墓场中各选择至多一张目标生物牌。
+Select up to one target creature card in each opponent's graveyard	从每位对手的坟墓场中各选择至多一张目标生物牌。
+Select up to one target creature card in each player's graveyard	从每位牌手的坟墓场中各选择至多一张目标生物牌。
+Select up to one target creature card with no abilities in your graveyard	从你的坟墓场中选择至多一张没有异能的目标生物牌。
+Select up to one target creature each opponent controls without an odor counter on it	对每位对手，各选择至多一个由其操控且上面没有恶臭指示物的目标生物。
+Select up to one target creature on the battlefield or creature card in a graveyard	选择至多一个战场上的目标生物或一张坟墓场中的目标生物牌。
+Select up to one target creature or planeswalker per opponent with mana value 3 or less	对每位对手，各选择至多一个由其操控且法术力值不大于3的目标生物或鹏洛客。
+Select up to one target creature per opponent with a rejection counter on it	对每位对手，各选择至多一个由其操控且上面有拒斥指示物的目标生物。
+Select up to one target creature that attacks or blocks this combat if able	选择至多一个目标生物，它本次战斗若能攻击或阻挡，则必须如此作。
+Select up to one target creature that can't attack or block this combat	选择至多一个目标生物，它本次战斗不能攻击或阻挡。
+Select up to one target creature that crewed this Vehicle this turn	选择至多一个本回合搭载过此载具的目标生物。
+Select up to one target creature they control	选择至多一个由该牌手操控的目标生物。
+Select up to one target creature with flying	选择至多一个具有飞行异能的目标生物。
+Select up to one target creature with lesser power	选择至多一个力量较小的目标生物。
+Select up to one target creature with trample or haste	选择至多一个具有践踏或敏捷异能的目标生物。
+Select up to one target creature without flying	选择至多一个不具飞行异能的目标生物。
+Select up to one target creature you don't control with flying	选择至多一个不由你操控且具有飞行异能的目标生物。
+Select up to one target instant or sorcery card from each opponent's graveyard	从每位对手的坟墓场中各选择至多一张目标瞬间或法术牌。
+Select up to one target instant or sorcery card in defending player's graveyard	从防御牌手的坟墓场中选择至多一张目标瞬间或法术牌。
+Select up to one target non-Saga, nonland permanent for each player	对每位牌手，各选择至多一个由其操控且既非传纪也非地的目标永久物。
+Select up to one target nonartifact creature each opponent controls	对每位对手，各选择至多一个由其操控的目标非神器生物。
+Select up to one target noncreature artifact each opponent controls	对每位对手，各选择至多一个由其操控的目标非生物神器。
+Select up to one target nonland permanent for each isolation counter	每有一个隔离指示物，便可选择至多一个由对手操控的目标非地永久物。
+Select up to one target nonland permanent for each opponent	对每位对手，各选择至多一个由其操控的目标非地永久物。
+Select up to one target nonland permanent other than this creature	选择至多一个此生物以外的目标非地永久物。
+Select up to one target nonlegendary creature each opponent controls	对每位对手，各选择至多一个由其操控的目标非传奇生物。
+Select up to one target opponent who can't attack	选择至多一位目标对手，直到你的下一个回合，该对手不能用生物攻击。
+Select up to one target opponent who can't cast creature spells	选择至多一位目标对手，直到你的下一个回合，该对手不能施放生物咒语。
+Select up to one target opponent who can't cast noncreature spells	选择至多一位目标对手，直到你的下一个回合，该对手不能施放非生物咒语。
+Select up to one target permanent card with equal or lesser mana value in your graveyard	从你的坟墓场中选择至多一张法术力值相同或较小的目标永久物牌。
+Select up to one target permanent with mana value 3 or greater for each opponent	对每位对手，各选择至多一个由其操控且法术力值不小于3的目标永久物。
+Select up to six target creature cards with different names from your graveyard	从你的坟墓场中选择至多六张名称各不相同的目标生物牌。
+Select up to that many target cards from their graveyard	从该牌手的坟墓场中选择至多等量的目标牌。
+Select up to that many target creatures you control	选择至多等量由你操控的目标生物。
+Select up to that many target nonland permanent cards from your graveyard	从你的坟墓场中选择至多等量的目标非地永久物牌。
+Select up to three target cards from a single graveyard	从同一个坟墓场中选择至多三张目标牌。
+Select up to three target cards in a single graveyard	从同一个坟墓场中选择至多三张目标牌。
+Select up to three target cards in that player's graveyard	从该牌手的坟墓场中选择至多三张目标牌。
+Select up to three target creatures without flying	选择至多三个不具飞行异能的目标生物。
+Select up to twice X target cards from graveyards	从坟墓场中选择目标牌，至多为X的两倍。
+Select up to two target artifacts and/or enchantments controlled by different players	选择至多两个由不同牌手操控的目标神器和／或结界。
+Select up to two target cards from that player's graveyard	从该牌手的坟墓场中选择至多两张目标牌。
+Select up to two target cards with cycling in your graveyard	从你的坟墓场中选择至多两张具有循环异能的目标牌。
+Select up to two target creature cards in defending player's graveyard	从防御牌手的坟墓场中选择至多两张目标生物牌。

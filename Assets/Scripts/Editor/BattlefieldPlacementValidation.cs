@@ -18,12 +18,12 @@ public sealed class BattlefieldPlacementValidation
     static void Set(object o,string n,object v)=>o.GetType().GetField(n,Hidden).SetValue(o,v);
     static void Prop(object o,string n,object v)=>o.GetType().GetProperty(n).SetValue(o,v);
     static object Call(object o,string n,params object[] args)=>o.GetType().GetMethod(n,Hidden).Invoke(o,args);
-    readonly List<string> steps=new();readonly List<string> failures=new();string output;ForgeBattlefieldController host;
+    readonly List<string> steps=new();readonly List<string> failures=new();string output;BattlefieldController host;
     void Check(bool ok,string why){steps.Add((ok?"PASS ":"FAIL ")+why);if(!ok)failures.Add(why);}
     public static void Run(string output){
         if(!Application.isPlaying)throw new Exception("Battlefield Play mode required");
         Directory.CreateDirectory(output);var go=new GameObject("PlacementValidation");UnityEngine.Object.DontDestroyOnLoad(go);
-        var runner=new BattlefieldPlacementValidation{output=output,host=go.AddComponent<ForgeBattlefieldController>()};runner.host.enabled=false;runner.host.StartCoroutine(runner.Guard());
+        var runner=new BattlefieldPlacementValidation{output=output,host=go.AddComponent<BattlefieldController>()};runner.host.enabled=false;runner.host.StartCoroutine(runner.Guard());
     }
     IEnumerator Guard(){
         File.WriteAllText(output+"/result.txt","RUNNING");var e=Exercise();
@@ -33,27 +33,27 @@ public sealed class BattlefieldPlacementValidation
     }
     static Rect Bounds(RectTransform root,RectTransform surface){var c=new Vector3[4];root.GetWorldCorners(c);var points=c.Select(p=>(Vector2)surface.InverseTransformPoint(p)).ToArray();return Rect.MinMaxRect(points.Min(p=>p.x),points.Min(p=>p.y),points.Max(p=>p.x),points.Max(p=>p.y));}
     static void Click(GameObject root){var r=(RectTransform)root.transform;var p=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,r.TransformPoint(r.rect.center))};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);if(hits.Count==0||!hits[0].gameObject.transform.IsChildOf(root.transform))throw new Exception("Blocked click "+root.name);ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,p,ExecuteEvents.pointerClickHandler);}
-    static ForgeCardView Clone(ForgeCardView c)=>JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(c));
+    static DuelCardView Clone(DuelCardView c)=>JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(c));
     IEnumerator Exercise(){
         var ui=host;bool enabled=ui.enabled;ui.enabled=false;
         float scale=GamePreferences.TextScale;var oldService=Field<OnlineMatchService>(ui,"service");OnlineMatchService observer=null;
         try{
             while(!GamePreferences.Ready)yield return null;
-            var seed=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/live-fixes-1014/food-view.json"));
-            var combat=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/ui-browsing-boundary-1014/attack-after/initial.json"));
+            var seed=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/live-fixes-1014/food-view.json"));
+            var combat=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/ui-browsing-boundary-1014/attack-after/initial.json"));
             var walker=combat.players.SelectMany(p=>p.battlefield).First(c=>c.planeswalker);var battle=combat.players.SelectMany(p=>p.battlefield).First(c=>c.battle);
             var land=seed.players.SelectMany(p=>p.battlefield).First(c=>c.land);var support=seed.players.SelectMany(p=>p.battlefield).First(c=>!c.land&&!c.creature);var creature=seed.players.SelectMany(p=>p.battlefield).First(c=>c.creature);
             foreach(float size in new[]{1f,1.3f})foreach(int count in new[]{1,8,16,17}){
-                GamePreferences.SetScale(size);var v=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(seed));v.awaitingInput=false;v.request=null;v.notices=Array.Empty<ForgeNotice>();
+                GamePreferences.SetScale(size);var v=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(seed));v.awaitingInput=false;v.request=null;v.notices=Array.Empty<DuelNotice>();
                 foreach(var player in v.players){
-                    var field=new List<ForgeCardView>();int id=player.seat*10000;
-                    var templates=Enumerable.Repeat(land,Math.Min(count,16)).Concat(Enumerable.Repeat(creature,count>=16?16:2)).Concat(Enumerable.Repeat(support,count>=16?6:1)).Concat(count==17?new[]{walker,battle}:Array.Empty<ForgeCardView>());
+                    var field=new List<DuelCardView>();int id=player.seat*10000;
+                    var templates=Enumerable.Repeat(land,Math.Min(count,16)).Concat(Enumerable.Repeat(creature,count>=16?16:2)).Concat(Enumerable.Repeat(support,count>=16?6:1)).Concat(count==17?new[]{walker,battle}:Array.Empty<DuelCardView>());
                     foreach(var template in templates){var c=Clone(template);c.id=id++;c.ownerSeat=player.seat;c.tapped=c.land&&c.id%2==0;c.stackableStateKnown=true;c.stackablePermanent=false;c.zone="Battlefield";field.Add(c);}player.battlefield=field.ToArray();
                     player.manaPool=new[]{0,2,0,0,2,0};player.snowManaPool=new[]{0,1,0,0,0,0};
-                    player.manaPoolEntries=new[]{new ForgeManaPoolEntry{id="mana:U",symbol="U",count=1},new ForgeManaPoolEntry{id="mana:S:U",symbol="U",count=1,snow=true},new ForgeManaPoolEntry{id="mana:G:restricted:100:1",symbol="G",count=2,restricted=true,sourceName="PRIVATE SOURCE"}};
+                    player.manaPoolEntries=new[]{new DuelManaPoolEntry{id="mana:U",symbol="U",count=1},new DuelManaPoolEntry{id="mana:S:U",symbol="U",count=1,snow=true},new DuelManaPoolEntry{id="mana:G:restricted:100:1",symbol="G",count=2,restricted=true,sourceName="PRIVATE SOURCE"}};
                     if(count==17){
-                        player.effectMarkers=new[]{"The Monarch","The Initiative","The Ring"}.Select((name,i)=>new ForgeCardView{id=id+100+i,ownerSeat=player.seat,name=name,effectMarker=true,markerKind="effect",helperArtName=name,zone="Command",currentRules=""}).ToArray();
-                        player.emblems=Enumerable.Range(0,3).Select(i=>new ForgeCardView{id=id+200+i,ownerSeat=player.seat,name="徽记 "+i,emblem=true,zone="Command",currentRules=""}).ToArray();
+                        player.effectMarkers=new[]{"The Monarch","The Initiative","The Ring"}.Select((name,i)=>new DuelCardView{id=id+100+i,ownerSeat=player.seat,name=name,effectMarker=true,markerKind="effect",helperArtName=name,zone="Command",currentRules=""}).ToArray();
+                        player.emblems=Enumerable.Range(0,3).Select(i=>new DuelCardView{id=id+200+i,ownerSeat=player.seat,name="徽记 "+i,emblem=true,zone="Command",currentRules=""}).ToArray();
                     }
                 }
                 var projected=OnlineSpectatorView.Create(new OnlinePlayerViewState{forge=v},3).forge;

@@ -25,6 +25,52 @@ public static class AdvancedSearchValidation
             Check(!new AdvancedCardSearch { Query="Elf", ColorMode=2, Sets=" , ； " }.HasSearchOptions
                 && new AdvancedCardSearch { Sets="ONE" }.HasSearchOptions,"Only effective advanced options mark the toolbar active");
             var eligible = cards.Where(new AdvancedCardSearch().Compile(cards)).ToList();
+            var fetches = new[] {
+                ("白蓝", "Flooded Strand"), ("蓝黑", "Polluted Delta"), ("黑红", "Bloodstained Mire"),
+                ("红绿", "Wooded Foothills"), ("白绿", "Windswept Heath"), ("白黑", "Marsh Flats"),
+                ("蓝红", "Scalding Tarn"), ("黑绿", "Verdant Catacombs"), ("白红", "Arid Mesa"),
+                ("蓝绿", "Misty Rainforest")
+            };
+            var samples = fetches.Select(f => Find(f.Item2)).Append(counter).ToArray();
+            foreach (var (pair, name) in fetches)
+            {
+                var byName = new AdvancedCardSearch { Name = pair + "找" }.Compile(cards);
+                string reversed = string.Concat(pair[1], pair[0]) + "找地";
+                Check(samples.All(c => byName(c) == (c.cardName == name)
+                    && MainMenuController.MatchesCollectionFilter(c, reversed, 0) == (c.cardName == name)),
+                    "Fetch land nickname in both orders: " + pair);
+            }
+            var foothills = Find("Wooded Foothills");
+            Check(Match(new AdvancedCardSearch { Name = "rg找", Sets = foothills.setCode }, foothills)
+                && !Match(new AdvancedCardSearch { Name = "红绿找", Sets = "ONE" }, foothills)
+                && !Match(new AdvancedCardSearch { Rules = "红绿找" }, foothills),
+                "Nicknames respect set filters and do not change rules text");
+            var names = eligible.GroupBy(c => c.cardName).Select(g => g.First()).ToArray();
+            void CheckGroup(string term, int count, params string[] examples)
+            {
+                var found = names.Where(new AdvancedCardSearch { Name = term }.Compile(cards))
+                    .Select(c => c.cardName).ToHashSet();
+                Check(found.Count == count && examples.All(found.Contains), "Card group: " + term);
+            }
+            foreach (string term in new[] { "老圈", "电震地", "刺探圈", "快地", "慢地", "痛地", "检查地", "占卜地",
+                "展示地", "通路", "串地", "三色圈", "公会印记", "饰符" })
+                CheckGroup(term, 10);
+            CheckGroup("林冠地", 6, "Horizon Canopy");
+            CheckGroup("印记", 11, "Arcane Signet", "Azorius Signet");
+            CheckGroup("红绿圈", 7, "Taiga", "Stomping Ground", "Commercial District");
+            CheckGroup("GR地", 21, "Wooded Foothills", "Cragcrown Pathway", "Karplusan Forest");
+            CheckGroup("白蓝饰符", 1, "Talisman of Progress");
+            CheckGroup("uw印记", 1, "Azorius Signet");
+            CheckGroup("红绿电震", 1, "Stomping Ground");
+            CheckGroup("藍綠紅圈", 1, "Ketria Triome");
+            CheckGroup("rUg圈", 1, "Ketria Triome");
+            CheckGroup("fow", 1, "Force of Will");
+            CheckGroup("Bolt", 1, "Lightning Bolt");
+            Check(Match(new AdvancedCardSearch { Name = "Forked Bolt" }, Find("Forked Bolt"))
+                && MainMenuController.MatchesCollectionFilter(Find("Shock"), "Shock", 0)
+                && !MainMenuController.MatchesCollectionFilter(Find("Forked Bolt"), "Bolt", 0)
+                && !MainMenuController.MatchesCollectionFilter(new CardDefinition { customContent = true, cardName = "Taiga" }, "老圈", 2),
+                "Exact nicknames do not claim longer names, real card names or custom cards");
             void CheckSets(string input, params string[] codes)
             {
                 var expected = eligible.Where(c => codes.Contains(c.setCode, StringComparer.OrdinalIgnoreCase));

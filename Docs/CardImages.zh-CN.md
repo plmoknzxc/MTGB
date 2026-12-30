@@ -1,6 +1,6 @@
-# Forge 官方卡图导入
+# 官方卡图导入
 
-图片来源为 Scryfall 的 `default_cards` 批量数据及图片 CDN。使用当前 `ForgeRuntime/catalog.jsonl` 的系列代码、收藏编号及卡名匹配，不跨印刷版本替代。允许来源提供的 printed_name / flavor_name，以及明确的 Unicode 标点等价形式；无法确认的条目留在缺图清单。
+图片来源为 Scryfall 的 `default_cards` 批量数据及图片 CDN。使用当前 `Tools/SaBridge/data/printing-faces.zip` 的系列代码、收藏编号及卡名匹配，不跨印刷版本替代。允许来源提供的 printed_name / flavor_name，以及明确的 Unicode 标点等价形式；无法确认的条目留在缺图清单。
 
 ## 目录
 
@@ -8,7 +8,7 @@
 
 2026-10-12 按用户要求恢复基础包：按 Forge 规范规则牌名及牌面去重，先从所有非歧义印刷中选中文卡图；该牌面没有本地中文图时才选英文。双面牌保留正反面；衍生物、合体、特化与机制辅助图保留展示消费者需要的准确键，逐键中文优先。排除日文图与完整异画库，不重新压缩图片。项目根目录的完整 `CardImages` 保持原样，用于本机显示与按需下载源，玩家个人导入图片另行保存。
 
-`Tools/ForgeBridge/Package-Client.py` 将选中的完整卡面原字节放在发布包的 `CardImages/<SET>/<NUMBER>.<原扩展名>`，供各界面语言使用；`package-manifest.json` 保留原始语言、来源路径、准确印刷/牌面、SHA-256、尺寸及缺图清单。中文资源只是采用通用加载路径，不被标为英文。运行包使用当前客户端的同规则牌回退；准确键辅助图不跨印刷替换。生成时逐张检查 JPEG/PNG 格式、尺寸及完整性，并核对运行资源哈希和最终 ZIP CRC。
+`Tools/Release/Package-Client.py` 将选中的完整卡面原字节放在发布包的 `CardImages/<SET>/<NUMBER>.<原扩展名>`，供各界面语言使用；`package-manifest.json` 保留原始语言、来源路径、准确印刷/牌面、SHA-256、尺寸及缺图清单。中文资源只是采用通用加载路径，不被标为英文。运行包使用当前客户端的同规则牌回退；准确键辅助图不跨印刷替换。生成时逐张检查 JPEG/PNG 格式、尺寸及完整性，并核对运行资源哈希和最终 ZIP CRC。
 
 本次 Windows x64 发布 ZIP 为 5,364,660,558 字节，包含 36,862 张卡面（31,710 中文、5,152 英文替补），覆盖 33,872 个规则牌名及准确键辅助图。全部图片像素解码/尺寸与 ZIP CRC 通过，独立核对 5,152 个英文替补均满足相应中文缺失条件；Unity 生产卡图加载器对十个发布路径样本解码通过，样本字节与 ZIP 清单一致。仍有 108 个牌名的 109 个牌面没有可用的非歧义本地图，逐项留在清单中，不视为完整卡图覆盖。
 
@@ -48,7 +48,7 @@
 
 Assets/Resources/SpecializeCardArt.json 用原物理印刷键、原生 SpecializeW/U/B/R/G 状态和准确当前卡名映射该面官方印刷键。完整普通JPEG保存在 CardImages/HBG/<NUMBER>w.jpg 等，不挤入双面牌 _2 索引，原物理牌图保留。
 
-Tools/ForgeBridge/Import-SpecializeImages.py --metadata <冻结来源目录> --output <工作目录> --install 从当前Forge卡文与Scryfall原印刷 all_parts 精确关联，不按相似名字猜面。2026-10-10的19原牌/95关联面导入和Unity解码通过，这是数据核对不是95效果case。关联图使用官方英文完整卡面，已有本地图不覆盖。原生状态/费用/移区证据见 .tools/specialize-tail-1010/audit.json，独立payload仍归机制goal。
+Tools/CardData/Import-SpecializeImages.py --metadata <冻结来源目录> --output <工作目录> --install 从当前Forge卡文与Scryfall原印刷 all_parts 精确关联，不按相似名字猜面。2026-10-10的19原牌/95关联面导入和Unity解码通过，这是数据核对不是95效果case。关联图使用官方英文完整卡面，已有本地图不覆盖。原生状态/费用/移区证据见 .tools/specialize-tail-1010/audit.json，独立payload仍归机制goal。
 
 ## 在游戏内安装卡图
 
@@ -117,7 +117,7 @@ Nginx 工作进程需要目录读取权限；该位置应直接返回 JPEG 或�
 
 ### 本机下载验证
 
-先运行 `python Tools/ForgeBridge/Test-CardImageServer.py --image CardImages/2ED/162.jpg`，再通过 Unity Editor 调用 `CardArtDownloadValidation.Run("http://127.0.0.1:18779/", "一个新的临时目录绝对路径")`。读取 `CardArtDownloadValidation.Result` 获取结果。覆盖双面、重复点击、已有图跳过、404、错误图片、取消、重试、路径校验和临时文件清理。测试只在临时目录写入样本，不改正式卡图。
+先运行 `python Tools/CardData/Test-CardImageServer.py --image CardImages/2ED/162.jpg`，再通过 Unity Editor 调用 `CardArtDownloadValidation.Run("http://127.0.0.1:18779/", "一个新的临时目录绝对路径")`。读取 `CardArtDownloadValidation.Result` 获取结果。覆盖双面、重复点击、已有图跳过、404、错误图片、取消、重试、路径校验和临时文件清理。测试只在临时目录写入样本，不改正式卡图。
 
 2026-09-16：上述 HTTP 下载验证在 Unity Editor 内通过，脚本编译无错误；真实目录查询 Lightning Bolt 得到 67 个版本，缺失精确图片时成功回退到 `2ED/162`。未验证实际 Ubuntu 域名、HTTPS 证书、公网带宽或独立客户端构建。测试服务已关闭。
 
@@ -134,13 +134,13 @@ Nginx 工作进程需要目录读取权限；该位置应直接返回 JPEG 或�
 需要 Python、requests、Pillow：
 
 ```powershell
-python Tools/ForgeBridge/Import-CardImages.py --workers 12
+python Tools/CardData/Import-CardImages.py --workers 12
 ```
 
 重复运行会检查已有文件并跳过，不重复下载。更新卡池后需要获取新的来源元数据：
 
 ```powershell
-python Tools/ForgeBridge/Import-CardImages.py --refresh-metadata
+python Tools/CardData/Import-CardImages.py --refresh-metadata
 ```
 
 每张新图片先检查 JPEG 格式、尺寸及完整性，再原子写入；单文件失败重试，磁盘剩余不足 4 GiB 时保留空间。下载不修改规则脚本、卡牌目录或运行哈希。
@@ -161,4 +161,4 @@ python Tools/ForgeBridge/Import-CardImages.py --refresh-metadata
 
 ### Incubob 特殊衍生物配图（2026-10-12）
 
-用户授权将 Incubob 生成的 Incubator Dark Confidant／Dark Confidant 以普通抚育器 TMOM/18 正面、黑暗亲信 RAV/81 背面显示。字节副本位于 CardImages/MTGB/Incubob.jpg 与 Incubob_2.jpg，准确来源链接及配图出处保存 Tools/ForgeBridge/ProjectTokenArt.json；Build-RelatedTokenIndex.py 在离线重建索引时保留该链接。这是展示替用，不声称存在该印刷的特殊官方双面衍生物；原生名字、类别、规则、指示物与攻防保持真实对局值，不给其他来源的普通抚育器换图。双方正反面／详情实际加载及数据检查见 .tools/incubob-art-and-reuse-1012/audit.json。
+用户授权将 Incubob 生成的 Incubator Dark Confidant／Dark Confidant 以普通抚育器 TMOM/18 正面、黑暗亲信 RAV/81 背面显示。字节副本位于 CardImages/MTGB/Incubob.jpg 与 Incubob_2.jpg，准确来源链接及配图出处保存 Tools/CardData/ProjectTokenArt.json；Build-RelatedTokenIndex.py 在离线重建索引时保留该链接。这是展示替用，不声称存在该印刷的特殊官方双面衍生物；原生名字、类别、规则、指示物与攻防保持真实对局值，不给其他来源的普通抚育器换图。双方正反面／详情实际加载及数据检查见 .tools/incubob-art-and-reuse-1012/audit.json。

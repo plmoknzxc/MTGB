@@ -12,7 +12,12 @@ public sealed class SealedPool
     public string[] opened;
     public int[] draftRoundSizes;
     public bool draftDoublePick;
+    public int draftSeats;
+    public DraftRegistration draftSetup;
     public string[] boosterSets;
+    // Preserve the original three-round recipe. Lore Seeker can introduce
+    // additional sheets with their own printing keys, rarities and basics.
+    public string[] draftExtraSets;
     public const string FormatId = "sealed";
     public const int Packs = 6, PackSize = 15, Minimum = 40;
     public static readonly string[] Formats = { "sealed-m12", "sealed-m13", "sealed-m14" };
@@ -28,6 +33,14 @@ public sealed class SealedPool
     private static (string code, string name, string file)[] editions;
     internal static (string code, string name, string file)[] Editions => editions ??= OriginalEditions
         .Concat(SealedBoosterCatalog.All.Select(p => (p.code, p.name, p.english))).ToArray();
+    private static readonly (string code, string name, string file)[] ConspiracyEditions = {
+        ("CNS", "诡局", "Conspiracy"), ("CN2", "诡局：王权争霸", "Conspiracy Take the Crown")
+    };
+    internal static bool IsConspiracy(string set) => set is "CNS" or "CN2";
+    private static (string code, string name, string file)[] draftEditions;
+    internal static (string code, string name, string file)[] DraftEditions =>
+        draftEditions ??= Editions.Concat(ConspiracyEditions).ToArray();
+
     private static readonly string[] LandNames = { "Plains", "Island", "Swamp", "Mountain", "Forest" };
     private static readonly Dictionary<string, Product> Products = new();
 
@@ -35,12 +48,13 @@ public sealed class SealedPool
     internal static bool UsesNewProducts(string[] sets) => sets != null && sets.Any(s => !OriginalEditions.Any(e => e.code == s));
     public static string Title(string id, string[] sets = null, bool doublePick = false)
     {
+        if (id == LimitedDraft.Commander) return "指挥官轮抽";
         if (id == LimitedDraft.Omniscience) return "全知全能轮抓";
         var selected = sets?.Where(s => !string.IsNullOrEmpty(s)).Distinct().Take(2).ToArray();
         if (LimitedDraft.IsDraft(id)) {
-            string mode = doublePick ? "Pick 2 轮抓" : "轮抓";
-            if (id == "cube") return "Cube " + mode;
-            return selected?.Length > 1 ? (doublePick ? "混沌 Pick 2 轮抓" : "混沌轮抓") : mode;
+            string mode = LimitedDraft.IsRochester(id) ? LimitedDraft.RochesterTitle : doublePick ? "Pick 2 轮抓" : "轮抓";
+            if (LimitedDraft.IsCube(id)) return "Cube " + mode;
+            return selected?.Length > 1 ? (doublePick ? "混沌 " : "混沌") + mode : mode;
         }
         string title = DeckCompanion.Text("现开", "Sealed", "シールド");
         if (selected?.Length > 1) return DeckCompanion.Text("混沌现开", "Chaos Sealed", "カオス・シールド");
@@ -64,13 +78,19 @@ public sealed class SealedPool
         if (Array.IndexOf(Formats, id) >= 0) return Enumerable.Repeat(id.Substring(7).ToUpperInvariant(), Packs).ToArray();
         throw new ArgumentException("请选择六个受支持的补充包。");
     }
-    public static string PackSummary(string[] sets, string format = null)
+    public static string PackSummary(string[] sets, string format = null, int draftSeats = 2)
     {
-        if (format == "cube") {
+        if (LimitedDraft.IsCube(format)) {
             var pool = LimitedDraft.CubeInfo(sets?.FirstOrDefault());
             return pool.file == null ? "Cube" : $"{pool.label} · {pool.size} 张";
         }
         if (sets == null || sets.Length == 0) return "";
+        if (format == LimitedDraft.Commander) return CommanderDraft.SetName(sets[0]) + " · " + sets[0] + " ×3";
+        if (LimitedDraft.IsRochester(format)) {
+            int perRound = draftSeats;
+            return sets.Length == 1 ? SealedEditionPicker.Caption(sets[0]) + " ×" + perRound * LimitedDraft.Rounds
+                : string.Join(" → ", sets.Select(s => SealedEditionPicker.Caption(s) + " ×" + perRound));
+        }
         if (LimitedDraft.IsDraft(format))
             return sets.Length == 1 ? SealedEditionPicker.Caption(sets[0]) + " ×3"
                 : string.Join(" → ", sets.Select(SealedEditionPicker.Caption));
@@ -82,7 +102,15 @@ public sealed class SealedPool
     internal bool HasValidPackList()
     {
         if (!Supports(format) || opened == null) return false;
-        if (LimitedDraft.IsDraft(format)) return LimitedDraft.ValidProduct(format,boosterSets) && draftRoundSizes?.Length == LimitedDraft.Rounds && draftRoundSizes.All(n => n > 0 && n <= 30) && opened.Length == draftRoundSizes.Sum() && opened.All(k => !string.IsNullOrEmpty(k) && k.IndexOf('/') > 0);
+        if (format == LimitedDraft.Commander) return CommanderDraft.ValidPool(this);
+        if (draftExtraSets?.Length>0 && (format!="draft" || !(draftSetup?.seat>0) ||
+                !draftExtraSets.All(code=>LimitedDraft.AllowsSet(code) && DraftEditions.Any(p=>p.code==code)))) return false;
+        if (LimitedDraft.IsDraft(format)) {
+            long limit=240L+(draftExtraSets?.Length ?? 0)*(long)PackSize;
+            return LimitedDraft.ValidProduct(format,boosterSets) && draftRoundSizes?.Length==LimitedDraft.Rounds &&
+                draftRoundSizes.All(n => draftSetup?.seat>0 ? n>=0 && n<=limit : n>0 && n<=30) &&
+                opened.Length==draftRoundSizes.Sum(n=>(long)n) && opened.All(k=>!string.IsNullOrEmpty(k) && k.IndexOf('/')>0);
+        }
         if (format == FormatId || boosterSets?.Length > 0) {
             if (!ValidRecipe(boosterSets)) return false;
             if (format != FormatId && boosterSets.Any(set => set != format.Substring(7).ToUpperInvariant())) return false;
@@ -112,15 +140,24 @@ public sealed class SealedPool
         public readonly Dictionary<string, char> rarity = new();
     }
 
+    // A player who drafted Spire Phantasm blind may not inspect a booster.
+    // Offer the entire public edition, including a possible returned Librarian.
+    internal static string[] BlindGuessKeys() =>
+        GetProduct("CN2").rarity.Keys.Append("CNS/58").OrderBy(k => k, StringComparer.Ordinal).ToArray();
+
     private static Product GetProduct(string set)
     {
         if (Products.TryGetValue(set, out var result)) return result;
-        var edition = Array.Find(OriginalEditions, e => e.code == set);
+        bool conspiracy = IsConspiracy(set);
+        var edition = Array.Find(conspiracy ? ConspiracyEditions : OriginalEditions, e => e.code == set);
         if (edition.file == null) throw new ArgumentException("不支持的现开系列。");
         result = new Product();
-        var path = Path.Combine(ForgeCardCatalog.Root, "assets", "res", "editions", edition.file + ".txt");
+        var path = Path.Combine("editions", edition.file + ".txt");
+        var draftSheet = conspiracy ? new HashSet<string>(CardDataFiles.ReadLines(path).Select(s => s.Trim())
+            .SkipWhile(s => s != "[Draft Matters]").Skip(1).TakeWhile(s => !s.StartsWith("["))
+            .Where(s => s.Length != 0).Select(s => (s.StartsWith("1 ") ? s.Substring(2) : s).Split('|')[0])) : null;
         bool inCards = false, template = false;
-        foreach (var raw in File.ReadLines(path))
+        foreach (var raw in CardDataFiles.ReadLines(path))
         {
             var line = raw.Trim();
             if (line.StartsWith("Booster=")) template = line == "Booster=10 Common, 3 Uncommon, 1 RareMythic, 1 BasicLand";
@@ -130,13 +167,23 @@ public sealed class SealedPool
             if (fields.Length != 3 || fields[1].Length != 1) throw new InvalidDataException("现开系列牌表有误。");
             char rarity = fields[1][0];
             string key = set + "/" + fields[0];
+            if (conspiracy) {
+                result.rarity[key] = rarity;
+                // Pregame sideboard exiles (e.g. Arcane Savant) use ordinary rare slots.
+                if (draftSheet.Contains(fields[2].Split('@')[0].Trim())) {
+                    if (!result.sheets.TryGetValue('D', out var specials)) result.sheets['D'] = specials = new List<string>();
+                    specials.Add(key);
+                    continue;
+                }
+            }
             if (!result.sheets.TryGetValue(rarity, out var sheet)) result.sheets[rarity] = sheet = new List<string>();
             sheet.Add(key);
             result.rarity[key] = rarity == 'L' ? 'C' : rarity;
             if (rarity == 'L') result.basic.Add(key, fields[2].Split('@')[0].Trim());
         }
-        if (!template || !LandNames.All(n => result.basic.ContainsValue(n)) ||
-            "CURML".Any(r => !result.sheets.ContainsKey(r)) || result.sheets['C'].Count < 10 || result.sheets['U'].Count < 3)
+        if ((conspiracy ? !result.sheets.TryGetValue('D', out var draft) || draft.Count != (set == "CNS" ? 25 : 24)
+                        : !template || !LandNames.All(n => result.basic.ContainsValue(n))) ||
+            (conspiracy ? "CURM" : "CURML").Any(r => !result.sheets.ContainsKey(r)) || result.sheets['C'].Count < 10 || result.sheets['U'].Count < 3)
             throw new InvalidDataException("缺少现开补充包所需的牌表。");
         Products[set] = result;
         return result;
@@ -172,7 +219,7 @@ public sealed class SealedPool
         Draw(product, 'C', 10);
         Draw(product, 'U', 3);
         Draw(product, random.Next(8) == 0 ? 'M' : 'R', 1);
-        Draw(product, 'L', 1);
+        Draw(product, IsConspiracy(set) ? 'D' : 'L', 1);
         return keys;
     }
 
@@ -180,10 +227,17 @@ public sealed class SealedPool
     public string[] BasicLands()
     {
         if (suppliedLands != null) return suppliedLands;
-        string set = format == "cube" ? "M12" : SetAt(0);
+        string set = LimitedDraft.IsCube(format) || format == LimitedDraft.Commander ? "M12" : SetAt(0);
+        if (IsConspiracy(set)) set = "M12";
         SealedBoosterCatalog.TryGet(set, out var booster);
         return suppliedLands = LandNames.Select((name, i) => booster != null && !string.IsNullOrEmpty(booster.lands[i])
             ? booster.lands[i] : GetProduct(booster == null ? set : "M12").basic.First(p => p.Value == name).Key).ToArray();
+    }
+    private IEnumerable<string> PoolSets()
+    {
+        int count=LimitedDraft.IsDraft(format) ? boosterSets.Length : Packs;
+        for (int i=0;i<count;i++) yield return SetAt(i);
+        if (draftExtraSets!=null) foreach (string code in draftExtraSets) yield return code;
     }
     public bool IsBasic(string key)
     {
@@ -191,9 +245,8 @@ public sealed class SealedPool
         if (slash <= 0) return false;
         string set = key.Substring(0, slash);
         if (Array.IndexOf(BasicLands(), key) >= 0) return true;
-        if (format == "cube") return false;
-        for (int i = 0; i < (LimitedDraft.IsDraft(format) ? boosterSets.Length : Packs); i++) {
-            var code = SetAt(i);
+        if (LimitedDraft.IsCube(format) || format == LimitedDraft.Commander) return false;
+        foreach (string code in PoolSets()) {
             if (SealedBoosterCatalog.TryGet(code, out var p)) {
                 if (Array.IndexOf(p.basics, key) >= 0) return true;
             } else if (code == set && GetProduct(set).basic.ContainsKey(key)) return true;
@@ -202,9 +255,10 @@ public sealed class SealedPool
     }
     internal char RarityOf(string key)
     {
-        if (format == "cube") return CubeRarity(key);
-        for (int i = 0; i < (LimitedDraft.IsDraft(format) ? boosterSets.Length : Packs); i++)
-            if (SealedBoosterCatalog.TryGet(SetAt(i), out var p) && p.HasPrinting(key, out int index)) return p.ranks[index];
+        if (format == LimitedDraft.Commander) return CommanderDraft.RarityOf(SetAt(0), key);
+        if (LimitedDraft.IsCube(format)) return CubeRarity(key);
+        foreach (string code in PoolSets())
+            if (SealedBoosterCatalog.TryGet(code, out var p) && p.HasPrinting(key, out int index)) return p.ranks[index];
         return GetProduct(key.Substring(0, key.IndexOf('/'))).rarity[key];
     }
 
@@ -240,18 +294,20 @@ public sealed class SealedPool
 
     public DeckDefinition Build(IEnumerable<string> main)
     {
-        var deck = new DeckDefinition { format = format, name = Title(format, boosterSets, draftDoublePick) };
-        foreach (string key in opened) Change(deck.sideboard, key, 1);
+        if (format == LimitedDraft.Commander) return CommanderDraft.Build(this, main, Array.Empty<string>(), "");
+        var deck = new DeckDefinition { draftSetup = draftSetup?.Copy(), format = format, name = Title(format, boosterSets, draftDoublePick) };
+        foreach (string key in opened) if (!DraftConspiracies.IsCard(key)) Change(deck.sideboard, key, 1);
         foreach (string key in main) { Change(deck.cards, key, 1); Change(deck.sideboard, key, -1); }
         return deck;
     }
 
     public bool Accepts(DeckDefinition deck, out string error)
     {
+        if (format == LimitedDraft.Commander) return CommanderDraft.Accepts(this, deck, out error);
         error = "请用本次开出的牌组牌，未用的牌放入备牌。";
         if (deck?.cards == null || deck.sideboard == null || DeckCompanion.Has(deck) ||
             (deck.commanders?.Count ?? 0) + (deck.attractions?.Count ?? 0) + (deck.contraptions?.Count ?? 0) != 0) return false;
-        var available = opened.Where(k => !IsBasic(k)).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
+        var available = opened.Where(k => !DraftConspiracies.IsCard(k) && !IsBasic(k)).GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
         foreach (var entry in deck.cards.Concat(deck.sideboard))
         {
             if (entry == null || entry.count <= 0) return false;
@@ -261,15 +317,20 @@ public sealed class SealedPool
             available[key] = count - entry.count;
         }
         if (available.Values.Any(n => n != 0)) return false;
-        if (deck.cards.Sum(e => (long)e.count) < Minimum) { error = "限制赛主牌至少需要 40 张。"; return false; }
+        if (!DraftRegistration.Accepts(draftSetup, deck)) { error = "轮抓记录或无常盖美拉的放逐选择与牌池不符。"; return false; }
+        if (!DraftConspiracies.Accepts(this, deck, out error)) return false;
+        if (!SpiresChoices.Valid(deck, out error)) return false;
+        int minimum = DraftConspiracies.Minimum(deck);
+        if (deck.cards.Sum(e => (long)e.count) < minimum) { error = $"限制赛主牌至少需要 {minimum} 张。"; return false; }
         error = null;
         return true;
     }
 
     public DeckDefinition Suggest()
     {
+        if (format == LimitedDraft.Commander) return CommanderDraft.Suggest(this);
         var db = CardDatabaseRepository.LoadAll();
-        var spells = opened.Select(k => DeckRepository.ResolveCard(Entry(k), db)).ToArray();
+        var spells = opened.Where(k => !DraftConspiracies.IsCard(k)).Select(k => DeckRepository.ResolveCard(Entry(k), db)).ToArray();
         if (spells.Any(c => c == null)) throw new InvalidDataException("现开牌池与本地卡库不一致。");
         if (format == LimitedDraft.Omniscience) {
             var picks = spells.OrderBy(c => c.HasType(CardType.Land))
@@ -293,8 +354,82 @@ public sealed class SealedPool
         int second = chosen.Count(c => (c.GetColors() & colors[indices[1]]) != 0);
         int lands = Minimum - chosen.Length;
         int left = (int)Math.Round((double)lands * Math.Max(first, 1) / (Math.Max(first, 1) + Math.Max(second, 1)));
-        return Build(chosen.Select(c => c.PrintingKey).Concat(Enumerable.Repeat(basics[indices[0]], left))
+        var deck = Build(chosen.Select(c => c.PrintingKey).Concat(Enumerable.Repeat(basics[indices[0]], left))
             .Concat(Enumerable.Repeat(basics[indices[1]], lands - left)));
+        var options = DraftRegistration.Creatures(deck);
+        if (options.Length >= 3) deck.draftSetup.chimera = options.Take(3).ToArray();
+        DraftConspiracies.Suggest(this, deck);
+        return deck;
     }
 }
 
+
+[Serializable]
+public sealed class DraftNote
+{
+    public string name;
+    public bool guessed;
+    public int[] numbers, players;
+    public string[] names, types, removed, colors;
+}
+
+[Serializable]
+public sealed class DraftRegistration
+{
+    public int seat;
+    public DraftNote[] notes;
+    public string[] chimera;
+    public DraftConspiracy[] agendas;
+    public DraftRegistration Copy() =>
+        UnityEngine.JsonUtility.FromJson<DraftRegistration>(UnityEngine.JsonUtility.ToJson(this));
+    internal static bool HasData(DraftRegistration d) =>
+        d != null && (d.seat != 0 || d.notes?.Length > 0 || d.chimera?.Length > 0 || d.agendas?.Length > 0);
+
+    // The lobby seat numbers remain stable across matches. Only the engine input
+    // uses the two players' current game positions. Never edit the saved notes.
+    internal static DeckDefinition[] ForMatch(string format, DeckDefinition[] decks)
+    {
+        if (!decks.Any(d => HasData(d?.draftSetup))) return decks;
+        if (!LimitedDraft.IsDraft(format)) throw new InvalidOperationException("非轮抓对局不能使用轮抓记录。");
+        var result = (DeckDefinition[])decks.Clone();
+        for (int i = 0; i < result.Length; i++) {
+            if (!(decks[i]?.draftSetup?.seat > 0)) continue;
+            result[i] = UnityEngine.JsonUtility.FromJson<DeckDefinition>(UnityEngine.JsonUtility.ToJson(decks[i]));
+            foreach (var note in result[i].draftSetup.notes ?? Array.Empty<DraftNote>()) {
+                if (note.players?.Length > 0)
+                    note.players = note.players.Select(s => Array.FindIndex(decks,d => d?.draftSetup?.seat == s) + 1)
+                        .Where(s => s > 0).ToArray();
+                // Only creature abilities can be inherited from removed cards. An
+                // auxiliary printing cannot be resolved against the worker's main index.
+                // Grinder records one name per removal. Its face-down cards
+                // are private, and must not grant keywords or increase that count.
+                if (note.name == "Cogwork Grinder") note.removed = Array.Empty<string>();
+                else if (note.removed?.Any(DraftConspiracies.IsCard) == true)
+                    note.removed = note.removed.Where(k => !DraftConspiracies.IsCard(k)).ToArray();
+            }
+        }
+        return result;
+    }
+
+    internal static string[] Creatures(DeckDefinition deck)
+    {
+        if (!(deck.draftSetup?.seat > 0) || !deck.cards.Any(e => e.PrintingKey is "CN2/59" or "PLST/CN2-59"))
+            return Array.Empty<string>();
+        var db = CardDatabaseRepository.LoadAll();
+        return deck.sideboard.Where(e => DeckRepository.ResolveCard(e, db)?.HasType(CardType.Creature) == true)
+            .SelectMany(e => Enumerable.Repeat(e.PrintingKey, e.count)).ToArray();
+    }
+
+    internal static bool Accepts(DraftRegistration original, DeckDefinition deck)
+    {
+        var d = deck.draftSetup;
+        if (!HasData(original)) return !HasData(d);
+        if (d == null || d.seat != original.seat || (d.notes?.Length ?? 0) != (original.notes?.Length ?? 0)) return false;
+        for (int i = 0; i < (original.notes?.Length ?? 0); i++)
+            if (d.notes[i] == null || UnityEngine.JsonUtility.ToJson(d.notes[i]) != UnityEngine.JsonUtility.ToJson(original.notes[i])) return false;
+        if (!(d.chimera?.Length > 0)) return true;
+        if (d.chimera.Length < 3) return false;
+        var available = Creatures(deck).ToList();
+        return d.chimera.All(key => available.Remove(key));
+    }
+}

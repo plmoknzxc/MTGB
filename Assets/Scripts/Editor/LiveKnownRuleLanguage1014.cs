@@ -17,9 +17,9 @@ public static class LiveKnownRuleLanguage1014
     sealed class Host : MonoBehaviour { }
     const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
     static readonly List<string> Results=new();
-    static ForgeSeatView Read(string file)=>(ForgeSeatView)typeof(OnlineMatchSession).Assembly.GetType("ServerSnapshotJson").GetMethod("Deserialize").MakeGenericMethod(typeof(ForgeSeatView)).Invoke(null,new object[]{File.ReadAllText(file)});
+    static DuelSeatView Read(string file)=>(DuelSeatView)typeof(OnlineMatchSession).Assembly.GetType("ServerSnapshotJson").GetMethod("Deserialize").MakeGenericMethod(typeof(DuelSeatView)).Invoke(null,new object[]{File.ReadAllText(file)});
     static void Check(bool pass,string message)=>Results.Add((pass?"PASS ":"FAIL ")+message);
-    static string Body(ForgeBattlefieldController ui,ForgeCardView card,string text)=>(string)typeof(ForgeBattlefieldController).GetMethod("AbilityEffectText",Flags).Invoke(ui,new object[]{card,text});
+    static string Body(BattlefieldController ui,DuelCardView card,string text)=>(string)typeof(BattlefieldController).GetMethod("AbilityEffectText",Flags).Invoke(ui,new object[]{card,text});
     static bool Chinese(string text)=>System.Text.RegularExpressions.Regex.IsMatch(text??"",@"[\u3400-\u9fff]");
     public static void Run(string phase)
     {
@@ -44,13 +44,13 @@ public static class LiveKnownRuleLanguage1014
         GamePreferences.SetLanguage("zh-CN");float until=Time.realtimeSinceStartup+30;
         while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;
         Check(GamePreferences.Ready&&GamePreferences.Language=="zh-CN","Chinese resources ready");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("LanguageBattlefield").AddComponent<ForgeBattlefieldController>();ui.enabled=false;
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("LanguageBattlefield").AddComponent<BattlefieldController>();ui.enabled=false;
         var records=File.ReadAllLines(".tools/live-fixes-1014/known-language/baseline-real.tsv").Select(line=>line.Split('\t')).ToArray();
         var first=Read(records[0][0]);ui.Present(first,1,false,null,null,"");yield return Frame();
-        var catalog=(Dictionary<string,CardDefinition>)typeof(ForgeBattlefieldController).GetField("catalog",Flags).GetValue(ui);
+        var catalog=(Dictionary<string,CardDefinition>)typeof(BattlefieldController).GetField("catalog",Flags).GetValue(ui);
         var outputs=new List<string>();
         foreach(var row in records) {
-            var view=Read(row[0]);typeof(ForgeBattlefieldController).GetField("view",Flags).SetValue(ui,view);
+            var view=Read(row[0]);typeof(BattlefieldController).GetField("view",Flags).SetValue(ui,view);
             var item=view.stackItems.First(s=>s.description==row[3].Replace("\\n","\n"));
             string translated=GamePreferences.T(Body(ui,item.source,item.description));
             outputs.Add(row[0]+"\t"+row[3]+"\t"+translated.Replace("\n","\\n"));
@@ -73,11 +73,11 @@ public static class LiveKnownRuleLanguage1014
         Check(Body(ui,trigger.source,"A new condition not present in the printed rule.").Contains("A new condition"),"unknown added rule is retained, not replaced by unrelated Chinese");
         var canvas=GameObject.Find("Canvas").transform;
         var tile=new GameObject("KnownRuleSample",typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();tile.SetParent(canvas,false);tile.sizeDelta=new Vector2(240,335);
-        var present=typeof(ForgeBattlefieldController).GetMethod("PresentAbilityFace",Flags);
+        var present=typeof(BattlefieldController).GetMethod("PresentAbilityFace",Flags);
         foreach(var faceName in new[]{"Stomp","Tibalt, Cosmic Impostor"}) {
             var pair=catalog.Values.SelectMany(d=>(d.features??new List<CardFeatureDefinition>()).Where(f=>f!=null&&f.cardName==faceName).Select(f=>new{definition=d,feature=f}))
                 .First(p=>Chinese(GamePreferences.FeatureRules(p.feature))&&!string.IsNullOrEmpty(p.feature.description));
-            var source=new ForgeCardView{id=901,name=pair.feature.cardName,originalName=pair.feature.cardName,printingKey=pair.definition.PrintingKey,originalRules=pair.feature.description,currentRules=pair.feature.description,currentType="Instant",backFace=pair.feature.faceIndex==1};
+            var source=new DuelCardView{id=901,name=pair.feature.cardName,originalName=pair.feature.cardName,printingKey=pair.definition.PrintingKey,originalRules=pair.feature.description,currentRules=pair.feature.description,currentType="Instant",backFace=pair.feature.faceIndex==1};
             string display=Body(ui,source,source.currentRules);
             Check(display==GamePreferences.FeatureRules(pair.feature),"secondary face uses its own existing translation: "+source.name);
             present.Invoke(ui,new object[]{tile,source,source.currentRules,"trigger",true});yield return Frame();
@@ -94,7 +94,7 @@ public static class LiveKnownRuleLanguage1014
         // Actual native castingFace option, with its original identity and cost.
         var folders=records.Select(r=>Path.GetDirectoryName(r[0])).Distinct();
         var optionView=folders.SelectMany(folder=>Directory.GetFiles(folder,"*-seat1.json")).Select(Read)
-            .First(v=>v.request?.message=="getAbilityToPlay"&&(v.request.options??Array.Empty<ForgeOption>()).Any(o=>o.castingFace!=null&&Chinese(GamePreferences.FeatureRules(new CardFeatureDefinition{cardName=o.castingFace.name,description=o.castingFace.currentRules}))));
+            .First(v=>v.request?.message=="getAbilityToPlay"&&(v.request.options??Array.Empty<DuelOption>()).Any(o=>o.castingFace!=null&&Chinese(GamePreferences.FeatureRules(new CardFeatureDefinition{cardName=o.castingFace.name,description=o.castingFace.currentRules}))));
         tile.gameObject.SetActive(false);
         ui.Present(optionView,1,true,_=>{},null,"");yield return Frame();
         var costLabels=GameObject.Find("Canvas").GetComponentsInChildren<TMP_Text>().Where(t=>t.name=="ExtraCost"&&t.gameObject.activeInHierarchy).Select(t=>t.text).ToArray();
@@ -102,11 +102,11 @@ public static class LiveKnownRuleLanguage1014
         ScreenCapture.CaptureScreenshot(Path.GetFullPath(Output+"/casting-option.png"));
         var chosen=optionView.request.options.First(o=>o.castingFace!=null&&o.castingFace.name=="Subtlety");
         var castingTile=new GameObject("NativeCastingFaceSample",typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();castingTile.SetParent(canvas,false);castingTile.sizeDelta=new Vector2(250,380);castingTile.anchoredPosition=new Vector2(-360,0);
-        typeof(ForgeBattlefieldController).GetMethod("DrawAbilityChoice",Flags).Invoke(ui,new object[]{castingTile,chosen.castingFace,chosen,castingTile.sizeDelta});yield return Frame();
+        typeof(BattlefieldController).GetMethod("DrawAbilityChoice",Flags).Invoke(ui,new object[]{castingTile,chosen.castingFace,chosen,castingTile.sizeDelta});yield return Frame();
         string castingBody=castingTile.Find("EffectPanel/TextScroll/Viewport/Content/Effect/Symbols")?.GetComponent<TMP_Text>()?.text;
         if(castingBody==null)castingBody=castingTile.GetComponentsInChildren<TMP_Text>().First(t=>t.name=="Symbols").text;
         Check(castingBody.Contains("当此生物进场时")&&!castingBody.Contains("When Subtlety enters"),"actual DrawAbilityChoice castingFace body uses its existing Chinese");
-        var costMethod=typeof(ForgeBattlefieldController).GetMethod("PrintedCostText",Flags);
+        var costMethod=typeof(BattlefieldController).GetMethod("PrintedCostText",Flags);
         Check(((string)costMethod.Invoke(ui,new object[]{chosen.castingFace,"Exile two blue cards from your hand"})).Contains("two blue cards"),"different payment amount is not replaced by one-card recipe");
         ScreenCapture.CaptureScreenshot(Path.GetFullPath(Output+"/casting-body.png"));
         UnityEngine.Object.Destroy(castingTile.gameObject);

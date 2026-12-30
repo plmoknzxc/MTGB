@@ -1,0 +1,76 @@
+--- a/src/card/effects/flow.rs
++++ b/src/card/effects/flow.rs
+@@ -889,7 +889,7 @@
+     let extra: Vec<TargetSlot> = sub.slots[parent.len()..].to_vec();
+     let mut nodes = sub.nodes;
+     if !extra.is_empty() {
+-        nodes.insert(0, flow_node(FlowEffect::X(Box::new(crate::card::effects::flow_rare::Flow3::OwnTargets(extra)))));
++        nodes.insert(0, flow_node(FlowEffect::X(Box::new(crate::card::effects::flow_rare::Flow3::OwnTargets(parent.len(), extra)))));
+     }
+     Ok(nodes)
+ }
+--- a/src/card/effects/flow_rare.rs
++++ b/src/card/effects/flow_rare.rs
+@@ -85,7 +85,7 @@
+     /// 重选进攻对象（或让不在进攻的生物进入进攻）；`to` 为空是由操控者在能攻击的对象里选
+     ChangeCombatants { who: Who, to: Option<Who>, optional: bool },
+     /// 随机选出的那一项自己的目标：结算到这里才选（Urza, Academy Headmaster），加在这条异能的目标后面
+-    OwnTargets(Vec<crate::card::ability::TargetSlot>),
++    OwnTargets(usize, Vec<crate::card::ability::TargetSlot>),
+     /// 两个进攻者互换阻挡者（`attackers`）或两个阻挡者互换所挡的进攻者；换不了的移出战斗（`remove`）
+     SwitchBlock { who: Who, attackers: bool, remove: bool },
+     /// 让这些生物阻挡那些进攻生物
+@@ -265,7 +265,7 @@
+                 | Flow3::AssignGroup { .. }
+                 | Flow3::BidLife { .. }
+                 | Flow3::ChangeCombatants { .. }
+-                | Flow3::OwnTargets(_)
++                | Flow3::OwnTargets(..)
+                 | Flow3::ActivateLandMana { .. }
+                 | Flow3::Piles { .. }
+                 | Flow3::Heist { .. }
+@@ -336,7 +336,7 @@
+                     fix(w)
+                 }
+             }
+-            Flow3::OwnTargets(_) => {}
++            Flow3::OwnTargets(..) => {}
+             Flow3::SwitchBlock { who, .. } => fix(who),
+             Flow3::Block { blockers, attackers } => {
+                 fix(blockers);
+--- a/src/effects/flow_rare.rs
++++ b/src/effects/flow_rare.rs
+@@ -341,7 +341,7 @@
+                 return Ok(NodeResult::Need(Decision::Priority { player: item.controller }));
+             }
+             Flow3::BidLife { start, only, then } => return self.flow3_bid(*start, only, then, item, answer),
+-            Flow3::OwnTargets(slots) => return self.flow3_own_targets(slots, item, answer),
++            Flow3::OwnTargets(base, slots) => return self.flow3_own_targets(*base, slots, item, answer),
+             Flow3::ChangeCombatants { who, to, optional } => return self.flow3_change_combatants(who, to, *optional, item, answer),
+             // 「如果两者都能阻挡／被阻挡对方的全部……，则互换」：有一对换不成就整个不换（Sorrow's Path 也不移出战斗）。
+             // 被移出战斗再去阻挡（`remove`）和直接换，换完的阻挡局面一样；换来的阻挡记进本回合的阻挡记录（「本回合阻挡过／被阻挡过」）
+@@ -2448,7 +2448,7 @@
+ 
+ impl Game {
+     /// 随机选出的那一项自己的目标：逐个目标位问这条异能的操控者，选好的接在这条异能的目标后面。
+-    pub(crate) fn flow3_own_targets(&mut self, slots: &[crate::card::ability::TargetSlot], item: &StackItem, answer: Option<Action>) -> Res {
++    pub(crate) fn flow3_own_targets(&mut self, base: usize, slots: &[crate::card::ability::TargetSlot], item: &StackItem, answer: Option<Action>) -> Res {
+         let mut answer = answer;
+         loop {
+             let k = self.progress;
+@@ -2477,9 +2477,15 @@
+             };
+             if let Some(r) = self.resolving.as_mut() {
+                 // 结算开头记下的「还合法的目标」也要带上新选的，后面的步骤才找得到它
++                // A random branch compiled its own slots at base..; repeating the
++                // branch must replace its previous selections, even empty ones.
++                // Preserve all outer slots, including those chosen on cast.
++                let offset = base.max(r.item.ability.as_ref().map_or(0, |a| a.slots.len()));
+                 if let Some(l) = r.lki_targets.as_mut() {
++                    l.truncate(offset + k);
+                     l.push(pick.clone());
+                 }
++                r.item.targets.truncate(offset + k);
+                 r.item.targets.push(pick);
+             }
+             self.progress += 1;

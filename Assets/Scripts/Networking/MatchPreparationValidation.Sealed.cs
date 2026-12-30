@@ -21,6 +21,7 @@ public sealed partial class MatchPreparationValidation
     IEnumerator ValidateSealed()
     {
         service = OnlineMatchService.EnsureInstance();
+        IsolateMatches();
         var sets = Enumerable.Repeat("M12", 6).ToArray();
         var config = new OnlineRoomConfig { formatId = SealedPool.FormatId, sealedBoosters = sets };
         Check(service.StartDedicatedServer(18791), "Start dedicated authority");
@@ -48,6 +49,7 @@ public sealed partial class MatchPreparationValidation
             yield return Wait(() => HoldsOpeningHand(a,land.cardName));
             Check(HoldsOpeningHand(a,land.cardName), "Sealed rematch did not use the edited deck");
             oldMatch = a.view.matchId;
+            CheckWorker(oldMatch);
             b.Send(OnlineProtocol.SubmitAction, new OnlineActionMessage {matchId=oldMatch,requestId=game+1,
                 action=new GameAction {type=GameActionType.Concede,playerId=2}});
             yield return Wait(() => a.ended?.matchId == oldMatch && b.ended?.matchId == oldMatch, 30);
@@ -96,9 +98,10 @@ public sealed partial class MatchPreparationValidation
         guest.Send(OnlineProtocol.SetReady, new OnlineReadyMessage {ready=true});
         yield return Wait(() => guest.lobby.players.Count(p => p.ready) == 2);
         service.RequestStartMatch();
-        yield return Wait(() => guest.view?.forge?.awaitingInput == true || service.ForgeView?.forge?.awaitingInput == true,65);
+        yield return Wait(() => guest.view?.forge?.awaitingInput == true || service.DuelView?.forge?.awaitingInput == true,65);
         yield return Wait(() => guest.view?.forge?.players?.Length == 2);
         Check(service.IsInMatch && guest.view?.forge?.players?.Length == 2, "LAN rematch did not start");
+        CheckWorker(guest.view.matchId);
         guest.Send(OnlineProtocol.SubmitAction, new OnlineActionMessage {matchId=guest.view.matchId,requestId=1,
             action=new GameAction {type=GameActionType.Concede,playerId=2}});
         yield return Wait(() => guest.ended != null && service.EndReview == null && service.HasJoinedLobby &&
@@ -116,6 +119,7 @@ public sealed partial class MatchPreparationValidation
         guest.Send(OnlineProtocol.ChoosePlayDraw, new OnlinePlayDrawMessage {firstPlayerSeat=2});
         yield return Wait(() => guest.view?.matchId != gameOne && guest.view?.forge?.awaitingInput == true,65);
         Check(guest.view?.matchId != gameOne && service.IsInMatch, "LAN BO3 did not start game two");
+        CheckWorker(guest.view.matchId);
         guest.Send(OnlineProtocol.SubmitAction, new OnlineActionMessage {matchId=guest.view.matchId,requestId=2,
             action=new GameAction {type=GameActionType.Concede,playerId=2}});
         yield return Wait(() => guest.ended?.series?.finished == true && service.EndReview == null && !service.IsInMatch &&
@@ -138,8 +142,9 @@ public sealed partial class MatchPreparationValidation
         string lastId = null;
         for (int game = 0; game < 2; game++) {
             service.StartLocalSealed(pool, localDeck);
-            yield return Wait(() => service.ForgeView?.forge?.awaitingInput == true, 65);
-            Check(service.IsInMatch && service.MatchId != lastId && service.ForgeView?.forge?.awaitingInput == true, "Local Forge duel did not start");
+            yield return Wait(() => service.DuelView?.forge?.awaitingInput == true, 65);
+            Check(service.IsInMatch && service.MatchId != lastId && service.DuelView?.forge?.awaitingInput == true, "Local duel did not start");
+            CheckWorker(service.MatchId);
             lastId = service.MatchId;
             service.Concede();
             yield return Wait(() => GameObject.Find("LocalSealedRoom") != null && service.EndReview == null, 65);
@@ -148,7 +153,7 @@ public sealed partial class MatchPreparationValidation
             service.SetPracticeDeck(localDeck);
         }
         service.LeavePracticeRoom();
-        File.AppendAllText(resultPath, "\nPASS local two Forge games and automatic return to room after each");
+        File.AppendAllText(resultPath, "\nPASS local two SA games and automatic return to room after each");
     }
 }
 #endif

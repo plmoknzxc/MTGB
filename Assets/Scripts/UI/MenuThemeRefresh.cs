@@ -52,7 +52,7 @@ internal sealed class MenuThemeRefresh
             roots.Add(replay.transform);
         foreach (var settings in Object.FindObjectsByType<GameSettingsPanel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             roots.Add(settings.transform);
-        foreach (var field in Object.FindObjectsByType<ForgeBattlefieldController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (var field in Object.FindObjectsByType<BattlefieldController>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (field.JournalThemeRoot != null) roots.Add(field.JournalThemeRoot);
             if (field.JournalToggleThemeRoot != null) roots.Add(field.JournalToggleThemeRoot);

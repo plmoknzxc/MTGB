@@ -16,7 +16,7 @@ public static class BeholdExilePresentationValidation
     static int checks;
     static void Check(bool value,string why){if(!value)throw new Exception(why);checks++;}
     static IEnumerator Frame(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
     static Button Named(string name)=>GameObject.Find(name)?.GetComponent<Button>()??throw new Exception("Missing "+name);
     static void Click(Button button){
         var c=new Vector3[4];((RectTransform)button.transform).GetWorldCorners(c);
@@ -33,8 +33,8 @@ public static class BeholdExilePresentationValidation
         Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");Directory.CreateDirectory(Output+"/sources");
         File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
         foreach(string p in Directory.GetFiles(Base+"/ui-inputs"))File.Copy(p,Output+"/inputs/"+Path.GetFileName(p));
-        foreach(string p in new[]{"Assets/Scripts/Editor/BeholdExilePresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.CardSelection.cs","Assets/Scripts/UI/ForgeBattlefieldController.StackTargets.cs","Assets/Scripts/UI/ForgeBattlefieldController.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("BeholdValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui,languages??new[]{"zh-CN","en-US","ja-JP"})));
+        foreach(string p in new[]{"Assets/Scripts/Editor/BeholdExilePresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.CardSelection.cs","Assets/Scripts/UI/BattlefieldController.StackTargets.cs","Assets/Scripts/UI/BattlefieldController.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("BeholdValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui,languages??new[]{"zh-CN","en-US","ja-JP"})));
     }
     static IEnumerator Guard(IEnumerator work){
         var tasks=new Stack<IEnumerator>();tasks.Push(work);
@@ -42,7 +42,7 @@ public static class BeholdExilePresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: "+checks+" checks; actual typed BeholdExile input, mixed-zone exact same-name identities/zone labels, hand and battlefield card rays, selected/reset/confirm/cancel/stale/duplicate/readonly lifecycle and three-language text/geometry. Existing same-zone revealed hand has no extra origin row. No new UI first/global/network claim.");}
         finally{while(tasks.Count>0)(tasks.Pop() as IDisposable)?.Dispose();Running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui,string[] languages){
+    static IEnumerator Validate(BattlefieldController ui,string[] languages){
         string original=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.currentInputModule;bool moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{

@@ -19,7 +19,7 @@ public sealed partial class MainMenuController
     void RefreshConstructionFilters()
     {
         DeckCompanion.ClearMissing(currentDeck);
-        constructionIdentity=0;constructionHasCommander=IsCommandZoneEditor&&DeckCommander.Has(currentDeck);
+        constructionIdentity=DeckCommanderColors.Mask(currentDeck);constructionHasCommander=IsCommandZoneEditor&&DeckCommander.Has(currentDeck);
         constructionExemptions.Clear();constructionPartners.Clear();constructionNames.Clear();constructionTypes=-1;
         var commanders=currentDeck?.commanders?.Where(e=>e.count>0).Select(e=>DeckRepository.ResolveCard(e,cards)).ToArray()??Array.Empty<CardDefinition>();
         if(constructionHasCommander)foreach(var commander in commanders){

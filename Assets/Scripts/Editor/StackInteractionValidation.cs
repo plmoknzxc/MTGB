@@ -14,8 +14,8 @@ public static class StackInteractionValidation
     public static void Run()
     {
         if(running)return;running=true;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("StackValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("StackValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator test)
@@ -30,13 +30,13 @@ public static class StackInteractionValidation
         }
         running=false;
     }
-    static ForgeSeatView Load(string file)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Folder+"/"+file+".json"));
+    static DuelSeatView Load(string file)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Folder+"/"+file+".json"));
     static void Check(bool condition,string message){if(!condition)throw new Exception(message);}
     static Vector2 Point(RectTransform rect)=>RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center));
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         int submitted=0;string last=null;
-        Action<ForgeSeatView> present=s=>ui.Present(s,s.seat,true,i=>{submitted++;last=s.request.options[i].id;},null,"堆叠交互验证 · Forge 实际快照");
+        Action<DuelSeatView> present=s=>ui.Present(s,s.seat,true,i=>{submitted++;last=s.request.options[i].id;},null,"堆叠交互验证 · 历史画面");
         var state=Load("spells-three");present(state);yield return new WaitForSecondsRealtime(.7f);
         var canvas=GameObject.Find("Canvas").transform;
         var scroll=canvas.Find("StackColumn/Viewport").GetComponent<ScrollRect>();
@@ -58,7 +58,7 @@ public static class StackInteractionValidation
         var target=Load("triggers-target-2");present(target);yield return new WaitForSecondsRealtime(.7f);
         var card=GameObject.Find("StackCard_0").GetComponent<RectTransform>();
         var point=Point(card);ui.UpdateTargetingAt(point);Canvas.ForceUpdateCanvases();
-        var arrow=GameObject.Find("TargetArrow").GetComponent<ForgeTargetArrow>();
+        var arrow=GameObject.Find("TargetArrow").GetComponent<DuelTargetArrow>();
         Check(arrow.canvasRenderer.GetMesh().vertexCount>395,"Stack target arrow has no valid endpoint ring");
         Check(!ui.TryChooseTargetAt(Vector2.zero,target.request.requestId),"Empty target accepted");
         Check(!ui.TryChooseTargetAt(point,target.request.requestId-1),"Stale target accepted");
@@ -77,13 +77,13 @@ public static class StackInteractionValidation
         // entry. Choose its exposed left strip through the actual raycaster.
         var exposed=RectTransformUtility.WorldToScreenPoint(null,bottom.TransformPoint(new Vector2(bottom.rect.xMin+8,bottom.rect.center.y)));
         Check(ui.TryChooseTargetAt(exposed,target.request.requestId) && last=="stack:"+target.stackItems[1].id && submitted==2,"Scrolled lower stack target rejected");
-        var firstOrder=File.ReadLines(Folder+"/triggers.jsonl").Select(line=>JsonUtility.FromJson<ForgeWireMessage>(line)).First(m=>m.request?.kind=="OrderAbilities");
+        var firstOrder=File.ReadLines(Folder+"/triggers.jsonl").Select(line=>JsonUtility.FromJson<DuelWireMessage>(line)).First(m=>m.request?.kind=="OrderAbilities");
         var ordering=firstOrder.views[0];ordering.request=firstOrder.request;ordering.awaitingInput=true;
         present(ordering);yield return new WaitForSecondsRealtime(.3f);
         var chooseFirst=canvas.Find("AbilityOrder").GetComponentsInChildren<Button>().First(b=>b.name=="OrderedAbility_"+firstOrder.request.options.First(o=>o.id=="order:0").ability.id);
         chooseFirst.onClick.Invoke();Check(last=="order:0" && submitted==3,"Initial ability selection not submitted");
         var order=Load("triggers-order");present(order);yield return new WaitForSecondsRealtime(.3f);
-        Check(!canvas.Find("ForgeChoices").gameObject.activeSelf,"Order uses generic sidebar");
+        Check(!canvas.Find("DuelChoices").gameObject.activeSelf,"Order uses generic sidebar");
         var panel=canvas.Find("AbilityOrder");Check(panel.gameObject.activeSelf,"Order panel missing");
         foreach(var entry in order.request.orderedAbilities.Select((ability,index)=>new {ability,index}))
             Check(panel.GetComponentsInChildren<Transform>().First(t=>t.name=="OrderedAbility_"+entry.ability.id).Find("Order").GetComponent<Text>().text==(entry.index+1).ToString(),"Resolution order unclear");
@@ -91,7 +91,7 @@ public static class StackInteractionValidation
         panel.Find("ConfirmOrder").GetComponent<Button>().onClick.Invoke();
         Check(last=="confirm-order" && submitted==4,"Order not explicitly confirmed");
         // Presentation-only pressure check. Engine behavior is covered by the separate real-card run.
-        state.stackItems=Enumerable.Range(0,12).Select(i=>new ForgeStackItem{id=10000+i,kind="trigger",controllerSeat=1,source=state.stackItems[0].source,description="Ability "+i+"\n"+string.Join("\n",Enumerable.Repeat("Long effect line",45))}).ToArray();
+        state.stackItems=Enumerable.Range(0,12).Select(i=>new DuelStackItem{id=10000+i,kind="trigger",controllerSeat=1,source=state.stackItems[0].source,description="Ability "+i+"\n"+string.Join("\n",Enumerable.Repeat("Long effect line",45))}).ToArray();
         state.stack=state.stackItems.Select(e=>e.description).ToArray();state.stackCount=12;present(state);yield return new WaitForSecondsRealtime(.5f);
         scroll.verticalNormalizedPosition=0;Canvas.ForceUpdateCanvases();yield return null;
         var lastCard=GameObject.Find("StackCard_11").GetComponent<RectTransform>();
@@ -104,7 +104,7 @@ public static class StackInteractionValidation
         ExecuteEvents.Execute(lastCard.gameObject,new PointerEventData(EventSystem.current),ExecuteEvents.pointerExitHandler);
         present(Load("triggers-resolved"));yield return null;
         Check(!panel.gameObject.activeSelf && !canvas.Find("StackColumn").gameObject.activeSelf,"Resolved stack/order remains");
-        const string result="PASS: three real Forge entries scroll and show individual effects; stack target arrow, correct instance, stale/empty/duplicate guards; separate inspect during targeting; explicit trigger order confirmation; 12-entry presentation stress and long effect scrolling.";
+        const string result="PASS: three archived entries scroll and show individual effects; stack target arrow, correct instance, stale/empty/duplicate guards; separate inspect during targeting; explicit trigger order confirmation; 12-entry presentation stress and long effect scrolling.";
         File.WriteAllText(Folder+"/ui-result.txt",result);Debug.Log(result);
     }
 }

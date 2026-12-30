@@ -19,8 +19,8 @@ public static class ChoicePresentationDeltaValidation
     const BindingFlags Flags=BindingFlags.Instance|BindingFlags.NonPublic;
     static readonly List<string> Results=new();
     public static void Configure() { AssetDatabase.DesiredWorkerCount=1; }
-    static ForgeSeatView Read(string path)=>(ForgeSeatView)typeof(OnlineMatchSession).Assembly.GetType("ServerSnapshotJson").GetMethod("Deserialize").MakeGenericMethod(typeof(ForgeSeatView)).Invoke(null,new object[]{File.ReadAllText(path)});
-    static ForgeSeatView Native(string name,Func<ForgeSeatView,bool> predicate)
+    static DuelSeatView Read(string path)=>(DuelSeatView)typeof(OnlineMatchSession).Assembly.GetType("ServerSnapshotJson").GetMethod("Deserialize").MakeGenericMethod(typeof(DuelSeatView)).Invoke(null,new object[]{File.ReadAllText(path)});
+    static DuelSeatView Native(string name,Func<DuelSeatView,bool> predicate)
     {
         var meta=Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(".tools/choice-presentation-1013/native/"+name+"-latest.json"));
         return Directory.GetFiles((string)meta["folder"],"*-seat1.json").Select(Read).First(predicate);
@@ -56,7 +56,7 @@ public static class ChoicePresentationDeltaValidation
         GamePreferences.SetLanguage("zh-CN");float until=Time.realtimeSinceStartup+30;
         while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;
         Check(GamePreferences.Ready&&GamePreferences.Language=="zh-CN","Chinese resources ready");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ValidationBattlefield").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ValidationBattlefield").AddComponent<BattlefieldController>();
         bool enabled=ui.enabled;ui.enabled=false;float scale=GamePreferences.TextScale;
         var before=Native("tuck-top",v=>v.request.kind=="InputConfirm");
         foreach(string direction in new[]{"tuck-top","tuck-bottom"}) {
@@ -75,19 +75,19 @@ public static class ChoicePresentationDeltaValidation
         var living=Directory.GetFiles((string)livingMeta["folder"],"*-seat1.json").Select(Read).First(v=>v.request.kind=="InputConfirm");
         living.request.message="Shardless Agent (151) - \n\nDo you want to play Total Containment Failure?";
         ui.Present(living,1,true,_=>{},null,"");yield return Frame();
-        string prompt=(string)typeof(ForgeBattlefieldController).GetMethod("ResolutionChoiceInstruction",Flags).Invoke(ui,new object[]{living.request.message,true});
+        string prompt=(string)typeof(BattlefieldController).GetMethod("ResolutionChoiceInstruction",Flags).Invoke(ui,new object[]{living.request.message,true});
         Check(prompt.Contains(GamePreferences.CardFaceName("Living End"))&&!prompt.Contains("收容大失利"),"confirmation uses displayed card despite alternate name in prompt");Capture("confirmation-name");
         Check(GamePreferences.T("无断片密探 (35)")=="无断片密探","localized source ID removed");
         Check(GamePreferences.T("Shardless Agent (35)")=="Shardless Agent","canonical source ID removed");
         Check(GamePreferences.T("X=3，费用 {2}{U}，3/3，剩余 (2)")=="X=3，费用 {2}{U}，3/3，剩余 (2)","gameplay numbers preserved");
         Check(GamePreferences.T("用户昵称 (35)")=="用户昵称 (35)","unknown/user text preserved");
-        var empty=before;empty.awaitingInput=false;empty.request=null;empty.stackItems=Array.Empty<ForgeStackItem>();empty.stack=Array.Empty<string>();empty.stackCount=0;
+        var empty=before;empty.awaitingInput=false;empty.request=null;empty.stackItems=Array.Empty<DuelStackItem>();empty.stack=Array.Empty<string>();empty.stackCount=0;
         ui.Present(empty,1,false,null,null,"");yield return Frame();
         var canvas=GameObject.Find("Canvas").transform;
         var tile=new GameObject("AbilityFontSample",typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();tile.SetParent(canvas,false);
         tile.sizeDelta=new Vector2(240,335);tile.anchoredPosition=Vector2.zero;
-        var present=typeof(ForgeBattlefieldController).GetMethod("PresentAbilityFace",Flags);
-        var card=new ForgeCardView{id=35,name="Mishra's Bauble",printingKey="BRR/34",currentRules="Draw a card at the beginning of the next turn's upkeep.",zone="Graveyard"};
+        var present=typeof(BattlefieldController).GetMethod("PresentAbilityFace",Flags);
+        var card=new DuelCardView{id=35,name="Mishra's Bauble",printingKey="BRR/34",currentRules="Draw a card at the beginning of the next turn's upkeep.",zone="Graveyard"};
         foreach(float textScale in new[]{1f,1.3f}) {
             GamePreferences.SetScale(textScale);
             string shortText="Draw a card at the beginning of the next turn's upkeep.";

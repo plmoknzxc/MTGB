@@ -14,7 +14,7 @@ public static class FoundryRecastPresentationValidation {
     public static bool Running {get;private set;}
     static int checks;
     static void Check(bool value,string label){if(!value)throw new Exception(label);checks++;File.AppendAllText(Output+"/checks.txt",label+"\n");}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Base+"/ui-inputs/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Base+"/ui-inputs/"+name+".json"));
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.3f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
     static void Ray(Button button){
         var rect=(RectTransform)button.transform;
@@ -28,8 +28,8 @@ public static class FoundryRecastPresentationValidation {
         Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");Directory.CreateDirectory(Output+"/sources");
         File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
         foreach(var p in Directory.GetFiles(Base+"/ui-inputs"))File.Copy(p,Output+"/inputs/"+Path.GetFileName(p));
-        foreach(var p in new[]{"Assets/Scripts/Editor/FoundryRecastPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.CardSelection.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("FoundryValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui,chineseTextOnly)));
+        foreach(var p in new[]{"Assets/Scripts/Editor/FoundryRecastPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.CardSelection.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("FoundryValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui,chineseTextOnly)));
     }
     static IEnumerator Guard(IEnumerator work){
         var tasks=new Stack<IEnumerator>();tasks.Push(work);
@@ -37,7 +37,7 @@ public static class FoundryRecastPresentationValidation {
             File.WriteAllText(Output+"/result.txt","PASS: "+checks+" checks; actual original Opt/Fling recast previews, yes/no rays, retry identity, stale/duplicate/readonly guards, battlefield view font/submit restore and next priority cleanup. Native effects/payments separate; no new UI first/network/all-language claim.");}
         finally{while(tasks.Count>0)(tasks.Pop() as IDisposable)?.Dispose();Running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui,bool chineseTextOnly){
+    static IEnumerator Validate(BattlefieldController ui,bool chineseTextOnly){
         string language=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.currentInputModule;bool input=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{

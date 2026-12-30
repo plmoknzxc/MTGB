@@ -64,6 +64,13 @@ public static partial class CardImageLibrary
     private static Material clarityMaterial;
     private static bool gpuScanFailed;
 
+    // Only for temporary, privately allocated scans before they enter the sprite cache.
+    private static void ReleaseTemporaryScan(Texture2D texture)
+    {
+        if (Application.isPlaying) UnityEngine.Object.Destroy(texture);
+        else UnityEngine.Object.DestroyImmediate(texture);
+    }
+
     private static Texture2D PrepareScan(Texture2D source,bool thumbnail)
     {
         int sourceWidth=source.width,sourceHeight=source.height;
@@ -108,7 +115,7 @@ public static partial class CardImageLibrary
         }
         var texture=new Texture2D(width,height,TextureFormat.RGBA32,true)
         {name=source.name+"_Thumbnail",filterMode=FilterMode.Trilinear,wrapMode=TextureWrapMode.Clamp,mipMapBias=ThumbnailMipBias};
-        texture.SetPixels32(result);UnityEngine.Object.Destroy(source);
+        texture.SetPixels32(result);ReleaseTemporaryScan(source);
         return texture;
     }
 
@@ -136,9 +143,9 @@ public static partial class CardImageLibrary
             else Graphics.Blit(source,temporary);
             temporary.GenerateMips();
             Graphics.CopyTexture(temporary,texture);
-            UnityEngine.Object.Destroy(source);return texture;
+            ReleaseTemporaryScan(source);return texture;
         }
-        catch{UnityEngine.Object.Destroy(texture);throw;}
+        catch{ReleaseTemporaryScan(texture);throw;}
         finally
         {
             RenderTexture.active=previous;GL.sRGBWrite=srgb;

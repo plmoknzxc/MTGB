@@ -13,18 +13,18 @@ public static class AssistPaymentPresentationValidation
     const string Current=".tools/assist-payment-1009/stack-cancel/1791487633307861800/";
     const string Partial=".tools/assist-payment-1009/helper-cancel/1791487295860311500/";
     static bool skipNumeric;
-    static ForgeSeatView Read(string path,int seat)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path+"-seat"+seat+".json"));
+    static DuelSeatView Read(string path,int seat)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path+"-seat"+seat+".json"));
     static void Check(bool value,string why){if(!value)throw new Exception(why);}
     static void Click(GameObject root)=>typeof(CompanionPresentationValidation).GetMethod("Click",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).Invoke(null,new object[]{root});
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.4f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
     static IEnumerator Shot(string name){ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return Frame();}
-    public static void Run(bool paymentOnly=false){skipNumeric=paymentOnly;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("AssistValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));}
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    public static void Run(bool paymentOnly=false){skipNumeric=paymentOnly;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("AssistValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));}
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var e=Validate(ui);while(true){object next;try{if(!e.MoveNext())break;next=e.Current;}catch(Exception x){File.WriteAllText(Output+"/result.txt","FAIL "+x);throw;}yield return next;}
         File.WriteAllText(Output+"/result.txt","PASS helper numeric exact choice3, helper-only land exact ray, nonoperator readonly, partial helper cancel, caster cancel and original stack restore. Actual native snapshots replay; no live-network claim.");
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         bool enabled=ui.enabled;ui.enabled=false;string language=GamePreferences.Language;var module=EventSystem.current?.currentInputModule;bool input=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{

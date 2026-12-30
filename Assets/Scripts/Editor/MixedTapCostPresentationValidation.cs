@@ -14,11 +14,10 @@ public static class MixedTapCostPresentationValidation
     [Serializable] class Meta { public string folder,status,runtimeHash; }
     static bool running;
     static void Check(bool value,string message) { if(!value)throw new Exception(message); }
-    static ForgeSeatView Read(string test,string name) {
-        var m=JsonUtility.FromJson<Meta>(File.ReadAllText(".tools/mixed-tap-costs-1007/native/"+test+"-result.json"));
-        var rt=JsonUtility.FromJson<Meta>(File.ReadAllText("ForgeRuntime/runtime.json"));
-        Check(m.status=="PASS"&&m.runtimeHash==rt.runtimeHash,"Native identity "+test);
-        return JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Path.Combine(m.folder,name+".json")));
+    static DuelSeatView Read(string test,string name) {
+        var m=ArchivedViewReports.Read<Meta>(".tools/mixed-tap-costs-1007/native/"+test+"-result.json");
+        Check(m.status=="PASS"&&!string.IsNullOrEmpty(m.runtimeHash),"Native identity "+test);
+        return JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Path.Combine(m.folder,name+".json")));
     }
     static IEnumerator Frame() { yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases(); }
     static void Click(Button b) {
@@ -29,7 +28,7 @@ public static class MixedTapCostPresentationValidation
     }
     public static void Run() {
         Check(Application.isPlaying&&!running,"Play/validation state");running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");File.WriteAllText(Output+"/steps.log","");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("MixedTapValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("MixedTapValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator work) {
         try {
@@ -37,7 +36,7 @@ public static class MixedTapCostPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS zh-CN actual mixed-tap native replay: nested convoke color icons/indices/rays/guards and return to preserved selection, multicolor artifact and overlapping artifact-creature confirmation, unpayable cancellation/priority cleanup. Shared prior three-language picker proof reused; no new UI first, effect or live-network claim.");
         } finally {running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui) {
+    static IEnumerator Validate(BattlefieldController ui) {
         var language=GamePreferences.Language;var active=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();bool inputs=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try {

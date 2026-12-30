@@ -28,15 +28,15 @@ public static class RevealCostRollbackPresentationValidation
         }
         throw new Exception("No exposed actual ray "+button.name);
     }
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
     static Button Named(string name)=>GameObject.Find(name)?.GetComponent<Button>()??throw new Exception("Missing button "+name);
     public static void Run(){
         Check(Application.isPlaying&&!Running,"Play required/already running");Running=true;checks=0;
         Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");Directory.CreateDirectory(Output+"/sources");
         File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
         foreach(string p in Directory.GetFiles(Base+"/ui-inputs"))File.Copy(p,Output+"/inputs/"+Path.GetFileName(p));
-        foreach(string p in new[]{"Assets/Scripts/Editor/RevealCostRollbackPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.HandActions.cs","Assets/Scripts/UI/ForgeBattlefieldController.CardSelection.cs","Assets/Scripts/UI/ForgeBattlefieldController.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("RevealRollbackValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
+        foreach(string p in new[]{"Assets/Scripts/Editor/RevealCostRollbackPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.HandActions.cs","Assets/Scripts/UI/BattlefieldController.CardSelection.cs","Assets/Scripts/UI/BattlefieldController.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("RevealRollbackValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator work){
         var tasks=new Stack<IEnumerator>();tasks.Push(work);
@@ -44,7 +44,7 @@ public static class RevealCostRollbackPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: "+checks+" checks; remaining opponent increment only: partly known hand modal contains exactly two authorized informational card faces, native confirm index via actual ray, duplicate rejection, knowledge-preserving refund and restored-priority cleanup. Source-absent actor card/cancel/stale/duplicate steps retained from 20261008T0648304925564Z/steps.log; not replayed. Current zh-CN contract increment; prior languages/permissions, number/order/payment controls reused. No new UI first/global/network claim.");}
         finally{while(tasks.Count>0)(tasks.Pop() as IDisposable)?.Dispose();Running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         var language=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.currentInputModule;bool moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{

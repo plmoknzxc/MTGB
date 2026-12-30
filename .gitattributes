@@ -1,9 +1,8 @@
 # Keep the packaged Linux launcher executable by /bin/sh after Windows checkout.
-/Tools/ForgeBridge/Run-DedicatedServer.sh text eol=lf
-/Tools/ForgeBridge/card-scripts/*.txt text eol=lf
-/Tools/ForgeBridge/editions/*.txt text eol=lf
-# Preserve the exact bytes of the published, hashed native source snapshot.
-/ThirdParty/Forge/native-patches/** -text whitespace=-blank-at-eol,-space-before-tab,cr-at-eol
+/Tools/Server/Run-DedicatedServer.sh text eol=lf
+/ThirdParty/CardData/LICENSE -text
+/ThirdParty/CardData/Expedition/** text eol=lf
+/ThirdParty/CardData/Interface/** text eol=lf
 # Preserve font/license bytes pinned by open-fonts.json across Windows checkouts.
 /Assets/Resources/UI/CardTemplates/Fonts/*.otf -text
 /Assets/Resources/UI/CardTemplates/Fonts/*.ttf -text
@@ -14,3 +13,12 @@
 /Assets/Resources/UI/CardTemplates/Fonts/*.meta whitespace=-blank-at-eol
 /Assets/Scripts/Editor/OpenFontPresentationValidation.cs.meta whitespace=-blank-at-eol
 /Assets/Scripts/Diagnostics.meta whitespace=-blank-at-eol
+# CardData digests and the battle worker manifest must survive cross-platform checkout.
+/Assets/StreamingAssets/CardData/catalog.mtgbcache binary
+/Assets/StreamingAssets/CardData/Construction.zip binary
+/Assets/StreamingAssets/CardData/data.json text eol=lf
+/Assets/StreamingAssets/CardFlavor.jsonl text eol=lf
+/Assets/StreamingAssets/DeckEditorRules.json text eol=lf
+/Assets/StreamingAssets/SaRuntime/mtgb-sa.exe binary
+/Assets/StreamingAssets/SaRuntime/printings.tsv text eol=lf
+/Tools/SaBridge/data/printing-faces.zip binary

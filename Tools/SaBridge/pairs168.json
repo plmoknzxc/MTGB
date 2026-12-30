@@ -1,0 +1,406 @@
+{
+ "A.I.M. Scientists": [
+  "bd4f5cd184b1c036c7ddf7959a1f185a25defb46db4f77a90557c8743c84ec4c",
+  0
+ ],
+ "Angel of the Ruins": [
+  "87064396bd3204e9637905372058a9062d4487053ed06d482f62de21e8b4dd58",
+  1
+ ],
+ "Argivian Cavalier": [
+  "28f757b0eaa672be7687a4169f1f1bc78eac783e3d00a62b68f2a6dd8495e0de",
+  2
+ ],
+ "Azra Smokeshaper": [
+  "9ba2bb4575f92578d85d0105a26d3d5015b2dd6c9c04132ec4ec2ba459945608",
+  3
+ ],
+ "Big Game Hunter": [
+  "8c015b69f141fb913d8dfc7fa32ae4f9b11ab0282e222fc4ac00f527aeb25a1b",
+  5
+ ],
+ "Broadcast Rambler": [
+  "55101c42f811822b1532b18f62ecd1375880fb2eafb65aa8bfa7e47b83d5118c",
+  8
+ ],
+ "Caldaia Strongarm": [
+  "291e9b7baee2388dd16f41f483e558146efc189890a392b592eb12b9adf0ad3e",
+  10
+ ],
+ "Chromescale Drake": [
+  "a042e94c0897b52b2cb3e9de2a09998ce5363d48f81109851f0589dd18b9cf35",
+  11
+ ],
+ "Dust Elemental": [
+  "753ffe43a0f5dd5fb157d058f3ff0285315e92c21c6d76ec04472518ac9ca25a",
+  14
+ ],
+ "Inkfathom Divers": [
+  "5244b7fa90ce1c0c8980094791214ca8cc3e692d111d2feb4f3104de5a9ebef1",
+  23
+ ],
+ "Interdisciplinary Mascot": [
+  "435318e2baf4f36be0d507d44fd691599ff2b0cb5f049b454afadc3246c8a48b",
+  24
+ ],
+ "Irregular Cohort": [
+  "cec4c834df7aa0149235b2c31210f23809f81d724221205842ed7bbc094e8868",
+  25
+ ],
+ "Jarl of the Forsaken": [
+  "86a15ee0d9e4fd68d1a6db43bba2155074a6b70039c94da418f34e9058e44140",
+  26
+ ],
+ "Meticulous Artisan": [
+  "0bb228c9aa2dbaab481114e8f302fb1a25578896f60f6771e20841dbd198afe6",
+  33
+ ],
+ "Nezumi Prowler": [
+  "a70643281849fb9db93aa87db2b31737f9ebb4c8cf7420b5d8ac06693de95564",
+  36
+ ],
+ "Nightblade Brigade": [
+  "c1bee186f5d70fea4823b7e3eefd48eacc15a9743de0596b1ba76f9655cafbbf",
+  37
+ ],
+ "Reigning Victor": [
+  "964ef4480a3e09d21f2300a9c3e28d6328c6862d7ee4e640a5e1e22705050ba7",
+  40
+ ],
+ "Rotting Rats": [
+  "be42875edb3fbcaa1c2cf5d8b92358d6c49ae21724966fe116a5a3e2189d1f22",
+  44
+ ],
+ "S.H.I.E.L.D. Helicarrier": [
+  "e5d0bf196685ac625b18d67b345f068a0e1a4c047d54b0e0bc6be978831541a2",
+  45
+ ],
+ "Sicarian Infiltrator": [
+  "4e06e32ee5d8a4df8188e2b54519ad396731b319b865c0b82745cf224852f0ce",
+  47
+ ],
+ "Skystreamer": [
+  "55d44f3e4f18bcd4a713ff17c85c323170842889cd9cc7387545619b95935890",
+  48
+ ],
+ "Spellweaver Duo": [
+  "806a7b5c5bc09c7b4e7df9f0547d5ede00b3bb39750d76b88e7ec55475f92bdb",
+  50
+ ],
+ "Wasteland Raider": [
+  "c204b311e6396b0021876fb70ed80b64a76eda134881bb70a2897232a4504d3f",
+  55
+ ],
+ "Biting Rain": [
+  "0bf2c70e4a3851445b03d89776ca29f9264419794162f6f77117ebc2745856de",
+  61
+ ],
+ "Bituminous Blast": [
+  "73778b8796925b0ff7b1acc93f28de68766d04f09b255548ea5c407c46a8b05f",
+  62
+ ],
+ "Boulder Salvo": [
+  "925f2e7e21165235188e804d7e8bb2a4f7e20e277bae4073707357c2105edd64",
+  63
+ ],
+ "Bring Down": [
+  "ff34a4ad6bf358da3ace3a2a039611659e8f1969dc4bfa4f745875d04e112c75",
+  64
+ ],
+ "Burning Oil": [
+  "b460db579544b15c6a422aa4e1505407ed43db95cdc0e062b7ae78f569bfb98f",
+  65
+ ],
+ "Captured Sunlight": [
+  "fe282483926319dd22bd1d7f2a265af74f7c09463c2867733497f2d191ebcd59",
+  67
+ ],
+ "Comparative Analysis": [
+  "f8e4e5b08d404e3738ca93a4cfb0533e77fa19a677fd82094847edb52e8b4a53",
+  69
+ ],
+ "Dark Withering": [
+  "9b48d8b3b75111ee3c69f3c403f9254796313895dcbcf1bc62d13625e0909f2b",
+  70
+ ],
+ "Darkblast": [
+  "50cbf3737d0543cb540ce3d4bad273cfe90d7af38a3b7d151a1d1f476e55bfa5",
+  71
+ ],
+ "Demonic Dread": [
+  "a713a80cace07be28d147819145b2b2ecf8d7b407e09443d1c8ca4a422d2ad17",
+  72
+ ],
+ "Deny Reality": [
+  "668ee0eea53d3b10f7196e92469d5f159c0504895b4079886a84d7e5cc2888eb",
+  73
+ ],
+ "Dizzy Spell": [
+  "edd568a2d321a5408a7d7473b195f97e70b202a2280511216a2211541f31ce8c",
+  74
+ ],
+ "Gisa's Bidding": [
+  "e0bce4dbc5c7062709b5abb375e0692751665ec80e202fe90188afb4d6234118",
+  79
+ ],
+ "Glacial Ray": [
+  "e3c794e99da9028fc3824c3d0a78e9491166a2b97da3bcb7dc071fe63ca033b0",
+  80
+ ],
+ "Lens Flare": [
+  "4dbffdb30c4c5124d3cb79839f09245f69ac658020e05a789bbb1eb581bd4e35",
+  84
+ ],
+ "Life from the Loam": [
+  "a55a6df51d09be0cf2fbbd2d55c6ff658616ec302d25d5bcbb75dae7440c2973",
+  85
+ ],
+ "Limits of Solidarity": [
+  "d32a0f71b0ae1b5a04d3c9472cd426101daab927448166c966859b2e31690d99",
+  86
+ ],
+ "Marshaling Cry": [
+  "b384b05d7e9d67b2011591c5b722d70bd29c768bbbac65e41353d56a60982daa",
+  88
+ ],
+ "Migratory Route": [
+  "4b589e34e5b98844775b754466cb076a0f93f66934ed9dd83461a0cf919e702f",
+  90
+ ],
+ "Natural Reclamation": [
+  "bac0b6f003987b158a6eacb002d4c5660cdaad0c31e7d3bcbcaa936d3bfbb5dc",
+  91
+ ],
+ "Plunder": [
+  "646826c64d7215a559374d7bd6fbdf9b2fd403920138469ec93a81a0aeef50cc",
+  94
+ ],
+ "Puncture Blast": [
+  "23a164f0f5cadbd73b7611b3e053d4024342df723c349027b3e49b691d0499f1",
+  95
+ ],
+ "Reality Heist": [
+  "e48deffe96a28bb4e84e8aaadf46675e716c7cb3386532f0bbf8abfef00fafb6",
+  98
+ ],
+ "Search for Tomorrow": [
+  "26e36fbf07d1a2a84b03cf64055c4e9d2da4e714808b88b99cf365fae2ca5dd0",
+  99
+ ],
+ "Strange Inversion": [
+  "5445c137d2c38110983dcaf6fc3c2a72b10292cf5896e7605db8c92423b1979c",
+  100
+ ],
+ "Surging Aether": [
+  "cd438bc3e19a2ffd899c1738a3a5fdcdf9267331ac5ee4dd358cfa4cd496c936",
+  101
+ ],
+ "Surging Dementia": [
+  "65203988f6f0f96e2a7f7e6f850b5d2a8907cfb7a3b2d49d58582303e52df45c",
+  102
+ ],
+ "Surging Flame": [
+  "07ff608a967ee99610a676db9694a4529bcc6792cb8824ae68cfca5be91de179",
+  103
+ ],
+ "Violent Outburst": [
+  "64e6cc177e3c5ca79cb43263f26e1589a009fffae335f166b8467764985ed615",
+  107
+ ],
+ "Burr Grafter": [
+  "3afe8533037a55b99f325459bfb599f26b89583f9c702b94fad96946fee6e31e",
+  114
+ ],
+ "Daru Healer": [
+  "33ce80879250376fb64ad9892bab2b2271fd8dcbc7ccb7dcd125a9026b6afc82",
+  117
+ ],
+ "Fan Favorite": [
+  "03966b6ff52ccf9aebb7da0ad47084654545c0369bead0bf4f52cd106e110ce8",
+  120
+ ],
+ "Flesh-Eater Imp": [
+  "5c7d64a019888630a89bcd87d5776040c7b128fafca051e037fbafd2b75f53e6",
+  123
+ ],
+ "Goblin Banneret": [
+  "f1f65f802c9bc7016259837595132f93e52a71fa8f2b03b2e881e619ddca8b9e",
+  127
+ ],
+ "Hell Mongrel": [
+  "a850b648250b9325b05a1f5462ca4effa3bda18f756d8a3cbfc64acdaa36bb22",
+  129
+ ],
+ "Kin-Tree Warden": [
+  "a15fcb72af155559060960c01d8b5759cfa5cb55ea148ab209a2706f58ebcb6e",
+  132
+ ],
+ "Merciless Eternal": [
+  "42c6763b5743dbd010e37b912305c543135e567327f9cea1def96189ca0dadcd",
+  135
+ ],
+ "Qasali Pridemage": [
+  "f259ff6d1e47c70eb4f4811161376c03c92268364bedbcb990d04e6a2de7063f",
+  139
+ ],
+ "Scuttling Death": [
+  "ba39aa81781113498230748a199ae4df353aa7c8cfa750871170453b68b171cb",
+  141
+ ],
+ "Seismic Monstrosaur": [
+  "289635f46497cabf659081c997f49c67db07e5dda12c825f8fbdd7c569cf724d",
+  143
+ ],
+ "Shade of Trokair": [
+  "7cbf5c7aa2e9a81cd65d1df304570980604c7ca1c6e6a6d59de2003a8589964a",
+  145
+ ],
+ "Shambling Shell": [
+  "42af68cfe0b40ad0d46e4ddee5b4cb8314bb9c28c5b2ca3474c538288d18d6ee",
+  146
+ ],
+ "Stormcaller's Boon": [
+  "affadae94455c24e7e1f9e9f22700b86549c620b8dd51a2977b91d439c8634c7",
+  151
+ ],
+ "Thorn-Thrash Viashino": [
+  "a527d7c3c3495250d578cc18b4aead9866bbd0495455d1722e59ca44c9209e16",
+  153
+ ],
+ "Whipcorder": [
+  "bd7831cc68fefbc9104343252e3681dc50ab2022fa1843fad0690282cc4345f5",
+  159
+ ],
+ "Yavimaya Steelcrusher": [
+  "65cb7188b4202ef70cc0df6062de04c53439e7686800b5027344cc8d9b908c92",
+  160
+ ],
+ "Mistfire Adept": [
+  "da95c3f967e868091ef77e28bdfe31ea37d77bcf212b56b2d0e6184e60f72547",
+  162
+ ],
+ "Pharaoh Rama-Tut": [
+  "6c4385c1465386f2436d2f46cf2f8856cdff6ab0e8e819a173bc37b256048afc",
+  164
+ ],
+ "Ashnod's Harvester": [
+  "bff8ef55d822ec9472d6d5fa679032a63206649f9bf1996e98eafc8c09373bb0",
+  168
+ ],
+ "Ballista Charger": [
+  "2076d00cc1612bd28ce53ac981329a551ef6d43d7f8350df13caa7aef8e899f8",
+  169
+ ],
+ "Careening Mine Cart": [
+  "217a593a2668ff7aea71570b49edcea3db24275c4def89b2db6826964cd519fc",
+  170
+ ],
+ "Clamor Shaman": [
+  "f31e0fd4644ab10cf6c0335be570ae38aebb9f3f5c12adc81b36240f0226128c",
+  171
+ ],
+ "Hero of Bladehold": [
+  "42fa8a235d3652e6b6a8be7e8bb70f52fe279dd2f8cc339d74ad0f2c2e0d4ce1",
+  172
+ ],
+ "Militia Rallier": [
+  "e7d597bc6cea463a6ec7395a5857ed5212ff6e038f06e3c9ffc267aea958cb49",
+  173
+ ],
+ "Moradin's Disciples": [
+  "cab4e0a81eedd72ec65276d9ce47278169f22355364877e30bb2867b97c3a94b",
+  174
+ ],
+ "Queen Brahne": [
+  "a56d63f92dd6355a4e16e2ee04a489deb452a8146e2b4aa8ca82b1dae2553571",
+  175
+ ],
+ "Rafiq of the Many": [
+  "3e0406a15a0fd5531203593735e24db90408669dfa72d3759c6718be05fcc314",
+  176
+ ],
+ "Renegade Freighter": [
+  "761fdde335286ab94c02e24a390fca4fb05be0166acc81771f574709f2d9ce2c",
+  177
+ ],
+ "Rhox Veteran": [
+  "7449186308e60765446df6ba3cb09a9b98169fedd82509bec4ae40e54774130d",
+  178
+ ],
+ "Untethered Express": [
+  "8edac5a33b4f789f98537d76189463aac8365d65341e43b0059e83156dc1594d",
+  182
+ ],
+ "Four Knocks": [
+  "248b5f816478b81eb0da41bfbc7c049bc43984d27921b2421c73e4cee23e3a45",
+  186
+ ],
+ "Hulking Raptor": [
+  "925c540223f67240065cc3eab2358e86bd8e7126f4e0ac556a3c19ec17496ef6",
+  187
+ ],
+ "Arcbound Slith": [
+  "ecd2ba523ca5267d15b95bcbbb04e66e63e3c3aa6a81c8f54d7bb201aa48fbe3",
+  190
+ ],
+ "Goldlust Triad": [
+  "3bad91d8476d1092f462eb166b7c4fde1f35c47527824f19b1dacc534a531167",
+  191
+ ],
+ "Scurry of Squirrels": [
+  "28f68ff7b018edf7f2eceb23d2b7750360cc585165b027ffd2cf4a5cdd40a8b0",
+  194
+ ],
+ "Vanguard Suppressor": [
+  "b764b492b5ac42336360db48641ff3be470c1727fac8ce48ef3e34e51d168e66",
+  196
+ ],
+ "Ainok Bond-Kin": [
+  "e26717cba178202715101ade830f9f35d669aba16eb6c5116972820dd51c44db",
+  197
+ ],
+ "Angel of Invention": [
+  "924e6c7781638482d411486fc209fe5a5e7a874eef0ab2dbd8924ba4cf2c6201",
+  198
+ ],
+ "Echo Circlet": [
+  "12bcbedddddd8dfa99091d672ec76d2ee90ac488bea702bfac57c1036eb42eba",
+  206
+ ],
+ "Ironfist Crusher": [
+  "f9988822a784b7b9a56badbb91620efb1fbdf256946cfc9236c6bf6207013ec6",
+  210
+ ],
+ "Knight of Sorrows": [
+  "4c8fa543dc70f47582f6eb85ae5d4c8a0cb65dca9c81fb2177e3123f96241127",
+  211
+ ],
+ "Krosan Vorine": [
+  "11a7d27789c7788a1dffabfc9fa18de3a8dfa1da8ed0df85fedb78cf9380eeaf",
+  212
+ ],
+ "Maelstrom Wanderer": [
+  "75a1270e37289ee1438fc2b45385b7b0078a84f3925fa1853d6dcf62fa0efa51",
+  214
+ ],
+ "Mystic of the Hidden Way": [
+  "1b5c97ab25a6b710ff440dd6e135884a1636d3b7ffba9c6fcaa8aefc85bfb579",
+  217
+ ],
+ "Petrified Plating": [
+  "45477aa1a0fbb921506961a4c299bb43b2b877a16c63dae78ae62e4233205852",
+  218
+ ],
+ "Sublime Archangel": [
+  "b7c4749e258f98aa772377f00858188d29a700d7d7aa8c505e696b3991574219",
+  226
+ ],
+ "Surging Might": [
+  "18dd828e83d7ef19fdcdb19f5f58a4147b516b663279cf32ff545c4ab6f35a3c",
+  227
+ ],
+ "Ultramarines Honour Guard": [
+  "9c4e15020094f1c4db9176fc302e7e6104cf9f2fa26879bb61cb8c4adba59551",
+  230
+ ]
+}

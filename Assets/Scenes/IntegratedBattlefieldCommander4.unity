@@ -3827,7 +3827,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2696baefd3129b44e9b629d773d6d69e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgeGearIcon
+  m_EditorClassIdentifier: Assembly-CSharp::DuelGearIcon
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.87, b: 0.78, a: 1}
   m_RaycastTarget: 0
@@ -12824,7 +12824,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ee350aee5c8709a4d9da001c9f1bf7da, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgeActionButtonGraphic
+  m_EditorClassIdentifier: Assembly-CSharp::DuelActionButtonGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0

@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
+public sealed partial class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
 {
     private SealedPool pool;
     private DeckDefinition deck;
@@ -16,6 +16,8 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
     private Text mainCount, poolCount, feedback, emptyPool, reserveHint;
     private GameObject emptyDeck;
     private Button done;
+    private Button spires, conspiracy;
+    private string[] conspiracyPool;
     private InputField search;
     private Dropdown pack;
     private int packLayoutRevision = -1;
@@ -46,6 +48,8 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
     {
         var db = CardDatabaseRepository.LoadAll();
         var keys = pool.opened.Concat(pool.BasicLands());
+        if (pool.format == LimitedDraft.Commander)
+            keys = keys.Append(CommanderDraft.Fallback(pool.SetAt(0)));
         if (initial != null) keys = keys.Concat(initial.cards.Concat(initial.sideboard).Select(e => e.PrintingKey));
         var definitions = keys.Distinct().ToDictionary(k => k,
             k => DeckRepository.ResolveCard(SealedPool.Entry(k), db) ?? throw new InvalidOperationException("本地缺少现开牌张 " + k));
@@ -57,9 +61,10 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         foreach (var pair in definitions) ui.cards.Add(pair.Key, pair.Value);
         foreach (string key in pool.opened) ui.opened[key] = ui.opened.TryGetValue(key, out int n) ? n + 1 : 1;
         ui.deck = initial == null ? pool.Build(Array.Empty<string>()) : JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(initial));
+        ui.conspiracyPool = pool.opened.Where(DraftConspiracies.IsCard).ToArray();
         ui.DrawLayout(canvas, action);
         ui.Refresh();
-        ui.Inspect(ui.cards[(ui.deck.cards.FirstOrDefault()?.PrintingKey) ?? pool.opened[0]]);
+        ui.Inspect(ui.cards[(ui.deck.cards.FirstOrDefault()?.PrintingKey) ?? pool.opened.FirstOrDefault() ?? pool.BasicLands()[0]]);
         if (!GamePreferences.Ready) GamePreferences.Changed += ui.RefreshLoadedCardText;
         return ui;
     }
@@ -84,6 +89,7 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         for (int i = 0; i < lands.Length; i++)
             basicLandButtons[i].GetComponentInChildren<Text>().text = "＋ " + GamePreferences.CardName(cards[lands[i]]);
         cardPreview.RefreshText();
+        if (IsCommanderDraft) RefreshCommanders();
         RefreshPool();
     }
 
@@ -123,7 +129,19 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         var title = ReplayWidgets.Label(root, heading, -405, 482, 810, 58, 34);
         MenuTypography.Use(title, MenuTypography.Face.Heading);
         MenuTypography.OutlineOnArt(title);
-        Tool(root, "自动组牌", 664, 482, 152, () => { deck = pool.Suggest(); Refresh(); });
+        if (conspiracyPool.Length > 0)
+        {
+            conspiracy = Tool(root, "诡局牌", 167, 482, 256,
+                () => new DraftConspiracyPicker(transform, deck, cards, conspiracyPool, pool.BasicLands(), Refresh));
+            conspiracy.name = "DraftConspiracies";
+        }
+        spires = Tool(root, "隐密尖峰选色", 442, 482, 252, () => SpiresDialog.Show(transform, deck, Refresh, true));
+        Tool(root, "自动组牌", 664, 482, 152, () => {
+            deck = IsCommanderDraft && DeckCommander.Has(deck)
+                ? CommanderDraft.Suggest(pool, deck.commanders.Select(e => e.PrintingKey).ToArray(), deck.commanderColors)
+                : pool.Suggest();
+            Refresh();
+        });
         done = Tool(root, action, 847, 482, 178, Submit, true);
 
         var left = Section(root, "Inspector", -761, 350, MenuVisualTheme.Stone);
@@ -140,7 +158,9 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         mainCount = Heading(main, "", -226, 450, MenuVisualTheme.MainAccent);
         feedback = ReplayWidgets.Label(main, "至少 40 张", 198, 435, 500, 40, 20, TextAnchor.MiddleRight);
         feedback.color = MenuVisualTheme.Stone;
-        AddGrid(main, "MainCards", 17, 920, 786, 5, out mainGrid);
+        float commandHeight = IsCommanderDraft ? 62 : 0;
+        if (IsCommanderDraft) DrawCommanderBar();
+        AddGrid(main, "MainCards", 17 - commandHeight / 2, 920, 786 - commandHeight, 5, out mainGrid);
         emptyDeck = ReplayWidgets.Rect(main, "EmptyDeck", 0, 42, 740, 140).gameObject;
         var prompt = ReplayWidgets.Label(emptyDeck.transform, "从右侧备牌拖入第一张牌", 0, 20, 720, 48, 25, TextAnchor.MiddleCenter);
         prompt.color = MenuVisualTheme.ArchivePaper;
@@ -150,15 +170,17 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         for (int i = 0; i < basics.Length; i++) {
             string key = basics[i];
             basicLandButtons.Add(Tool(main, "＋ " + GamePreferences.CardName(cards[key]), -185 + i * 138, -422, 126,
-                () => { Move(key, 1); Select(mainTiles[key]); }));
+                () => { Move(key, 1); if (mainTiles.TryGetValue(key, out var tile)) Select(tile); }));
         }
 
         library = Section(root, "SealedPool", 662, 548, MenuVisualTheme.SideAccent);
         poolCount = Heading(library, "", -184, 146, MenuVisualTheme.SideAccent);
         bool drafted = LimitedDraft.IsDraft(pool.format);
+        string unit = LimitedDraft.IsRochester(pool.format) ? "轮" : "包";
         var filters = new List<string> { drafted ? "全部抓牌" : "全部六包" };
         filters.AddRange(Enumerable.Range(1, drafted ? LimitedDraft.Rounds : SealedPool.Packs).Select(i =>
-            pool.format == "cube" ? $"第 {i} 包" : $"第 {i} 包 · {SealedEditionPicker.Caption(pool.SetAt(i - 1))}"));
+            LimitedDraft.IsCube(pool.format) ? $"第 {i} {unit}" : $"第 {i} {unit} · {SealedEditionPicker.Caption(pool.SetAt(i - 1))}"));
+        if (IsCommanderDraft) filters.Add("符合主将标识色");
         pack = OnlineLobbyPanel.AddDropdown(library, "PackFilter", new Vector2(0, 383), new Vector2(510, 46),
             GamePreferences.Font ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"), filters);
         MenuVisualTheme.StyleArchiveDropdown(pack);
@@ -291,7 +313,8 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         for (int i = 0; i < colorButtons.Count; i++)
             MenuVisualTheme.StyleDeckTool(colorButtons[i], (colorMask & (1 << i)) != 0);
         MenuVisualTheme.StyleSearchButton(advanced, FilterCount != 0);
-        advanced.GetComponentInChildren<Text>().text = FilterCount == 0 ? "高级搜索" : $"高级搜索 · {FilterCount}";
+        advanced.GetComponentInChildren<Text>().text = FilterCount == 0 ? "高级搜索" :
+            DeckCompanion.Text("已筛选","Filtered","絞込中")+" · "+FilterCount;
         RefreshPool();
         poolScroll.StopMovement();
         poolScroll.verticalNormalizedPosition = 1;
@@ -300,20 +323,105 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
     private void Submit()
     {
         if (valid != null && !valid()) { Close(); return; }
+        if (!SpiresChoices.Valid(deck, out _)) { SpiresDialog.Show(transform, deck, Refresh, true); return; }
+        if (!pool.Accepts(deck, out string error)) { feedback.text = error; return; }
+        var eligible = DraftRegistration.Creatures(deck);
+        if (eligible.Length >= 3) { ChooseExiles(eligible); return; }
+        CommitDeck();
+    }
+
+    private void CommitDeck()
+    {
+        if (valid != null && !valid()) { Close(); return; }
         if (!pool.Accepts(deck, out string error)) { feedback.text = error; return; }
         try { commit(deck); Close(); }
         catch (Exception ex) { feedback.text = ex.Message; }
     }
 
+    // Work on individual copies. Cancel leaves the previous registration intact.
+    private void ChooseExiles(string[] eligible)
+    {
+        var shade = ReplayWidgets.Panel(transform, "ChimeraChoice", 0, 0, 0, 0, MenuVisualTheme.DialogShade);
+        shade.anchorMin = Vector2.zero;
+        shade.anchorMax = Vector2.one;
+        var panel = ReplayWidgets.Panel(shade, "Sheet", 0, 0, 990, 610, MenuVisualTheme.Recess);
+        var title = ReplayWidgets.Label(panel, "无常盖美拉", 0, 0, 920, 60, 30);
+        MenuVisualTheme.StyleDeckDialogSurface(panel, title);
+        ReplayWidgets.Label(panel, "从备牌中放逐至少三张生物牌，供无常盖美拉随机复制。", 0, 186, 918, 48, 22);
+        var status = ReplayWidgets.Label(panel, "", 0, -147, 900, 44, 22, TextAnchor.MiddleCenter);
+        var saved = (deck.draftSetup.chimera ?? Array.Empty<string>()).ToList();
+        var selected = eligible.Select(saved.Remove).ToArray();
+        int page = 0;
+        const int size = 10;
+        var rows = new Button[size];
+        void SubmitChoice(bool reveal)
+        {
+            deck.draftSetup.chimera = reveal ? eligible.Where((_,i) => selected[i]).ToArray() : Array.Empty<string>();
+            Destroy(shade.gameObject);
+            CommitDeck();
+        }
+        Tool(panel, "返回组牌", -364, -245, 178, () => Destroy(shade.gameObject));
+        Tool(panel, "不展示", 122, -245, 158, () => SubmitChoice(false));
+        var ok = Tool(panel, "展示并放逐", 337, -245, 236, () => SubmitChoice(true), true);
+        Button prev = null, next = null;
+        prev = Tool(panel, "上一页", -353, -147, 160, () => { page--; Draw(); });
+        next = Tool(panel, "下一页", 353, -147, 160, () => { page++; Draw(); });
+        for (int i = 0; i < size; i++) {
+            int slot = i;
+            rows[i] = Tool(panel, "", i%2 == 0 ? -233 : 233, 122 - 54*(i/2), 446, () => {
+                int index = page*size + slot;
+                selected[index] = !selected[index];
+                Draw();
+            });
+        }
+        void Draw()
+        {
+            int count = selected.Count(p => p);
+            ok.interactable = count >= 3;
+            prev.gameObject.SetActive(eligible.Length > size);
+            next.gameObject.SetActive(eligible.Length > size);
+            prev.interactable = page > 0;
+            next.interactable = (page+1)*size < eligible.Length;
+            status.text = "已选 " + count + " 张" + (eligible.Length <= size ? "" : $"　·　第 {page+1} / {(eligible.Length+size-1)/size} 页");
+            for (int i=0; i<size; i++) {
+                int index = page*size + i;
+                rows[i].gameObject.SetActive(index < eligible.Length);
+                if (index >= eligible.Length) continue;
+                MenuVisualTheme.StyleDeckTool(rows[i], selected[index]);
+                var text = rows[i].GetComponentInChildren<Text>();
+                text.text = (selected[index] ? "√ " : "") + GamePreferences.CardName(cards[eligible[index]]);
+                text.resizeTextForBestFit = true;
+                text.resizeTextMinSize = 16;
+                text.resizeTextMaxSize = 23;
+            }
+        }
+        Draw();
+    }
+
     private int MainCopies(string key) => deck.cards.Find(e => e.PrintingKey == key)?.count ?? 0;
-    private bool CanAdd(string key, int current) => pool.IsBasic(key) || current < opened[key];
+    private bool CanAdd(string key, int current)
+    {
+        if (!IsCommanderDraft) return pool.IsBasic(key) || current < opened[key];
+        return MatchesCommander(key) && (pool.IsBasic(key) ||
+            deck.sideboard.Any(e => e.PrintingKey == key && e.count > 0));
+    }
 
     private void Refresh()
     {
         int count = deck.cards.Sum(e => e.count);
         mainCount.text = $"主牌  {count}";
-        done.interactable = count >= SealedPool.Minimum;
-        feedback.text = count < SealedPool.Minimum ? $"至少 40 张 · 还差 {SealedPool.Minimum - count} 张" : "至少 40 张";
+        int copies = SpiresChoices.Count(deck.cards);
+        spires.gameObject.SetActive(copies > 0);
+        if (copies > 0)
+            spires.GetComponentInChildren<Text>().text = SpiresChoices.Valid(deck, out _)
+                ? "隐密尖峰 · " + (copies == 1 ? SpiresDialog.Names(deck.crypticSpiresColors.Substring(0, 2)) : "修改选色")
+                : "隐密尖峰 · 待选色";
+        if (conspiracy != null)
+            conspiracy.GetComponentInChildren<Text>().text = $"诡局牌 · {deck.draftSetup?.agendas?.Length ?? 0} / {conspiracyPool.Length}";
+        int minimum = DraftConspiracies.Minimum(deck);
+        done.interactable = count >= minimum;
+        feedback.text = count < minimum ? $"至少 {minimum} 张 · 还差 {minimum - count} 张" : $"至少 {minimum} 张";
+        if (IsCommanderDraft) RefreshCommanders();
         emptyDeck.SetActive(count == 0);
         SyncTiles(mainGrid, mainTiles, deck.cards, MainMenuCardTileZone.MainDeck);
         RefreshPool();
@@ -325,19 +433,23 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         int remaining = deck.sideboard.Sum(e => e.count);
         poolCount.text = $"备牌  {remaining}";
         var contents = deck.sideboard.AsEnumerable();
-        if (pack.value > 0) {
+        if (IsCommanderDraft && pack.value > LimitedDraft.Rounds)
+            contents = contents.Where(e => MatchesCommander(e.PrintingKey));
+        else if (pack.value > 0) {
             var packCounts = pool.PackAt(pack.value - 1)
                 .GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count());
             contents = contents.Where(e => packCounts.ContainsKey(e.PrintingKey))
                 .Select(e => SealedPool.Entry(e.PrintingKey, Math.Min(e.count, packCounts[e.PrintingKey])));
         }
         string query = search.text.Trim();
+        var aliases = CardSearchAliases.Resolve(query);
         bool Matches(string value) => value?.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
         var entries = new List<DeckEntry>();
         foreach (var entry in contents) {
             var card = cards[entry.PrintingKey];
             if (!MatchesFilters(card)) continue;
-            if (query.Length > 0 && !Matches(GamePreferences.CardName(card)) && !Matches(card.cardName) &&
+            if (aliases != null ? card.customContent || !aliases.Contains(card.cardName) :
+                query.Length > 0 && !Matches(GamePreferences.CardName(card)) && !Matches(card.cardName) &&
                 !Matches(GamePreferences.CardRules(card))) continue;
             entries.Add(entry);
         }
@@ -346,6 +458,8 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         string hint = pack.value > 0 || query.Length > 0 || FilterCount > 0
             ? $"显示 {entries.Sum(e => e.count)} / {remaining} 张" : "未进主牌的牌即为备牌";
         reserveHint.text = hint + "　·　＋ 加入主牌，− 移回备牌";
+        if (IsCommanderDraft && DeckCommander.Has(deck))
+            reserveHint.text = $"显示 {entries.Sum(e => e.count)} / {remaining} 张　·　超出标识色的牌不能加入主牌";
         emptyPool.text = remaining == 0 ? "备牌区为空" : "没有符合条件的牌";
         emptyPool.gameObject.SetActive(entries.Count == 0);
     }
@@ -375,14 +489,24 @@ public sealed class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
     private void Move(string key, int delta)
     {
         int before = MainCopies(key);
+        if (delta > 0 && IsCommanderDraft && !MatchesCommander(key)) {
+            feedback.text = "这张牌超出了主将的标识色";
+            return;
+        }
         if (delta > 0 ? !CanAdd(key, before) : before == 0) return;
+        bool circling = SpiresChoices.IsSpires(key);
+        if (circling && before > 0)
+            SpiresChoices.Resize(deck, deck.cards.Find(e => e.PrintingKey == key), false, delta);
         SealedPool.Change(deck.cards, key, delta);
         opened.TryGetValue(key, out int available);
         int side = deck.sideboard.Find(e => e.PrintingKey == key)?.count ?? 0;
         if (delta > 0 && side > 0) SealedPool.Change(deck.sideboard, key, -1);
         if (delta < 0 && before + side <= available) SealedPool.Change(deck.sideboard, key, 1);
+        if (deck.draftSetup?.chimera?.Length > 0 && !DraftRegistration.Accepts(pool.draftSetup, deck))
+            deck.draftSetup.chimera = Array.Empty<string>();
         DeckCopyOrder.Synchronize(deck);
         Refresh();
+        if (circling && delta > 0) SpiresDialog.Show(transform, deck, Refresh, true);
     }
 
     private void Inspect(CardDefinition card)

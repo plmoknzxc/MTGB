@@ -14,7 +14,7 @@ try{
         using(var zip=new ZipArchive(stream,ZipArchiveMode.Create,true)){
             var entries=new[]{"MTGB.exe","UnityPlayer.dll","MTGB_Data/globalgamemanagers","MTGB_Data/Managed/Assembly-CSharp.dll",
                 "MTGB_Data/StreamingAssets/InstallClientUpdate.ps1","MTGB_Data/StreamingAssets/ClientProgramFiles.txt","MTGB_Data/mtgb-version.txt",
-                "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll","ForgeRuntime/runtime.json","ForgeRuntime/jre/bin/java.exe"};
+                "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll"}.Concat(ClientReleaseUpdate.BattleFiles);
             foreach(string name in extra==null?entries:entries.Append(extra)){
                 using var writer=new StreamWriter(zip.CreateEntry(name).Open());writer.Write(version);
             }

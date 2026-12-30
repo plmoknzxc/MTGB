@@ -1,0 +1,132 @@
+{
+  "Asymmetry Sage": [
+    "YFRA/4",
+    "bb0d96ac2ff49b6e54afbb6b9167979813be149264e053caf2f5de6957c01e42",
+    "3478adff0bf1a7122e33190d0bec8a2f2ae185ebbed0271d9ef0ef894cbdcf46"
+  ],
+  "Avoided Stairwurm": [
+    "YFRA/10",
+    "018b35d1f286ed1000834772f8add8b9f33f5a290b757fccf426d53a560e1f87",
+    "ed1307996516bbf6a7bb44e1d4382f317f2f6ae8fe8f81eb927bd1189d136bcc"
+  ],
+  "Banescale Serpent": [
+    "YFRA/18",
+    "4424fd9d09af6713801b26f920edb922704f4cb45fadcff7d3bfaaef197b48d4",
+    "a90561ab92b585df4b3aeaf6da319daea3163c214441f1ebaf945e10c5b1c0e3"
+  ],
+  "Bend Mortal Limits": [
+    "YFRA/11",
+    "fecd3d3f2ceadf70127c82287c3ac5f0a3ef65051f77f2e251bd9730c8d98728",
+    "f6b8027cebdfcc7a21bba572f02f0b34c742f1e5b63ff35580aaf55e815c9676"
+  ],
+  "Beta Ray Bill": [
+    "SLC/78",
+    "83c169c61dd9d4dbd5267a801a496f659d128110a48e888eeb032989141b0367",
+    "5b9e20581890cc440f7a20ae9e471eecf32af82637392cad24caea2677921a14"
+  ],
+  "Boisterous Clique": [
+    "YFRA/12",
+    "bc0ab9c4a7be5b09dd18bd866578f78db667d97a9aa084b99d3948ab3407aa38",
+    "9820684adc522bfc3485e22cecd7edb7ddebdff7cee033c0761c820d553c0778"
+  ],
+  "Change the Narrative": [
+    "YFRA/20",
+    "7ab2df83ea78a5e64e7536e5ba3497a40b42287e63be1e2f20528ecabb53e8ef",
+    "dfabaeb7fc4906d5c3b7d634616d54d7b2319f262155063c7e227ba99bffa8c5"
+  ],
+  "Diabolic Formula": [
+    "YFRA/21",
+    "55155cd5bc4c4b716cf3c7a82a60da6b05c1315b3bc81ee6bb6ca74c52a0b8ae",
+    "1b269ce37e065d9b189315c6b648152bf5d942d03da7640db32660ce5d8cd79a"
+  ],
+  "Dina, Flesh Sower": [
+    "YFRA/22",
+    "37f6c747fdb5b301520f42209dd0ca7eb95262ff90b6381ac4ed1d017db09218",
+    "6953aba0f777b31d976b3a271cc6e43525cf5ccb6d08db71de466fddda13adf7"
+  ],
+  "Doctor Strange, Master of Magic": [
+    "SLC/63",
+    "7c791ff8e5068895e1e37e6bea9f511ef6a45762896d91f17d3c8983d8620e8c",
+    "28ab114805d6faaae105dc245b9ce2c694004e02e8802bbe7e633f66d8ce4290"
+  ],
+  "Gargantos, the Endbringer": [
+    "MDC/399",
+    "c76444253989d881ab58c246dc00dcf48974b587a5b6d0d842672546eb3ce224",
+    "3ff9e8d9e564d65f6873af61647d7c2c6b4278f8c6a2c02dd643f48482f16795"
+  ],
+  "Hela's Arcanum": [
+    "MDD/107",
+    "b759e5aa955d37a1973e82fd70b509f835c1af5b9d0119e1157cb7f64d21a832",
+    "4a09fd12c740f566ee7fb3a4bd43f3ec801d0fe27705a4bee3d3117f1192bca9"
+  ],
+  "Killian, Spotlight Chaser": [
+    "YFRA/25",
+    "e14d57b0c47a478dfb7e04919816f7ffa787bce866665c4095867a04c8841f89",
+    "33874149a8fb89693f9ab4585eebb168e55e96a1ef1738c440f1903537bacd4e"
+  ],
+  "Oko, Lord of the Fae": [
+    "YFRA/1",
+    "7efd6afe571f426db167f324aa51c71ef314ff35d2a98a0bcf43159096b4462f",
+    "24e4d3633bda007c94247e50ba4f966ccaafc9d488da19d3adde4987bbbd49d8"
+  ],
+  "Paradox Kraken": [
+    "YFRA/8",
+    "0eeb8948620e4dbf08631ac873ebdb7a5dfda5a1427dad70366f2acbca166802",
+    "c0a295d36bdef43d0205173f573f951d1174976e60c65fc118c8ae54883d4f32"
+  ],
+  "Penance Stare": [
+    "MDD/28",
+    "4e902b062d3e187a700894b811517c77c462200262dbf150faadf8344dbfe2cf",
+    "eb1c225cacadb1690b65dc2a41c0ec860e742f1b272dea183828867dc81662c8"
+  ],
+  "Potential Horizon": [
+    "YFRA/31",
+    "6c8abfd9fe28b2f42390fdb10b40d682156ed64f96a3dc9f440d6e414ddc6062",
+    "b256d5922a1b7116bcc54bacf7acaa3d3e621c02d12cf5e64459c4441796bb19"
+  ],
+  "Prophet of the Planeswalker": [
+    "YFRA/2",
+    "002b44a9f96947f24e0f89bbb3782024e1daba3ac78f266332a3e03a8f648587",
+    "d9d986f65fd350fff04b1e15c460cdd60bdc4fcafffcda5aa61e233a9aff24df"
+  ],
+  "Quintorius, Fate Splitter": [
+    "YFRA/26",
+    "f2ed0f5a3865ce1517a7bf31455aa2c5ba0823cb4a0a8020ede5f83d7bc3cff2",
+    "d93c74c84c199b367e4a873a4c045a99dfabdad31f8c91bc4baa49539159cd8f"
+  ],
+  "Rise from the Nether": [
+    "MDD/161",
+    "26ad2bf28b8a08e20e62a3a76249bb005e3b0b2139cc2786b4b350956ca987cb",
+    "7bea24f26fa8c3bd5ba35989b40b087a0fe5158893b28caeeb400be821c0f260"
+  ],
+  "Salvaged Imitations": [
+    "YFRA/28",
+    "7bbe561b1b1eb5e7954e62810c6489fa34acf3416234e9afa5335e79796e35d9",
+    "bdc4191eed248404dac9bf6115a8793e52d47a2b02b07d6c27036bf890df6fbe"
+  ],
+  "Searing Soloist": [
+    "YFRA/13",
+    "15fef82fee0a44062c522a3878d349489668ce1e1f064d3a30556e76c78e8b95",
+    "4edfb9407ef9dd5d64e53dc692bcc831ffa21c9e2af92bcb6b997c6096117f45"
+  ],
+  "Selfless Germinator": [
+    "YFRA/17",
+    "4637d766b8ccb402e24bd33c2069b2f938c2dfb81478a90881b292189faa9f93",
+    "5a02226e4c549f9d6afe8dc81bc55fd2fe868654858ada6e4319fcc29b0368a3"
+  ],
+  "Sparks Ablaze": [
+    "YFRA/14",
+    "2ca6330d8cea4f03b73139bf9909b0b6f18eea8f1849f1860efe636644deed16",
+    "d9b5da3cebafe7b13234b34ffedfb262fef947c9e699b6e7365c8458de677ee8"
+  ],
+  "The Bloodbile Swarm": [
+    "YFRA/19",
+    "e34983b2852919cdddb45f8a5785dba2ff7fcbebe83d1c0ac1a480f38058428e",
+    "52257416f52aa34876342eb0b1914d2f07f620d8c7c571ee92fdf2c010ffa40d"
+  ],
+  "The Darkhold": [
+    "MDD/92",
+    "63e996dabebb7dc08d923e7e46f0a051e3e680906d9bba4ed9c1b7b77e0ea595",
+    "717e3edd3286e1ce15db9cbeb7cd8bae913f48d1fa51402fc1c7155931d2d5b8"
+  ]
+}

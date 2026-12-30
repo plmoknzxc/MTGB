@@ -17,10 +17,10 @@ public static class CompanionPresentationValidation
     static readonly List<string> steps=new();
     static NativeCase Native(string name)=>JsonUtility.FromJson<NativeResults>(File.ReadAllText(".tools/companion-payment-1009/result.json")).results.Single(x=>x.@case==name);
     static void Check(bool value,string why){if(!value)throw new Exception(why);}
-    static ForgeSeatView Read(string name,string state,int seat=1)
+    static DuelSeatView Read(string name,string state,int seat=1)
     {
         var n=Native(name);Check(n.status=="PASS_PAYMENT_TO_HAND","Native payment result");
-        return JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(n.directory+"/"+state+"-seat"+seat+".json"));
+        return JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(n.directory+"/"+state+"-seat"+seat+".json"));
     }
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.4f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
     static void Passed(string text){steps.Add(text);File.AppendAllText(Output+"/steps.log",text+" PASS\n");}
@@ -43,10 +43,10 @@ public static class CompanionPresentationValidation
     {
         Check(Application.isPlaying&&!running,"Play/runner state");running=true;steps.Clear();Directory.CreateDirectory(Output);
         File.WriteAllText(Output+"/steps.log","");File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("CompanionValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("CompanionValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var stack=new Stack<IEnumerator>();stack.Push(Validate(ui));
         try {
@@ -59,7 +59,7 @@ public static class CompanionPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS "+steps.Count+" bounded Companion UI checks. Actual native entry/payment/cancel/hand snapshots; exact ray IDs and guards. No live-network or all-command-mode claim.");
         }finally{while(stack.Count>0)(stack.Pop() as IDisposable)?.Dispose();running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         bool enabled=ui.enabled;ui.enabled=false;string language=GamePreferences.Language;
         var module=EventSystem.current?.currentInputModule;bool input=module!=null&&module.enabled;if(module!=null)module.enabled=false;
@@ -85,7 +85,7 @@ public static class CompanionPresentationValidation
             var entry=Read("cancel-retry","command-entry");int id=entry.playableCommand.Single().id;int choice=-1,count=0;
             ui.Present(entry,1,false,i=>count++,null,"");yield return Frame();ui.Choose(Array.FindIndex(entry.request.options,o=>o.id=="card:"+id),entry.request.requestId);Check(count==0,"Readonly command submitted");Passed("readonly command action rejected");
             var other=Read("pay","command-entry",2);ui.Present(other,2,false,i=>count++,null,"");yield return Frame();Check((other.playableCommand?.Length??0)==0&&Card(id)==null,"Companion action shelf leaked to nonoperator");Passed("other recipient has no command action shelf");
-            var n=Native("cancel-retry");var path=Directory.GetFiles(n.directory,"payment-*-seat1.json").Select(p=>new {path=p,view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(p))}).First(x=>x.view.players[0].battlefield.Any(c=>c.tapped));
+            var n=Native("cancel-retry");var path=Directory.GetFiles(n.directory,"payment-*-seat1.json").Select(p=>new {path=p,view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(p))}).First(x=>x.view.players[0].battlefield.Any(c=>c.tapped));
             var payment=path.view;ui.Present(payment,1,true,i=>choice=i,null,"");yield return Frame();var cancel=GameObject.Find("CancelPayment");Check(cancel!=null,"Native command payment has no cancel control");
             yield return Capture("partial-payment-cancel");Click(cancel);Check(choice>=0&&payment.request.options[choice].id=="cancel","Partial-payment cancel ray");Passed("actual partial command payment cancel ray");
             var restored=Read("cancel-retry","cancel-restored");choice=-1;ui.Present(restored,1,true,i=>choice=i,null,"");yield return Frame();yield return Capture("cancel-restored-command");Click(Card(id));Check(choice>=0&&restored.request.options[choice].id=="card:"+id,"Refunded command entry cannot retry");Passed("cancel-restored native command exact retry ray");

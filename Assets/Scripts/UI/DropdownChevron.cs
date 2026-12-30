@@ -5,15 +5,30 @@ using UnityEngine.UI;
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class DropdownChevron : MaskableGraphic
 {
+    // Deck toolbar dropdowns are cloned from the styled format selector. Keep the
+    // theme marker through Instantiate so preference rebinding restores its palette.
+    [field: SerializeField, HideInInspector]
     internal bool UsesMenuTheme { get; set; }
+    bool compactCaption;
+
+    internal void SetCompactCaption(Dropdown dropdown)
+    {
+        compactCaption = true;
+        var clip = (RectTransform)dropdown.captionText.transform.parent;
+        clip.offsetMin = new Vector2(8, 2);
+        clip.offsetMax = new Vector2(-25, -2);
+        rectTransform.sizeDelta = new Vector2(14, 14);
+        rectTransform.anchoredPosition = new Vector2(-13, 0);
+    }
+
     public static void Apply(Dropdown dropdown)
     {
-        StylePopup(dropdown);
         var old = dropdown.transform.Find("Arrow");
         if (old != null) old.gameObject.SetActive(false);
         var existing = dropdown.transform.Find("DropdownChevron");
         var icon = existing != null ? existing.GetComponent<DropdownChevron>()
             : new GameObject("DropdownChevron", typeof(RectTransform), typeof(DropdownChevron)).GetComponent<DropdownChevron>();
+        StylePopup(dropdown,icon.compactCaption);
         icon.transform.SetParent(dropdown.transform, false);
         if (icon.GetComponent<CanvasRenderer>() == null) icon.gameObject.AddComponent<CanvasRenderer>();
         icon.raycastTarget = false;
@@ -43,16 +58,20 @@ public sealed class DropdownChevron : MaskableGraphic
             }
             option.graphic.color = MenuVisualTheme.SideAccent;
         }
+        if (icon.compactCaption) icon.SetCompactCaption(dropdown);
     }
 
-    static void StylePopup(Dropdown dropdown)
+    static void StylePopup(Dropdown dropdown, bool keepLayout)
     {
         ClipCaption(dropdown.captionText);
         SingleLine(dropdown.itemText);
         if(dropdown.template==null)return;
         var template=dropdown.template;
-        template.anchorMin=new Vector2(0,0);template.anchorMax=new Vector2(1,0);
-        template.pivot=new Vector2(.5f,1);template.anchoredPosition=new Vector2(0,-6);
+        // A compact header already measured the full options and clamped the popup to its edge.
+        if(!keepLayout){
+            template.anchorMin=new Vector2(0,0);template.anchorMax=new Vector2(1,0);
+            template.pivot=new Vector2(.5f,1);template.anchoredPosition=new Vector2(0,-6);
+        }
         var background=template.GetComponent<Image>()??template.gameObject.AddComponent<Image>();
         background.color=new Color(.16f,.22f,.30f,1);
         var outline=template.GetComponent<Outline>()??template.gameObject.AddComponent<Outline>();

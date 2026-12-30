@@ -21,9 +21,9 @@ public static class ManaResultPresentationValidation
         var corners=new Vector3[4];rect.GetWorldCorners(corners);
         return Rect.MinMaxRect(corners.Min(c=>c.x),corners.Min(c=>c.y),corners.Max(c=>c.x),corners.Max(c=>c.y));
     }
-    static ForgeSeatView Read(string file)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(file));
-    static readonly FieldInfo Expiry=typeof(ForgeBattlefieldController).GetField("noticeExpires",BindingFlags.Instance|BindingFlags.NonPublic);
-    static readonly FieldInfo Active=typeof(ForgeBattlefieldController).GetField("activeNotice",BindingFlags.Instance|BindingFlags.NonPublic);
+    static DuelSeatView Read(string file)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(file));
+    static readonly FieldInfo Expiry=typeof(BattlefieldController).GetField("noticeExpires",BindingFlags.Instance|BindingFlags.NonPublic);
+    static readonly FieldInfo Active=typeof(BattlefieldController).GetField("activeNotice",BindingFlags.Instance|BindingFlags.NonPublic);
     public static void Run()=>Start(false);
     public static void RunPoolOnly()=>Start(true);
     static void Start(bool onlyPool)
@@ -31,8 +31,8 @@ public static class ManaResultPresentationValidation
         if(running)return;if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         poolOnly=onlyPool;
         running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("ManaResultValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("ManaResultValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -52,7 +52,7 @@ public static class ManaResultPresentationValidation
         Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Pool cannot be clicked: "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool change=GamePreferences.Language!=language;GamePreferences.SetLanguage(language);
@@ -62,7 +62,7 @@ public static class ManaResultPresentationValidation
             var die=poolOnly?null:Read("Tools/Validation/Reports/RandomMechanics/dice-high-resolved.json");
             if(!poolOnly) {
             Check(native.notices.Length>1,"Native batch must contain multiple results");
-            var batch=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(native));
+            var batch=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(native));
             batch.notices=native.notices.Take(3).ToArray();int calls=0;
             ui.Present(null,batch.seat,false,null,null,"");ui.Present(batch,batch.seat,true,_=>calls++,null,"");yield return Rendered();
             var toast=GameObject.Find("RandomResultAnimation");
@@ -74,7 +74,7 @@ public static class ManaResultPresentationValidation
             float firstProgress=coinGraphic.Progress;yield return new WaitForSecondsRealtime(.2f);
             Check(coinGraphic.Progress>firstProgress&&coinGraphic.rectTransform.anchoredPosition.y>0,"Coin does not rise/flip");
             Canvas.ForceUpdateCanvases();Check(coinGraphic.GetComponent<CanvasRenderer>()!=null&&coinGraphic.canvasRenderer.GetMesh()?.vertexCount>0,"Coin has no rendered mesh");
-            Check(((ForgeNotice)Active.GetValue(ui)).id==native.notices[0].id,"Coalesced snapshot skipped first result");
+            Check(((DuelNotice)Active.GetValue(ui)).id==native.notices[0].id,"Coalesced snapshot skipped first result");
             float expiry=(float)Expiry.GetValue(ui);ui.Present(batch,batch.seat,true,_=>calls++,null,"");
             Check((float)Expiry.GetValue(ui)==expiry,"Duplicate restarted result timer");
             yield return Shot(language+"-coin-batch");
@@ -83,7 +83,7 @@ public static class ManaResultPresentationValidation
             batch.notices=native.notices.Skip(1).Take(4).ToArray();ui.Present(batch,batch.seat,true,_=>calls++,null,"");
             for(int i=1;i<5;i++) {
                 Expiry.SetValue(ui,Time.unscaledTime-1);yield return Rendered();
-                Check(((ForgeNotice)Active.GetValue(ui))?.id==native.notices[i].id,"Result omitted/repeated/out of order at "+i);
+                Check(((DuelNotice)Active.GetValue(ui))?.id==native.notices[i].id,"Result omitted/repeated/out of order at "+i);
             }
             Expiry.SetValue(ui,Time.unscaledTime-1);yield return Rendered();Check(!toast.activeSelf,"Queue did not expire");
             ui.Present(batch,batch.seat,true,_=>calls++,null,"");yield return Rendered();Check(!toast.activeSelf,"Consumed batch replayed");
@@ -91,16 +91,16 @@ public static class ManaResultPresentationValidation
             // delivered during actual public flips; IDs remapped for one stream.
             ui.Present(null,batch.seat,false,null,null,"");batch.notices=native.notices.Take(3).ToArray();
             ui.Present(batch,batch.seat,true,_=>calls++,null,"");yield return Rendered();
-            var blocked=File.ReadLines("Tools/Validation/Reports/CombatAllocation/menace.jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>)
+            var blocked=File.ReadLines("Tools/Validation/Reports/CombatAllocation/menace.jsonl").Select(JsonUtility.FromJson<DuelWireMessage>)
                 .First(m=>m.type=="request"&&m.request.kind=="InputBlock"&&m.views[m.request.seat-1].notices.Length>0);
             var rejection=blocked.views[blocked.request.seat-1];rejection.request=blocked.request;rejection.awaitingInput=true;
             var error=rejection.notices.Single(n=>n.kind=="notice");error.id=batch.notices.Last().id+1;
             rejection.notices=batch.notices.Concat(new[]{error}).ToArray();ui.Present(rejection,rejection.seat,true,_=>calls++,null,"");yield return Rendered();
-            Check(((ForgeNotice)Active.GetValue(ui))?.id==error.id,"Private action error delayed behind random results");
+            Check(((DuelNotice)Active.GetValue(ui))?.id==error.id,"Private action error delayed behind random results");
             yield return Shot(language+"-error-during-results");
             foreach(var expected in batch.notices) {
                 Expiry.SetValue(ui,Time.unscaledTime-1);yield return Rendered();
-                Check(((ForgeNotice)Active.GetValue(ui))?.id==expected.id,"Interrupted result omitted/reordered");
+                Check(((DuelNotice)Active.GetValue(ui))?.id==expected.id,"Interrupted result omitted/reordered");
             }
             ui.Present(null,die.seat,false,null,null,"");ui.Present(die,die.seat,true,_=>calls++,null,"");yield return Rendered();
             yield return new WaitForSecondsRealtime(1.3f);
@@ -159,7 +159,7 @@ public static class ManaResultPresentationValidation
             var opt=beforeCast.players.First(p=>p.seat==beforeCast.request.playerSeat).hand.First(c=>c.name=="Opt");
             Click(GameObject.Find("Card_"+opt.id).GetComponent<Button>());Check(castCalls==1,"Actual cast click missing");
             ui.Present(payment,payment.seat,true,i=>{paid++;last=i;},null,"");yield return new WaitForSecondsRealtime(.5f);yield return Rendered();
-            Check((bool)typeof(ForgeBattlefieldController).GetProperty("IsPayingPreview",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(ui),"Pool not tested with actual casting preview");
+            Check((bool)typeof(BattlefieldController).GetProperty("IsPayingPreview",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(ui),"Pool not tested with actual casting preview");
             Check(GameObject.Find("TargetOrigin").transform.Find("PaymentChoices").childCount==0,"Duplicate text mana payment buttons");
             var blue=pool.Find("Pool_U").GetComponent<Button>();Check(blue.interactable,"Native blue mana not clickable");
             ui.Choose(ui.OptionIndex("mana:U"),payment.request.requestId-1);Check(paid==0,"Stale pool request submitted");
@@ -181,9 +181,9 @@ public static class ManaResultPresentationValidation
             ui.Choose(ui.OptionIndex("mana:U"),wrong.request.requestId);Check(retryCalls==1,"Old payment accepted after native retry");
             yield return Shot(language+"-pool-payment-retry");
             // Transport fixture covers all six literal IDs, ordering and absent
-            // native options; this is not six additional Forge effect tests.
+            // native options; this is not six additional engine effect tests.
             var payOwner=payment.players.First(p=>p.seat==payment.request.playerSeat);payOwner.manaPool=new[]{1,1,1,1,1,1};
-            payment.request.options=payment.request.options.Concat(symbols.Where(s=>s!="U").Select(s=>new ForgeOption{id="mana:"+s,label="Pay {"+s+"}"})).ToArray();
+            payment.request.options=payment.request.options.Concat(symbols.Where(s=>s!="U").Select(s=>new DuelOption{id="mana:"+s,label="Pay {"+s+"}"})).ToArray();
             foreach(string s in symbols) {
                 int chosen=-1;ui.Present(payment,payment.seat,true,i=>chosen=i,null,"");yield return Rendered();
                 Click(pool.Find("Pool_"+s).GetComponent<Button>());Check(chosen==Array.FindIndex(payment.request.options,o=>o.id=="mana:"+s),"Color ID mapping wrong: "+s);

@@ -15,6 +15,8 @@ internal sealed class CollectionTextIndex
     readonly bool[] fieldMatches;
     readonly Dictionary<CardDefinition, List<int>> displayCandidates = new();
     readonly List<(string text, List<int> rows)> additions = new();
+    readonly Dictionary<string, List<int>> aliasRows = new(StringComparer.OrdinalIgnoreCase);
+    bool aliasQuery;
     string lastQuery;
     StringComparison comparison;
 
@@ -53,6 +55,12 @@ internal sealed class CollectionTextIndex
             var card = cards[i];
             if (card != null)
             {
+                if (CardSearchAliases.HasAliases(card))
+                {
+                    if (!aliasRows.TryGetValue(card.cardName, out var rows))
+                        aliasRows.Add(card.cardName, rows = new List<int>());
+                    rows.Add(i);
+                }
                 var row = AddFace(card.cardName);
                 Add(card.description);
                 Add(card.PrintingKey);
@@ -96,6 +104,16 @@ internal sealed class CollectionTextIndex
     {
         if (query == lastQuery) return matches;
         lastQuery = query;
+        var names = CardSearchAliases.Resolve(query);
+        aliasQuery = names != null;
+        if (aliasQuery)
+        {
+            Array.Clear(matches, 0, matches.Length);
+            foreach (string name in names)
+                if (aliasRows.TryGetValue(name, out var rows))
+                    foreach (int i in rows) matches[i] = true;
+            return matches;
+        }
         comparison = StringComparison.Ordinal;
         foreach (char c in query)
         {
@@ -132,7 +150,7 @@ internal sealed class CollectionTextIndex
         {
             if (string.IsNullOrEmpty(text) || text == (published ?? original)) return;
             additions.Add((text, rows));
-            if (lastQuery == null || !Contains(text)) return;
+            if (lastQuery == null || aliasQuery || !Contains(text)) return;
             foreach (int i in rows)
             {
                 if (!matches[i]) changedQuery = lastQuery;

@@ -24,7 +24,7 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         public OnlineLobbyState lobby;
         public OnlinePlayerViewState view; public OnlineMatchEndedMessage ended;
         public string rejection,error;
-        public bool replay, syncConfirmed;
+        public bool replay, syncConfirmed, holdInitialSync;
         public void Send<T>(string type,T payload)
         {
             string json=JsonUtility.ToJson(new OnlineEnvelope{type=type,payload=JsonUtility.ToJson(payload)});
@@ -41,7 +41,10 @@ public sealed partial class EndReviewValidation : MonoBehaviour
     }
     public static void Run()
     {
-        if(running)return;running=true;
+        if(running)return;
+        if(!Application.isPlaying || OnlineMatchService.Instance?.IsOnline==true || ReplayRepository.ValidationDirectory!=null)
+            throw new InvalidOperationException("End review validation requires idle play mode");
+        running=true;
         Directory.CreateDirectory(Path.GetDirectoryName(Output));File.WriteAllText(Output,"RUNNING");lifecycleChecks.Clear();
         var runner=new GameObject("EndReviewValidation").AddComponent<EndReviewValidation>();
         DontDestroyOnLoad(runner);runner.StartCoroutine(runner.Guard(runner.Validate()));
@@ -65,6 +68,8 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         service?.Disconnect();
         while(service!=null&&service.IsDisconnecting) yield return null;
         if(ReconnectCase)UnityEngine.SceneManagement.SceneManager.LoadScene("Main");
+        if (service!=null) service.validationHistoryDirectory=null;
+        ReplayRepository.ValidationDirectory=null;
         defaultDeparture=false;running=false;Destroy(gameObject);
     }
     Probe Connect(string name,string action,string token="")
@@ -88,7 +93,7 @@ public sealed partial class EndReviewValidation : MonoBehaviour
                 if(e.type==OnlineProtocol.StartMatch)p.view=ServerSnapshotJson.Deserialize<OnlineStartMatchMessage>(e.payload).view;
                 if(e.type==OnlineProtocol.StateUpdate)p.view=ServerSnapshotJson.Deserialize<OnlineStateUpdateMessage>(e.payload).view;
                 if(e.type==OnlineProtocol.ResyncState)p.view=ServerSnapshotJson.Deserialize<OnlineResyncMessage>(e.payload).view;
-                if(p.view!=null&&(e.type==OnlineProtocol.StartMatch||e.type==OnlineProtocol.ResyncState))
+                if(p.view!=null&&((e.type==OnlineProtocol.StartMatch&&!p.holdInitialSync)||e.type==OnlineProtocol.ResyncState))
                     p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
             p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="spectator-test",roomAction=action,reconnectToken=token,manifest=manifest,requestedRoomConfig=new OnlineRoomConfig{bestOf=3}});
@@ -104,8 +109,11 @@ public sealed partial class EndReviewValidation : MonoBehaviour
     IEnumerator Validate()
     {
         previousAutoSave=GamePreferences.AutoSaveReplays;GamePreferences.SetAutoSaveReplays(AutomaticCase);
+        ReplayRepository.ValidationDirectory=Path.GetFullPath(".tools/room-browser/replay-validation/"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(ReplayRepository.Root);
         var existingFiles=defaultDeparture ? ReplayRepository.ListFiles().ToHashSet() : null;
         service=OnlineMatchService.EnsureInstance();
+        service.validationHistoryDirectory=Path.Combine(ReplayRepository.Root,"Server");
         Check(service.StartLanHost(18791,"你","end-review-validation","spectator-test",new OnlineRoomConfig{bestOf=AutomaticCase?1:3}),"Host failed");
         yield return Wait(()=>service.HasJoinedLobby);
         var second=Connect("对手","join");yield return Wait(()=>second.welcome!=null);
@@ -124,11 +132,12 @@ public sealed partial class EndReviewValidation : MonoBehaviour
             if(service.LobbyState.playDrawChooserSeat==1)service.ChoosePlayDraw(true);
             else second.Send(OnlineProtocol.ChoosePlayDraw,new OnlinePlayDrawMessage{firstPlayerSeat=1});
         }
-        yield return Wait(()=>service.ForgeView?.forge?.players?.Length==2&&UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()!=null,65);
+        yield return Wait(()=>service.DuelView?.forge?.players?.Length==2&&UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()!=null,65);
         yield return Wait(()=>second.syncConfirmed && service.InteractionState==OnlineClientInteractionState.Idle);
-        Check(service.ForgeView?.forge?.players?.Length==2,"No live view");
+        Check(service.DuelView?.forge?.players?.Length==2,"No live view");
         Check(second.syncConfirmed && service.InteractionState==OnlineClientInteractionState.Idle,"Players did not finish initial scene synchronization");
-        Check(service.ForgeView.forge.players.All(p=>(p.reviewLibrary?.Length??0)==0),"Library exposed before game ended");
+        Check(service.DuelView.forge.players.All(p=>(p.reviewLibrary?.Length??0)==0),"Library exposed before game ended");
+        Check(service.ValidationSaEngine(service.DuelView.matchId)==true,"LAN match uses SA");
         service.Concede();
         yield return Wait(()=>service.EndReview!=null,20);
         Check(service.EndReview!=null,"No end review");
@@ -153,11 +162,11 @@ public sealed partial class EndReviewValidation : MonoBehaviour
             yield break;
         }
         yield return new WaitForSecondsRealtime(1);
-        Check(ForgeBattlefieldController.IsBattlefieldSceneActive,"Auto-left battlefield");
+        Check(BattlefieldController.IsBattlefieldSceneActive,"Auto-left battlefield");
         Check(!service.IsInMatch&&service.EndReview.winnerSeat==2,"Wrong result");
         Check(!service.CanSubmitRuleAction,"Result screen permits rule actions");
         if(ReconnectCase){var tail=ValidateSeriesReconnect(second,observer,own,other);while(tail.MoveNext())yield return tail.Current;yield break;}
-        var players=service.ForgeView.forge.players;
+        var players=service.DuelView.forge.players;
         Check(players.Length==2,"Final view lost a player");
         var mine=players.First(p=>p.seat==1);var theirs=players.First(p=>p.seat==2);
         Check(mine.reviewLibrary?.Length==mine.libraryCount&&mine.reviewLibrary.Length>0,"Own remaining library unavailable");
@@ -170,7 +179,7 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         Check(observer.ended.finalView.forge.players.All(p=>(p.reviewLibrary?.Length??0)==0&&p.hand.Length==0),"Observer private zones leaked");
         Check(service.EndReplayDecided==AutomaticCase,"Replay decision mode wrong");
         ScreenCapture.CaptureScreenshot("D:/project/MTGB/.tools/room-browser/end-result"+(AutomaticCase?"-auto":"")+".png");yield return new WaitForEndOfFrame();
-        var controller=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var controller=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         var result=GameObject.Find("MatchResult").transform.Find("Result");
         var leave=GameObject.Find("Canvas").GetComponentsInChildren<UnityEngine.UI.Button>(true).First(b=>b.name=="LeaveReview");
         Check(GameObject.Find("ReviewBar")==null&&!leave.gameObject.activeSelf,"Unexpected top bar/early leave button");
@@ -194,10 +203,20 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         leave.onClick.Invoke();
         if(!AutomaticCase)service.DecideEndReplay(true);yield return Wait(()=>service.EndReplayStatus=="录像已保存",20);
         Check(service.EndReplayStatus=="录像已保存","Replay save failed: "+service.EndReplayStatus);
-        Check(ForgeBattlefieldController.IsBattlefieldSceneActive,"Saving replay left review");
+        Check(BattlefieldController.IsBattlefieldSceneActive,"Saving replay left review");
+        var stored = ReplayRepository.Load(ReplayRepository.ListFiles().Single());
+        try
+        {
+            Check(stored.matchId == service.EndReview.matchId && stored.FrameCount > 0 &&
+                stored.Frame(0).views.Length == 2 && stored.Frame(stored.FrameCount-1).views.Length == 2,
+                "Saved SA recording must reopen with both seat views");
+            Check(stored.Frame(stored.FrameCount-1).views.All(v=>v.players.All(p=>(p.reviewLibrary?.Length??0)==0)),
+                "A shared recording must not contain private library order");
+        }
+        finally { stored.ReleaseCache(); }
         service.LeaveEndReview(AutomaticCase);yield return new WaitForSecondsRealtime(1);
         Check(AutomaticCase?UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="Main"&&!service.IsOnline:OnlineLobbyPanel.HasBattlefieldLobby&&service.LobbyState.series.betweenGames,"Manual exit/sideboard transition failed");
-        File.WriteAllText(Output,"PASS: real host + opponent + observer; real Forge concession; centered result retained in battlefield; own hand/library/deck; opponent/observer privacy; read-only result; "+(AutomaticCase?"automatic replay save and explicit room exit":"manual replay save and explicit sideboard transition"));
+        File.WriteAllText(Output,"PASS: real host + opponent + observer; real SA concession; centered result retained in battlefield; own hand/library/deck; opponent/observer privacy; read-only result; "+(AutomaticCase?"automatic replay save and explicit room exit":"manual replay save and explicit sideboard transition"));
     }
 }
 #endif

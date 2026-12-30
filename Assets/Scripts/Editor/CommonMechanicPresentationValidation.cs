@@ -10,13 +10,13 @@ public static class CommonMechanicPresentationValidation
 {
     const string Output=".tools/common-mechanics-ui";
     static void Check(bool condition,string message) {if(!condition)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/CommonMechanics/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/CommonMechanics/"+name+".json"));
     public static void Run()
     {
         Directory.CreateDirectory(Output);
         File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("CommonMechanicValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("CommonMechanicValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine)
@@ -32,7 +32,7 @@ public static class CommonMechanicPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: real request replay in zh-CN/en-US/ja-JP; qualification count/color, persistent markers, three legal dungeon faces, full room map, legal branch click, duplicate/stale/viewer guards, Ring level and land-state wire. Full rules translation and room-map animation are outside these assertions.");
         } finally {GamePreferences.SetLanguage(original);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int previousRevision=GamePreferences.Revision;

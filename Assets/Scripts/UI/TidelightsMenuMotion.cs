@@ -75,7 +75,7 @@ public sealed class TidelightsMenuMotion : MonoBehaviour
 
     void Update()
     {
-        if (clip == null) return;
+        if (clip == null || (DesktopFramePacing.IsMinimized && lastTick >= 0)) return;
         long tick = (long)((Time.unscaledTimeAsDouble - started) * clip.Fps);
         if (tick == lastTick) return;
         lastTick = tick;

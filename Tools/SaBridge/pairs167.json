@@ -1,0 +1,1066 @@
+{
+ "Balamb T-Rexaur": [
+  "fa330687d4a165a0e1bba6c92d1044f8a0dfa2728265cf310cfa6ed67ae43d46",
+  "entry",
+  "life",
+  3,
+  0,
+  ""
+ ],
+ "Rhox Bodyguard": [
+  "d8ffba049d258aac849d82b49bb5f919e1c15d91fc7b67c5e328bc833fe5df20",
+  "entry",
+  "life",
+  3,
+  0,
+  ""
+ ],
+ "Soaring Sandwing": [
+  "83b35811f7fdb595eb88720aa25acba53eb4239b2f785f33e5087efe2540a312",
+  "entry",
+  "life",
+  3,
+  0,
+  ""
+ ],
+ "Eviscerator": [
+  "66bf29ab87c8670f5848b6923c5cc24103563643deaa343049d99e87bd5c237f",
+  "entry",
+  "life",
+  -5,
+  0,
+  ""
+ ],
+ "Kitchen Finks": [
+  "2cfccdfdec9175acd16cd0e7f53cc8cf7138e5541cf7ee5c2cd9c4c30ff770b4",
+  "entry",
+  "life",
+  2,
+  0,
+  ""
+ ],
+ "Bomat Bazaar Barge": [
+  "c0b0b87e75d1eed3e9c47d214a45292b82c89561bac930ca6579e662bf8a2cd7",
+  "entry",
+  "draw",
+  1,
+  0,
+  ""
+ ],
+ "Multani's Acolyte": [
+  "dd0cda840d285c61b1ced1805205aab9a4f74e3184532c9287814c6b225468b6",
+  "entry",
+  "draw",
+  1,
+  0,
+  ""
+ ],
+ "Ribskiff": [
+  "c29ecada394b6afe4873f8be02eabdd1b3cc3c26107923640b62a7fd416664ac",
+  "entry",
+  "draw",
+  1,
+  0,
+  ""
+ ],
+ "Hulldrifter": [
+  "2162cf7c19dc44c32595a055d6a32247b77d479665b443e23cf0ef321c7e0e8b",
+  "entry",
+  "draw",
+  2,
+  0,
+  ""
+ ],
+ "Thought Monitor": [
+  "22075512b078e8fd1c2230e4b9084d4ac7afab8bec01f80dcbb09dd782049333",
+  "entry",
+  "draw",
+  2,
+  0,
+  ""
+ ],
+ "Lord of Change": [
+  "228394edd1712d7ccde4326246a56763e978031f68550a3bc0d6046ede921e11",
+  "entry",
+  "draw",
+  3,
+  0,
+  ""
+ ],
+ "Ghitu Slinger": [
+  "4d38a1a7878101b412becd474b6000864af4fa387e4c23cc3bb3dbdac11ab664",
+  "entry",
+  "burn",
+  2,
+  0,
+  ""
+ ],
+ "Keldon Champion": [
+  "1897fcbcb83189f7e007100768ede58211ff77f7187f28d9aa0a75d20c8256a4",
+  "entry",
+  "burn",
+  3,
+  0,
+  ""
+ ],
+ "Knight Paladin": [
+  "d4b9e683d0fcae9aef437ab81a21ce3523f9757bdb0a05e9d1e6cb4b07919a21",
+  "entry",
+  "burn",
+  4,
+  0,
+  ""
+ ],
+ "Mongoose Lizard": [
+  "e6beae24afb764a463c057a4bf4466a9cb3f3321e27b185cceeb5313dc1cb140",
+  "entry",
+  "burn",
+  1,
+  0,
+  ""
+ ],
+ "Geralf's Mindcrusher": [
+  "719f74c1ffbc4f90dc5196ed26eb135baed82850b8c47614a9a43bfae97d2d5e",
+  "entry",
+  "foeMill",
+  5,
+  0,
+  ""
+ ],
+ "Ripclaw Wrangler": [
+  "94b6f12a3abb8d9ca193cfa562d166576afb512d78c19c243de772d1aa2c1ed7",
+  "entry",
+  "foeDiscard",
+  1,
+  0,
+  ""
+ ],
+ "Pale Rider of Trostad": [
+  "5231779bbad835bd44ab1f8f17bafa28b13078e8f3f8e103d5c600700354b538",
+  "entry",
+  "discard",
+  1,
+  0,
+  ""
+ ],
+ "Cloudbound Moogle": [
+  "6fab987b809f12c288f8ed8cffbdb58b3cba32b1128a5fc907e10d7cd6cbcd4d",
+  "entry",
+  "add",
+  1,
+  0,
+  ""
+ ],
+ "Guardian Gladewalker": [
+  "00906a9feb35cfdc7a4e7f7f06138c581f55b960d68855fdf7f7834140faced5",
+  "entry",
+  "add",
+  1,
+  0,
+  ""
+ ],
+ "Kitsune Dawnblade": [
+  "1481ea12abebc08dcf1456b515e0ac5f49debee032e1076f1908b2cc547bdc01",
+  "entry",
+  "tap",
+  1,
+  0,
+  ""
+ ],
+ "High-Speed Hoverbike": [
+  "1e95d0026a52934123e337481e36ab6358f27760856ab65bce96b02f64e2c43c",
+  "entry",
+  "tap",
+  1,
+  0,
+  ""
+ ],
+ "Keldon Vandals": [
+  "a5147a72320dcfe0d03803c651cc617564b9cd734e8b464851fd65759acf4f1c",
+  "entry",
+  "destroyArtifact",
+  1,
+  0,
+  ""
+ ],
+ "Viridian Corrupter": [
+  "4e498451b4d3745dd83baaddc73f16c3eb037125c512e5f82c86cd0c7ea14a69",
+  "entry",
+  "destroyArtifact",
+  1,
+  0,
+  ""
+ ],
+ "Burner Rocket": [
+  "e5f82c4040737412c69fc4ac2d03389c2624d6a5c6cc384e7bfbc0d0ec062b9d",
+  "entry",
+  "buff",
+  2,
+  0,
+  "Trample"
+ ],
+ "Arcbound Whelp": [
+  "d2de6079cc6e4057adb6fc1f7457ea0c0024f0fb0db0a82437c8e8fe7472d2a4",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Chartooth Cougar": [
+  "1f1124c622e2e66fe7bd921dafe5ae90968fa53e2806de666408eb0a75a3aef7",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Dauthi Mercenary": [
+  "d190570c2796e39aef4a7c5fed2bc6ff4d71d81ab0fa67792b7e461a422bc1c4",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Frontline Devastator": [
+  "9138715f3df94a69379c5d4c12a1a3322b867e78fc5368e4f99fbe4c8f72b023",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Goblin Fire Fiend": [
+  "b83bf1e43787e94743d0bb00238ffe82864f9f5ef7ec031568584591fd77f908",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Lightning Dragon": [
+  "dfbdadffba329b981caac93e3c52930ca4962343da9793220c09af025553b717",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Ogre Menial": [
+  "e8c167c6b889f6d314b8bd76347360772c3dc999f889931669756a72b879686f",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Soldevi Simulacrum": [
+  "a90978510ffa27023268f71c02369f2239e9c6718c53df39beea4386a785d400",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Soltari Crusader": [
+  "282ef8110fa27d9513f144f5ba16d8ce449b6a1f3454971d59591ea9645a3ca3",
+  "activate",
+  "power",
+  1,
+  0,
+  ""
+ ],
+ "Cursed Ronin": [
+  "b7a751e22d646a450cbdb4da69c6a336f318c2a5814c59ddb5e57b73bdbfc976",
+  "activate",
+  "power",
+  1,
+  1,
+  ""
+ ],
+ "Evernight Shade": [
+  "f0d98ede4e74a32aec6d5d531a16a914ed7faab1a93cb1f015f0dfc9e7aa8501",
+  "activate",
+  "power",
+  1,
+  1,
+  ""
+ ],
+ "Ingenious Skaab": [
+  "d7383f6d70eff35e92e645ac2139559e925823e6f885153f369d064a15f045ed",
+  "activate",
+  "power",
+  1,
+  -1,
+  ""
+ ],
+ "Undulating Witness": [
+  "f0c275e94b3b595435e6408e27a95ece8caa48bd37619e804be882a1d1d988db",
+  "activate",
+  "power",
+  1,
+  -1,
+  ""
+ ],
+ "Twinblade Slasher": [
+  "f10c2f9044f2b3f6c2774e0b901893f7056dcd5601a952d8a2e66d39471945de",
+  "activate",
+  "power",
+  2,
+  2,
+  ""
+ ],
+ "Femeref Knight": [
+  "e7332d015d6ca413e9034ac107e5b96d1dfd93e7f7e647b1b2ecea0e8e8a64c6",
+  "activate",
+  "power",
+  0,
+  0,
+  "Vigilance"
+ ],
+ "Moonglove Changeling": [
+  "e205c24501014e33dda34d93b682bcb8c2fecee75799141b53b009c2005ebc4f",
+  "activate",
+  "power",
+  0,
+  0,
+  "Deathtouch"
+ ],
+ "Searing Spear Askari": [
+  "40b7f44b461aa33d340bb8517bcf562c7165d95b7808476e6dce0171a504950f",
+  "activate",
+  "power",
+  0,
+  0,
+  "Menace"
+ ],
+ "Sighted-Caste Sorcerer": [
+  "ad635f51d8030ab6d88f94c017bd0893dc6a75560c14da9ded7ed716c1bc552d",
+  "activate",
+  "power",
+  0,
+  0,
+  "Shroud"
+ ],
+ "Zhalfirin Knight": [
+  "3c9536d684fbf3945aeac47389debf608ef0d4c65a4848139c182ea8c6cab1c1",
+  "activate",
+  "power",
+  0,
+  0,
+  "FirstStrike"
+ ],
+ "Turtleshell Changeling": [
+  "9de940cfabef20ee8cc185b90a98a3d9272aadeb0ef8768cdd9be84823bcf917",
+  "activate",
+  "swap",
+  0,
+  0,
+  ""
+ ],
+ "Thalakos Mistfolk": [
+  "5227deaef9a0a56647d3d49aec0c4789bf209db9aeb4fc02b7ff4dc4b16cbc55",
+  "activate",
+  "topSelf",
+  0,
+  0,
+  ""
+ ],
+ "Merfolk Seastalkers": [
+  "ecaa9d738717e8f5e0ecd8e63b5638f7bc43e1b15efe2f1bd03dc53541fd4e3e",
+  "activate",
+  "tap",
+  0,
+  0,
+  ""
+ ],
+ "Rishadan Dockhand": [
+  "41ea5d6cdd1de673b697750297131ae09c765899a0a09af0960a36b4ab61d259",
+  "activate",
+  "tap",
+  0,
+  0,
+  ""
+ ],
+ "Krosan Constrictor": [
+  "34eaa2ab4c61d90226770a28882fe6ab37d53f75c562a17da5a0c2ff0718111c",
+  "activate",
+  "buff",
+  -2,
+  0,
+  ""
+ ],
+ "Tooth of Chiss-Goria": [
+  "a2192f48f4d2955480dd2f39af94d456b6661c913437a80bd0bdb43c96628ee6",
+  "activate",
+  "buff",
+  1,
+  0,
+  ""
+ ],
+ "Sidar Jabari": [
+  "ca549844f3a92b1d5ace84b552c8e0f9a2201eb20f5f56f7022ec11bc5341ce8",
+  "attack",
+  "tap",
+  0,
+  0,
+  ""
+ ],
+ "Soltari Trooper": [
+  "17ff2838054ec70c578d9beace555d044a58a8c92c6153489003f5b0ba15a606",
+  "attack",
+  "power",
+  1,
+  1,
+  ""
+ ],
+ "Soltari Champion": [
+  "76c8bd0f641475edd7ac862071d04f471d197e0c0363b0a5a81c71a041c284ad",
+  "attack",
+  "others",
+  1,
+  1,
+  ""
+ ],
+ "Jhessian Thief": [
+  "e18b7125e0c9151de99bd7f872e44c3fbf9e3f6aaf7a7d33c79aa416b60295fd",
+  "hit",
+  "draw",
+  1,
+  0,
+  ""
+ ],
+ "Stronghold Rats": [
+  "347a4206db934359e6828c4260fed2c81de6977bd281371513f42898619ca24c",
+  "hit",
+  "discardBoth",
+  1,
+  0,
+  ""
+ ],
+ "Battle Plan": [
+  "37ad6009512aa24983b76a786c3ef3c2c1daff742e8ca3ede17fd2e12407ac46",
+  "begin",
+  "buff",
+  2,
+  0,
+  ""
+ ],
+ "Benthic Djinn": [
+  "8faf2344b5b0cc9009001ae8055a279ecfd584812f7c58a9c9ed7027c372555f",
+  "upkeep",
+  "life",
+  -2,
+  0,
+  ""
+ ],
+ "Putrefax": [
+  "f971b9ef88d2c3567bb1d0dc6302f48ad6ac7c3868039fadaa15247133082795",
+  "end",
+  "die",
+  0,
+  0,
+  ""
+ ],
+ "Viashino Sandsprinter": [
+  "4f8863438f1f477123383a55faae07262a7648f70401745d084048ea5920fcf3",
+  "end",
+  "back",
+  0,
+  0,
+  ""
+ ],
+ "Taurean Mauler": [
+  "2152cdd1a0b398c28256ad3cf88ec5b951442bcdd492401915ce5ac66af02a43",
+  "enemySpell",
+  "count",
+  1,
+  0,
+  ""
+ ],
+ "Sol'kanar the Swamp King": [
+  "5e6531d24d33acd2260453ed957b0738dcf53bdc4d8c06c2b4d43f53844f3532",
+  "black",
+  "life",
+  1,
+  0,
+  ""
+ ],
+ "Patchwork Automaton": [
+  "9d5521ed5384a48dd9d41b097b5930b09f053d3f7213b1eea43b24770654d059",
+  "artifact",
+  "count",
+  1,
+  0,
+  ""
+ ],
+ "Barricade Breaker": [
+  "1c0f6f346a0d887a5b79decce77670f1613e033a90cea61e7d7bc191af348e4c",
+  "static",
+  "must",
+  0,
+  0,
+  ""
+ ],
+ "Battle-Mad Ronin": [
+  "e7ddc64b3631512e78272ad69e28e672b4d3ea29786011979a9c9d3eb39cf5d8",
+  "static",
+  "must",
+  0,
+  0,
+  ""
+ ],
+ "Dauthi Slayer": [
+  "15f4794ee04d1c427a3f09f4675f50a973955159b3402d2cdadad0b131d85382",
+  "static",
+  "must",
+  0,
+  0,
+  ""
+ ],
+ "Mage-Ring Bully": [
+  "c7cfd08cb2051793d38d02afa6c027ebf04bad2c90e200b615a31c8ee97f0687",
+  "static",
+  "must",
+  0,
+  0,
+  ""
+ ],
+ "Phyrexian Juggernaut": [
+  "efbf1eafca4fa8d6470ff3203b175f73d5c5b368b4ce7f2f93725803213a7481",
+  "static",
+  "must",
+  0,
+  0,
+  ""
+ ],
+ "Blighted Agent": [
+  "a296ef768fd280d4398f6010ac0e6dacc0e81241b5ab2b9a36097677debd5172",
+  "static",
+  "evade",
+  0,
+  0,
+  ""
+ ],
+ "Changeling Outcast": [
+  "d2059bfd06969e3676cb75a73feb0e9063193d0d4d6d9d79a9863d8537afc381",
+  "static",
+  "evade",
+  0,
+  0,
+  ""
+ ],
+ "Elusive Krasis": [
+  "cff6f864217725fa6172d4ca9c4a15ff4f02b22717bdf1492c5015c25ce3f48d",
+  "static",
+  "evade",
+  0,
+  0,
+  ""
+ ],
+ "Inkfathom Infiltrator": [
+  "e4d59ed8931fb4fba5b2636cdb0f38690d423c0535b4104281bf5e78a30f64b0",
+  "static",
+  "evade",
+  0,
+  0,
+  ""
+ ],
+ "Trelane, Squire of Gothos": [
+  "dba11405e4bbc06d715bda48473d5f58c7adeb4c32dae762e9e1efae41bcd9d1",
+  "static",
+  "evade",
+  0,
+  0,
+  ""
+ ],
+ "Fallen Askari": [
+  "d380c2dff24b682f072140e0121fde638775d09a929c11511045e7972a81b880",
+  "static",
+  "noBlock",
+  0,
+  0,
+  ""
+ ],
+ "Sightless Ghoul": [
+  "eae4b33c5fd20e5630e7bbf8138c79ab3fd3189fc10633d5fb71c7a198d20d96",
+  "static",
+  "noBlock",
+  0,
+  0,
+  ""
+ ],
+ "Maggot Therapy": [
+  "4fd9bf81b00c9ee99e051ccb6b555aa90482a99d9cef65b5fc7ce200cac0ee1c",
+  "aura",
+  "modify",
+  2,
+  -2,
+  ""
+ ],
+ "Riot Spikes": [
+  "26fd2ea4cbfe0bcd3c26c81e287301126236cb6c65db118bfdf5e37d78c2921f",
+  "aura",
+  "modify",
+  2,
+  -1,
+  ""
+ ],
+ "Sangrite Backlash": [
+  "13e8ef9a2505499b701387cc079637a3ae184e7452011dd542b91ac6e617a849",
+  "aura",
+  "modify",
+  3,
+  -3,
+  ""
+ ],
+ "Savage Hunger": [
+  "61aebc79f4b1b3cac35982dc0dd1d955545b25ae2de363351a2edc5b38e8be2d",
+  "aura",
+  "modify",
+  1,
+  0,
+  "Trample"
+ ],
+ "Sicken": [
+  "8836cdfe4606c9dc1d529cffd3f7b187a8c1d161d810559bbcea3c4969fcc01b",
+  "aura",
+  "modify",
+  -1,
+  -1,
+  ""
+ ],
+ "Torpor Dust": [
+  "06b2cfd1677f2867a55dcf82eefe7b5c75b5af3cb10505122b51cc25cf7030fd",
+  "aura",
+  "modify",
+  -3,
+  0,
+  ""
+ ],
+ "Diplomatic Immunity": [
+  "637f84e43f9dd94c0563df687bea23d468a0cf2c3328524b3c810e4b17e0702e",
+  "aura",
+  "modify",
+  0,
+  0,
+  "Shroud"
+ ],
+ "Angelsong": [
+  "d336f927f1af52349dfd700e61395d31b906654affa94899669130f43ead4fb1",
+  "spell",
+  "fog",
+  0,
+  0,
+  ""
+ ],
+ "Haze of Pollen": [
+  "768de572e7acc640a7a0d26684316fe0869abe548b3e704e1da0ec2d6bc70a98",
+  "spell",
+  "fog",
+  0,
+  0,
+  ""
+ ],
+ "Lull": [
+  "c115af49cf31833463c1f9cdd83e11f018c87f8f7786252d46080d23e86ba322",
+  "spell",
+  "fog",
+  0,
+  0,
+  ""
+ ],
+ "Pause for Reflection": [
+  "8a67e72f5adb51be04fb03c55e6fece2cf8d57829e5dd04c23a882c509483ffd",
+  "spell",
+  "fog",
+  0,
+  0,
+  ""
+ ],
+ "Claws of Wirewood": [
+  "c1bd8dcc41ecd3911e88f631092fd16df0584963c46465e78be44606bdcd13ec",
+  "spell",
+  "fogAir",
+  0,
+  0,
+  ""
+ ],
+ "Expunge": [
+  "0f152e9ff1bc152df9619112040150f97ccd45efdedaa31f3d69454f6ea68922",
+  "spell",
+  "remove",
+  0,
+  0,
+  ""
+ ],
+ "Beneath the Sands": [
+  "f7c20a0e1e206bec95e2ce4562054de824eada12d7f84e9febb62c4a844ea436",
+  "spell",
+  "search",
+  1,
+  0,
+  ""
+ ],
+ "Migration Path": [
+  "7e739219439b8528e8f415d33cf3960872d55a1af85a988e77cf9c6383a5f563",
+  "spell",
+  "search",
+  2,
+  0,
+  ""
+ ],
+ "Razaketh's Rite": [
+  "a013fac4e8927fa3f3d24a328781456bbdf2ebf4bc793964d9b6032543045164",
+  "spell",
+  "tutor",
+  0,
+  0,
+  ""
+ ],
+ "Into Thin Air": [
+  "30569f2f600d92ae21425eda9f252d53f4662d92dc6fcd6a6909b2cedacb5462",
+  "spell",
+  "bounce",
+  0,
+  0,
+  ""
+ ],
+ "Barrier Breach": [
+  "fac3c7bcb8fee53c15cb8fee754ab40af797665a4e4941cfac0a55d6fa84e127",
+  "spell",
+  "exile",
+  3,
+  0,
+  ""
+ ],
+ "Sylvan Reclamation": [
+  "0fdf256353347841d53633bc7088148569c9f57d6c16825561450bf861ec5159",
+  "spell",
+  "exile",
+  2,
+  0,
+  ""
+ ],
+ "Floodwaters": [
+  "bc785be285982730e9d3b2f1cb8f75965531aa24d6be70da27da7d6fcc5fb32d",
+  "spell",
+  "bounce",
+  2,
+  0,
+  ""
+ ],
+ "Infernal Rebirth": [
+  "0f311bef8260f2232401bf43a4562fd96fa2afbca4b511bb579fe0c180cc91b8",
+  "spell",
+  "return",
+  2,
+  0,
+  ""
+ ],
+ "Wander in Death": [
+  "e16b84581feda766a31f4930abead79517294719a293305892c51c75b3cc4ae8",
+  "spell",
+  "return",
+  2,
+  0,
+  ""
+ ],
+ "Unmake the Graves": [
+  "974bab21658654dcb81a4afe8ccbe1eb71bb27b422392717b073e18020c23ca5",
+  "spell",
+  "return",
+  2,
+  0,
+  ""
+ ],
+ "Unearth": [
+  "59bc6e7a1b235a6c74703ab7ee92c8904cb72de74284d2d2e438b0c3072188b8",
+  "spell",
+  "reanimate",
+  0,
+  0,
+  ""
+ ],
+ "Endless Obedience": [
+  "15124529bfd84e011fe4a50297ec689f99da44fa7c5f20088a201e30c3dc1959",
+  "spell",
+  "reanimate",
+  0,
+  0,
+  ""
+ ],
+ "Fade from Memory": [
+  "710c88497665aca0e6d55e9ece327327694c6899dcc8ee42c8fe9075f185455e",
+  "spell",
+  "exileGY",
+  0,
+  0,
+  ""
+ ],
+ "Plated Onslaught": [
+  "8c27df605390f018f37099fe665438528afd840b7c4150d8dd5c9ed383e84e44",
+  "spell",
+  "group",
+  2,
+  1,
+  ""
+ ],
+ "Pursue Glory": [
+  "364ebdab42d2651d9e04c6e64c0ec240054154bf23ed6856c3bf9e253ff322ba",
+  "spell",
+  "group",
+  2,
+  0,
+  ""
+ ],
+ "Appeal to Eirdu": [
+  "8db14ed6111c5f1fcfaf129340e75a929e4224e2041f62575761e0e6db3ad981",
+  "spell",
+  "convoke",
+  2,
+  1,
+  ""
+ ],
+ "Burning Sun's Fury": [
+  "34bb1b7bc45de084440f87344e738dc662f1cdf1320d0f5159c55784b1b58b6d",
+  "spell",
+  "convoke",
+  2,
+  0,
+  "Haste"
+ ],
+ "Bloodwater Entity": [
+  "4a38272abd95061eebcfd2b4b964418040984527a3e2b5330c4b9823d0f9ec09",
+  "entry",
+  "retrieveSpell",
+  1,
+  0,
+  ""
+ ],
+ "Shipwreck Dowser": [
+  "1a9bdc70d94feddcc6bf5e0b60d0ac9e2fa67e038fb34bdff5c4ede3c61126d9",
+  "entry",
+  "retrieveSpell",
+  1,
+  0,
+  ""
+ ],
+ "Dune Mover": [
+  "324b08df07f1a328d756447d2a5ef9eabbe2eb0792fa17d19d1de8865da4d1bd",
+  "entry",
+  "basicTop",
+  1,
+  0,
+  ""
+ ],
+ "Fogwalker": [
+  "fdfdf50455c3f2df8e7271a51dbd146d53a123d95439483ed3497c9333b21d97",
+  "entry",
+  "freeze",
+  1,
+  0,
+  ""
+ ],
+ "Graveshifter": [
+  "a1ca3cef25204cc4735ddfe133f1c784909a43101c0c407bb82b4cc6c37489f3",
+  "entry",
+  "retrieve",
+  1,
+  0,
+  ""
+ ],
+ "Nimraiser Paladin": [
+  "8cb9e7ef9b82309e0eb0d67132d2249e38f5ff73e04f391d53925010a2b3f011",
+  "entry",
+  "retrieve",
+  1,
+  0,
+  ""
+ ],
+ "Strixhaven Skycoach": [
+  "bb86b5eabb5578417eed12717a988fb6f8a74766ed5ea79debdee2c18c5bc427",
+  "entry",
+  "basicHand",
+  1,
+  0,
+  ""
+ ],
+ "Sun Ce, Young Conquerer": [
+  "c66e5cb0cd63d8b82a3399a67b1a95b2ff494a33e6987068bf494006b79b2513",
+  "entry",
+  "bounceOne",
+  1,
+  0,
+  ""
+ ],
+ "Yavimaya Granger": [
+  "c16175b00b1093450c36d0bf204f19cee59729214c7a4d6033c20195c6141970",
+  "entry",
+  "basicField",
+  1,
+  0,
+  ""
+ ],
+ "Apostle of Purifying Light": [
+  "b7ff5483bac71073c692a654ec20b997b6f0fd0bb36b373fda96106440813703",
+  "activate",
+  "exileCard",
+  0,
+  0,
+  ""
+ ],
+ "Sewerdreg": [
+  "e91db2759ea61c31787902865ae0635cfa146eb4db20b1fbc6f5ea91dd56c092",
+  "activate",
+  "exileCard",
+  0,
+  0,
+  ""
+ ],
+ "Barkform Harvester": [
+  "18f3e034ef3af69ca295ad0f6ff4bbf3c9a1a9f02ea1516a83f61b6481e06131",
+  "activate",
+  "bottomCard",
+  0,
+  0,
+  ""
+ ],
+ "Hoverstone Pilgrim": [
+  "17cdabe5bf7dbf9feb0c7a25a1ae79d052fd194b8c3565c22cb6fab7fb5e4126",
+  "activate",
+  "bottomCard",
+  0,
+  0,
+  ""
+ ],
+ "Basalt Gargoyle": [
+  "7fba53df9dfe4a703326be98158760bbd00b3cf9d1152e3dfeece52de7471feb",
+  "activate",
+  "power",
+  0,
+  1,
+  ""
+ ],
+ "Arnjlot's Ascent": [
+  "0c79e98d9280300cc31be6568bb2f80f86c6f73b665400c0fa7aa336f369abf5",
+  "activate",
+  "buff",
+  0,
+  0,
+  "Flying"
+ ],
+ "Rampaging Monument": [
+  "f70e5280eddbe0f3c7fc64691b00fb5c69a72214ab9a0ed19507468b7df4568f",
+  "multi",
+  "count",
+  1,
+  0,
+  ""
+ ],
+ "Firebreathing": [
+  "620d9b1186a5b940e69f830b47e6a2b65eaebfcd1d07826f6791a5912b797daf",
+  "aura",
+  "flame",
+  1,
+  0,
+  ""
+ ],
+ "Flowstone Blade": [
+  "7548286d8491195371c9553891f173a714bfb8e1a66147c80d6032fa8e44ed49",
+  "aura",
+  "flame",
+  1,
+  -1,
+  ""
+ ],
+ "Flowstone Embrace": [
+  "e0219b135d90fc2a7cc69c6010b2029e27c9b639e23d7933fcfcadacc481dd5c",
+  "aura",
+  "flame",
+  2,
+  -2,
+  ""
+ ],
+ "Soul Kiss": [
+  "6a523278aa6e0e59c362b09157f5a95e9f7427b75321cf144c1417e476ebf550",
+  "aura",
+  "flame",
+  2,
+  2,
+  ""
+ ],
+ "Curse of Chains": [
+  "2c30e6e86adc011edf38b1e309fa35f9bf8c1af384d52f6e851620313374c99e",
+  "aura",
+  "chains",
+  0,
+  0,
+  ""
+ ],
+ "Black Ward": [
+  "359d07a4cf961991cfe04fcc45ff093bbef2cd66013010c46d0a6d171c45c265",
+  "aura",
+  "protection",
+  0,
+  0,
+  "Black"
+ ],
+ "Red Ward": [
+  "19173fc56dc668e58210bdbf68c97df94935970d15a81154fd0bc1affb3f691d",
+  "aura",
+  "protection",
+  0,
+  0,
+  "Red"
+ ],
+ "Yavimaya's Embrace": [
+  "cfdec6503378aaec37bc44a2452834434d1f09b9d3edc88b86b5f9773c85263d",
+  "aura",
+  "control",
+  2,
+  2,
+  "Trample"
+ ],
+ "Marchesa's Infiltrator": [
+  "34e15fd40e7a529ba2c60eb0fe6fbf496bad871e9c901a3a4103497c45e16c6f",
+  "hit",
+  "draw",
+  1,
+  0,
+  ""
+ ],
+ "Kuldotha Ringleader": [
+  "7fe1baaf8bb2d2b4d6b01f2f303e841972c7a29e27bd5e56c33ec90f44d03f16",
+  "static",
+  "must",
+  0,
+  0,
+  ""
+ ],
+ "Claws Out": [
+  "7f4dfe4892dbd627f2d49a2b70744bf9950ba6b6bf2411b7ebb6d310c00f634e",
+  "spell",
+  "group",
+  2,
+  2,
+  ""
+ ],
+ "Essence Fracture": [
+  "42cdf86753181eecfc16eb389c24554105c2bfc4b534a795881ddf13de33f4b8",
+  "spell",
+  "bounce",
+  2,
+  0,
+  ""
+ ],
+ "Improvised Armor": [
+  "a385b6c388ebe17d4a26de996d11e70029c05f9ff2f59418438394a7c7bc8c28",
+  "aura",
+  "modify",
+  2,
+  5,
+  ""
+ ]
+}

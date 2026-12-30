@@ -17,17 +17,17 @@ public static class NativeAbilityParagraphValidation
         string language=GamePreferences.Language;
         var lines=new List<string>();int failures=0;
         void Check(bool ok,string name){lines.Add((ok?"PASS ":"FAIL ")+name);if(!ok)failures++;}
-        var go=new GameObject("NativeAbilityParagraphValidation");var ui=go.AddComponent<ForgeBattlefieldController>();ui.enabled=false;
-        var catalog=(Dictionary<string,CardDefinition>)typeof(ForgeBattlefieldController).GetField("catalog",Private).GetValue(ui);
-        foreach(var c in CardDatabaseRepository.LoadAll())if(!c.forgeAmbiguous)catalog.TryAdd(c.PrintingKey,c);
-        var ability=typeof(ForgeBattlefieldController).GetMethod("AbilityEffectText",Private);
-        var printed=typeof(ForgeBattlefieldController).GetMethod("PrintedRuleText",Private);
+        var go=new GameObject("NativeAbilityParagraphValidation");var ui=go.AddComponent<BattlefieldController>();ui.enabled=false;
+        var catalog=(Dictionary<string,CardDefinition>)typeof(BattlefieldController).GetField("catalog",Private).GetValue(ui);
+        foreach(var c in CardDatabaseRepository.LoadAll())if(!c.printingAmbiguous)catalog.TryAdd(c.PrintingKey,c);
+        var ability=typeof(BattlefieldController).GetMethod("AbilityEffectText",Private);
+        var printed=typeof(BattlefieldController).GetMethod("PrintedRuleText",Private);
         const string effect="Choose target artifact card in your graveyard. You may cast that card this turn.";
-        var source=new ForgeCardView{id=123,name="Emry, Lurker of the Loch",originalName="Emry, Lurker of the Loch",printingKey="BRC/81",zone="Battlefield"};
+        var source=new DuelCardView{id=123,name="Emry, Lurker of the Loch",originalName="Emry, Lurker of the Loch",printingKey="BRC/81",zone="Battlefield"};
         string expected=language=="zh-CN"?"选择目标在你坟墓场中的神器牌。本回合中，你可以施放该牌。":language=="ja-JP"?"あなたの墓地にあるアーティファクト・カード１枚を対象とする。このターン、あなたはそのカードを唱えてもよい。":effect;
         string Display(string description,bool recipe=true){
-            var item=new ForgeStackItem{source=source,description=description,rulesText=recipe?effect:null,rulesSource=recipe?source:null,kind="activated"};
-            typeof(ForgeBattlefieldController).GetField("view",Private).SetValue(ui,new ForgeSeatView{stackItems=new[]{item}});
+            var item=new DuelStackItem{source=source,description=description,rulesText=recipe?effect:null,rulesSource=recipe?source:null,kind="activated"};
+            typeof(BattlefieldController).GetField("view",Private).SetValue(ui,new DuelSeatView{stackItems=new[]{item}});
             string before=JsonUtility.ToJson(item);string result=(string)ability.Invoke(ui,new object[]{source,description});
             Check(JsonUtility.ToJson(item)==before,"Formatter preserves native fields");return result;
         }
@@ -51,11 +51,11 @@ public static class NativeAbilityParagraphValidation
                 Check(wrapped[3]!=original[3],"Visual wrapping fixture changes the localized paragraph");
                 try{
                     translations[source.name]=wrapped;
-                    ((Dictionary<string,string>)typeof(ForgeBattlefieldController).GetField("printedRuleCache",Private).GetValue(ui)).Clear();
+                    ((Dictionary<string,string>)typeof(BattlefieldController).GetField("printedRuleCache",Private).GetValue(ui)).Clear();
                     Check(Display("{T}: "+effect).Replace("\n","").Contains(expected),"Localized visual line breaks do not break the activation binding");
                 }finally{
                     translations[source.name]=original;
-                    ((Dictionary<string,string>)typeof(ForgeBattlefieldController).GetField("printedRuleCache",Private).GetValue(ui)).Clear();
+                    ((Dictionary<string,string>)typeof(BattlefieldController).GetField("printedRuleCache",Private).GetValue(ui)).Clear();
                 }
             }
             foreach(string message in new[]{

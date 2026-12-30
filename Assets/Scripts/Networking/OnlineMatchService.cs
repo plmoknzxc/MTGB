@@ -22,6 +22,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     // exhaust during ordinary action/resync bursts; leave room for both views.
     internal const int TransportPacketQueueCapacity = 2048;
     private const double ActionTimeoutSeconds = 10d;
+    private readonly Dictionary<ulong, OnlineStateStream> outgoingViews = new();
+    private readonly OnlineStateStream incomingView = new();
     private const double ReconnectGraceSeconds = 30d;
     private const double ReconnectRetrySeconds = 2d;
     private const double LobbyLeaseSeconds = 15d; // 客户端心跳 10s/次，15s 无消息视为已消失
@@ -78,6 +80,15 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     }
 
     private readonly OnlineRoomRegistry roomRegistry = new OnlineRoomRegistry();
+#if UNITY_EDITOR
+    internal string validationHistoryDirectory;
+    internal bool? ValidationSaEngine(string id)
+    {
+        if (string.IsNullOrEmpty(id)) return null;
+        if (localAiSession?.MatchId == id) return localAiSession.IsSa;
+        return SessionRooms().FirstOrDefault(r => r.match?.MatchId == id)?.match?.IsSa;
+    }
+#endif
     private readonly Dictionary<ulong, ClientLocation> clientLocations = new Dictionary<ulong, ClientLocation>();
     private readonly OnlineMessageGuard messageGuard = new OnlineMessageGuard();
     private readonly OnlineClientActionGate actionGate = new OnlineClientActionGate();
@@ -86,7 +97,11 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private UnityTransport transport;
     private OnlineContentManifest localManifest;
     private OnlineRoomConfig requestedRoomConfig = new OnlineRoomConfig();
-    public OnlinePlayerViewState ForgeView { get; private set; }
+    private bool serverDraftAbilities, serverDraftAgendas;
+
+    private static bool NeedsDraftAgendas(OnlineRoomConfig config) =>
+        config?.formatId == "draft" && config.sealedBoosters?.Any(SealedPool.IsConspiracy) == true;
+    public OnlinePlayerViewState DuelView { get; private set; }
     private bool handlersRegistered;
     private long nextRequestId = 1;
     private string currentProfileId = "default";
@@ -111,7 +126,18 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         bool developmentClient = ShouldAutoStartNetworkClient(playerName, HasArgument("-mtgb-client"));
         if (HasArgument("-mtgb-server") || developmentServer)
         {
-            if (HasArgument("-mtgb-server")) Application.targetFrameRate = 30;
+            if (HasArgument("-mtgb-server"))
+            {
+                Application.targetFrameRate = 30;
+                // Use the same platform path, executable access and index check as a live match.
+                // A broken dedicated install must not advertise an unplayable lobby.
+                if (!VerifySaWorker())
+                {
+                    Debug.LogError("[SA-STARTUP] 对局程序不可用。请检查执行权限、印刷表和程序版本。" + SaWorkerPath);
+                    Application.Quit(1);
+                    return;
+                }
+            }
             if (preparedMainEditorServer)
             {
                 PlayerPrefs.DeleteKey(DevelopmentServerFlag);
@@ -242,7 +268,9 @@ public sealed partial class OnlineMatchService : MonoBehaviour
                 roomDirectory.Pump(directorySnapshot);
             }
             UpdateServerConnections(now);
-            UpdateForgeSessions();
+            UpdateMatchSessions();
+            AdmitMatches(now);
+            OnlineMatchSession.ReleaseIdleCatalog(now);
         }
         if (IsConnected && networkManager is { IsListening: true } && now >= nextHeartbeatAt)
         {
@@ -258,17 +286,28 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             SetStatus("服务器确认超时，正在请求权威状态。");
             SendToServer(OnlineProtocol.RequestResync, new OnlineHashReportMessage
             {
-                appliedSequence = ForgeView?.appliedSequence ?? 0,
-                stateHash = ForgeView?.viewHash ?? string.Empty
+                appliedSequence = DuelView?.appliedSequence ?? 0,
+                stateHash = DuelView?.viewHash ?? string.Empty
             });
         }
     }
+
+    // Keep private integration runs off LAN discovery as well as the public game and query ports.
+#if UNITY_EDITOR
+    internal bool validationLoopback;
+#endif
+    private bool LoopbackServer =>
+#if UNITY_EDITOR
+        validationLoopback ||
+#endif
+        HasArgument("-mtgb-loopback") &&
+        (HasArgument("-mtgb-server") || HasArgument("-forge-smoke") || HasArgument("-forge-boundaries"));
 
     public bool StartDedicatedServer(ushort port = DefaultPort)
     {
         connectedToLanHost = false;
         localManifest = OnlineContentManifest.Build();
-        if (!CreateNetworkManager("0.0.0.0", port, true)) return false;
+        if (!CreateNetworkManager(LoopbackServer ? "127.0.0.1" : "0.0.0.0", port, true)) return false;
         RegisterNetworkCallbacks();
         bool started = networkManager.StartServer();
         if (!started) Shutdown();
@@ -361,7 +400,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     public void Disconnect()
     {
         if(LocalSeat>0 && (!HasLimitedSeat || IsHost ||
-            LobbyState?.players?.Any(p => p.seat != LocalSeat && p.connected && !p.isAi) != true))
+            LobbyState?.tableSeat <= 0 && LobbyState?.players?.Any(p => p.seat != LocalSeat && p.connected && !p.isAi) != true))
             OnlineClientProfileStore.SaveReconnectToken(currentProfileId,string.Empty,currentRoomId);
         lobbyConnectDeadline = 0;
         pendingLobbyDisconnect = false;
@@ -468,7 +507,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             EnableSceneManagement = false,
             ConnectionApproval = false
         };
-        transport.SetConnectionData(address, port, server ? "0.0.0.0" : null);
+        var listenAddress = LoopbackServer ? "127.0.0.1" : "0.0.0.0";
+        transport.SetConnectionData(address, port, server ? listenAddress : null);
         return true;
     }
 
@@ -523,6 +563,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         OnlineClientProfile profile = OnlineClientProfileStore.Load(currentProfileId);
         return new OnlineHelloMessage
         {
+            supportsStateDelta = true,
+            supportsDraftAbilities=true, supportsPublicTable=true, supportsDraftAgendas=true,
             displayName = NormalizeDisplayName(profile.displayName),
             avatarId = GamePreferences.AvatarId,
             roomAction=reconnectingMatch?"join":requestedRoomAction,
@@ -532,8 +574,9 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             supportsFourSeats = true,
             supportsCommanderEvents = true,
             supportsVariantNoBanlist = true, supportsExpandedSealed = true,
-            supportsOmniscienceDraft=true, supportsCubePools=true, supportsMixedDraft=true, supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
+            supportsDraftPod=true, supportsRochesterDraft=true, supportsOmniscienceDraft=true, supportsCubePools=true, supportsMixedDraft=true, supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
             manifest = localManifest,
+            supportsCommanderDraft = true,
             requestedRoomConfig = CloneRoomConfig(requestedRoomConfig)
         };
     }
@@ -543,12 +586,15 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         if (IsServer)
         {
             messageGuard.Remove(clientId);
+            outgoingViews.Remove(clientId);
             if (!clientLocations.TryGetValue(clientId, out ClientLocation location)) return;
             clientLocations.Remove(clientId);
             if (!roomRegistry.TryGet(location.roomId, out OnlineRoomState room)
                 || !room.members.TryGetValue(location.seat, out OnlineRoomMember member)) return;
+            if (!member.IsSpectator) CancelStart(room);
             member.connected = false;
-            member.sceneReady = false;
+            member.sceneReady = member.syncConfirmationPending = false;
+            FlushSceneConfirmations(room);
             member.disconnectedAt = Time.realtimeSinceStartupAsDouble;
             if (room.RetainsPlayers)
             {
@@ -558,6 +604,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             else
             {
                 ReleaseLobbySeat(room, member);
+                if (room.pod!=null) DisconnectPodSeat(room,member);
                 roomRegistry.RemoveIfEmpty(room.roomId);
             }
             BroadcastLobby(room);
@@ -633,8 +680,23 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         catch { envelope = null; }
         if (envelope == null || envelope.version != OnlineProtocol.Version)
         {
-            if (IsServer) RejectClient(senderClientId, "protocol-mismatch", "协议版本不一致。");
-            else SetStatus("服务器协议版本不兼容。");
+            if (IsServer)
+            {
+                // v23 discards an error sent in a v24 envelope. Only the
+                // rejection may use its envelope, never a welcome or state.
+                RejectClient(senderClientId, "protocol-mismatch", OnlineProtocol.UpdateRequired,
+                    envelope?.version == 23 ? 23 : OnlineProtocol.Version);
+            }
+            else
+            {
+                const string reason = "服务器协议版本不兼容，请确认客户端与服务器均已更新。";
+                SetStatus(reason, "protocol-mismatch");
+                if (!IsInMatch && !HasJoinedLobby)
+                {
+                    pendingLobbyDisconnect = true;
+                    pendingLobbyDisconnectReason = reason;
+                }
+            }
             return;
         }
         bool serverBound = IsServerBoundMessage(envelope.type);
@@ -666,7 +728,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         switch (type)
         {
             case OnlineProtocol.Hello:
+            case OnlineProtocol.DraftTable:
             case OnlineProtocol.DraftPick:
+            case OnlineProtocol.DraftPreview:
+            case OnlineProtocol.AdjustDraftSeats:
             case OnlineProtocol.SubmitDeck:
             case OnlineProtocol.ConfigureAi:
             case OnlineProtocol.SetOpeningSeat:
@@ -693,7 +758,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         switch (envelope.type)
         {
             case OnlineProtocol.Hello: HandleHello(clientId, Deserialize<OnlineHelloMessage>(envelope)); break;
+            case OnlineProtocol.DraftTable: HandleDraftTable(clientId,Deserialize<DraftTableCommand>(envelope)); break;
             case OnlineProtocol.DraftPick: HandleDraftPick(clientId,Deserialize<DraftChoice>(envelope)); break;
+            case OnlineProtocol.DraftPreview: HandleDraftPreview(clientId,Deserialize<DraftChoice>(envelope)); break;
+            case OnlineProtocol.AdjustDraftSeats: HandleDraftSeats(clientId,Deserialize<DraftSeatChange>(envelope)); break;
             case OnlineProtocol.SubmitDeck: HandleDeck(clientId, Deserialize<OnlineDeckMessage>(envelope)); break;
             case OnlineProtocol.ConfigureAi: HandleConfigureAi(clientId, Deserialize<OnlineAiMessage>(envelope)); break;
             case OnlineProtocol.SetOpeningSeat: HandleOpeningSeat(clientId, Deserialize<OnlinePlayDrawMessage>(envelope)); break;
@@ -714,7 +782,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             case OnlineProtocol.RequestResync: HandleResyncRequest(clientId); break;
             case OnlineProtocol.Concede: HandleConcede(clientId); break;
             case OnlineProtocol.LeaveReview:
-                if(TryGetMember(clientId,out var reviewRoom,out var reviewMember)){reviewMember.reviewing=false;BroadcastLobby(reviewRoom);}
+                HandleReviewExit(clientId);
                 break;
             case OnlineProtocol.Heartbeat:
                 Send(clientId, OnlineProtocol.HeartbeatAck, Deserialize<OnlineHeartbeatMessage>(envelope));
@@ -728,6 +796,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if(ValidationDropClientEnvelope?.Invoke(this,envelope)==true)return;
 #endif
+        if (OnlineStateStreamBoundary(envelope.type)) incomingView.Reset();
         switch (envelope.type)
         {
             case OnlineProtocol.DraftHand: ReceiveDraft(Deserialize<PrivateDraftUpdate>(envelope)); break;
@@ -735,15 +804,37 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             case OnlineProtocol.ReplayChunk: ReceiveReplay(Deserialize<OnlineReplayChunk>(envelope)); break;
             case OnlineProtocol.Lobby:
                 LobbyState = Deserialize<OnlineLobbyState>(envelope);
+                // A join/reconnect may not know the recipe until the first lobby update.
+                if (!serverDraftAgendas && NeedsDraftAgendas(LobbyState?.config)) {
+                    Disconnect(); SetStatus("服务器需要更新才能使用诡局牌。"); return;
+                }
+                if (!serverDraftAbilities && LimitedDraft.NeedsDraftAbilities(LobbyState?.config?.formatId,LobbyState?.config?.sealedBoosters)) {
+                    Disconnect(); SetStatus("服务器需要更新才能使用轮抓异能。"); return;
+                }
+                if(LobbyState.pod?.seat>0 || LobbyState.tableSeat>0) {
+                    LocalSeat=LobbyState.tableSeat>0 ? LobbyState.tableSeat : LobbyState.pod.seat;
+                    localPlayerCapacity=LobbyState.config.PlayerCapacity;
+                    OnlinePlayerContext.SetLocalPlayer(IsSpectator || LocalSeat>4 ? 1 : LocalSeat);
+                }
+                if(leavingDraftWatch && LobbyState.pod?.seat>0) {
+                    leavingDraftWatch=false;
+                    IsInMatch=false;
+                    matchId=string.Empty;
+                    ClearEndReview();
+                    DuelView=null;
+                    actionGate.SetConnected(false);
+                    UnityEngine.SceneManagement.SceneManager.LoadScene(MainSceneName);
+                }
                 ObserveAiLobby(LobbyState);
                 if(EndReview!=null&&LobbyState?.series!=null)EndReview.series=CloneSeriesState(LobbyState.series);
                 if(!string.IsNullOrEmpty(LobbyState?.series?.completionReason))SetStatus(LobbyState.series.completionReason);
                 LobbyChanged?.Invoke(LobbyState);
-                if(HasJoinedLobby && LobbyState.playDrawChooserSeat>0){IsPreparingMatch=true;ForgeBattlefieldController.Open(this);}
+                if(HasJoinedLobby && LobbyState.playDrawChooserSeat>0){IsPreparingMatch=true;BattlefieldController.Open(this);}
                 else if(IsPreparingMatch && (LobbyState?.players?.Count(p=>p.seat<=localPlayerCapacity&&p.connected&&p.ready)??0)<localPlayerCapacity)IsPreparingMatch=false;
                 break;
             case OnlineProtocol.StartMatch: BeginClientMatch(Deserialize<OnlineStartMatchMessage>(envelope)); break;
-            case OnlineProtocol.StateUpdate: ApplyStateUpdate(Deserialize<OnlineStateUpdateMessage>(envelope)); break;
+            case OnlineProtocol.StateDelta:
+            case OnlineProtocol.StateUpdate: ReceiveState(envelope); break;
             case OnlineProtocol.ActionRejected:
                 OnlineErrorMessage rejected = Deserialize<OnlineErrorMessage>(envelope);
                 actionGate.CompleteSubmit(rejected?.requestId ?? 0);
@@ -767,7 +858,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
                 automaticReconnectEnabled = false;
                 clientReconnectWindow.Reset();
                 matchId = string.Empty;
-                ForgeView = ended?.finalView ?? ForgeView;
+                DuelView = ended?.finalView ?? DuelView;
                 BeginEndReview(ended);
                 if (ended?.series != null)
                 {
@@ -780,7 +871,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
                 NotifyInteractionStateChanged();
                 MatchEnded?.Invoke(ended);
                 SetStatus(ended?.reason ?? "对局结束。");
-                if(IsSpectator&&ended?.finalView!=null&&!ForgeBattlefieldController.IsBattlefieldSceneActive)ForgeBattlefieldController.Open(this);
+                if(IsSpectator&&ended?.finalView!=null&&!BattlefieldController.IsBattlefieldSceneActive)BattlefieldController.Open(this);
                 break;
             case OnlineProtocol.Error:
                 OnlineErrorMessage protocolError = Deserialize<OnlineErrorMessage>(envelope);
@@ -817,13 +908,24 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private void HandleWelcome(OnlineWelcomeMessage welcome)
     {
         if (welcome == null) return;
+        serverDraftAbilities=welcome.supportsDraftAbilities;
+        serverDraftAgendas=welcome.supportsDraftAgendas;
+        if (requestedRoomAction == "create" &&
+            (!welcome.supportsPublicTable && !string.IsNullOrEmpty(requestedRoomConfig?.publicTable) ||
+             !serverDraftAgendas && NeedsDraftAgendas(requestedRoomConfig))) {
+            Disconnect(); SetStatus("此玩法需要更新服务器。"); return;
+        }
+        if (!serverDraftAbilities && requestedRoomAction=="create" &&
+            LimitedDraft.NeedsDraftAbilities(requestedRoomConfig?.formatId,requestedRoomConfig?.sealedBoosters)) {
+            Disconnect(); SetStatus("服务器需要更新才能使用轮抓异能。"); return;
+        }
         if (localManifest != null && !localManifest.IsCompatibleWith(welcome.manifest, out string error))
         {
             SetStatus(error);
             Disconnect();
             return;
         }
-        if (requestedRoomConfig?.PlayerCapacity == 4 && requestedRoomAction == "create" && welcome.playerCapacity != 4)
+        if (requestedRoomConfig?.draftPod != true && requestedRoomConfig?.PlayerCapacity == 4 && requestedRoomAction == "create" && welcome.playerCapacity != 4)
         {
             Disconnect();
             SetStatus("服务器尚不支持四人房间。");
@@ -832,6 +934,14 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         if (requestedRoomAction == "create" && requestedRoomConfig?.formatId is ("duelcommander" or "brawl")
             && requestedRoomConfig.noCommanderBanlist && !welcome.supportsVariantNoBanlist) {
             Disconnect(); SetStatus("服务器需要更新才能建立双人指挥官 N/A 房间。"); return;
+        }
+        if (!welcome.supportsCommanderDraft && (welcome.roomFormat == LimitedDraft.Commander ||
+            requestedRoomAction == "create" && requestedRoomConfig?.formatId == LimitedDraft.Commander)) {
+            Disconnect(); SetStatus("指挥官轮抓需要新版服务器。"); return;
+        }
+        if (!welcome.supportsRochesterDraft && (LimitedDraft.IsRochester(welcome.roomFormat) ||
+            requestedRoomAction == "create" && LimitedDraft.IsRochester(requestedRoomConfig?.formatId))) {
+            Disconnect(); SetStatus("罗彻斯特轮抽房间需要更新服务器。"); return;
         }
         if (requestedRoomAction == "create" && requestedRoomConfig?.formatId == LimitedDraft.Omniscience && !welcome.supportsOmniscienceDraft) {
             Disconnect(); SetStatus("建立全知全能轮抓房间需要更新服务器。"); return;
@@ -844,21 +954,25 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         var receivedPool = welcome.sealedPool;
         string roomFormat = !string.IsNullOrEmpty(welcome.roomFormat) ? welcome.roomFormat :
             requestedRoomAction == "create" ? requestedRoomConfig?.formatId : receivedPool?.format;
-        bool drafting = LimitedDraft.IsDraft(roomFormat);
+        // A reconnecting host rejoins the child battle as a player, but keeps
+        // the original draft pool and registration for their return to the pod.
+        string poolFormat = welcome.resumingMatch && roomFormat=="commander" && receivedPool?.format==LimitedDraft.Commander
+            ? LimitedDraft.Commander : roomFormat;
+        bool drafting = LimitedDraft.IsDraft(poolFormat);
         if (requestedRoomAction == "create" && LimitedDraft.IsDraft(requestedRoomConfig?.formatId)
-            && roomFormat != requestedRoomConfig.formatId) {
+            && poolFormat != requestedRoomConfig.formatId) {
             Disconnect(); SetStatus("服务器需要更新才能建立所选的轮抓房间。"); return;
         }
-        if (drafting && !welcome.supportsDraft) { Disconnect(); SetStatus("此轮抓房间需要新版服务器。"); return; }
-        bool expectsPool = (!drafting || receivedPool?.opened?.Length > 0) && welcome.seat <= welcome.playerCapacity && SealedPool.Supports(roomFormat);
+        if (drafting && (!welcome.supportsDraft || requestedRoomConfig?.draftPod==true && !welcome.supportsDraftPod)) { Disconnect(); SetStatus("此轮抓房间需要新版服务器。"); return; }
+        bool expectsPool = (!drafting || receivedPool?.opened?.Length > 0) && welcome.seat <= welcome.playerCapacity && SealedPool.Supports(poolFormat);
         LocalSealedPool = expectsPool ? receivedPool : null;
-        if (expectsPool && (receivedPool == null || receivedPool.format != roomFormat || !receivedPool.HasValidPackList())) {
+        if (expectsPool && (receivedPool == null || receivedPool.format != poolFormat || !receivedPool.HasValidPackList())) {
             Disconnect();
             SetStatus("收到的现开牌池与补充包配置不符，请重新连接房间。");
             return;
         }
         if (drafting || LocalSealedPool != null || welcome.seat > welcome.playerCapacity) clientRegisteredDeck = null;
-        localPlayerCapacity = welcome.playerCapacity == 4 ? 4 : 2;
+        localPlayerCapacity = drafting && LimitedDraft.ValidSeats(welcome.playerCapacity) ? welcome.playerCapacity : welcome.playerCapacity == 4 ? 4 : 2;
         if(requestedRoomAction=="create" && (requestedRoomConfig?.twoHeadedGiant==true || requestedRoomConfig?.planechase==true) && !welcome.supportsTableVariants) { Disconnect(); SetStatus("服务器需要更新才能开启所选玩法。"); return; }
         if(requestedRoomAction=="create" && requestedRoomConfig?.UsesCommanderEventSettings==true && (!welcome.supportsCommanderEvents || (OnlineRoomConfig.IsSeriesParty(requestedRoomConfig.commanderEvent) && !welcome.supportsSeriesParties) || (OnlineRoomConfig.IsQuestParty(requestedRoomConfig.commanderEvent) && !welcome.supportsQuestParties) ||
             (requestedRoomConfig.commanderEvent==OnlineRoomConfig.Nauctis && !welcome.supportsNauctis))) {
@@ -873,7 +987,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         if(welcome.ownDeck!=null&&!IsSpectator)clientRegisteredDeck=CloneDeck(welcome.ownDeck);
         connectedToLanHost = welcome.lanHosted;
         currentRoomId = OnlineRoomRegistry.NormalizeRoomId(welcome.roomId);
-        OnlinePlayerContext.SetLocalPlayer(IsSpectator ? 1 : LocalSeat);
+        OnlinePlayerContext.SetLocalPlayer(IsSpectator || LocalSeat>4 ? 1 : LocalSeat);
         if (!string.IsNullOrEmpty(welcome.reconnectToken))
             OnlineClientProfileStore.SaveReconnectToken(currentProfileId, welcome.reconnectToken, currentRoomId);
         if (welcome.resumingMatch)
@@ -914,6 +1028,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             RejectClient(clientId, "reconnect-rejected", "重连房间不存在或令牌已失效。");
             return;
         }
+        if (!roomExisted && hello.requestedRoomConfig?.formatId==LimitedDraft.Commander &&
+            hello.requestedRoomConfig.draftSeats is not (4 or 8)) {
+            RejectClient(clientId,"draft-settings","指挥官轮抓请选择 4 或 8 个席位。"); return;
+        }
         if (!roomExisted && LimitedDraft.IsDraft(hello.requestedRoomConfig?.formatId) &&
             (!hello.supportsDraft || !LimitedDraft.ValidProduct(hello.requestedRoomConfig.formatId,hello.requestedRoomConfig.sealedBoosters))) {
             RejectClient(clientId,"draft-settings","轮抓需要支持抓牌的客户端和有效的牌池。"); return;
@@ -931,14 +1049,30 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         {
             room.config = SanitizeRoomConfig(hello.requestedRoomConfig);
             room.config.skipDeckCheck = !SealedPool.Supports(room.config.formatId) && networkManager.IsHost && hello.requestedRoomConfig?.skipDeckCheck == true;
+            if (!SaRoomTable.TryApply(hello.requestedRoomConfig, room.config, out string tableError)) {
+                roomRegistry.RemoveIfEmpty(room.roomId);
+                RejectClient(clientId, "table-settings", tableError);
+                return;
+            }
             room.series.Reset(room.config.bestOf);
             if (LimitedDraft.IsDraft(room.config.formatId)) {
-                try { room.draft=new LimitedDraft(room.config.formatId,room.config.sealedBoosters,room.config.draftDoublePick,true); }
+                try { room.draft=new LimitedDraft(room.config.formatId,room.config.sealedBoosters,room.config.draftDoublePick,true,draftSeats:room.config.draftSeats);
+                if(room.config.draftPod){room.config.draftSeats=room.draft.Seats;room.pod=new DraftPod();}
+            }
                 catch(Exception ex) { roomRegistry.RemoveIfEmpty(room.roomId); RejectClient(clientId,"draft-pool",ex.Message);return; }
             }
         }
-        if(room.draft != null && (!hello.supportsDraft || room.config.formatId == LimitedDraft.Omniscience && !hello.supportsOmniscienceDraft || room.config.sealedBoosters.Length > 1 && !hello.supportsMixedDraft
-            || room.config.formatId=="cube" && room.config.sealedBoosters[0]!=LimitedDraft.CubeName && !hello.supportsCubePools)){
+        if ((!hello.supportsPublicTable && !string.IsNullOrEmpty(room.config.publicTable)) ||
+            (!hello.supportsDraftAgendas && NeedsDraftAgendas(room.config))) {
+            roomRegistry.RemoveIfEmpty(room.roomId);
+            RejectClient(clientId, "table-version", "请更新客户端后再进入此房间。");
+            return;
+        }
+        if(room.draft != null && (!hello.supportsDraftAbilities && LimitedDraft.NeedsDraftAbilities(room.config.formatId,room.config.sealedBoosters)
+            || room.config.formatId==LimitedDraft.Commander && (!hello.supportsCommanderDraft || !hello.supportsFourSeats)
+            || room.pod!=null && !hello.supportsDraftPod || !hello.supportsDraft || LimitedDraft.IsRochester(room.config.formatId) && !hello.supportsRochesterDraft
+            || room.config.formatId == LimitedDraft.Omniscience && !hello.supportsOmniscienceDraft || room.config.sealedBoosters.Length > 1 && !hello.supportsMixedDraft
+            || LimitedDraft.IsCube(room.config.formatId) && room.config.sealedBoosters[0]!=LimitedDraft.CubeName && !hello.supportsCubePools)){
             roomRegistry.RemoveIfEmpty(room.roomId);
             RejectClient(clientId,"draft-version","进入轮抓房间需要更新客户端。");return;
         }
@@ -997,6 +1131,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
                 if (!roomRegistry.TryGet(room.roomId, out room)) return;
             }
             int seat = !room.SpectatorOnly && hello.roomAction != "spectate" ? room.FreePlayerSeat() : 0;
+            if(room.pod!=null && (seat==0 || room.draft.Started)) {
+                roomRegistry.RemoveIfEmpty(room.roomId);
+                RejectClient(clientId,"room-full",room.draft.Started?"轮抓已开始，只能返回自己的席位。":"轮抓席位已满。");return;
+            }
             if (seat == 0) seat = Enumerable.Range(room.config.PlayerCapacity + 1, 32).FirstOrDefault(s => !room.members.ContainsKey(s));
             if (seat == 0) { RejectClient(clientId, "room-full", "观战席已满。"); return; }
             member = new OnlineRoomMember { seat = seat, playerCapacity = room.config.PlayerCapacity, reconnectToken = Guid.NewGuid().ToString("N") };
@@ -1020,25 +1158,43 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         member.reconnectWindow.Reset();
         if (room.hostSeat == 0) room.hostSeat = member.seat;
         clientLocations[clientId] = new ClientLocation { roomId = room.roomId, seat = member.seat };
+        if (hello.supportsStateDelta) outgoingViews[clientId] = new OnlineStateStream();
+        else outgoingViews.Remove(clientId);
+        string credential=member.reconnectToken;
+        var parentRoom=room;
+        if(member.table!=null) {
+            room=member.table;
+            member=Proxy(member);
+            member.connected=true;
+            member.reviewing=false;
+            member.clientId=clientId;
+            member.reconnectWindow.Reset();
+            member.restoring=resuming=room.match!=null;
+        }
         Send(clientId, OnlineProtocol.Welcome, new OnlineWelcomeMessage
         {
+            supportsDraftAbilities=true, supportsPublicTable=true, supportsDraftAgendas=true,
             seat = member.seat, playerCapacity = room.config.PlayerCapacity,
             roomFormat = room.config.formatId,
             supportsVariantNoBanlist = true, supportsExpandedSealed = true,
             supportsCommanderEvents = true,
-            supportsOmniscienceDraft=true, supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
-            reconnectToken = member.reconnectToken,
+            supportsDraftPod=true, supportsRochesterDraft=true, supportsOmniscienceDraft=true, supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis = true, supportsSeriesParties = true, supportsQuestParties=true,
+            supportsCommanderDraft = true,
+            reconnectToken = credential,
             serverName = Application.productName,
             resumingMatch = resuming,
             lastRequestId = member.requestGate.LastRequestId,
             sealedPool = member.IsSpectator ? null : member.sealedPool,
-            ownDeck = member.IsSpectator ? null : CloneDeck(member.deck),
+            ownDeck = member.IsSpectator ? null : CloneDeck(room.config.commanderDraft ? member.origin?.deck : member.deck),
             lanHosted = IsHost,
             roomId = room.roomId,
             manifest = localManifest
         });
         BroadcastLobby(room);
-        if (room.draft != null && !room.draft.Finished) SendDraftHands(room);
+        if(parentRoom!=room) BroadcastLobby(parentRoom);
+        if(room.pod!=null) {
+            if(room.draft.Started && !room.draft.Finished) UpdateParticipants(room);
+        } else if (room.draft != null && !room.draft.Finished) SendDraftHands(room);
         if (resuming || (member.IsSpectator && room.match != null)) SendStartMatch(room, member);
         else if(member.IsSpectator&&room.publicReview!=null&&room.SpectatorOnly) {
             var review=room.SpectatorReview(member.seat);
@@ -1052,8 +1208,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private async void HandleDeck(ulong clientId, OnlineDeckMessage message)
     {
         if (!TryGetMember(clientId, out OnlineRoomState room, out OnlineRoomMember member) || room.match != null || member.IsSpectator) return;
+        if(room.pod!=null && (!room.draft.Finished || room.pod.Busy(member)) || room.draftParent!=null && !room.series.betweenGames)return;
         long check=++companionDeckCheckSequence;companionDeckChecks[clientId]=check;companionPendingReady.Remove(clientId);
         // A following SetReady must refer to this submission, even if an older deck was accepted.
+        CancelStart(room);
         member.deckAwaitingAcceptance = true;
         member.ready = false;
         if(message?.deck!=null)message.deck.format=room.config.formatId;
@@ -1101,7 +1259,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         if(!room.config.skipDeckCheck && DeckCompanion.Has(message.deck)){
             BroadcastLobby(room);
             DeckCompanionInspector.Result result;
-            try{result=await DeckCompanionInspector.Inspect(message.deck);}catch(Exception){result=new DeckCompanionInspector.Result{error="engine"};}
+            try{result=await DeckCompanionInspector.Inspect(message.deck, room.config.formatId);}catch(Exception){result=new DeckCompanionInspector.Result{error="engine"};}
             if(this==null||!companionDeckChecks.TryGetValue(clientId,out long latest)||latest!=check)return;
             if(!TryGetMember(clientId,out var currentRoom,out var currentMember)||currentRoom!=room||currentMember!=member||room.match!=null){companionDeckChecks.Remove(clientId);companionPendingReady.Remove(clientId);return;}
             if(result.error!=null||!result.Allows(message.deck)){
@@ -1113,6 +1271,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         member.deck = CloneDeck(message.deck);
         member.deckAwaitingAcceptance = false;
         member.deck.format=room.config.formatId;
+        if(room.pod!=null)member.podRevision++;
+        if(member.origin!=null)member.origin.deck=CloneDeck(member.deck);
         if (room.series?.finished == true) { member.registeredDeck = null; member.seriesOriginalDeck = null; member.seriesDeckChanged = false; }
         member.ready = false;
         BroadcastLobby(room);
@@ -1127,7 +1287,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private void HandleSpectator(ulong clientId, OnlineReadyMessage message)
     {
         if (!TryGetMember(clientId, out var room, out var member) || room.match != null || room.series.betweenGames) return;
-        if (room.draft != null) { Send(clientId,OnlineProtocol.Error,new OnlineErrorMessage { message="轮抓席位在本桌期间固定。" }); return; }
+        if (room.draft != null || room.draftParent!=null) { Send(clientId,OnlineProtocol.Error,new OnlineErrorMessage { message="轮抓席位在本桌期间固定。" }); return; }
         bool spectator = message?.ready == true;
         if (spectator == member.IsSpectator) return;
         int newSeat = spectator ? Enumerable.Range(room.config.PlayerCapacity+1,32).FirstOrDefault(s=>!room.members.ContainsKey(s))
@@ -1146,17 +1306,17 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         member.seat=newSeat; member.ready=false; member.deck=null; member.registeredDeck=null;
         room.members.Add(newSeat,member); clientLocations[clientId].seat=newSeat;
         if(host)room.hostSeat=newSeat;
-        Send(clientId,OnlineProtocol.Welcome,new OnlineWelcomeMessage { seat=newSeat, playerCapacity=room.config.PlayerCapacity, roomId=room.roomId,roomFormat=room.config.formatId,supportsCommanderEvents=true,supportsOmniscienceDraft=true,supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis=true,supportsSeriesParties=true, supportsQuestParties=true,supportsVariantNoBanlist=true,supportsExpandedSealed=true,
-            sealedPool=member.IsSpectator ? null : member.sealedPool, reconnectToken=member.reconnectToken,lanHosted=IsHost,manifest=localManifest });
+        Send(clientId,OnlineProtocol.Welcome,new OnlineWelcomeMessage { seat=newSeat, playerCapacity=room.config.PlayerCapacity, roomId=room.roomId,roomFormat=room.config.formatId,supportsCommanderEvents=true,supportsRochesterDraft=true, supportsOmniscienceDraft=true,supportsDraft=true, supportsSealedRecipes=true, supportsSealed=true, supportsTableVariants=true, supportsNauctis=true,supportsSeriesParties=true, supportsQuestParties=true,supportsVariantNoBanlist=true,supportsExpandedSealed=true,
+            supportsDraftAbilities=true, supportsPublicTable=true, supportsDraftAgendas=true, sealedPool=member.IsSpectator ? null : member.sealedPool, reconnectToken=member.reconnectToken,lanHosted=IsHost,manifest=localManifest });
         BroadcastLobby(room);
     }
 
     private void HandleReady(ulong clientId, OnlineReadyMessage message)
     {
-        if (!TryGetMember(clientId, out OnlineRoomState room, out OnlineRoomMember member) || room.match != null || member.IsSpectator) return;
+        if (!TryGetMember(clientId, out OnlineRoomState room, out OnlineRoomMember member) || room.pod!=null || room.draftParent!=null && !room.series.betweenGames || room.match != null || member.IsSpectator) return;
         if(companionDeckChecks.ContainsKey(clientId)){companionPendingReady[clientId]=message;return;}
         member.ready = message?.ready == true && member.HasAcceptedDeck;
-        if (!member.ready) room.playDrawChooserSeat = 0;
+        if (!member.ready) { room.playDrawChooserSeat = 0; CancelStart(room); }
         BroadcastLobby(room);
         if (room.series.betweenGames && CanStartRoomMatch(room, room.hostSeat, out _)) StartRoomMatch(room);
     }
@@ -1179,7 +1339,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private static bool CanStartRoomMatch(OnlineRoomState room, int requesterSeat, out string error)
     {
         EnsureRoomHost(room);
-        if (room == null || room.match != null || room.aiPending)
+        if (room == null || room.pod!=null || room.match != null || room.aiPending)
         {
             error = "房间当前不能开始新对局。";
             return false;
@@ -1206,7 +1366,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         // Dedicated hosts can cap concurrent games without limiting ordinary LAN hosts.
         if (HasArgument("-mtgb-server") && int.TryParse(OnlineClientProfileStore.ReadArgument("-max-matches"), out int maxMatches)
             && maxMatches > 0 && Instance != null
-            && Instance.roomRegistry.Rooms.Count(other => other != room && (other.match != null || other.playDrawChooserSeat != 0)) >= maxMatches)
+            && Instance.SessionRooms().Count(other => other != room && (other.match != null || other.playDrawChooserSeat != 0)) >= maxMatches)
         {
             error = "服务器当前对局数量已达上限，请稍后再试。";
             return false;
@@ -1218,8 +1378,9 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private void HandleOpeningSeat(ulong clientId, OnlinePlayDrawMessage message)
     {
         if (!IsHost || !TryGetMember(clientId, out var room, out var actor) || actor.IsSpectator ||
-            actor.seat != room.hostSeat || actor.reviewing || room.RetainsPlayers || room.playDrawChooserSeat != 0 ||
+            room.pod!=null || room.draftParent!=null || actor.seat != room.hostSeat || actor.reviewing || room.RetainsPlayers || room.playDrawChooserSeat != 0 ||
             message == null || message.firstPlayerSeat < 0 || message.firstPlayerSeat > room.config.PlayerCapacity) return;
+        if (room.config.localTable?.Archenemy > 0) return;
         int seat = message.firstPlayerSeat;
         room.config.firstPlayerSeat = seat > 0 && room.config.twoHeadedGiant
             ? (OnlineRoomConfig.GiantTeam(seat) == 1 ? 1 : 3) : seat;
@@ -1228,7 +1389,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
 
     private void StartRoomMatch(OnlineRoomState room)
     {
-        if (room.playDrawChooserSeat != 0) return;
+        if (room.playDrawChooserSeat != 0 || starts.Any(p=>p.room==room)) return;
         if (room.series.finished)
         {
             room.series.Reset(room.config.bestOf);
@@ -1266,7 +1427,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         BeginRoomGame(room, message.firstPlayerSeat);
     }
 
-    private void BeginRoomGame(OnlineRoomState room, int firstPlayerSeat)
+    private void LaunchRoomGame(OnlineRoomState room, int firstPlayerSeat)
     {
         try
         {
@@ -1283,13 +1444,20 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             room.series.BeginGame();
             int seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue);
             OnlineRoomConfig matchConfig = CloneRoomConfig(room.config);
-            matchConfig.firstPlayerSeat = firstPlayerSeat;
+            matchConfig.localTable = room.config.localTable;
+            matchConfig.firstPlayerSeat = matchConfig.localTable?.Archenemy > 0
+                ? matchConfig.localTable.Archenemy : firstPlayerSeat;
             matchConfig.authorizedAuxiliarySeriesPools = Enumerable.Range(1,room.config.PlayerCapacity)
                 .Select(s=>room.members[s].seriesDeckChanged ? room.members[s].registeredDeck : null).ToArray();
+            var decks = Enumerable.Range(1, room.config.PlayerCapacity).Select(s => room.members[s].deck).ToArray();
+            if (decks.Length == 2 && !CanStartSaDuel(matchConfig, decks[0], decks[1],
+                    room.members[1].sealedPool, room.members[2].sealedPool))
+                throw new InvalidOperationException(SaOpeningError());
             room.match = new OnlineMatchSession(Guid.NewGuid().ToString("N"),
-                Enumerable.Range(1, room.config.PlayerCapacity).Select(s => room.members[s].deck).ToArray(), seed, matchConfig, room.roomId, room.series.gameNumber,
+                decks, seed, matchConfig, room.roomId, room.series.gameNumber,
                 aiSeats: room.members.Values.Where(m => m.isAi).Select(m => m.seat).ToArray());
             room.publicReview=null;
+            if (room.draftParent!=null && room.config.commanderDraft) BroadcastLobby(room);
             foreach (OnlineRoomMember member in room.members.Values)
             {
                 member.concededOnTimeout=false;
@@ -1300,20 +1468,25 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             }
             RefreshServerMatchFlag();
             SetRoomStatus(room, "对局已开始。");
+            if(room.draftParent!=null) BroadcastLobby(room.draftParent);
         }
         catch (Exception exception)
         {
             // Return both clients from the preparation board if native startup
             // fails; a cleared chooser alone is indistinguishable from loading.
             foreach(var member in room.members.Values)member.ready=member.isAi;
-            BroadcastLobby(room);
+            if (room.draftParent!=null && room.config.commanderDraft)
+                AdmissionNotice(room,"未能开始对局，牌池与牌组已保留，请重新准备。");
+            else BroadcastLobby(room);
             SetRoomStatus(room, $"无法开始对局：{exception.Message}");
+            if(room.draftParent!=null)CloseDraftTable(room,false);
         }
     }
 
     private void SendStartMatch(OnlineRoomState room, OnlineRoomMember member)
     {
         if (member.isAi) return;
+        member.sceneReady = member.syncConfirmationPending = false;
         Send(member.clientId, OnlineProtocol.StartMatch, new OnlineStartMatchMessage
         {
             matchId = room.match.MatchId,
@@ -1326,25 +1499,26 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private void BeginClientMatch(OnlineStartMatchMessage message)
     {
         IsPreparingMatch=false;
+        leavingDraftWatch=false;
         if (message?.view == null) return;
         ClearEndReview();
         LocalSeat = message.localSeat;
         matchId = message.matchId ?? string.Empty;
         OnlinePlayerContext.SetLocalPlayer(IsSpectator ? 1 : LocalSeat);
         IsInMatch = true;
-        ForgeView=null;
+        DuelView=null;
+        actionGate.SetConnected(true);
+        actionGate.BeginResync();
         if(!ApplyPlayerView(message.view,out string openingError)) {
-            actionGate.BeginResync();NotifyInteractionStateChanged();
+            NotifyInteractionStateChanged();
             SetStatus("起手状态校验失败，正在重新同步："+openingError);
-            ForgeBattlefieldController.Open(this);
+            BattlefieldController.Open(this);
             SendToServer<OnlineHashReportMessage>(OnlineProtocol.RequestResync,null);return;
         }
-        actionGate.SetConnected(true);
-        if (reconnectingMatch) actionGate.BeginResync();
         NotifyInteractionStateChanged();
         SetStatus(reconnectingMatch ? "正在恢复对局视图。" : "正在载入权威对局视图。");
-        ForgeBattlefieldController.Open(this);
-        SendToServer(OnlineProtocol.SceneReady, new OnlineSceneReadyMessage { initialStateHash = ForgeView.viewHash });
+        BattlefieldController.Open(this);
+        SendToServer(OnlineProtocol.SceneReady, new OnlineSceneReadyMessage { initialStateHash = DuelView.viewHash });
     }
 
     private void HandleSceneReady(ulong clientId, OnlineSceneReadyMessage message)
@@ -1356,13 +1530,38 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             SendResync(room, member);
             return;
         }
+        AcceptSceneSync(room, member);
+    }
+
+    private static bool WaitingForPlayers(OnlineRoomState room) =>
+        room.members.Values.Any(item => !item.IsSpectator && item.connected && !item.sceneReady);
+
+    private void AcceptSceneSync(OnlineRoomState room, OnlineRoomMember member)
+    {
         member.sceneReady = true;
         member.restoring = false;
-        Send(clientId, OnlineProtocol.SyncConfirmed, new OnlineHashReportMessage
+        member.syncConfirmationPending = true;
+        FlushSceneConfirmations(room);
+    }
+
+    // Do not unlock input while an action would still be rejected at the start
+    // of a game. Spectators can sync independently and never hold up players.
+    private void FlushSceneConfirmations(OnlineRoomState room)
+    {
+        if (room.match == null) return;
+        bool waiting = WaitingForPlayers(room);
+        foreach (var member in room.members.Values)
         {
-            appliedSequence = view.appliedSequence,
-            stateHash = view.viewHash
-        });
+            if (!member.syncConfirmationPending || !member.connected || !member.sceneReady ||
+                (waiting && !member.IsSpectator)) continue;
+            var view = room.match.GetView(member.seat);
+            member.syncConfirmationPending = false;
+            Send(member.clientId, OnlineProtocol.SyncConfirmed, new OnlineHashReportMessage
+            {
+                appliedSequence = view.appliedSequence,
+                stateHash = view.viewHash
+            });
+        }
     }
 
     private void HandleSubmittedAction(ulong clientId, OnlineActionMessage message)
@@ -1385,12 +1584,15 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             RejectAction(clientId, message?.requestId ?? 0, validShape ? requestError : shapeError);
             return;
         }
-        if (!member.sceneReady || room.members.Values.Any(item => !item.IsSpectator && item.connected && !item.sceneReady))
+        if (!member.sceneReady || WaitingForPlayers(room))
         {
             SetRoomStatus(room, $"拒绝玩家 {member.seat} 请求 {message.requestId}：玩家视图尚未同步。");
             RejectAction(clientId, message.requestId, "正在等待房间内玩家完成同步。");
             return;
         }
+        // An out-of-turn concession can overlap the other player's pending choice.
+        if (action.type == GameActionType.Concede && room.match.PendingReceipt.request != 0)
+            PublishMatchViews(room);
         GameActionResult result = room.match.ApplyAction(action);
         if (!result.accepted)
         {
@@ -1398,16 +1600,12 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             RejectAction(clientId, message.requestId, result.error);
             return;
         }
-        foreach (OnlineRoomMember recipient in room.members.Values.Where(item => item.connected && !item.isAi))
-        {
-            OnlinePlayerViewState view = room.match.GetViewForTransport(recipient.seat);
-            Send(recipient.clientId, OnlineProtocol.StateUpdate, new OnlineStateUpdateMessage
-            {
-                requestId = recipient.clientId == clientId ? message.requestId : 0,
-                result = GameActionResult.Accepted(view.appliedSequence, view.viewHash),
-                view = view
-            });
-        }
+        room.match.PendingReceipt = (clientId, message.requestId, Time.realtimeSinceStartupAsDouble + 0.2);
+        // Poll normally gets the next private views this frame or the next. Combine
+        // the receipt with that update, without holding up votes or slower workers.
+        if (room.config.PlayerCapacity != 2 || action.type != GameActionType.ConfirmChoice ||
+            room.match.GetViewForTransport(member.seat).forge?.inputPending != true)
+            PublishMatchViews(room);
         string viewHash = room.match.GetViewForTransport(member.seat)?.viewHash ?? string.Empty;
         SetRoomStatus(room,
             $"玩家 {member.seat} 已应用动作 seq={room.match.AppliedSequence} type={action.type} hash={ShortHash(viewHash)}。");
@@ -1415,17 +1613,32 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         if (outcome.isFinished) EndRoomMatch(room, outcome.winnerPlayerId, outcome.message);
     }
 
-    private void ApplyStateUpdate(OnlineStateUpdateMessage message)
+    internal static bool OnlineStateStreamBoundary(string type) =>
+        type == OnlineProtocol.StartMatch || type == OnlineProtocol.ResyncState || type == OnlineProtocol.MatchEnded;
+
+    private void ReceiveState(OnlineEnvelope envelope)
     {
-        if (message?.view == null) return;
-        if (!ApplyPlayerView(message.view, out string error))
+        string error = "缺少同步基准";
+        OnlineStateUpdateMessage message = null;
+        try
         {
-            actionGate.BeginResync();
-            NotifyInteractionStateChanged();
-            SetStatus($"状态更新校验失败：{error}");
-            SendToServer<OnlineHashReportMessage>(OnlineProtocol.RequestResync, null);
+            if (envelope.type == OnlineProtocol.StateDelta)
+                envelope.payload = incomingView.Expand(envelope.payload);
+            message = Deserialize<OnlineStateUpdateMessage>(envelope);
+        }
+        catch (Exception ex) when (ex is System.IO.InvalidDataException || ex is ArgumentException) { }
+        if (message?.view == null || !ApplyPlayerView(message.view, out error))
+        {
+            incomingView.Reset();
+            if (actionGate.BeginResync())
+            {
+                NotifyInteractionStateChanged();
+                SetStatus($"状态更新校验失败：{error}");
+                SendToServer<OnlineHashReportMessage>(OnlineProtocol.RequestResync, null);
+            }
             return;
         }
+        incomingView.Remember(envelope.payload, message.view);
         if (message.requestId > 0) actionGate.CompleteSubmit(message.requestId);
         NotifyInteractionStateChanged();
     }
@@ -1436,13 +1649,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         OnlinePlayerViewState view = room.match.GetView(member.seat);
         if (message != null && message.appliedSequence == view.appliedSequence && message.stateHash == view.viewHash)
         {
-            member.sceneReady = true;
-            member.restoring = false;
-            Send(clientId, OnlineProtocol.SyncConfirmed, new OnlineHashReportMessage
-            {
-                appliedSequence = view.appliedSequence,
-                stateHash = view.viewHash
-            });
+            AcceptSceneSync(room, member);
             return;
         }
         SendResync(room, member);
@@ -1456,7 +1663,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
 
     private void SendResync(OnlineRoomState room, OnlineRoomMember member)
     {
-        member.sceneReady = false;
+        member.sceneReady = member.syncConfirmationPending = false;
         Send(member.clientId, OnlineProtocol.ResyncState, new OnlineResyncMessage
         {
             matchId = room.match.MatchId,
@@ -1477,8 +1684,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         }
         SendToServer(OnlineProtocol.HashReport, new OnlineHashReportMessage
         {
-            appliedSequence = ForgeView.appliedSequence,
-            stateHash = ForgeView.viewHash
+            appliedSequence = DuelView.appliedSequence,
+            stateHash = DuelView.viewHash
         });
     }
 
@@ -1486,10 +1693,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     {
         error = string.Empty;
         if (view?.forge == null || view.viewerSeat != LocalSeat || view.matchId != matchId)
-        { error = "Invalid Forge match or seat projection."; return false; }
-        if (!view.HasValidHash()) { error = "Forge view hash mismatch."; return false; }
-        if (ForgeView != null && view.appliedSequence < ForgeView.appliedSequence) { error = "Stale Forge view."; return false; }
-        ForgeView = view;
+        { error = "Invalid match or seat projection."; return false; }
+        if (!view.HasValidHash()) { error = "Seat view hash mismatch."; return false; }
+        if (DuelView != null && view.appliedSequence < DuelView.appliedSequence) { error = "Stale seat view."; return false; }
+        DuelView = view;
         return true;
     }
 
@@ -1529,7 +1736,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             var personal = ServerSnapshotJson.Copy(ended);
             member.reviewing=true;
             personal.finalView = room.match.GetView(member.seat);
-            personal.ownDeck = member.IsSpectator ? null : CloneDeck(member.deck);
+            personal.ownDeck = member.IsSpectator ? null : CloneDeck(room.config.commanderDraft ? member.origin?.deck : member.deck);
             Send(member.clientId, OnlineProtocol.MatchEnded, personal);
         }
         try
@@ -1544,11 +1751,15 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         catch (Exception error) { Debug.LogWarning("录像生成失败：" + error.Message); }
         try
         {
-            System.IO.File.AppendAllText(System.IO.Path.Combine(Application.persistentDataPath, "ForgeMatchHistory.jsonl"),
+            var historyRoot = Application.persistentDataPath;
+#if UNITY_EDITOR
+            historyRoot = validationHistoryDirectory ?? historyRoot;
+#endif
+            System.IO.File.AppendAllText(System.IO.Path.Combine(historyRoot, "ForgeMatchHistory.jsonl"),
                 ServerSnapshotJson.Serialize(ended) + Environment.NewLine);
         }
-        catch (Exception exception) { Debug.LogError("无法保存 Forge 对局结束记录：" + exception.Message); }
-        if (!aborted && winnerSeat > 0 && room.config.commanderEvent == OnlineRoomConfig.Loki) {
+        catch (Exception exception) { Debug.LogError("无法保存对局结束记录：" + exception.Message); }
+        if (!aborted && winnerSeat > 0 && (room.config.commanderEvent == OnlineRoomConfig.Loki || room.config.localTable?.Archenemy > 0)) {
             var finalView = room.match.GetView(winnerSeat)?.forge;
             SetRoomStatus(room, OnlineRoomConfig.WinnerLabel(finalView,winnerSeat,$"玩家 {winnerSeat}")+" 获胜。");
         } else SetRoomStatus(room, $"对局结束，胜者席位 {winnerSeat}：{ended.reason}");
@@ -1563,6 +1774,11 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             member.restoring = false;
             if(member.connected || !room.series.betweenGames)member.reconnectWindow.Reset();
         }
+        if(room.draftParent!=null) {
+            if(aborted || !room.series.betweenGames) CloseDraftTable(room,!aborted);
+            else { BroadcastLobby(room); BroadcastLobby(room.draftParent); RefreshServerMatchFlag(); }
+            return;
+        }
         foreach (int seat in room.members.Where(pair => !pair.Value.connected && !room.KeepsSealedSeat(pair.Value) && (!room.series.betweenGames || pair.Value.IsSpectator)).Select(pair => pair.Key).ToList())
             room.members.Remove(seat);
         RemoveOrphanedAi(room);
@@ -1572,35 +1788,49 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         RefreshServerMatchFlag();
     }
 
-    private void UpdateForgeSessions()
+    private void PublishMatchViews(OnlineRoomState room)
     {
-        foreach (OnlineRoomState room in roomRegistry.Rooms.ToList())
+        var receipt = room.match.PendingReceipt;
+        room.match.PendingReceipt = default;
+        foreach (var recipient in room.members.Values)
         {
-            if (room.match == null || !room.match.Poll()) continue;
-            if (room.match.Failure != null) { EndRoomMatch(room, 0, room.match.Failure, true); continue; }
-            foreach (OnlineRoomMember recipient in room.members.Values.Where(item => item.connected && !item.isAi))
+            if (!recipient.connected || recipient.isAi) continue;
+            var view = room.match.GetViewForTransport(recipient.seat);
+            Send(recipient.clientId, OnlineProtocol.StateUpdate, new OnlineStateUpdateMessage
             {
-                var view = room.match.GetViewForTransport(recipient.seat);
-                Send(recipient.clientId, OnlineProtocol.StateUpdate, new OnlineStateUpdateMessage {
-                    view = view, result = GameActionResult.Accepted(view.appliedSequence, view.viewHash)
-                });
-            }
+                requestId = recipient.clientId == receipt.client ? receipt.request : 0,
+                result = GameActionResult.Accepted(view.appliedSequence, view.viewHash),
+                view = view
+            });
+        }
+    }
+
+    private void UpdateMatchSessions()
+    {
+        foreach (OnlineRoomState room in SessionRooms().ToList())
+        {
+            if (room.match == null) continue;
+            var receipt = room.match.PendingReceipt;
+            if (!room.match.Poll() && (receipt.request == 0 || Time.realtimeSinceStartupAsDouble < receipt.deadline))
+                continue;
+            if (room.match.Failure != null) { EndRoomMatch(room, 0, room.match.Failure, true); continue; }
+            PublishMatchViews(room);
             MatchOutcome outcome = room.match.Outcome;
             if (outcome.isFinished) EndRoomMatch(room, outcome.winnerPlayerId, outcome.message);
         }
     }
 
-    public ForgeControlMode ControlMode { get; set; } = ForgeControlMode.Auto;
+    public DuelControlMode ControlMode { get; set; } = DuelControlMode.Auto;
 
-    public void SubmitForgeOption(int optionIndex)
-        => SubmitForgeChoice(optionIndex, null);
+    public void SubmitDuelOption(int optionIndex)
+        => SubmitDuelChoice(optionIndex, null);
 
-    public void SubmitForgeOrder(int optionIndex, int[] order)
-        => SubmitForgeChoice(optionIndex, order);
+    public void SubmitDuelOrder(int optionIndex, int[] order)
+        => SubmitDuelChoice(optionIndex, order);
 
     public void SetHeroStepReady(bool ready)
     {
-        var board = ForgeView?.forge;
+        var board = DuelView?.forge;
         if (board == null || board.heroVoteWindow == 0 || LocalSeat < 1 || LocalSeat > 4 ||
             (board.heroVoters & (1 << (LocalSeat - 1))) == 0 || board.heroVotes == board.heroVoters ||
             !IsConnected || !CanSubmitRuleAction) return;
@@ -1610,10 +1840,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         else SendMatchAction(action);
     }
 
-    private void SubmitForgeChoice(int optionIndex, int[] order)
+    private void SubmitDuelChoice(int optionIndex, int[] order)
     {
         if(localAiSession!=null){SubmitLocalAiChoice(optionIndex,order,false);return;}
-        ForgeRequest request = ForgeView?.forge?.awaitingInput == true ? ForgeView.forge.request : null;
+        DuelRequest request = DuelView?.forge?.awaitingInput == true ? DuelView.forge.request : null;
         if (request == null || !IsConnected || !actionGate.CanSubmit) return;
         SendMatchAction(new GameAction { type = GameActionType.ConfirmChoice, playerId = LocalSeat,
             sourceObjectId = request.requestId, optionId = optionIndex,
@@ -1639,8 +1869,19 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             .Where(clientId => clientId != NetworkManager.ServerClientId && messageGuard.IsIdle(clientId, now))
             .ToList();
         for (int i = 0; i < idleClients.Count; i++) networkManager.DisconnectClient(idleClients[i], "Idle timeout");
-        foreach (OnlineRoomState room in roomRegistry.Rooms.ToList())
+        foreach (OnlineRoomState room in SessionRooms().ToList())
         {
+            if (room.draftClock != null && now >= room.draftClock.deadline)
+                ExpireDraftPick(room,now);
+            if(room.pod!=null && room.draft.Started && !room.draft.Finished) {
+                bool change=false;
+                foreach(var absent in room.members.Values)
+                    if(!absent.connected && absent.reconnectWindow.IsExpired(now)){
+                        absent.reconnectWindow.Reset();change=true;
+                    }
+                if(change)UpdateParticipants(room);
+            }
+            if(room.draftParent!=null && !room.RetainsPlayers)continue;
             if (room.RetainsPlayers)
             {
                 foreach(var gone in room.members.Values.Where(m=>!m.isAi && m.connected && m.clientId!=NetworkManager.ServerClientId && !connectedIds.Contains(m.clientId)).ToArray())OnClientDisconnected(gone.clientId);
@@ -1683,8 +1924,11 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             bool leaseExpired = !messageGuard.WasSeenWithin(member.clientId, now, LobbyLeaseSeconds);
             if (!connectionGone && !leaseExpired) continue;
             member.connected = false;
+            member.disconnectedAt=now;
             ReleaseLobbySeat(room, member);
+            if(room.pod!=null)DisconnectPodSeat(room,member);
             clientLocations.Remove(member.clientId);
+            outgoingViews.Remove(member.clientId);
             messageGuard.Remove(member.clientId);
             if (!connectionGone) networkManager.DisconnectClient(member.clientId, "Lobby lease expired");
             changed = true;
@@ -1714,7 +1958,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         Connect(profile.address, profile.port, profile.displayName, profile.id, currentRoomId);
     }
 
-    private bool TryGetMember(ulong clientId, out OnlineRoomState room, out OnlineRoomMember member)
+    private bool TryGetParentMember(ulong clientId, out OnlineRoomState room, out OnlineRoomMember member)
     {
         room = null;
         member = null;
@@ -1738,6 +1982,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         foreach (var member in room.members.Values)
         {
             if (!member.connected || member.isAi) continue;
+            if(room.pod!=null && (member.reviewing ||
+                member.table!=null && (!member.table.config.commanderDraft || member.table.match!=null)))continue;
+            state.pod=room.pod?.View(room,member);
+            state.tableSeat=room.draftParent==null ? 0 : member.seat;
             bool host = member.seat == room.hostSeat && !member.IsSpectator;
             foreach (var player in state.players.Where(p => p.isAi))
             {
@@ -1821,12 +2069,18 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             Send(NetworkManager.ServerClientId, type, payload);
     }
 
-    private void Send<T>(ulong clientId, string type, T payload)
+    private void Send<T>(ulong clientId, string type, T payload, int errorVersion = OnlineProtocol.Version)
     {
         if (clientId == AiClientId) return;
         if (networkManager?.CustomMessagingManager == null) return;
         string payloadJson = payload == null ? string.Empty : payload is OnlineStateUpdateMessage or OnlineStartMatchMessage or OnlineResyncMessage or OnlineMatchEndedMessage ? ServerSnapshotJson.Serialize(payload) : JsonUtility.ToJson(payload);
-        string json = JsonUtility.ToJson(OnlineEnvelopeCodec.Encode(type, payloadJson));
+        outgoingViews.TryGetValue(clientId, out var stream);
+        if (OnlineStateStreamBoundary(type)) stream?.Reset();
+        var update = payload as OnlineStateUpdateMessage;
+        var envelope = stream != null && update != null
+            ? stream.Encode(payloadJson, update.view) : OnlineEnvelopeCodec.Encode(type, payloadJson);
+        if (type == OnlineProtocol.Error) envelope.version = errorVersion;
+        string json = JsonUtility.ToJson(envelope);
         if (json.Length > OnlineMessageGuard.MaxEnvelopeCharacters)
         {
             if (type == OnlineProtocol.SubmitDeck || type == OnlineProtocol.ConfigureAi)
@@ -1844,11 +2098,12 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         writer.WriteValueSafe(json);
         networkManager.CustomMessagingManager.SendNamedMessage(
             OnlineProtocol.MessageName, clientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
+        if (update != null) stream?.Remember(payloadJson, update.view);
     }
 
-    private void RejectClient(ulong clientId, string code, string message)
+    private void RejectClient(ulong clientId, string code, string message, int errorVersion = OnlineProtocol.Version)
     {
-        Send(clientId, OnlineProtocol.Error, new OnlineErrorMessage { code = code, message = message });
+        Send(clientId, OnlineProtocol.Error, new OnlineErrorMessage { code = code, message = message }, errorVersion);
         networkManager.DisconnectClient(clientId, message);
     }
 
@@ -1907,7 +2162,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         int declared=DeckCommander.EffectiveBracket("commander",deck.commanderBracket);
         int room=DeckCommander.EffectiveBracket("commander",config.commanderBracket);
         int bracket=room==0 ? declared : declared==0 ? room : Math.Min(room,declared);
-        if (bracket is <1 or >3) return true;
+        if (!CommanderBracketReview.IsRestricted(bracket)) return true;
         string reason=CommanderBracketReview.Evaluate(deck,CardDatabaseRepository.LoadAll(),bracket).Violation(bracket);
         if (reason==null) return true;
         error=$"指挥官 {bracket} 级分级检查未通过。{reason}";
@@ -1918,6 +2173,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     private bool ValidateDeck(DeckDefinition deck, OnlineRoomConfig config, out string error, SealedPool pool = null)
     {
         if (!OnlineMessageGuard.ValidateDeckShape(deck, out error)) return false;
+        if (DraftRegistration.HasData(deck.draftSetup) && (pool == null || !LimitedDraft.IsDraft(config?.formatId))) {
+            error = "只有本次轮抓的牌组可以携带轮抓记录。";
+            return false;
+        }
         IReadOnlyList<CardDefinition> cards = CardDatabaseRepository.LoadAll();
         string format = string.IsNullOrEmpty(config?.formatId) ? "none" : config.formatId;
         foreach (DeckEntry entry in EnumerateDeckEntries(deck))
@@ -2003,7 +2262,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         copy.format=deck.format;
         List<CardDefinition> runtime = DeckRepository.BuildRuntimeDeck(copy, cards, out string warning);
         // Only the host's series-removal config can lower the minimum to zero.
-        // An emptied registered pool must reach Forge's normal empty-library loss.
+        // An emptied registered pool must reach the normal empty-library loss.
         if (runtime.Count == 0 && config?.minimumMainDeckSize != 0)
         {
             error = string.IsNullOrEmpty(warning) ? "牌组没有有效卡牌。" : warning;
@@ -2013,6 +2272,10 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         int sideboardCount = DeckRepository.GetTotalCount(deck, true);
         int minimumMain = commandFormat?100-deck.commanders.Sum(e=>e.count):Math.Max(0, config?.minimumMainDeckSize ?? 60);
         int maximumSideboard = commandFormat?(DeckCompanion.Has(deck)?1:0):Math.Max(0, config?.maximumSideboardSize ?? 15);
+        // The ante comes out before the seven-card opening hand. A new
+        // best-of-three registration must also survive losing its first wager.
+        if (config?.useAnte == true)
+            minimumMain = Math.Max(minimumMain, config.bestOf == 3 && !authorizedPool ? 9 : 8);
         if (mainCount < minimumMain)
         {
             error = $"主牌至少需要 {minimumMain} 张，当前为 {mainCount} 张。";
@@ -2031,7 +2294,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         return true;
     }
 
-    private static bool ValidateSideboardPool(
+    internal static bool ValidateSideboardPool(
         DeckDefinition registeredDeck,
         DeckDefinition submittedDeck,
         OnlineRoomConfig config,
@@ -2136,11 +2399,20 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         };
         if (SealedPool.Supports(result.formatId)) {
             result.draftDoublePick = LimitedDraft.IsDraft(result.formatId) && source.draftDoublePick;
+            if (LimitedDraft.IsRochester(result.formatId)) result.draftSeats = source.draftSeats;
+            result.draftPod = LimitedDraft.IsDraft(result.formatId) && source.draftPod;
             result.sealedBoosters = SealedPool.Recipe(result.formatId, source.sealedBoosters);
             result.twoHeadedGiant = result.planechase = result.noShuffle = false;
             result.minimumMainDeckSize = SealedPool.Minimum;
             result.maximumSideboardSize = OnlineMessageGuard.MaxDeckCards;
             result.allowCustomContent = result.useAnte = false;
+            if (result.formatId == LimitedDraft.Commander) {
+                result.draftSeats = source.draftSeats;
+                result.draftPod = result.draftDoublePick = true;
+                result.minimumMainDeckSize = 60;
+                result.startingLife = 40;
+                result.bestOf = 1;
+            }
             return result;
         }
         result.useAnte &= OnlineRoomConfig.AllowsAnte(result.formatId, result.allowCustomContent);
@@ -2184,17 +2456,19 @@ public sealed partial class OnlineMatchService : MonoBehaviour
 
     private void RefreshServerMatchFlag()
     {
-        IsInMatch = roomRegistry.Rooms.Any(room => room.match != null);
+        IsInMatch = SessionRooms().Any(room => room.match != null && (!IsHost || room.draftParent==null ||
+            room.members.Values.Any(p=>p.connected && p.clientId==NetworkManager.ServerClientId)));
     }
 
     private bool StartRoomDirectory(ushort port)
     {
         roomDirectory?.Dispose();roomDirectory=null;
-        try {roomDirectory=new OnlineRoomDirectoryServer(port);nextDirectorySnapshot=0;return true;}
+        try {roomDirectory=new OnlineRoomDirectoryServer(port, LoopbackServer);nextDirectorySnapshot=0;return true;}
         catch(System.Net.Sockets.SocketException){SetStatus("房间查询端口已被占用，请更换端口后建立房间。");return false;}
     }
     private void Shutdown()
     {
+        starts.Clear();
         StopLocalAiMatch();
         ArchiveOpenServerMatches();
         FlushServerReplayArchives();
@@ -2229,6 +2503,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         connectedToLanHost = false;
         clientReconnectWindow.Reset();
         clientLocations.Clear();
+        outgoingViews.Clear();
+        incomingView.Reset();
         roomRegistry.Dispose();
     }
 
@@ -2245,6 +2521,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         IsPreparingMatch=false;
         clientRegisteredDeck=null;
         LocalDraftHand=null;
+        serverDraftAbilities=serverDraftAgendas=false;
         LocalSealedPool=null;
         LobbyState = null;
         ObserveAiLobby(null);
@@ -2286,7 +2563,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             : result.Substring(0, OnlineMessageGuard.MaxDisplayNameCharacters);
     }
 
-    private static bool HasArgument(string value)
+    internal static bool HasArgument(string value)
     {
         return Environment.GetCommandLineArgs().Any(arg => string.Equals(arg, value, StringComparison.OrdinalIgnoreCase));
     }

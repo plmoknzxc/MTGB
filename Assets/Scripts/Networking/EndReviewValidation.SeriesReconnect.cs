@@ -30,7 +30,7 @@ public sealed partial class EndReviewValidation
     IEnumerator ValidateSeriesReconnect(Probe second,Probe observer,DeckDefinition own,DeckDefinition other)
     {
         var registry=(OnlineRoomRegistry)Field(service,"roomRegistry");registry.TryGet("spectator-test",out var room);
-        Check(room.series.betweenGames&&!room.series.finished&&room.series.gameNumber==2,"Actual first Forge game enters unfinished BO3 sideboarding");
+        Check(room.series.betweenGames&&!room.series.finished&&room.series.gameNumber==2,"Actual first SA game enters unfinished BO3 sideboarding");
         Check(!string.IsNullOrEmpty(OnlineClientProfileStore.Load(service.CurrentProfileId).reconnectToken),"Client retains room credential after real game result");
         while(PauseAtFirstResult)yield return null;
         service.DecideEndReplay(false);service.LeaveEndReview(true);
@@ -40,7 +40,14 @@ public sealed partial class EndReviewValidation
         Check(panel!=null&&service.IsCompeting&&!service.CanLeaveRoom,"Sideboard page keeps participant competition identity");
         Check(!((Button)Field(panel,"leaveRoomButton")).interactable,"Leave-room button is disabled between games");
         Click(panel.GetComponentsInChildren<Button>(true).First(b=>b.name=="BackButton"));yield return null;
-        Check(panel.gameObject.activeInHierarchy&&service.IsOnline,"Normal Back button cannot leave or disconnect an unfinished BO3");
+        var returnCanvas=(Canvas)Field(panel,"sideboardReturnCanvas");
+        Check(!panel.gameObject.activeInHierarchy && returnCanvas!=null && returnCanvas.isActiveAndEnabled &&
+              service.IsOnline && service.IsCompeting && !service.CanLeaveRoom,
+              "View battlefield keeps the active BO3 and provides a way back");
+        Click(returnCanvas.GetComponentInChildren<Button>());yield return null;
+        Check(panel.gameObject.activeInHierarchy && !returnCanvas.isActiveAndEnabled && service.IsOnline &&
+              service.LobbyState.series.betweenGames && !service.CanLeaveRoom,
+              "Return to sideboarding keeps the same unfinished BO3");
         Invoke(panel,"LeaveRoom");
         Check(service.IsOnline&&service.LobbyState.series.betweenGames,"Direct/stale leave callback is also guarded");
 
@@ -66,14 +73,24 @@ public sealed partial class EndReviewValidation
         Check((observer.welcome.ownDeck?.cards?.Count??0)==0&&(stranger.welcome.ownDeck?.cards?.Count??0)==0
             &&(observer.welcome.ownDeck?.sideboard?.Count??0)==0&&(stranger.welcome.ownDeck?.sideboard?.Count??0)==0,"Spectator welcomes contain no private deck entries (Unity may instantiate empty null objects)");
         Check(room.series.gameNumber==2&&room.series.player2Wins==1&&room.series.player1Wins==0,"Reconnect does not reset BO3 game index or score");
+        resumed.holdInitialSync=true;
         service.SubmitDeck(own);service.SetReady(true);
         yield return Wait(()=>service.LobbyState.playDrawChooserSeat>0||service.IsInMatch,20);
         if(!service.IsInMatch){if(service.LobbyState.playDrawChooserSeat==1)service.ChoosePlayDraw(true);else resumed.Send(OnlineProtocol.ChoosePlayDraw,new OnlinePlayDrawMessage{firstPlayerSeat=1});}
-        yield return Wait(()=>service.IsInMatch&&service.ForgeView?.forge?.players?.Length==2&&resumed.view!=null,65);
-        Check(service.EndReview==null&&service.ForgeView.matchId==resumed.view.matchId&&room.series.gameNumber==2,"Both players enter the actual next Forge game after reconnect");
-        yield return Wait(()=>service.InteractionState==OnlineClientInteractionState.Idle,15);
+        yield return Wait(()=>service.IsInMatch&&service.DuelView?.forge?.players?.Length==2&&resumed.view!=null,65);
+        Check(service.EndReview==null&&service.DuelView.matchId==resumed.view.matchId&&room.series.gameNumber==2,"Both players enter the actual next SA game after reconnect");
+        yield return Wait(()=>room.members[1].sceneReady);
+        yield return new WaitForSecondsRealtime(0.2f);
+        Check(room.members[1].sceneReady&&!reserved.sceneReady&&!service.CanSubmitRuleAction&&
+              service.InteractionState==OnlineClientInteractionState.Resyncing,
+              "Host waits for the reconnecting opponent before accepting input");
+        resumed.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{
+            appliedSequence=resumed.view.appliedSequence,stateHash=resumed.view.viewHash});
+        yield return Wait(()=>resumed.syncConfirmed&&service.InteractionState==OnlineClientInteractionState.Idle,15);
+        Check(resumed.syncConfirmed&&service.CanSubmitRuleAction&&reserved.sceneReady,"Second game input unlocked only after both clients synchronized");
         resumed.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=resumed.view.matchId,requestId=resumed.welcome.lastRequestId+1,action=new GameAction{type=GameActionType.Concede,playerId=2}});
-        yield return Wait(()=>service.EndReview!=null,20);
+        yield return Wait(()=>service.EndReview!=null||resumed.rejection!=null,20);
+        Check(resumed.rejection==null&&service.EndReview!=null,"Second game first action accepted. "+resumed.rejection);
         Check(room.series.betweenGames&&room.series.gameNumber==3&&room.series.player1Wins==1&&room.series.player2Wins==1,"Real second concession advances to deciding game with correct 1-1 score");
         resumed.net.Shutdown();yield return Wait(()=>!reserved.connected);
         reserved.reconnectWindow.Begin(Time.realtimeSinceStartupAsDouble-31); // deterministic deadline boundary, not a 30-second wall-clock claim
@@ -82,7 +99,7 @@ public sealed partial class EndReviewValidation
         Check(service.CanLeaveRoom&&service.EndReview.series.finished,"Remaining player's result and exit policy follow authoritative series completion");
         service.DecideEndReplay(false);service.LeaveEndReview(true);yield return null;
         Check(!service.IsOnline,"Completed BO3 permits normal room exit");
-        File.WriteAllText(Output,"PASS: actual Forge games, sideboard submission, real transport disconnect/rejoin, next game, deterministic expiry and actual Back-button raycast; "+lifecycleChecks.Count+" checks");
+        File.WriteAllText(Output,"PASS: actual SA games, sideboard submission, real transport disconnect/rejoin, next game, deterministic expiry and battlefield/sideboard round trip; "+lifecycleChecks.Count+" checks");
     }
 }
 #endif

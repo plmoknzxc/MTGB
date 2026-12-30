@@ -23,7 +23,7 @@ public static class LongMatchMemoryValidation
     {
         if(session!=null)throw new InvalidOperationException("Already running");
         var deck=new DeckDefinition{name="Long-match memory fixture"};
-        foreach(var card in CardDatabaseRepository.LoadAll().Where(c=>c.cardName=="Forest"&&!c.forgeAmbiguous).Take(2))
+        foreach(var card in CardDatabaseRepository.LoadAll().Where(c=>c.cardName=="Forest"&&!c.printingAmbiguous).Take(2))
             deck.cards.Add(new DeckEntry{setCode=card.setCode,collectorNumber=card.CollectorNumber,count=250});
         actions=0;maxPoll=0;submittedAt=-1;conceding=false;latency.Clear();Result="RUNNING";
         session=new OnlineMatchSession(Guid.NewGuid().ToString("N"),deck,deck,42);

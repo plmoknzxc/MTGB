@@ -1,0 +1,761 @@
+{
+ "Abyssal Specter": [
+  "57f64d13bb9d4ed610e76fae7fcfcfc1a044578e8d9001cdcc69b406c86beed4",
+  [
+   "hit:s:dropB1"
+  ]
+ ],
+ "Agent of Masks": [
+  "2585b171e5ddd44d3c55b163533e41153d211795ba00113a2abe4e1f0069d051",
+  [
+   "upkeep:s:loseB1,life1"
+  ]
+ ],
+ "Ajani's Mantra": [
+  "16699768c0615c9e8dc34b8331ed8f9823e40413f3979e146080416970afcd9b",
+  [
+   "upkeep:s:life1"
+  ]
+ ],
+ "Anchovy & Banana Pizza": [
+  "1065383cc0c87f2a6c2b04c3a5551d5f5cd559efab1001e0e4ca0c4063b1bb69",
+  [
+   "e:x:destroy",
+   "a:s:life3"
+  ]
+ ],
+ "Arc Runner": [
+  "bd67898107ffb452aad20ecc076bc4ebf8f557c71bcb3cc40fcb9781b56474aa",
+  [
+   "end:s:selfsac"
+  ]
+ ],
+ "Artificer's Assistant": [
+  "7ba731863d2989f1b32b8e801b6795d7a6a94e04c3fa56950bb6ccfb2fe2b055",
+  [
+   "artspell:s:scry1"
+  ]
+ ],
+ "Artifist Acumen": [
+  "e7ed8473b0213665bbbb75a151439d8677b0aa4f22e41de55d041133847b2eed",
+  [
+   "sp:s:teamFirstStrike,draw1"
+  ]
+ ],
+ "Awakening Zone": [
+  "a902d1a8d874d77a6d02aa044023aa6ebc7004ffa2189856bc328ebeece59278",
+  [
+   "upkeep:s:tk1.c_0_1_eldrazi_spawn_sac"
+  ]
+ ],
+ "Battle-Rattle Shaman": [
+  "3e887aedeed416c9e672f5f705641210ff62c48fe130d6099aad0e3e68a49ce3",
+  [
+   "combat:x:p2/0"
+  ]
+ ],
+ "Beast Within": [
+  "ca9e30c42413ee9eb0b9ab4121073ea7c643ca7c18fb20f33b186ae3330d88b5",
+  [
+   "sp:x:destroy,tk1.g_3_3_beast.opp"
+  ]
+ ],
+ "Blazing Specter": [
+  "1cae64ec0f38df749e78cccd7539cc3ebf612076f13d245395974ca8ba801ecf",
+  [
+   "hit:s:dropB1"
+  ]
+ ],
+ "Blood Tithe": [
+  "8aa255e7258a89437d8639ed9e990306a4ce5551481b48d362f5aabd0b93444c",
+  [
+   "sp:s:loseB3,life3"
+  ]
+ ],
+ "Briarknit Kami": [
+  "b6d299f7d80b875e0b6ff6bf595ff16937ca64b315cbbe2f61d45ef25eb0c240",
+  [
+   "spirit:x:add1"
+  ]
+ ],
+ "Brineborn Cutthroat": [
+  "0c5b5e772efce03e00aad0ed2c055e48aa596eac7fcf7fcb9c7da947b687d1a3",
+  [
+   "foreign:s:add1"
+  ]
+ ],
+ "Brushwagg": [
+  "adaa118fd89cc98899f006377c28b1c8554abccec576adebdd64bddd805002f8",
+  [
+   "blocked:s:p-2/2",
+   "block:s:p-2/2"
+  ]
+ ],
+ "Buy Your Silence": [
+  "1fdbdd551664de0e544d850d3e551211efce13c90b34e1badb48b935abf05bec",
+  [
+   "sp:x:exile,tk1.c_a_treasure_sac.opp"
+  ]
+ ],
+ "Cabal Paladin": [
+  "0c876b1e1861d90d7c4dab6d93adb4e131e372287582b4667cd55c97277d3b78",
+  [
+   "artspell:s:loseB2"
+  ]
+ ],
+ "Candy Trail": [
+  "d7c5838570b61fbd1fe813103810fdbf85a4c2159935cc38cb6045cbeff52405",
+  [
+   "e:s:scry2",
+   "a:s:life3,draw1"
+  ]
+ ],
+ "Certain Death": [
+  "281356d535b602af2fe8b2ea921b57b9d1a316147eda78830027d12b407f1677",
+  [
+   "sp:x:destroy,loseB2,life2"
+  ]
+ ],
+ "Chasm Guide": [
+  "fe566f1faeb9e6b39d4c5c4a32f774c6af8bcbb9213328842bc66b830a44c408",
+  [
+   "e:s:teamHaste",
+   "rally:s:teamHaste"
+  ]
+ ],
+ "Chilling Apparition": [
+  "c13f2dbf17eee68c1653ead5710329b90140f5769f05454140f2661b8308ac02",
+  [
+   "hit:s:dropB1",
+   "a:s:regen"
+  ]
+ ],
+ "Chub Toad": [
+  "7d74c958032bfb506f44df21490ff353af91872311bb0820eb9196674489708c",
+  [
+   "blocked:s:p2/2",
+   "block:s:p2/2"
+  ]
+ ],
+ "Citywatch Sphinx": [
+  "c48c0d4e2dbd6e5953fdd85daded44e752b6b40fd547eeac889c3caf8ad5639f",
+  [
+   "d:s:surveil2"
+  ]
+ ],
+ "Cruel Truths": [
+  "65b106799624154fa9fb40a821ae21eecf97f30e0814f13854011c7d3d44c577",
+  [
+   "sp:s:surveil2,draw2,lose2"
+  ]
+ ],
+ "Cryogenic Stasis": [
+  "6065bf77a6873394cb7d8cd68f311429a4b406e0d7514ece5423c266b0c0c5bf",
+  [
+   "sp:x:tap,stun1,draw1"
+  ]
+ ],
+ "D'Avenant Trapper": [
+  "c278d77e018ecd15136921342e32b6ddddfa7191fc9764378a7854afda61bea4",
+  [
+   "artspell:x:tap"
+  ]
+ ],
+ "Dalek Drone": [
+  "8ebdb6f4b7793c8741f5add11d74b76039da7fb435ee3684f3da5b73fa798483",
+  [
+   "e:x:destroy,loseB3"
+  ]
+ ],
+ "Diligent Excavator": [
+  "b58a5a3db0f4e6a5ea7abf9360b9ce67e79c7f644e5c2fe5c17408a2c40af325",
+  [
+   "artspell:b:millB2"
+  ]
+ ],
+ "Dimir Cutpurse": [
+  "008aa2db71c77903517f0f22bbb2bd9eadd9245b7ac22e0d9287b828ac307fa6",
+  [
+   "hit:s:dropB1,draw1"
+  ]
+ ],
+ "Diresight": [
+  "39733652818d2a20d5d06ab375f2c525a52e7006fc2e7565e40a150f8b1b3776",
+  [
+   "sp:s:surveil2,draw2,lose2"
+  ]
+ ],
+ "Disciple of the Vault": [
+  "b8b3445732016f0a1539f6e303676984cb95d37bf7b95c2820e90695e5650a4b",
+  [
+   "deadart:b:loseB1"
+  ]
+ ],
+ "Dreamspoiler Witches": [
+  "8d4ab510b7690308ace85141871f15176d73cc4a945c5fe5a141a298a4ca9726",
+  [
+   "foreign:x:p-1/-1"
+  ]
+ ],
+ "Dromosaur": [
+  "3628192f4fb0ff612fae7f98b73d16cf6c7f1e627ce3ec3d968a30eae3ee8079",
+  [
+   "blocked:s:p2/-2",
+   "block:s:p2/-2"
+  ]
+ ],
+ "Escaped Null": [
+  "136018834b175d87b9559f2a871f21fb2ab6df1dba39a551ee46c1e95046bae6",
+  [
+   "blocked:s:p5/0",
+   "block:s:p5/0"
+  ]
+ ],
+ "Ezuri's Archers": [
+  "220bd7181ab7af22926a57e4976b62d0cbef93fc7506dfaa3ab93b037c23c198",
+  [
+   "wing:s:p3/0"
+  ]
+ ],
+ "Faerie Tauntings": [
+  "b6daa29702648ada5ea032044219cfcb71b7bc27d62ffee6ab0aa8ade6b9eddf",
+  [
+   "foreign:s:loseB1"
+  ]
+ ],
+ "Fangren Marauder": [
+  "f97798787a0fd67924d52f5ec46087cbc5e93f8e800f9a52599a25090a9afa74",
+  [
+   "deadart:s:life5"
+  ]
+ ],
+ "Fire-Belly Changeling": [
+  "3324fd3dc20dd4d29add2032ca7242445db193bff78692fd8a35c8efd22fefe3",
+  [
+   "a:s:p1/0,twolimit"
+  ]
+ ],
+ "Fire-Omen Crane": [
+  "6b0ceff99fb07931b9f2937e60f0e0024bdd40273b94cb1931488f0c02d3e82d",
+  [
+   "attack:x:dmg1"
+  ]
+ ],
+ "Glen Elendra Pranksters": [
+  "f8a49274540d5d19896e48115c3610aa7937d44e8445768c24acca5f7c29e603",
+  [
+   "foreign:s:return"
+  ]
+ ],
+ "Glissa's Scorn": [
+  "ce0b14d0ccd4084b1431a8fd2c1fe69491d3e62ad73778f454117dded6e8ffd0",
+  [
+   "sp:m:destroy,loseB1"
+  ]
+ ],
+ "Goblin Elite Infantry": [
+  "a9133200ea9ae6faa0aa1e6dcef3707447e8b84535dcebb13a19aa77e60be60b",
+  [
+   "blocked:s:p-1/-1",
+   "block:s:p-1/-1"
+  ]
+ ],
+ "Graduation Day": [
+  "e65c347c0b942ef6fbbca99d57822d8ddfcdadeacf591f62aae06c8563f813b1",
+  [
+   "targeted:f:add1"
+  ]
+ ],
+ "Grave Titan": [
+  "ce35de218db97d1a56889749cdd7390d7523e5806a6822868a78689142adfb18",
+  [
+   "e:s:tk2.b_2_2_zombie",
+   "attack:s:tk2.b_2_2_zombie"
+  ]
+ ],
+ "Graypelt Hunter": [
+  "f954ac6ff84da822b42992743d80c7bebc9eb4ba4ca81bb53b85bb3d824da840",
+  [
+   "e:s:add1",
+   "rally:s:add1"
+  ]
+ ],
+ "Guac & Marshmallow Pizza": [
+  "13832a22a9cefbcb79d048ab7c7bf41963c80f6ddd035fe47aafaf626bdcdf81",
+  [
+   "e:x:p2/2,untap",
+   "a:s:life3"
+  ]
+ ],
+ "Guardian of Solitude": [
+  "4867357eee8f0ddf6912d48f49b09bd6f31f4ca6261d66b646fc07955d0baa44",
+  [
+   "spirit:x:Flying"
+  ]
+ ],
+ "Haru-Onna": [
+  "cf78616ebb303376b8f1976e8885f2577b05c9b741e7e1fd071ea29df3269f20",
+  [
+   "e:s:draw1",
+   "spirit:s:return"
+  ]
+ ],
+ "Hero of Goma Fada": [
+  "72088d659686ff230edff11a23a43cb053fb383d985bdb0f4f329e4be0f421b7",
+  [
+   "e:s:teamIndestructible",
+   "rally:s:teamIndestructible"
+  ]
+ ],
+ "Hideous End": [
+  "7c76a144ffb2c7265d14ae4b7068d2b165c604febc530a7c46df90b2942ec565",
+  [
+   "sp:x:destroy,loseB2"
+  ]
+ ],
+ "High-Rise Sawjack": [
+  "7d9fd405de7f2dce2def76d69e4ac8a046397ee9ae0908af662a32942e9a5c64",
+  [
+   "wing:s:p2/0"
+  ]
+ ],
+ "Instant Ramen": [
+  "ba465f8c5f3587faa811b52f56617adca806dc6fac374a0768a7d5e65c95705a",
+  [
+   "e:s:draw1",
+   "a:s:life3"
+  ]
+ ],
+ "Jhoira, Weatherlight Captain": [
+  "129a20303db5b8a2600ec6fde42dac2c629ad121034194d3f3d0d1b4b489291b",
+  [
+   "artspell:s:draw1"
+  ]
+ ],
+ "Kalastria Healer": [
+  "36aaef1e19f97417dd2d77c939dcce855402ef348cbf773329ec1a7b2b35ad3e",
+  [
+   "e:s:loseB1,life1",
+   "rally:s:loseB1,life1"
+  ]
+ ],
+ "Kami of the Waning Moon": [
+  "3a84f4ad1bfdda7431aa397661fe7096d55d4fffc6489e91bb16523760a62dd7",
+  [
+   "spirit:x:Fear"
+  ]
+ ],
+ "Kazandu Blademaster": [
+  "411803f8ce152f89ae960bc6818bbf39c0bddf3fbb01f4349e47e7f8e6ca53cb",
+  [
+   "e:s:add1",
+   "rally:s:add1"
+  ]
+ ],
+ "Kemuri-Onna": [
+  "4f7e3c3d5c85bfc527db3fc79843931278e924e6fb15e6f5b1d39fe594b9e363",
+  [
+   "e:b:dropB1",
+   "spirit:s:return"
+  ]
+ ],
+ "Kiri-Onna": [
+  "11284f72f9d9bb37ae2701257ca1b4d5bbdb5edddeb490f1907be69748ab49dc",
+  [
+   "e:x:bounce",
+   "spirit:s:return"
+  ]
+ ],
+ "Kokusho, the Evening Star": [
+  "be90e6b2558fbed65d8e2056c0f74bde9d053d9650ec0140a2347ce864ead6ac",
+  [
+   "d:s:loseB5,life5"
+  ]
+ ],
+ "Kor Entanglers": [
+  "483d513b07697e95c38bd79a7908c304609ab73f5020539e03e476aa9e2a40c1",
+  [
+   "e:x:tap",
+   "rally:x:tap"
+  ]
+ ],
+ "Kyren Sniper": [
+  "459c8ca59dd393957386364a3744dbc26018b710e4377d9bf7145791d3511c04",
+  [
+   "upkeep:b:loseB1"
+  ]
+ ],
+ "Lecturing Scornmage": [
+  "3dc889690e23086a0e2f4e5a9d8e28d9b213d9b5b0d000394022b6dca7b6f3b0",
+  [
+   "targeted:s:add1"
+  ]
+ ],
+ "Leonin Elder": [
+  "7ac52d6b8566d907e99c61fdc87b6f861f87780befa4bc6c4f9b11b3af3bbfb1",
+  [
+   "art:s:life1"
+  ]
+ ],
+ "Lightning Skelemental": [
+  "421191666e612466b281d8dae5c6483aefb41cae3ba26aa11d58957826a32cdd",
+  [
+   "hit:s:dropB2",
+   "end:s:selfsac"
+  ]
+ ],
+ "Liliana's Reaver": [
+  "3533cde3606b58eae2eaab079757100a094e40494039a74f0a705bebe1e629de",
+  [
+   "hit:s:dropB1,tk1.b_2_2_zombie.tap"
+  ]
+ ],
+ "Loam Dweller": [
+  "71c9c3133f882601d14f5f916e18cb9b40e6692bfd655c2e4efab5f99dd6c925",
+  [
+   "spirit:s:puttapped"
+  ]
+ ],
+ "Luminous Angel": [
+  "a8730ef693c63f0506bb3d58f2b00895d21e43aab2c0fb6e5400816a2bf8d859",
+  [
+   "upkeep:s:tk1.w_1_1_spirit_flying"
+  ]
+ ],
+ "Makindi Patrol": [
+  "31975cd7e13f3737fbddfaba1a6b98ebcd593b303ca0a0a65743d805af393597",
+  [
+   "e:s:teamVigilance",
+   "rally:s:teamVigilance"
+  ]
+ ],
+ "Makindi Shieldmate": [
+  "2b556fa3c093ca1601aeb4456e5d09e249bdcb06328d8c44c661ed1e70df7c12",
+  [
+   "e:s:add1",
+   "rally:s:add1"
+  ]
+ ],
+ "Melancholic Poet": [
+  "eff7deebe686c3a073b5c1a5d4bfaefdd2d3c22b4d582a488e60fbbdc583d6ea",
+  [
+   "targeted:s:loseB1,life1"
+  ]
+ ],
+ "Mindscour Dragon": [
+  "30996c102f511bc77291a2171595a54f78e89adaa0836436d225df3c43bd63f0",
+  [
+   "hit:b:millB4"
+  ]
+ ],
+ "Molder Beast": [
+  "4c0e7a009d5069a0a862e58c42be1b060233bbd55ef905664c22a7a197c27c6a",
+  [
+   "deadart:s:p2/0"
+  ]
+ ],
+ "Moriok Rigger": [
+  "8b2f0772424a7a44abc98e10ca109472ff6b9227a683d6de2cf447cc0abb318a",
+  [
+   "deadart:s:add1"
+  ]
+ ],
+ "Needletooth Raptor": [
+  "656226be972ea5d25c2c0d1fec572ce729b9547459834312046ad2784782bafd",
+  [
+   "hurt:x:dmg5"
+  ]
+ ],
+ "Netcaster Spider": [
+  "f1eb884b4d9cde150c1ebb0093cdf52a22248646cb495389780be4cd68737afb",
+  [
+   "wing:s:p2/0"
+  ]
+ ],
+ "Neurok Commando": [
+  "1aa3714bfc2a81342c89d1f5ea0ceaa9a0d7057011e9b62eca818b248baa222b",
+  [
+   "hit:s:draw1"
+  ]
+ ],
+ "Notion Rain": [
+  "3f9771b5c65874ef4e1643409145c587d07857fbc4fe0212bec28eaea8a11859",
+  [
+   "sp:s:surveil2,draw2,lose2"
+  ]
+ ],
+ "Odylic Wraith": [
+  "b193e43f29d1d8c227b6fd8362f5a8b3cab8f8b6105c9254094f9b428611528f",
+  [
+   "hit:s:dropB1"
+  ]
+ ],
+ "Oran-Rief Survivalist": [
+  "fffbdeb4374b13c8cfd437dd183674013c028b9da59539d2ce073a3f281b928f",
+  [
+   "e:s:add1",
+   "rally:s:add1"
+  ]
+ ],
+ "Order of Yawgmoth": [
+  "81aa495aae8ebe06e0139ed03c36336c0ee2aa88b0b4ed25ded534cf1fa020e8",
+  [
+   "hit:s:dropB1"
+  ]
+ ],
+ "Phyrexian Battleflies": [
+  "1ff3be4193fd675e6b5fbde0e258b132f7987a85dc8d390750dd0ed9edea2d93",
+  [
+   "a:s:p1/0,twolimit"
+  ]
+ ],
+ "Pit Imp": [
+  "d564bc9a7c2fce558e2d78f5eab313e0f5f317e1471e9f52724dc957213383a3",
+  [
+   "a:s:p1/0,twolimit"
+  ]
+ ],
+ "Raging Gorilla": [
+  "fc629f473e0e7a8ef1e7e937d93d1d480f2d6808528e67f772887dad0c6c6a46",
+  [
+   "blocked:s:p2/-2",
+   "block:s:p2/-2"
+  ]
+ ],
+ "Rakdos Ickspitter": [
+  "50817d75ba2fc749024942513bd224142bb3e45c47772169affae8583b0aa451",
+  [
+   "a:x:dmg1,loseB1"
+  ]
+ ],
+ "Roterothopter": [
+  "8ac18f7fa3d9020b9ed0bd07e010c60d3a8c030ea14ddc41234f740b46005673",
+  [
+   "a:s:p1/0,twolimit"
+  ]
+ ],
+ "Rowdy Snowballers": [
+  "34db6e5398b69551a67944124cffea7b34ea1aec4d9577435dc3e548ef6a6b3f",
+  [
+   "e:x:tap,stun1"
+  ]
+ ],
+ "Rushwood Elemental": [
+  "575bb1aea8d647bbbf3ece7893755227b3befb3dce4c86717f23c3c3abe7d736",
+  [
+   "upkeep:s:add1"
+  ]
+ ],
+ "Saltwater Stalwart": [
+  "af21ab180a7fbc35bf26836c42200ce05d5dffaa66f42ffa27104269d5459cf7",
+  [
+   "hit:b:drawB1"
+  ]
+ ],
+ "Scholar of Athreos": [
+  "9d058ab5689c2df78f91e3f943adbcbfbfff10244f8ea22dcab6d369f971f6c0",
+  [
+   "a:s:loseB1,life1"
+  ]
+ ],
+ "Secure the Scene": [
+  "931f485b92d733450adc79600e807c7a2ad1c17ef59df4adc710c5c537cbff46",
+  [
+   "sp:x:exile,tk1.w_1_1_soldier.opp"
+  ]
+ ],
+ "Sentinel of the Nameless City": [
+  "0f605149a0ba965e2ff8c56ffbdeb5da3408fc74b5130f105d254b03b9c39bb4",
+  [
+   "e:s:tk1.c_a_map_explore",
+   "attack:s:tk1.c_a_map_explore"
+  ]
+ ],
+ "Serra Disciple": [
+  "996aeb043806042b5458e9d0851daf5bf2e41a5ed480081943b4154bbcbd060d",
+  [
+   "artspell:s:p1/1"
+  ]
+ ],
+ "Shadowmage Infiltrator": [
+  "478a3651d982ede6cd26a7786063ced2dd9a99bc7e6357a32bc8b3ad7fe81ccb",
+  [
+   "hit:s:draw1"
+  ]
+ ],
+ "Shipwreck Patrol": [
+  "a6adb9cad96428965d63c474bed58e3ed09fbbdce2c01517794ee5700baaa744",
+  [
+   "e:x:tap,stun1"
+  ]
+ ],
+ "Shroudstomper": [
+  "a7cdca4ecae24f5561d89d72e7689aaa910a54a06193b2d838d1e4d69ea3f034",
+  [
+   "e:s:loseB2,life2,draw1",
+   "attack:s:loseB2,life2,draw1"
+  ]
+ ],
+ "Sip of Hemlock": [
+  "70fdcd5d1766d7a416a31d4acf5ecf983e88cd5a3a18ad8b4546f52b8bb858c7",
+  [
+   "sp:x:destroy,loseB2"
+  ]
+ ],
+ "Sire of the Storm": [
+  "1a4282ebce01d8c660f22a6985ecc56b0872af1d80566aa9a61e94bf9eefade0",
+  [
+   "spirit:s:draw1"
+  ]
+ ],
+ "Skittering Horror": [
+  "d729b1e52df2709cf8ed6b59156c4ff1978841fbde714ed44d0629f014a3f115",
+  [
+   "body:s:selfsac"
+  ]
+ ],
+ "Skittering Monstrosity": [
+  "41f9d94840828a0879ddf0623ade973f937642ce3d9e03081716ec291e2e77e8",
+  [
+   "body:s:selfsac"
+  ]
+ ],
+ "Skittering Skirge": [
+  "c4f2b76abcf0cc8439a9816dfc002946d1cce5c928dab1aa75b04cdfdc0872fc",
+  [
+   "body:s:selfsac"
+  ]
+ ],
+ "Skulking Fugitive": [
+  "84fb3ad81af2eff47179b6e9c0defabe93a8b442237c3672f5ab3b20476cfa00",
+  [
+   "targeted:s:selfsac"
+  ]
+ ],
+ "Skulking Ghost": [
+  "afb71f9129e31e3e7300bfd647fec7b76ac50cdb518306e9a4233ff6f4a1212f",
+  [
+   "targeted:s:selfsac"
+  ]
+ ],
+ "Skystinger": [
+  "d6d68d137b43f4f6e711d24ec89ff39aedcb1cc23da32c64e040aee63e5f64bd",
+  [
+   "wing:s:p5/0"
+  ]
+ ],
+ "Snarespinner": [
+  "ba17c3297087894b89d60d754b0848b5c2971056a2f77b62ac536d76aa62e361",
+  [
+   "wing:s:p2/0"
+  ]
+ ],
+ "Spicy Oatmeal Pizza": [
+  "79c7d7aa833ecd3d12f158b209640ff8142b23ff3e9c69ef646e27b99b1aba1a",
+  [
+   "e:b:loseB4,lose3",
+   "a:s:life3"
+  ]
+ ],
+ "Subversion": [
+  "f316c355ca6e02962ec567b67191563a11b9797bfe79b72f3560276d6afed0b5",
+  [
+   "upkeep:s:loseB1,life1"
+  ]
+ ],
+ "Sultai Ascendancy": [
+  "191cc65aaef35b40ea83120808bcd99490b4c83b7762403878178fc41114d5b3",
+  [
+   "upkeep:s:surveil2"
+  ]
+ ],
+ "Surtr, Fiery Jötun": [
+  "94aee7cad3c4c91ccc6547776b27f445bb7b7ff4d1dec099bd298a273f7d28f4",
+  [
+   "artspell:b:loseB3"
+  ]
+ ],
+ "Tajuru Beastmaster": [
+  "27cc4bb4290ba5e76c4a9756fbd3bd5e4786ae059df29942d227f9a289d3fd46",
+  [
+   "e:s:team1/1",
+   "rally:s:team1/1"
+  ]
+ ],
+ "Tajuru Warcaller": [
+  "db4cc0a5b295e3ddd10c3b9838649d8e84e46f81431d02d077001031aae96a8e",
+  [
+   "e:s:team2/2",
+   "rally:s:team2/2"
+  ]
+ ],
+ "Thieving Magpie": [
+  "239b963cad578112033ceea7324d29f239fd5f5088c0943bec43812637f56634",
+  [
+   "hit:s:draw1"
+  ]
+ ],
+ "Thieving Otter": [
+  "16f0a2eb14dc49cae4dbaa7bfeea7afb1c3e22fec6da396d95dcf309976cc55f",
+  [
+   "hit:s:draw1"
+  ]
+ ],
+ "Tuktuk Grunts": [
+  "eeeb3e75e9231aa97e5ec308e157533b839d229ec0d7ffb23ef536a6e3616bc8",
+  [
+   "e:s:add1",
+   "rally:s:add1"
+  ]
+ ],
+ "Umara Raptor": [
+  "b8a838dc9b97f4bb16362a00968fa6e387fe36343db94068538ac72c709a3e2d",
+  [
+   "e:s:add1",
+   "rally:s:add1"
+  ]
+ ],
+ "Utrom Scientists": [
+  "6ef09769d7ec504e2b2744389ff93b7ec70dfe556ff633b8e9b2c8033ac97047",
+  [
+   "e:x:tap,stun1"
+  ]
+ ],
+ "Vampire Bats": [
+  "4f0d397705db2f33103f21be2d500feda24a32abf16b236919eb9daccf4e9e9d",
+  [
+   "a:s:p1/0,twolimit"
+  ]
+ ],
+ "Vapor Snag": [
+  "5633fc3cec6b13577e77488dc7c1c9de3b27eb0023c5f0095c6635cfd511d4ce",
+  [
+   "sp:x:bounce,loseB1"
+  ]
+ ],
+ "Victorious Destruction": [
+  "ee761ee8f0f0ef50ad254583095a839025fe6717ba1c76eff42509e2e8d96a68",
+  [
+   "sp:m:destroy,loseB1"
+  ]
+ ],
+ "Weaver of Lightning": [
+  "46ea97e69b7725f1ebc209c67ac495174dbef3a9146bb082209cd2962931f4c7",
+  [
+   "instant:x:dmg1"
+  ]
+ ],
+ "Woolly Spider": [
+  "86609737988b850ea4c445b308adb1aeb1a99e74294371ae74eaef16c40ff148",
+  [
+   "wing:s:p0/2"
+  ]
+ ],
+ "Yuki-Onna": [
+  "b2631611b7364e12f618a6c6858d166a0e6a86ae4ba79958798d1543a7a9919a",
+  [
+   "e:m:destroy",
+   "spirit:s:return"
+  ]
+ ]
+}

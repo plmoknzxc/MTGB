@@ -18,7 +18,7 @@ public static class DelayedCopyPresentationValidation
     static int checks;
     static bool remembered;
     static void Check(bool condition,string why){if(!condition)throw new Exception(why);checks++;}
-    static ForgeSeatView Read(string file)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Output+"/inputs/"+file));
+    static DuelSeatView Read(string file)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Output+"/inputs/"+file));
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.55f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
     static void Click(Button button){var rect=(RectTransform)button.transform;var pointer=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center))};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);Check(button.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Actual topmost target ray "+button.name);ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);}
     public static void Run()=>Start(false);
@@ -28,11 +28,11 @@ public static class DelayedCopyPresentationValidation
         remembered=rememberedOnly;
         Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");Directory.CreateDirectory(Output+"/sources");File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
         foreach(string p in Directory.GetFiles(Base+"/ui-inputs"))File.Copy(p,Output+"/inputs/"+Path.GetFileName(p));
-        foreach(string p in new[]{"Assets/Scripts/Editor/DelayedCopyPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.Stack.cs","Assets/Scripts/UI/ForgeBattlefieldController.AbilityFace.cs","Assets/Scripts/UI/ForgeBattlefieldController.StackList.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("DelayedCopyIncrement").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
+        foreach(string p in new[]{"Assets/Scripts/Editor/DelayedCopyPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.Stack.cs","Assets/Scripts/UI/BattlefieldController.AbilityFace.cs","Assets/Scripts/UI/BattlefieldController.StackList.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("DelayedCopyIncrement").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine){var tasks=new Stack<IEnumerator>();tasks.Push(routine);try{while(tasks.Count>0){object next;try{var task=tasks.Peek();if(!task.MoveNext()){tasks.Pop();continue;}next=task.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}if(next is IEnumerator child)tasks.Push(child);else yield return next;}File.WriteAllText(Output+"/result.txt","PASS: "+checks+" checks; "+(remembered?"actual nonempty remembered-token131 expiry original/copy, LKI source illustration and native remembered payload visible/reachable for both seats; independent copy removal and original valid-no-op cleanup. Earlier actual target rays retained, not repeated.":"actual delayed-trigger original/copy share graveyard source but have independent UI roots; both seats readable source art/effect with fixed symbol font, exact original target ray and native selected/confirm response, stale/duplicate/read-only guard, copy removal retains original and final cleanup.")+" Existing generic language/list/payment contracts reused; no full language/network claim.");}finally{while(tasks.Count>0)(tasks.Pop() as IDisposable)?.Dispose();Running=false;}}
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         string locale=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;var module=EventSystem.current.currentInputModule;bool input=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{
             GamePreferences.SetLanguage("zh-CN");float until=Time.realtimeSinceStartup+20;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;Check(GamePreferences.Ready,"Preferences ready");

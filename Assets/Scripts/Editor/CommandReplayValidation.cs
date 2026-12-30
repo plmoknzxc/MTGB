@@ -12,7 +12,7 @@ using UnityEngine;
 public static class CommandReplayValidation
 {
     const long OldLimit=256L*1024*1024;
-    static readonly string Folder=Path.GetFullPath(".tools/replay-commands-1202");
+    static readonly string Folder=Path.GetFullPath(".tools/replay-snapshots");
     static readonly MethodInfo Compact=typeof(MatchReplay).Assembly.GetType("ServerSnapshotJson").GetMethod("SerializeReplayFrame",BindingFlags.Static|BindingFlags.NonPublic);
     static OnlineMatchSession session;
     static Task verify;
@@ -21,13 +21,13 @@ public static class CommandReplayValidation
     static bool stack,draw;
     static DateTime deadline;
     public static string Result {get;private set;}
-    [MenuItem("MTGB/验证/回放/四人长局操作重演")]
+    [MenuItem("MTGB/验证/回放/四人长局画面录像")]
     public static void Run(){
         if(session!=null||verify!=null)throw new InvalidOperationException("Already running");
         Directory.CreateDirectory(Folder);
-        var deck=new DeckDefinition();deck.cards.Add(new DeckEntry{setCode="10E",collectorNumber="364",count=60});
+        var deck=new DeckDefinition();deck.cards.Add(new DeckEntry{setCode="10E",collectorNumber="364",count=120});
         var cfg=new OnlineRoomConfig{formatId="none",twoHeadedGiant=true,planechase=true,startingLife=30,firstPlayerSeat=1};
-        session=new OnlineMatchSession("long-four-plane",Enumerable.Repeat(deck,4).ToArray(),72,cfg,null,1,0,false,null);
+        session=new OnlineMatchSession("long-four-plane",Enumerable.Repeat(deck,4).ToArray(),72,cfg,null,1);
         raw=lastSequence=0;actions=lastRoll=turns=0;stack=draw=false;
         deadline=DateTime.UtcNow.AddMinutes(8);Result="RUNNING";
         EditorApplication.update+=Tick;
@@ -53,8 +53,9 @@ public static class CommandReplayValidation
                 if(raw<=OldLimit||!stack||!draw)throw new Exception("Insufficient fixture coverage: "+raw+" "+stack+" "+draw);
                 var recording=session.CompleteReplay(new[]{"A","B","C","D"},1,1,players[0].outcome.winnerPlayerId,"长局测试");
                 int count=recording.FrameCount;string path=Path.Combine(Folder,"four-long.mtgbr");
-                File.WriteAllBytes(path,recording.Encode());recording.Dispose();session.Dispose();session=null;
+                session.Dispose();session=null;
                 verify=Task.Run(()=>{
+                    using(recording) File.WriteAllBytes(path,recording.Encode());
                     var replay=ReplayRepository.Load(path);
                     try{
                         if(replay.FrameCount!=count||replay.players.Length!=4||replay.Frame(count-1).views[0].turn!=turns||
@@ -63,7 +64,7 @@ public static class CommandReplayValidation
                         Result=$"{count} frames; {actions} actions; {turns} turns; raw {raw} bytes; archive {new FileInfo(path).Length} bytes; stack and draw verified";
                     }finally{replay.ReleaseCache();}
                 });
-                Result="VERIFYING "+count+" frames";return;
+                if (!verify.IsCompleted) Result="VERIFYING "+count+" frames";return;
             }
             var view=boards.FirstOrDefault(v=>v.awaitingInput&&v.request!=null);
             if(view==null)return;
@@ -71,7 +72,7 @@ public static class CommandReplayValidation
             var die=choices.FirstOrDefault(o=>o.id=="card:"+view.planarDieId&&view.phase=="MAIN1"&&view.planarDieCost==0&&lastRoll!=view.turn);
             var choice=die??choices.FirstOrDefault(o=>o.id.StartsWith("confirm")&&r.kind=="OrderCards")
                 ??choices.FirstOrDefault(o=>r.kind=="OrderCards"&&o.id.StartsWith("select:")&&!o.selected)
-                ??choices.FirstOrDefault(o=>o.id=="keep"||o.id=="ok"||o.id=="confirm"||o.id=="yes")??choices.First();
+                ??choices.FirstOrDefault(o=>o.id=="keep"||o.id=="ok"||o.id=="confirm"||o.id=="confirm-cards"||o.id=="yes")??choices.FirstOrDefault(o=>!o.selected)??choices.First();
             if(die!=null)lastRoll=view.turn;
             var result=session.ApplyAction(new GameAction{type=GameActionType.ConfirmChoice,playerId=r.seat,sourceObjectId=r.requestId,optionId=Array.IndexOf(r.options,choice)});
             if(!result.accepted)throw new Exception("Rejected "+r.kind+" "+choice.id);

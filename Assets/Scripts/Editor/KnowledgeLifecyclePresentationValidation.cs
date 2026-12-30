@@ -16,10 +16,10 @@ public static class KnowledgeLifecyclePresentationValidation
     {
         if(!Application.isPlaying)throw new Exception("Play mode required");
         if(running)return;running=true;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("KnowledgeHoverValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("KnowledgeHoverValidation").AddComponent<BattlefieldController>();
         bool enabled=ui.enabled;ui.enabled=false;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/hover-result.txt","RUNNING");
         IEnumerator Validate() {
-            var data=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/knowledge-lifecycle-1007/inputs/private-peek-reveal-0-1.json"));
+            var data=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/knowledge-lifecycle-1007/inputs/private-peek-reveal-0-1.json"));
             ui.Present(data,1,true,i=>{},null,"");yield return new WaitForSecondsRealtime(.5f);
             foreach(var card in data.request.previewCards) {
                 var root=GameObject.Find("Card_"+card.id);ExecuteEvents.Execute(root,new PointerEventData(EventSystem.current),ExecuteEvents.pointerEnterHandler);yield return new WaitForSecondsRealtime(.6f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();
@@ -42,13 +42,13 @@ public static class KnowledgeLifecyclePresentationValidation
     {
         if(!Application.isPlaying)throw new Exception("Play mode required");
         if(running)return;running=true;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("KnowledgeValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("KnowledgeValidation").AddComponent<BattlefieldController>();
         bool previous=ui.enabled;ui.enabled=false;
         var modules=UnityEngine.Object.FindObjectsByType<BaseInputModule>(FindObjectsSortMode.None);var enabled=modules.Select(m=>m.enabled).ToArray();foreach(var m in modules)m.enabled=false;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");File.WriteAllText(Output+"/steps.log","");
         void Check(bool condition,string message){if(!condition)throw new Exception(message);}
         void Pass(string message)=>File.AppendAllText(Output+"/steps.log",message+" PASS\n");
-        ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/knowledge-lifecycle-1007/inputs/"+name+".json"));
+        DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/knowledge-lifecycle-1007/inputs/"+name+".json"));
         IEnumerator Frame(){yield return new WaitForSecondsRealtime(.4f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
         void Click(GameObject root) {
             Check(root!=null,"Missing click root");var rect=(RectTransform)root.transform;var position=RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center));

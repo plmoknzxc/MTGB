@@ -1,0 +1,441 @@
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -6,6 +6,7 @@
+ //! 指挥官的身份要跟着那张实体牌走，所以按换区链（`moved_to`）从最初那个编号一路追下去。
+ 
+ pub mod attraction;
++pub mod table;
+ pub mod augment;
+ pub mod commander;
+ pub mod contraption;
+@@ -65,6 +66,7 @@
+ 
+ #[derive(Clone, Debug, Default)]
+ pub struct SeatState {
++    pub(crate) table: table::TableState,
+     /// 正在当作某张牌的复制品下出的牌（crate::seat::land_variant）
+     pub(crate) enter_as_copy: Option<(ObjectId, Arc<crate::card::CardDef>)>,
+     /// 放进过命令区的牌（指挥官、先锋化身、地城）；离开后留着旧编号，读的时候按区过滤
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -384,6 +384,7 @@
+ /// 这一块的效果，结算在 src/seat/。
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+ pub enum SeatEffect {
++    Table { op: String, who: Who },
+     /// 由这些牌手（依次）各做一次：`TokenOwner$`（衍生物归他）这类「以别人的名义」
+     As { who: Who, node: Box<Node> },
+     /// 「你可以」由别人决定（`OptionalDecider$`）：问他，答否就跳过其余节点
+@@ -576,7 +577,7 @@
+                 fix(who);
+                 **node = node.shifted(offset);
+             }
+-            SeatEffect::AskOptional { who } | SeatEffect::Poison { who, .. } | SeatEffect::Venture { who, .. } | SeatEffect::TakeInitiative { who } => fix(who),
++            SeatEffect::Table { who, .. } | SeatEffect::AskOptional { who } | SeatEffect::Poison { who, .. } | SeatEffect::Venture { who, .. } | SeatEffect::TakeInitiative { who } => fix(who),
+             SeatEffect::Clash { win, lose, with, .. } => {
+                 fix_nodes(win);
+                 fix_nodes(lose);
+@@ -640,7 +641,7 @@
+ pub const UNDERCITY: &str = "undercity";
+ 
+ pub fn handles(api: &str) -> bool {
+-    matches!(api, "Poison" | "Clash" | "Vote" | "Venture" | "TakeInitiative" | "RingTemptsYou" | "ControlPlayer" | "PlayLandVariant" | "ChangeSpeed" | "Abandon" | "SetInMotion" | "Planeswalk" | "ChaosEnsues" | "PlanarOp" | "OpenAttraction" | "ClaimThePrize" | "AssembleContraption" | "AdvanceCrank" | "PutSticker" | "CombineAugment")
++    matches!(api, "Poison" | "Clash" | "Vote" | "Venture" | "TakeInitiative" | "RingTemptsYou" | "ControlPlayer" | "PlayLandVariant" | "ChangeSpeed" | "Abandon" | "SetInMotion" | "Planeswalk" | "ChaosEnsues" | "PlanarOp" | "OpenAttraction" | "ClaimThePrize" | "Table" | "AssembleContraption" | "AdvanceCrank" | "PutSticker" | "CombineAugment")
+ }
+ 
+ /// 包一层「由这些牌手各做一次」（`TokenOwner$` 不是你时）。
+@@ -904,6 +905,13 @@
+                 None => Amount::Fixed(1),
+             };
+             SeatEffect::OpenAttraction { amount }
++        }
++        "Table" => {
++            let op = p.take("Op").unwrap_or_default();
++            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree") {
++                return Err(Unsupported(format!("Table {op}")));
++            }
++            SeatEffect::Table { op, who: who(p, Defined::You)? }
+         }
+         "ClaimThePrize" => SeatEffect::ClaimThePrize,
+         "AssembleContraption" => {
+--- a/src/seat/effects.rs
++++ b/src/seat/effects.rs
+@@ -66,6 +66,7 @@
+                 let n = self.amount(amount, item);
+                 self.open_attraction(item.controller, n);
+             }
++            SeatEffect::Table { op, who } => self.table_effect(op, who, item),
+             SeatEffect::ClaimThePrize => return self.exec_claim_the_prize(item),
+             SeatEffect::AssembleContraption { amount, reassemble, target } => {
+                 return self.exec_assemble_contraption(item, amount, *reassemble, target.as_ref(), answer);
+@@ -269,7 +270,7 @@
+     }
+ 
+     /// 跳过正在结算的这一项余下的节点。
+-    fn skip_rest(&mut self) {
++    pub(super) fn skip_rest(&mut self) {
+         if let Some(r) = self.resolving.as_mut() {
+             r.next = r.item.ability.as_ref().map_or(0, |a| a.nodes.len());
+         }
+--- a/src/card/ability.rs
++++ b/src/card/ability.rs
+@@ -1270,7 +1270,7 @@
+         "Library" => Zone::Library,
+         "Exile" => Zone::Exile,
+         "Stack" => Zone::Stack,
+-        "Command" | "AttractionDeck" | "ContraptionDeck" => Zone::Command,
++        "Command" | "AttractionDeck" | "ContraptionDeck" | "Ante" => Zone::Command,
+         "Sideboard" => Zone::Sideboard,
+         z => return Err(Unsupported(format!("区域 {z}"))),
+     })
+--- a/src/card/filter/props.rs
++++ b/src/card/filter/props.rs
+@@ -106,6 +106,7 @@
+     MostProminentTypeInLibrary,
+     /// 边框颜色（`BorderColorSilver`……）：看牌的印次，见 [`crate::card::Border`]
+     Border(crate::card::Border),
++    VirtualAnte,
+     /// 在来源选过的扇区里（`ChosenSector`）；和来源不在同一扇区（`DifferentSector`），见 keywords/sectors.rs
+     ChosenSector,
+     DifferentSector,
+@@ -468,6 +469,7 @@
+             return keyword_kind(k).map(FProp::HasKind);
+         }
+     }
++    if p == "VirtualAnte" { return Some(FProp::VirtualAnte); }
+     if let Some(b) = p.strip_prefix("BorderColor") {
+         use crate::card::Border;
+         return Some(FProp::Border(match b {
+--- a/src/filter/props.rs
++++ b/src/filter/props.rs
+@@ -97,6 +97,7 @@
+             }
+             FProp::TopOfLibrary(v) => o.zone == crate::state::Zone::Library && self.player(o.owner).library.iter().rev().find(|&&x| self.card_matches(v, x, source, you)) == Some(&id),
+             FProp::Permanent => c.types.is_permanent(),
++            FProp::VirtualAnte => self.virtual_ante().contains(&id),
+             FProp::Border(b) => o.def.border == *b,
+             FProp::ChosenSector => self.obj(source).ext.chosen_sector.is_some_and(|s| o.ext.sector == Some(s)),
+             FProp::DifferentSector => self.obj(source).ext.sector != o.ext.sector,
+--- a/src/filter/valid.rs
++++ b/src/filter/valid.rs
+@@ -220,6 +220,7 @@
+                     Zone::Battlefield => self.battlefield.clone(),
+                     Zone::Graveyard => self.players.iter().flat_map(|p| p.graveyard.iter().copied()).collect(),
+                     Zone::Exile => self.players.iter().flat_map(|p| p.exile.iter().copied()).collect(),
++                    Zone::Command => self.virtual_ante().to_vec(),
+                     Zone::Stack => self.stack_candidates(slot, you, source),
+                     _ => vec![],
+                 })
+--- a/src/effects/flow_rare.rs
++++ b/src/effects/flow_rare.rs
+@@ -2190,7 +2190,7 @@
+     }
+ 
+     /// 改拥有者：在牌手各自的区里的，挪到新拥有者的同一区。
+-    fn flow3_set_owner(&mut self, c: ObjectId, to: PlayerId) {
++    pub(crate) fn flow3_set_owner(&mut self, c: ObjectId, to: PlayerId) {
+         let from = self.obj(c).owner;
+         if from == to {
+             return;
+--- /dev/null
++++ b/src/seat/table.rs
+@@ -0,0 +1,299 @@
++//! Table-only supplemental effects. No collection objects or cross-match writes.
++//! Ante cards occupy a separate public list, not a player's command, exile or wish list.
++use crate::card::{CardDef, Who};
++use crate::decision::{Action, Decision, Opt, Purpose};
++use crate::events::Event;
++use crate::ids::{ObjectId, PlayerId};
++use crate::mana::{Color, ManaVia};
++use crate::state::{Game, StackItem, Target, Zone};
++use std::sync::Arc;
++
++#[derive(Clone, Debug, Default)]
++pub(crate) struct TableState {
++    ante: Vec<ObjectId>,
++    started: bool,
++    pool: Arc<Vec<Arc<CardDef>>>,
++}
++impl Game {
++    pub fn virtual_ante(&self) -> &[ObjectId] {
++        &self.seat.table.ante
++    }
++
++    /// Call once after shuffling and before drawing. No persistent stakes.
++    pub fn start_virtual_ante(&mut self) {
++        if !self.seat.table.started {
++            self.seat.table.started = true;
++            for p in self.alive() {
++                self.ante_top(p);
++            }
++        }
++    }
++    /// Inject locally supported ordinary cards. A pack is sampled without replacement.
++    pub fn set_virtual_booster_pool(&mut self, defs: Vec<Arc<CardDef>>) {
++        self.seat.table.pool = Arc::new(defs);
++    }
++    fn table_ante(&mut self, id: ObjectId) -> bool {
++        let p = self.obj(id).owner;
++        let Some(v) = self.move_object(id, Zone::Command, Default::default()) else {
++            return false;
++        };
++        if self.obj(v).zone != Zone::Command {
++            return false;
++        }
++        self.seat.table.ante.push(v);
++        self.emit(Event::Revealed {
++            player: p,
++            cards: vec![v],
++        });
++        true
++    }
++    fn ante_top(&mut self, p: PlayerId) -> bool {
++        self.player(p)
++            .library
++            .last()
++            .copied()
++            .is_some_and(|c| self.table_ante(c))
++    }
++    fn table_offer(&mut self, p: PlayerId, src: ObjectId) -> bool {
++        !self.player(p).library.is_empty() && self.mid_yes(p, src) && self.ante_top(p)
++    }
++    fn table_source(&self, mut c: ObjectId) -> ObjectId {
++        while let Some(next) = self.obj(c).moved_to {
++            c = next;
++        }
++        c
++    }
++    fn table_booster(&mut self, you: PlayerId, src: ObjectId) {
++        let pool = self.seat.table.pool.clone();
++        let mut order: Vec<usize> = (0..pool.len()).collect();
++        self.rng.shuffle(&mut order);
++        let options: Vec<_> = order
++            .into_iter()
++            .take(15)
++            .map(|i| self.create_card(you, pool[i].clone(), Zone::Command))
++            .collect();
++        if options.is_empty() {
++            return;
++        }
++        self.emit(Event::Revealed {
++            player: you,
++            cards: options.clone(),
++        });
++        if let Some(Action::PickCards { cards }) = self.mid_ask(Decision::PickCards {
++            player: you,
++            source: Some(src),
++            purpose: Purpose::ChooseCard,
++            options: options.clone(),
++            min: 1,
++            max: 1,
++        }) {
++            for c in options {
++                if cards.contains(&c) {
++                    self.obj_mut(c).ext.outsider = true;
++                    self.move_object(c, Zone::Hand, Default::default());
++                } else {
++                    self.obj_mut(c).zone = Zone::Gone;
++                }
++            }
++        }
++    }
++    fn table_exchange(
++        &mut self,
++        src: ObjectId,
++        card: ObjectId,
++        you: PlayerId,
++        other: PlayerId,
++        dest: Zone,
++    ) {
++        let source = self.table_source(src);
++        if self.obj(source).zone == Zone::Gone || self.obj(card).token || self.obj(source).token {
++            return;
++        }
++        self.flow3_set_owner(card, you);
++        self.flow3_set_owner(source, other);
++        self.move_object(card, dest, Default::default());
++        self.move_object(source, Zone::Graveyard, Default::default());
++    }
++    fn table_team_sacrifice(&mut self, you: PlayerId, src: ObjectId) {
++        let mut picks = Vec::new();
++        for p in self.alive() {
++            if !self.same_team(p, you) {
++                continue;
++            }
++            let options: Vec<_> = self
++                .permanents_of(p)
++                .into_iter()
++                .filter(|&id| self.is_creature(id) && !self.stx_cant_sacrifice(id))
++                .collect();
++            if options.is_empty() {
++                continue;
++            }
++            if let Some(Action::PickCards { cards }) = self.mid_ask(Decision::PickCards {
++                player: p,
++                source: Some(src),
++                purpose: Purpose::Sacrifice,
++                min: 0,
++                max: options.len(),
++                options,
++            }) {
++                picks.extend(cards);
++            }
++        }
++        let mut mana = 0;
++        for c in picks {
++            self.sacrifice(c);
++            if !self.is_on_battlefield(c) {
++                mana += 2;
++            }
++        }
++        if mana > 0 {
++            self.add_mana(you, Color::B.index(), mana, Some(src), ManaVia::Effect);
++        }
++    }
++    fn table_rps(&mut self, p: PlayerId, src: ObjectId) -> Option<usize> {
++        let options = ["Rock", "Paper", "Scissors"]
++            .iter()
++            .map(|s| Opt::Text(s.to_string()))
++            .collect();
++        match self.mid_ask(Decision::PickOptions {
++            player: p,
++            source: Some(src),
++            purpose: Purpose::ChooseEffect,
++            options,
++            min: 1,
++            max: 1,
++        }) {
++            Some(Action::PickOptions { picks }) => picks.first().copied(),
++            _ => None,
++        }
++    }
++    pub(super) fn table_effect(&mut self, op: &str, who: &Who, item: &StackItem) {
++        let you = item.controller;
++        let src = item.source;
++        let t = self.who(who, item).first().copied();
++        match op {
++            "Ante" => {
++                self.ante_top(you);
++            }
++            "EveryoneAntes" => {
++                for p in self.alive() {
++                    self.ante_top(p);
++                }
++            }
++            "Rebirth" => {
++                for p in self.alive() {
++                    if self.table_offer(p, src) {
++                        self.flow3_set_life(p, 20);
++                    }
++                }
++            }
++            "ExchangeAnte" => {
++                let Some(Target::Object(c)) = t else { return };
++                if !self.virtual_ante().contains(&c) {
++                    return;
++                }
++                self.flow3_set_owner(c, you);
++                if self.ante_top(you) {
++                    self.seat.table.ante.retain(|&a| a != c);
++                    self.move_object(c, Zone::Library, Default::default());
++                }
++            }
++            "RedeemAnte" => {
++                if !self.is_on_battlefield(src) || !self.table_ante(src) {
++                    return;
++                }
++                let new = self.virtual_ante().last().copied();
++                for c in self.virtual_ante().to_vec() {
++                    if self.obj(c).owner == you && Some(c) != new {
++                        self.seat.table.ante.retain(|&a| a != c);
++                        self.move_object(c, Zone::Graveyard, Default::default());
++                    }
++                }
++                self.draw(you);
++            }
++            "OfferAnte" => {
++                if let Some(Target::Player(p)) = t {
++                    if self.table_offer(p, src) {
++                        self.skip_rest();
++                    }
++                }
++            }
++            "ExchangeExile" => {
++                let Some(Target::Object(c)) = t else { return };
++                let p = self.obj(c).owner;
++                let s = self
++                    .is_on_battlefield(src)
++                    .then(|| self.move_object(src, Zone::Exile, Default::default()))
++                    .flatten();
++                let x = self.move_object(c, Zone::Exile, Default::default());
++                let Some(s) = s.filter(|&v| self.obj(v).zone == Zone::Exile) else {
++                    return;
++                };
++                if self.life_payable(p, 10) && self.mid_yes(p, src) {
++                    self.pay_life(p, 10);
++                    self.move_object(s, Zone::Graveyard, Default::default());
++                } else if let Some(x) = x.filter(|&v| self.obj(v).zone == Zone::Exile) {
++                    self.flow3_set_owner(s, p);
++                    self.flow3_set_owner(x, you);
++                }
++            }
++            "ExchangeHand" => {
++                let Some(Target::Player(p)) = t else { return };
++                if self.life_payable(p, 10) && self.mid_yes(p, src) {
++                    self.pay_life(p, 10);
++                    return;
++                }
++                let n = self.player(p).hand.len();
++                if n == 0 {
++                    return;
++                }
++                let i = self.rng.below(n as u64) as usize;
++                let c = self.player(p).hand[i];
++                self.emit(Event::Revealed {
++                    player: p,
++                    cards: vec![c],
++                });
++                self.table_exchange(src, c, you, p, Zone::Hand);
++            }
++            "ExchangeArtifact" => {
++                let Some(Target::Object(c)) = t else { return };
++                let p = self.obj(c).owner;
++                if !self.table_offer(p, src) {
++                    self.table_exchange(src, c, you, p, Zone::Graveyard);
++                }
++            }
++            "Booster" => self.table_booster(you, src),
++            "RemoveForever" => {
++                if let Some(Target::Object(c)) = t {
++                    if let Some(ex) = self.move_object(c, Zone::Exile, Default::default()) {
++                        if self.obj(ex).zone == Zone::Exile {
++                            self.move_card_raw(ex, Zone::Gone);
++                        }
++                    }
++                }
++            }
++            "TeamSacrifice" => self.table_team_sacrifice(you, src),
++            "BestOfThree" => {
++                let Some(Target::Player(p)) = t else { return };
++                let (mut a, mut b) = (0, 0);
++                while a < 2 && b < 2 {
++                    let Some(x) = self.table_rps(you, src) else {
++                        return;
++                    };
++                    let Some(y) = self.table_rps(p, src) else {
++                        return;
++                    };
++                    match (x + 3 - y) % 3 {
++                        1 => a += 1,
++                        2 => b += 1,
++                        _ => {}
++                    }
++                }
++                if a == 2 {
++                    self.deal_damage(src, Target::Player(p), 5, false);
++                }
++            }
++            _ => unreachable!(),
++        }
++    }
++}

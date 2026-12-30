@@ -16,7 +16,7 @@ public static class BattlefieldStaticScenePreview
     const string Preference="MTGB.BattlefieldStaticScenePreview";
     static readonly List<GameObject> generatedRoots=new();
     static readonly Dictionary<GameObject,bool> originalVisibility=new();
-    static ForgeBattlefieldController controller;
+    static BattlefieldController controller;
     static BattlefieldWorldTable table;
     static Scene previewScene;
     static bool building, cleaning, queued;
@@ -90,7 +90,7 @@ public static class BattlefieldStaticScenePreview
         if(building||cleaning||controller!=null||EditorApplication.isPlayingOrWillChangePlaymode
             ||EditorApplication.isCompiling||!EditorPrefs.GetBool(Preference,true))return;
         var scene=SceneManager.GetActiveScene();
-        if(!scene.IsValid()||!ForgeBattlefieldController.IsBattlefieldSceneActive)return;
+        if(!scene.IsValid()||!BattlefieldController.IsBattlefieldSceneActive)return;
         var canvas=scene.GetRootGameObjects().FirstOrDefault(go=>go.name=="Canvas");
         var layout=canvas!=null?canvas.GetComponent<BattlefieldRedesignLayout>():null;
         var world=canvas!=null?canvas.GetComponent<BattlefieldWorldTable>():null;
@@ -112,12 +112,12 @@ public static class BattlefieldStaticScenePreview
             if(table.CardsRoot==null)throw new InvalidOperationException("World table preview could not initialize.");
             var host=new GameObject("Battlefield Editor Preview");
             host.hideFlags=HideFlags.HideInHierarchy|HideFlags.DontSaveInEditor;
-            controller=host.AddComponent<ForgeBattlefieldController>();
+            controller=host.AddComponent<BattlefieldController>();
             int startingLife=sample.formatId=="commander"?40:20;
-            var state=new ForgeSeatView{
+            var state=new DuelSeatView{
                 seat=sample.seat,turn=1,turnSeat=sample.seat,prioritySeat=sample.seat,
                 phase=sample.phase,boardKey=sample.boardKey,formatId=sample.formatId,
-                players=sample.players.Select(player=>new ForgePlayerView{
+                players=sample.players.Select(player=>new DuelPlayerView{
                     seat=player.seat,targetId=player.targetId,life=startingLife
                 }).ToArray()
             };

@@ -77,7 +77,7 @@ public sealed class LocalPuzzle
         return place;
     }
 
-    // Layout is independent of the order in cards, which Forge uses for timestamps.
+    // Layout is independent of the order in cards, used to determine timestamps.
     public void PrepareTableRows(Func<string,bool> backRow)
     {
         if(hasTableRows)return;
@@ -276,7 +276,7 @@ public sealed class LocalPuzzle
         setup.state.Add("activeplayer=" + (firstSide == 0 ? "human" : "ai"));
         string openingPhase = Phases[phase];
         if (openingPhase == "COMBAT_BEGIN") {
-            // Enter the step after the opening board exists so Forge initializes combat and fires beginning-of-combat triggers.
+            // Enter the step after the opening board exists so the engine initializes combat and fires beginning-of-combat triggers.
             setup.state.Add("activephase=MAIN1");
             setup.state.Add("activephaseadvance=COMBAT_BEGIN");
         } else {
@@ -288,12 +288,13 @@ public sealed class LocalPuzzle
         var definitions = new Dictionary<string,CardDefinition>();
         foreach (var card in CardDatabaseRepository.LoadAll())
         {
-            if (!card.forgeAmbiguous && needed.Remove(card.cardName)) definitions.Add(card.cardName,card);
+            if (!card.printingAmbiguous && needed.Remove(card.cardName)) definitions.Add(card.cardName,card);
             if (needed.Count == 0) break;
         }
         if (needed.Count > 0) throw new ArgumentException("卡库中找不到：" + string.Join("、",needed));
         var targets = new Dictionary<string,(PuzzleCard row,int firstId)>();
         var ranks = new Dictionary<PuzzleCard,int>();
+        var firstIds = new Dictionary<PuzzleCard,int>();
         int rank=1;
         foreach (var batch in EntryBatches())
             foreach (var row in batch.OrderBy(r=>r.side==firstSide ? 0 : 1))
@@ -304,6 +305,7 @@ public sealed class LocalPuzzle
         int id = 1;
         foreach (var row in cards.Where(r => r.zone == 0))
         {
+            firstIds.Add(row,id);
             if (!string.IsNullOrEmpty(row.key)) targets.Add(row.key,(row,id));
             id += row.count;
         }
@@ -343,9 +345,31 @@ public sealed class LocalPuzzle
                 setup.state.Add((side == 0 ? "human" : "ai") + Zones[zone] + "=" + string.Join(";", entries));
             }
         string json=JsonUtility.ToJson(setup);
-        if(goal==null)return json;
         var data=Newtonsoft.Json.Linq.JObject.Parse(json);
-        data["objective"]=Newtonsoft.Json.Linq.JObject.Parse(JsonUtility.ToJson(goal));
+        if(goal!=null) data["objective"]=Newtonsoft.Json.Linq.JObject.Parse(JsonUtility.ToJson(goal));
+        // Only the transient match request contains this projection. Saved puzzles remain name-based.
+        if (definitions.Values.All(c=>!c.customContent && !string.IsNullOrEmpty(c.PrintingKey)))
+        {
+            var rows=cards.Select(row=>{
+                var card=definitions[row.name];
+                var counter=row.zone==0 ? PuzzleCard.PrintedCounter(card) : default;
+                int enchantPlayer=row.attachedTo=="human" ? 1 : row.attachedTo=="ai" ? 2 : 0;
+                int target=enchantPlayer==0 && !string.IsNullOrEmpty(row.attachedTo)
+                    ? targets[row.attachedTo].firstId+row.targetCopy : 0;
+                return new {
+                    printing=card.PrintingKey, seat=row.side+1, zone=Zones[row.zone], row.count,
+                    firstId=row.zone==0 ? firstIds[row] : 0, target, enchantPlayer,
+                    entry=row.zone==0 ? ranks[row] : 0, batch=row.entryBatch,
+                    row.tapped, sick=row.summoningSick, row.damage, plus=row.plusCounters,
+                    counter=counter.kind??"", amount=row.overrideCounter ? row.counterValue : counter.initial
+                };
+            }).ToArray();
+            var puzzle=Newtonsoft.Json.Linq.JObject.FromObject(new {
+                life=new[]{humanLife,aiLife}, firstPlayer=firstSide+1, phase=openingPhase, turns, survive, rows
+            });
+            if(goal!=null) puzzle["goal"]=data["objective"].DeepClone();
+            data["saPuzzle"]=puzzle;
+        }
         return data.ToString(Newtonsoft.Json.Formatting.None);
     }
 

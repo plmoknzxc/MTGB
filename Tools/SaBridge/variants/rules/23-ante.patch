@@ -1,0 +1,39 @@
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -815,6 +815,7 @@
+ pub(crate) struct TableState {
++    pub(crate) ante_on_deal: bool,
+     cavern: std::collections::BTreeMap<PlayerId,Vec<Vec<Arc<CardDef>>>>,
+     spell_offers: std::collections::BTreeMap<ObjectId, (PlayerId,ObjectId)>,
+     coolness: std::collections::BTreeMap<PlayerId,i32>,
+     under: std::collections::BTreeMap<ObjectId,Vec<ObjectId>>,
+     commander_sealed: bool,
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -89,9 +89,25 @@
++    /// Enable match-local ante before start. No stake is taken again on a mulligan.
++    pub fn enable_virtual_ante(&mut self) {
++        self.seat.table.ante_on_deal = true;
++    }
++
+     /// 洗牌、抓起手，然后起手调度（103.5）、问「如果它在你的起手牌中……」，再开始第 1 回合。
+     pub(crate) fn deal_opening_hands(&mut self, opening_hand: usize) {
++        let ante = self.seat.table.ante_on_deal;
++        if ante {
++            for p in 0..self.players.len() {
++                let p = PlayerId(p as u8);
++                let n = (self.conspiracy_opening_count(p, opening_hand) + self.hand_size_mod(p)).max(0);
++                self.shuffle_for_opening_hand(p, n as usize);
++            }
++            self.start_virtual_ante();
++        }
+         for p in 0..self.players.len() {
+             let p = PlayerId(p as u8);
+             // 先锋化身改起手张数
+             let n = (self.conspiracy_opening_count(p, opening_hand) + self.hand_size_mod(p)).max(0);
+-            self.shuffle_for_opening_hand(p, n as usize);
++            if !ante {
++                self.shuffle_for_opening_hand(p, n as usize);
++            }
+             for _ in 0..n {
+                 self.draw(p);

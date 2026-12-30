@@ -16,8 +16,8 @@ public sealed partial class MainMenuController
 
     static (CardDefinition[][] companions,List<CardDefinition> attractions,List<CardDefinition> contraptions) PickerCatalog(IReadOnlyList<CardDefinition> source)
     {
-        var companions=source.Where(c=>!c.forgeAmbiguous && (c.description??"").IndexOf("Companion",StringComparison.OrdinalIgnoreCase)>=0).Where(DeckCompanion.IsCompanion).GroupBy(c=>c.cardName).OrderBy(g=>g.Key).Select(g=>g.ToArray()).ToArray();
-        return (companions,source.Where(c=>!c.forgeAmbiguous&&DeckAuxiliary.IsAttraction(c)).ToList(),source.Where(c=>!c.forgeAmbiguous&&DeckAuxiliary.IsContraption(c)).ToList());
+        var companions=source.Where(c=>!c.printingAmbiguous && (c.description??"").IndexOf("Companion",StringComparison.OrdinalIgnoreCase)>=0).Where(DeckCompanion.IsCompanion).GroupBy(c=>c.cardName).OrderBy(g=>g.Key).Select(g=>g.ToArray()).ToArray();
+        return (companions,source.Where(c=>!c.printingAmbiguous&&DeckAuxiliary.IsAttraction(c)).ToList(),source.Where(c=>!c.printingAmbiguous&&DeckAuxiliary.IsContraption(c)).ToList());
     }
 
     void CreateAuxiliaryDeckEntry()
@@ -59,7 +59,7 @@ public sealed partial class MainMenuController
     {
         if (currentDeck == null) return;
         var section = DeckAuxiliary.Entries(currentDeck, auxiliaryAttractions);
-        if(attractionCandidates==null){attractionCandidates=cards.Where(c=>!c.forgeAmbiguous&&DeckAuxiliary.IsAttraction(c)).ToList();contraptionCandidates=cards.Where(c=>!c.forgeAmbiguous&&DeckAuxiliary.IsContraption(c)).ToList();}
+        if(attractionCandidates==null){attractionCandidates=cards.Where(c=>!c.printingAmbiguous&&DeckAuxiliary.IsAttraction(c)).ToList();contraptionCandidates=cards.Where(c=>!c.printingAmbiguous&&DeckAuxiliary.IsContraption(c)).ToList();}
         var choices = auxiliaryRegisteredOnly
             ? section.Select(entry => DeckRepository.ResolveCard(entry, cards)).ToList()
             : (auxiliaryAttractions ? attractionCandidates : contraptionCandidates);

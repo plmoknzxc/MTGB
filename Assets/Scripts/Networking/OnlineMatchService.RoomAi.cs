@@ -91,6 +91,7 @@ public sealed partial class OnlineMatchService
     private async void HandleConfigureAi(ulong clientId, OnlineAiMessage message)
     {
         if (!TryGetMember(clientId, out var room, out var actor)) return;
+        if(room.pod!=null || room.draftParent!=null)return;
         void Reject(string value) => Send(clientId, OnlineProtocol.Error,
             new OnlineErrorMessage { code = "invalid-ai", message = value });
         if (message == null || !CanConfigureAi(room, actor)) { Reject("只有参赛房主可以在比赛开始前配置 AI。"); return; }

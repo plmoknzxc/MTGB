@@ -1,0 +1,183 @@
+--- a/src/track.rs
++++ b/src/track.rs
+@@ -164,6 +164,7 @@
+ 
+ #[derive(Clone, Debug, Default)]
+ pub struct Track {
++    pub(crate) last_red_spell_hit: BTreeMap<PlayerId, PlayerId>,
+     pub(crate) active_this_turn: BTreeMap<PlayerId, bool>,
+     pub(crate) active_prior_own_turn: BTreeMap<PlayerId, bool>,
+     pub(crate) last_damage_names: Vec<(PlayerId, String)>,
+@@ -304,6 +305,7 @@
+     pub(crate) fn track_event(&mut self, ev: &Event) {
+         match ev {
+             Event::StepBegan { step: Step::Untap, .. } if !self.fx_in_extra_phase() => {
++                self.track.last_red_spell_hit.clear();
+                 self.track.last_damage_names = self.track.damage.iter().filter_map(|&(s, target, _, _)| {
+                     let Target::Player(player) = target else { return None };
+                     Some((player, self.obj(s).def.name.clone()))
+@@ -324,6 +326,13 @@
+             }
+             Event::Damage { source, amount, .. } if *amount > 0 => {
+                 self.track.damage_sources.insert(*source);
++                if let Event::Damage { target: Target::Player(player), .. } = ev {
++                    let c = self.chars(*source);
++                    if c.has_color(crate::mana::Color::R) && (c.is(crate::card::CardType::Instant) || c.is(crate::card::CardType::Sorcery)) {
++                        let caster = self.obj(*source).controller;
++                        self.track.last_red_spell_hit.insert(*player, caster);
++                    }
++                }
+             }
+             _ => {}
+         }
+--- a/src/card/filter/players_defined.rs
++++ b/src/card/filter/players_defined.rs
+@@ -466,6 +466,7 @@
+     Allies,
+     /// 本回合施放过咒语
+     CastSpellThisTurn,
++    QuietPriorTurn,
+     /// 是这群牌手之一
+     In(Box<XPlayers>),
+     /// 堆叠上异能的替身（`Activated`：起动式；`Triggered`：触发式；None：都算）
+@@ -1104,6 +1105,7 @@
+         "withMoreCreaturesThanYou" => Some(x(XProp::VsYou(PStat::Type("Creature".into()), Cmp::Gt))),
+         "withMoreArtifactsThanYou" => Some(x(XProp::VsYou(PStat::Type("Artifact".into()), Cmp::Gt))),
+         "withMoreEnchantmentsThanYou" => Some(x(XProp::VsYou(PStat::Type("Enchantment".into()), Cmp::Gt))),
++        "quietPriorTurn" => Some(x(XProp::QuietPriorTurn)),
+         "castSpellThisTurn" => Some(x(XProp::CastSpellThisTurn)),
+         "attackedBySourceThisTurn" => Some(x(XProp::AttackedBySource { combat: false })),
+         "notAttackedBySourceLastCombat" => Some(x(XProp::NotAttackedBySourceLastCombat)),
+@@ -1193,6 +1195,7 @@
+ /// 这一块认的点名。
+ #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+ pub enum XDefined {
++    LastRedSpellController,
+     /// 点名的牌手里符合条件的
+     PlayersWhere(Box<Defined>, ValidExpr),
+     Players(XPlayers),
+@@ -1286,6 +1289,7 @@
+         "Collected" | "CastSA>Collected" => return wrap(XDefined::Paid(PaidKind::Collected)),
+         "Convoked" => return wrap(XDefined::Paid(PaidKind::Convoked)),
+         "CounterPutCards" => return wrap(XDefined::Paid(PaidKind::CounterPut)),
++        "LastRedSpellController" => return wrap(XDefined::LastRedSpellController),
+         "TriggeredSpellAbilityTargets" => return wrap(XDefined::TriggeredSpellTargets),
+         "TriggeredSpellAbility>ManaSpender.Other" => return wrap(XDefined::TriggeredManaSpendersOther),
+         "TriggeredBlockers" => return wrap(XDefined::TriggeredBlockers),
+--- a/src/filter/players_defined.rs
++++ b/src/filter/players_defined.rs
+@@ -1131,6 +1131,7 @@
+             XProp::TappedLandForMana => self.flt.tapped_land_mana.contains(&q),
+             XProp::HadCardsAtTurnStart => self.flt.hand_at_start.get(&q).copied().unwrap_or(0) > 0,
+             XProp::Allies => q != you && self.same_team(you, q),
++            XProp::QuietPriorTurn => !self.track.active_prior_own_turn.get(&q).copied().unwrap_or(false),
+             XProp::CastSpellThisTurn => self.day_night.this_turn.get(q.index()).copied().unwrap_or(0) > 0,
+             XProp::In(set) => self.xplayers(set, source, you).contains(&q),
+             XProp::DraftNote(n) => source.is_some_and(|s| self.draft_note_player(n, q, s, you)),
+@@ -1287,6 +1288,7 @@
+                     .map(Target::Object)
+                     .collect()
+             }
++            XDefined::LastRedSpellController => self.track.last_red_spell_hit.get(&item.controller).copied().map(Target::Player).into_iter().collect(),
+             XDefined::TriggeredSpellTargets => {
+                 let spell = if item.ctx.stack_ref != 0 { self.stack.iter().find(|s| s.ctx.serial == item.ctx.stack_ref) } else { item.ctx.card.and_then(|c| self.stack.iter().find(|s| s.card == Some(c))) };
+                 spell.map(|s| s.targets.iter().flatten().copied().collect()).unwrap_or_default()
+--- a/src/card/count/history.rs
++++ b/src/card/count/history.rs
+@@ -87,6 +87,8 @@
+     Activated(ActFilter),
+     /// 这个来源的触发在这一次之前整盘触发过几次（`Count$ActivatedThisGame`，用在触发自己的结算里）
+     FiredBeforeThisGame,
++    FiredAcrossZones,
++    HitByRedSpell,
+     /// 上一回合进战场的符合条件的永久物
+     LastTurnEntered(ValidExpr),
+     /// 从你上一回合开始至今你施放过的符合条件的咒语
+@@ -453,6 +455,8 @@
+         "YourStartingLibrarySize" => Some(Cnt::StartingLibrary),
+         "SearchedLibrary.Opponent" => Some(Cnt::OppsSearchedLibrary),
+         // 本回合搭乘过它的生物数
++        "ActivatedAcrossZones" => Some(Cnt::FiredAcrossZones),
++        "HitByRedSpell" => Some(Cnt::HitByRedSpell),
+         "ActivatedThisGame" => Some(Cnt::FiredBeforeThisGame),
+         "CrewSize" => Some(Cnt::CrewedBy(ValidExpr::parse("Card")?)),
+         _ => None,
+--- a/src/count/history.rs
++++ b/src/count/history.rs
+@@ -629,6 +629,16 @@
+                 a.len() as i32
+             }
+             // 正在结算的这一次在触发时已经记上了，去掉它
++            Cnt::HitByRedSpell => i32::from(self.track.last_red_spell_hit.contains_key(&you)),
++            Cnt::FiredAcrossZones => {
++                let mut n = 0i32;
++                let mut next = Some(source);
++                while let Some(id) = next {
++                    n = n.saturating_add(self.trx.fired_game.get(&id).copied().unwrap_or(0) as i32);
++                    next = self.obj(id).moved_from.filter(|&prior| prior < id);
++                }
++                (n - 1).max(0)
++            }
+             Cnt::FiredBeforeThisGame => self.trx.fired_game.get(&source).copied().unwrap_or(0).saturating_sub(1) as i32,
+             // 算起动费用时正在起动的那一条也算（「你本回合起动的第一个……」：起动它时它就是第一个）
+             Cnt::Activated(f) => {
+--- a/src/effects/objects/mod.rs
++++ b/src/effects/objects/mod.rs
+@@ -304,6 +304,7 @@
+     Debuff { who: Who, keywords: Vec<Keyword>, landwalk: bool, duration: Duration },
+     /// 逼战（701.38）；`stop`：「不再被逼战」
+     Goad { who: Who, duration: Duration, stop: bool },
++    SetCommander { who: Who, replace: bool },
+     BecomeMonarch { who: Who },
+     /// 额外回合；`setup`：那个回合里要做的（登记延迟触发、跳过重置步骤）
+     AddTurn { who: Who, num: Amount, setup: Option<Box<ExtraTurnSetup>> },
+@@ -359,6 +360,7 @@
+     "SacrificeAll",
+     "Debuff",
+     "Goad",
++    "SetCommander",
+     "BecomeMonarch",
+     "AddTurn",
+     "AddPhase",
+@@ -899,6 +901,10 @@
+             };
+             ObjEffect::Debuff { who: who(p, own_slot, last_slot, Some(Defined::Itself), api)?, keywords: kws, landwalk, duration: duration(p)? }
+         }
++        "SetCommander" => ObjEffect::SetCommander {
++            who: who(p, own_slot, last_slot, None, api)?,
++            replace: p.flag("ReplaceCommanders"),
++        },
+         "Goad" => {
+             let d = Duration::parse_or(p.take("Duration").as_deref(), Duration::UntilYourNextTurn)?;
+             let stop = p.flag("NoLonger");
+@@ -1418,6 +1424,7 @@
+             }
+             ObjEffect::Protection { who, .. }
+             | ObjEffect::Debuff { who, .. }
++            | ObjEffect::SetCommander { who, .. }
+             | ObjEffect::Goad { who, .. }
+             | ObjEffect::BecomeMonarch { who }
+             | ObjEffect::AddTurn { who, .. }
+--- a/src/effects/objects/exec.rs
++++ b/src/effects/objects/exec.rs
+@@ -701,6 +701,20 @@
+                         lose.extend(self.chars(t).keywords.iter().filter(|k| matches!(k, Keyword::Landwalk(_) | Keyword::LandwalkValid(_))).cloned());
+                     }
+                     self.add_timed(vec![t], lose.into_iter().map(Mod::RemoveKeyword).collect(), until.clone());
++                }
++            }
++            ObjEffect::SetCommander { who, replace } => {
++                for card in self.who_objects(who, item) {
++                    if self.obj(card).owner != you || !matches!(self.obj(card).zone, Zone::Battlefield | Zone::Command) {
++                        continue;
++                    }
++                    if *replace {
++                        self.seat.commanders.retain(|&(p, _)| p != you);
++                    }
++                    if !self.is_commander(card) {
++                        self.seat.commanders.push((you, card));
++                        self.seat.tax.remove(&card);
++                    }
+                 }
+             }
+             ObjEffect::Goad { who, stop: true, .. } => {

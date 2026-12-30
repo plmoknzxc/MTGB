@@ -16,7 +16,7 @@ public static class StackListPresentationValidation
     static bool running;
     static void Check(bool value,string reason){if(!value)throw new Exception(reason);}
     static IEnumerator Frame(float seconds=.4f){yield return new WaitForSecondsRealtime(seconds);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
-    static ForgeSeatView Load(string path)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));
+    static DuelSeatView Load(string path)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));
     static void Click(Button b)
     {
         Check(b!=null&&b.interactable,"Disabled click "+b?.name);
@@ -29,10 +29,10 @@ public static class StackListPresentationValidation
     public static void Run()
     {
         Check(Application.isPlaying,"Play Mode required");if(running)return;running=true;Directory.CreateDirectory(Output);
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("StackListValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("StackListValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         string language=GamePreferences.Language;
         var test=Validate(ui);File.WriteAllText(Output+"/result.txt","RUNNING");
@@ -41,16 +41,16 @@ public static class StackListPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: three locales, fixed-size TMP sprite mana in chosen body/heading/ability; 0/1/2/3/7 stack threshold; raycast icon toggle + actual intermediate slide; hidden input guard; read-only browse has no submission even while targeting; horizontal end reach/refresh retention; native stack target identity, stale/duplicate/nonacting/disabled guards; cancel/reset/confirm; battlefield view/restore; request context and resolved cleanup. Three-entry target/7-entry stress fixtures are layout adapters based on archived real requests, not additional engine scenarios.");
         }finally{running=false;GamePreferences.SetLanguage(language);ui.RestoreBattlefieldWindows();}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             GamePreferences.SetLanguage(locale);float until=Time.realtimeSinceStartup+20;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;Check(GamePreferences.Ready,"Locale readiness");
             int sent=0;string last=null;
-            Action<ForgeSeatView,bool> present=(v,enabled)=>ui.Present(v,v?.seat??1,enabled,i=>{sent++;last=v.request.options[i].id;},null,"");
+            Action<DuelSeatView,bool> present=(v,enabled)=>ui.Present(v,v?.seat??1,enabled,i=>{sent++;last=v.request.options[i].id;},null,"");
             ui.Present(null,1,false,null,null,"");
             var real=Load("Tools/Validation/Reports/StackInteractions/spells-three.json");
             foreach(int count in new[]{0,1,2,3}) {
-                var v=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(real));v.stackItems=v.stackItems.Take(count).ToArray();v.stack=v.stack.Take(count).ToArray();v.stackCount=count;present(v,false);yield return Frame();
+                var v=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(real));v.stackItems=v.stackItems.Take(count).ToArray();v.stack=v.stack.Take(count).ToArray();v.stackCount=count;present(v,false);yield return Frame();
                 var column=GameObject.Find("Canvas").transform.Find("StackColumn");
                 Check(column.gameObject.activeSelf==(count>0),"Empty stack visibility");
                 Check(column.Find("Header").GetComponent<Text>().text=="","Stack count heading remains");
@@ -58,12 +58,12 @@ public static class StackListPresentationValidation
                 Check(column.Find("CollapseStack").GetComponentsInChildren<Text>().Length==0,"Text arrow control");
                 if(count>0)foreach(var icon in column.GetComponentsInChildren<StackControlIcon>())Check(icon.canvasRenderer!=null&&icon.canvasRenderer.GetMesh().vertexCount>0,"Empty control icon mesh");
             }
-            var seven=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(real));
-            seven.stackItems=Enumerable.Range(0,7).Select(i=>{var e=JsonUtility.FromJson<ForgeStackItem>(JsonUtility.ToJson(real.stackItems[i%3]));e.id=70000+i;return e;}).ToArray();seven.stack=seven.stackItems.Select(e=>e.description).ToArray();seven.stackCount=7;
+            var seven=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(real));
+            seven.stackItems=Enumerable.Range(0,7).Select(i=>{var e=JsonUtility.FromJson<DuelStackItem>(JsonUtility.ToJson(real.stackItems[i%3]));e.id=70000+i;return e;}).ToArray();seven.stack=seven.stackItems.Select(e=>e.description).ToArray();seven.stackCount=7;
             present(seven,false);yield return Frame(.7f);Shot("seven");yield return new WaitForEndOfFrame();
             var canvas=GameObject.Find("Canvas").transform;var viewport=(RectTransform)canvas.Find("StackColumn/Viewport");
             var collapse=canvas.Find("StackColumn/CollapseStack").GetComponent<Button>();Click(collapse);yield return Frame(.07f);
-            float mid=viewport.anchoredPosition.x;Check(mid>0&&viewport.GetComponent<ForgeUiMotion>().IsMoving,"No intermediate right slide");
+            float mid=viewport.anchoredPosition.x;Check(mid>0&&viewport.GetComponent<DuelUiMotion>().IsMoving,"No intermediate right slide");
             yield return Frame();Check(viewport.anchoredPosition.x>mid&&!viewport.GetComponent<CanvasGroup>().blocksRaycasts,"Stack remains clickable/visible");
             Check(collapse.GetComponentInChildren<StackControlIcon>().Current==StackControlIcon.Kind.Left,"Arrow did not reverse");Shot("collapsed");yield return new WaitForEndOfFrame();
             present(seven,false);yield return Frame();Check(!viewport.GetComponent<CanvasGroup>().blocksRaycasts,"Snapshot reopened collapsed stack");
@@ -81,7 +81,7 @@ public static class StackListPresentationValidation
             // Real two-entry target request plus one explicitly illegal display
             // object exercises crowded layout without inventing a legal option.
             var target=Load("Tools/Validation/Reports/StackInteractions/triggers-target-2.json");
-            var extra=JsonUtility.FromJson<ForgeStackItem>(JsonUtility.ToJson(target.stackItems[0]));extra.id=999999;
+            var extra=JsonUtility.FromJson<DuelStackItem>(JsonUtility.ToJson(target.stackItems[0]));extra.id=999999;
             target.stackItems=target.stackItems.Concat(new[]{extra}).ToArray();target.stack=target.stack.Concat(new[]{extra.description}).ToArray();target.stackCount=3;
             present(target,true);yield return Frame();list=canvas.Find("StackList");Check(list.gameObject.activeSelf,"Crowded target list absent");
             var invalid=list.Find("Cards/Content/Entry_999999/StackListTarget_999999").GetComponent<Button>();Check(!invalid.interactable,"Illegal target enabled");invalid.onClick.Invoke();Check(sent==0,"Illegal target submitted");
@@ -92,7 +92,7 @@ public static class StackListPresentationValidation
             var legal=list.GetComponentsInChildren<Button>().First(b=>b.name.StartsWith("StackListTarget_")&&b.interactable);var point=RectTransformUtility.WorldToScreenPoint(null,legal.transform.TransformPoint(((RectTransform)legal.transform).rect.center));
             Check(!ui.TryChooseTargetAt(point,target.request.requestId-1),"Stale target allowed");Click(legal);Check(sent==1&&last=="stack:"+legal.name.Substring("StackListTarget_".Length),"Wrong native stack identity");legal.onClick.Invoke();Check(sent==1,"Duplicate submission");
             present(target,true);yield return Frame();list=canvas.Find("StackList");if(list.Find("Cancel").gameObject.activeSelf){Click(list.Find("Cancel").GetComponent<Button>());Check(last=="cancel","Cancel changed identity");}
-            var selected=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(target));selected.request.options=selected.request.options.Concat(new[]{new ForgeOption{id="ok",label="Confirm"},new ForgeOption{id="reset-targets",label="Reset"}}).GroupBy(o=>o.id).Select(g=>g.First()).ToArray();
+            var selected=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(target));selected.request.options=selected.request.options.Concat(new[]{new DuelOption{id="ok",label="Confirm"},new DuelOption{id="reset-targets",label="Reset"}}).GroupBy(o=>o.id).Select(g=>g.First()).ToArray();
             present(selected,true);yield return Frame();Click(canvas.Find("StackList/Reset").GetComponent<Button>());Check(last=="reset-targets","Reset identity");present(selected,true);yield return Frame();Click(canvas.Find("StackList/Confirm").GetComponent<Button>());Check(last=="ok","Confirm identity");
             present(target,false);yield return Frame();Check(!canvas.Find("StackList").gameObject.activeSelf,"Nonacting target list");
             // Native chosen-rule samples, plus typed symbol stress in a source
@@ -102,9 +102,9 @@ public static class StackListPresentationValidation
                 var tile=GameObject.Find("StackCard_0");foreach(var source in tile.GetComponentsInChildren<Text>().Where(t=>t.name=="Effects"||t.name=="CastingChoices"))CheckSymbols(source);
                 if(sample=="offspring"){Shot("offspring-symbols");yield return new WaitForEndOfFrame();}
             }
-            var stress=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(real));stress.stackItems=new[]{new ForgeStackItem{id=888888,kind="trigger",source=real.stackItems[0].source,description="{2}{W}{U}{B}{R}{G}{C}{X}{T}{W/U}{2/B}{G/P}"}};stress.stack=stress.stackItems.Select(e=>e.description).ToArray();stress.stackCount=1;present(stress,false);yield return Frame();
+            var stress=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(real));stress.stackItems=new[]{new DuelStackItem{id=888888,kind="trigger",source=real.stackItems[0].source,description="{2}{W}{U}{B}{R}{G}{C}{X}{T}{W/U}{2/B}{G/P}"}};stress.stack=stress.stackItems.Select(e=>e.description).ToArray();stress.stackCount=1;present(stress,false);yield return Frame();
             CheckSymbols(GameObject.Find("StackCard_0").GetComponentsInChildren<Text>().First(t=>t.name=="Effect"));
-            var reducing=Load("Tools/Validation/Reports/ModeChoices/offspring-stack.json");reducing.stackItems[0].castingChoices=new[]{new ForgeCastingChoice{kind="ReduceW",count=1}};present(reducing,false);yield return Frame();CheckSymbols(GameObject.Find("StackCard_0").GetComponentsInChildren<Text>().First(t=>t.name=="CastingChoices"));
+            var reducing=Load("Tools/Validation/Reports/ModeChoices/offspring-stack.json");reducing.stackItems[0].castingChoices=new[]{new DuelCastingChoice{kind="ReduceW",count=1}};present(reducing,false);yield return Frame();CheckSymbols(GameObject.Find("StackCard_0").GetComponentsInChildren<Text>().First(t=>t.name=="CastingChoices"));
             present(Load("Tools/Validation/Reports/StackInteractions/triggers-resolved.json"),false);yield return Frame();Check(!canvas.Find("StackColumn").gameObject.activeSelf&&!canvas.Find("StackList").gameObject.activeSelf,"Resolved stack/list remains");
         }
     }

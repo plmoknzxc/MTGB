@@ -29,7 +29,7 @@ public sealed partial class MainMenuController
         if(puzzlePool==null){
             puzzleDefinitions=new Dictionary<string,CardDefinition>(StringComparer.OrdinalIgnoreCase);
             foreach(var card in cards)
-                if(!card.forgeAmbiguous && !string.IsNullOrEmpty(card.forgeSet) && !string.IsNullOrWhiteSpace(card.cardName))
+                if(!card.printingAmbiguous && !string.IsNullOrEmpty(card.printingSet) && !string.IsNullOrWhiteSpace(card.cardName))
                     puzzleDefinitions.TryAdd(card.cardName,card);
             puzzlePool=puzzleDefinitions.Values.OrderBy(c=>c.cardName,StringComparer.OrdinalIgnoreCase).ToList();
         }

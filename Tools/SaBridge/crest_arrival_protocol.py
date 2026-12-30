@@ -1,0 +1,1 @@
+from crest_static_protocol import check

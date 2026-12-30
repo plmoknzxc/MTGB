@@ -16,10 +16,10 @@ public static class ComponentCardFaceValidation
     const string Output=Root+"ui-current/";
     static bool running;
     static void Check(bool value,string why){if(!value)throw new Exception(why);File.AppendAllText(Output+"steps.log",why+" PASS\n");}
-    static ForgeSeatView Read(string scenario,string name)
+    static DuelSeatView Read(string scenario,string name)
     {
         var result=JsonUtility.FromJson<NativeResult>(File.ReadAllText(Root+"native/"+scenario+"-result.json"));
-        return JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(result.folder+"/"+name+".json"));
+        return JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(result.folder+"/"+name+".json"));
     }
     [Serializable] sealed class NativeResult { public string folder; }
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.4f);Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();}
@@ -37,10 +37,10 @@ public static class ComponentCardFaceValidation
     {
         if(running)return;if(!Application.isPlaying)throw new Exception("Play mode required");running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"result.txt","RUNNING");File.WriteAllText(Output+"steps.log","");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ComponentCardFaceValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ComponentCardFaceValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var runner=Validate(ui);
         try {
@@ -48,7 +48,7 @@ public static class ComponentCardFaceValidation
             File.WriteAllText(Output+"result.txt","PASS: native hand/graveyard/exile/library casts and stack inputs; component glyph/bounds, independent updates, card and zone cast rays, preview/actual cost distinction. Single-card pilot, no all-card or live-network claim.");
         }finally{running=false;GamePreferences.SetLanguage("zh-CN");}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         GamePreferences.SetLanguage("zh-CN");yield return Frame();float end=Time.realtimeSinceStartup+12;while((!GamePreferences.Ready||GamePreferences.Language!="zh-CN")&&Time.realtimeSinceStartup<end)yield return null;
         Check(GamePreferences.Ready&&GamePreferences.Language=="zh-CN","Initial Chinese resources finish loading");
@@ -85,7 +85,7 @@ public static class ComponentCardFaceValidation
         // Comparison shelf is an editor-only view of three real native inputs.
         var shelf=new GameObject("ComponentCostComparison",typeof(RectTransform),typeof(Image));shelf.transform.SetParent(canvas.transform,false);
         var sr=(RectTransform)shelf.transform;sr.sizeDelta=new Vector2(900,495);shelf.GetComponent<Image>().color=new Color(.035f,.055f,.065f,.98f);
-        var method=typeof(ForgeBattlefieldController).GetMethod("PresentComponentFace",BindingFlags.NonPublic|BindingFlags.Instance);
+        var method=typeof(BattlefieldController).GetMethod("PresentComponentFace",BindingFlags.NonPublic|BindingFlags.Instance);
         ComponentCardFace stable=null;int costId=0,artId=0;
         string[] cases={"base","raised","reduced"};string[] labels={"正常费用","加一费 · 阻力球","减一费 · 翡翠徽章"};
         for(int i=0;i<cases.Length;i++) {

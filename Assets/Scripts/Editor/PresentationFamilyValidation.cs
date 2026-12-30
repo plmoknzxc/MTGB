@@ -10,35 +10,52 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Sequentially runs existing presentation assertions. Engine assertions remain separate.
+
+// Imported view reports are optional UI fixtures, never proof of the running engine.
+internal static class ArchivedViewReports
+{
+    internal const string Manifest = "Tools/Validation/Fixtures/ArchivedViewReports.sha256";
+
+    internal static string Hash(byte[] bytes)
+    {
+        using var sha = SHA256.Create();
+        return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+    }
+
+    internal static T Read<T>(string path)
+    {
+        string root = Directory.GetParent(Application.dataPath).FullName;
+        string relative = Path.GetRelativePath(root, Path.GetFullPath(path)).Replace('\\', '/');
+        byte[] bytes = File.ReadAllBytes(path);
+        if (!File.ReadLines(Path.Combine(root, Manifest)).Contains(Hash(bytes) + "  " + relative, StringComparer.Ordinal))
+            throw new InvalidDataException("存档画面来源与记录不一致，不能用于界面验证。" + relative);
+        using var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true);
+        return JsonUtility.FromJson<T>(reader.ReadToEnd());
+    }
+}
+
 [InitializeOnLoad]
 public static class PresentationFamilyValidation
 {
-    [Serializable] private sealed class Job { public string id, type, result; public string[] engineJobs; }
+    [Serializable] private sealed class Job { public string id, type, method, result; public string[] inputs; }
     [Serializable] private sealed class Configuration { public Job[] uiJobs; }
-    [Serializable] private sealed class EngineJob { public string id, reportDir, status; }
-    [Serializable] private sealed class Manifest { public EngineJob[] jobs; }
-    [Serializable] private sealed class Provenance { public string fingerprint, revision; }
-    [Serializable] private sealed class Coverage { public Provenance provenance; public string currentRun; }
-    [Serializable] private sealed class EngineRun { public Provenance provenance; public EngineJob[] jobs; }
+    private const string JobsPath = "Tools/Validation/Fixtures/ArchivedPresentation.json";
     [Serializable] private sealed class Result { public string id, status, inputs, inputEvidence, message, evidence; }
     [Serializable] private sealed class RunResult
     {
-        public string run, fingerprint, forgeRevision, language, unityVersion, scene;
+        public string run, fingerprint, scope, language, unityVersion, scene;
         public int width, height;
         public List<Result> jobs = new List<Result>();
     }
 
     private static Configuration configuration;
-    private static Manifest manifest;
-    private static EngineRun engine;
     private static RunResult run;
     private static int index;
     private static double started;
     private static bool waitingForLocale;
     private static string originalLanguage;
     private static string Root => Directory.GetParent(Application.dataPath).FullName;
-    private static string Latest => Path.Combine(Root, ".tools/mechanic-coverage/unity-latest.json");
+    private static string Latest => Path.Combine(Root, ".tools/sa-validation/archived-ui/unity-latest.json");
     private static T Read<T>(string relative) => JsonUtility.FromJson<T>(File.ReadAllText(Path.Combine(Root, relative)));
 
     static PresentationFamilyValidation()
@@ -47,54 +64,56 @@ public static class PresentationFamilyValidation
         EditorApplication.quitting += Interrupt;
     }
 
-    [MenuItem("MTGB/验证/机制/批量验证共用交互展示")]
+    [MenuItem("MTGB/验证/机制/复测存档画面（仅界面）")]
     public static void Run()
     {
         if (run != null) { Debug.LogWarning("共用交互展示验证正在运行。"); return; }
-        if (!Application.isPlaying || SceneManager.GetActiveScene().name != ForgeBattlefieldController.SceneName)
+        if (!Application.isPlaying || SceneManager.GetActiveScene().name != BattlefieldController.SceneName)
             throw new InvalidOperationException("先在 IntegratedBattlefield 场景进入运行模式；测试会替换展示的局面。");
         if (UnityEngine.Object.FindObjectsByType<OnlineMatchService>(FindObjectsSortMode.None).Any(s => s.IsInMatch))
             throw new InvalidOperationException("请先结束实际对局，再运行展示验证。");
-        var coverage = Read<Coverage>("Tools/Validation/Reports/MechanicCoverage/coverage.json");
-        if (string.IsNullOrEmpty(coverage.currentRun))
-            throw new InvalidOperationException("先生成清单并运行当前代码的引擎场景，旧记录不能用作本轮证据。");
-        configuration = Read<Configuration>("Tools/ForgeBridge/PresentationFamilies.json");
-        manifest = Read<Manifest>("Tools/ForgeBridge/MechanicCoverage.json");
-        engine = Read<EngineRun>(".tools/mechanic-coverage/latest.json");
-        if (engine.provenance.fingerprint != coverage.provenance.fingerprint)
-            throw new InvalidOperationException("引擎运行与清单版本不一致；请刷新清单。");
+        configuration = Read<Configuration>(JobsPath);
+        if (configuration?.uiJobs == null || configuration.uiJobs.Length == 0)
+            throw new InvalidDataException("未找到存档画面清单。");
+        foreach (var job in configuration.uiJobs)
+            foreach (var dir in job.inputs)
+                if (!Directory.Exists(Path.Combine(Root, dir)))
+                    throw new DirectoryNotFoundException("缺少可选的历史画面样本，无法批量复测。" + dir);
         originalLanguage = GamePreferences.Language;
         GamePreferences.SetLanguage("zh-CN");
-        if (UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>() == null)
-            new GameObject("FamilyValidationUi").AddComponent<ForgeBattlefieldController>();
+        if (UnityEngine.Object.FindFirstObjectByType<BattlefieldController>() == null)
+            new GameObject("FamilyValidationUi").AddComponent<BattlefieldController>();
         run = new RunResult {
             run = DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ"),
-            fingerprint = coverage.provenance.fingerprint, forgeRevision = coverage.provenance.revision,
+            fingerprint = ArchivedViewReports.Hash(File.ReadAllBytes(Path.Combine(Root, JobsPath))), scope = "archived-ui-only",
             language = "zh-CN", unityVersion = Application.unityVersion,
             scene = SceneManager.GetActiveScene().name, width = Screen.width, height = Screen.height
         };
         index = -1;
         EditorApplication.update += Poll;
         Application.logMessageReceived += ObserveError;
-        Debug.Log("开始共用交互展示验证；规则与界面证据分别保存。");
+        Debug.Log("开始存档画面复测，仅验证界面。");
         Next();
     }
 
     private static string InputHash(Job job)
     {
-        using var bytes = new MemoryStream();
-        var paths = job.engineJobs.Select(id => manifest.jobs.First(j => j.id == id).reportDir)
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buffer = new byte[65536];
+        var paths = job.inputs
             .SelectMany(dir => Directory.GetFiles(Path.Combine(Root, dir), "*", SearchOption.AllDirectories))
             .Where(p => p.EndsWith(".json") || p.EndsWith(".jsonl"))
             .Distinct().OrderBy(p => Path.GetRelativePath(Root, p).Replace('\\', '/'), StringComparer.Ordinal);
         foreach (var path in paths)
         {
             var name = Encoding.UTF8.GetBytes(Path.GetRelativePath(Root, path).Replace('\\', '/'));
-            bytes.Write(name, 0, name.Length); bytes.WriteByte(0);
-            var content = File.ReadAllBytes(path); bytes.Write(content, 0, content.Length);
+            hash.AppendData(name);
+            hash.AppendData(new byte[] { 0 });
+            using var source = File.OpenRead(path);
+            int count;
+            while ((count = source.Read(buffer, 0, buffer.Length)) > 0) hash.AppendData(buffer, 0, count);
         }
-        using var sha = SHA256.Create();
-        return BitConverter.ToString(sha.ComputeHash(bytes.ToArray())).Replace("-", "").ToLowerInvariant();
+        return BitConverter.ToString(hash.GetHashAndReset()).Replace("-", "").ToLowerInvariant();
     }
 
     private static void Next()
@@ -107,8 +126,6 @@ public static class PresentationFamilyValidation
         started = EditorApplication.timeSinceStartup;
         try
         {
-            if (job.engineJobs.Any(id => !engine.jobs.Any(j => j.id == id && j.status == "PASS")))
-                throw new InvalidOperationException("该展示检查依赖的引擎场景本轮未通过：" + string.Join(", ", job.engineJobs));
             result.inputs = InputHash(job);
             string path = Path.Combine(Root, job.result);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -125,16 +142,17 @@ public static class PresentationFamilyValidation
         try {
             var job=configuration.uiJobs[index];
             var type=AppDomain.CurrentDomain.GetAssemblies().Select(a=>a.GetType(job.type)).FirstOrDefault(t=>t!=null);
-            var method=type?.GetMethod("Run",BindingFlags.Public|BindingFlags.Static);
-            if(method==null)throw new MissingMethodException(job.type,"Run");
-            started=EditorApplication.timeSinceStartup;
-            method.Invoke(null,null);
+            var method = type?.GetMethods(BindingFlags.Public | BindingFlags.Static)
+                .SingleOrDefault(m => m.Name == job.method && m.GetParameters().All(p => p.IsOptional));
+            if (method == null) throw new MissingMethodException(job.type, job.method);
+            started = EditorApplication.timeSinceStartup;
+            method.Invoke(null, method.GetParameters().Select(p => p.DefaultValue).ToArray());
         } catch(Exception error) {run.jobs.Last().status="FAIL";run.jobs.Last().message=error.GetBaseException().ToString();}
     }
 
     private static void ObserveError(string message, string stack, LogType type)
     {
-        if (run == null || type != LogType.Exception && type != LogType.Error) return;
+        if (run == null || run.jobs.Count == 0 || type != LogType.Exception && type != LogType.Error) return;
         var result = run.jobs.Last();
         result.status = "FAIL"; result.message = message + "\n" + stack;
     }
@@ -158,7 +176,7 @@ public static class PresentationFamilyValidation
             else if (EditorApplication.timeSinceStartup - started > 60) { result.status = "TIMEOUT"; result.message = "展示测试未产生本轮完成证据。"; }
             else return;
         }
-        string folder = Path.Combine(Root, ".tools/mechanic-coverage/unity", run.run, job.id);
+        string folder = Path.Combine(Root, ".tools/sa-validation/archived-ui/unity", run.run, job.id);
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(folder, "result.txt"), result.message ?? result.status);
         // Screenshots are useful for review, but their presence never makes a test pass.
@@ -170,8 +188,8 @@ public static class PresentationFamilyValidation
         if (result.status == "PASS")
         {
             string inputs = Path.Combine(folder, "inputs");
-            foreach (var id in job.engineJobs)
-                foreach (var source in Directory.GetFiles(Path.Combine(Root, manifest.jobs.First(j => j.id == id).reportDir), "*", SearchOption.AllDirectories)
+            foreach (var dir in job.inputs)
+                foreach (var source in Directory.GetFiles(Path.Combine(Root, dir), "*", SearchOption.AllDirectories)
                     .Where(p => p.EndsWith(".json") || p.EndsWith(".jsonl")))
                 {
                     string target = Path.Combine(inputs, Path.GetRelativePath(Root, source));
@@ -180,7 +198,7 @@ public static class PresentationFamilyValidation
             Directory.CreateDirectory(inputs);
             result.inputEvidence = Path.GetRelativePath(Root, inputs).Replace('\\', '/');
         }
-        foreach (var ui in UnityEngine.Object.FindObjectsByType<ForgeBattlefieldController>(FindObjectsSortMode.None))
+        foreach (var ui in UnityEngine.Object.FindObjectsByType<BattlefieldController>(FindObjectsSortMode.None))
         { ui.StopAllCoroutines(); ui.Present(null, 1, false, null, null, ""); }
         Save();
         Next();
@@ -191,7 +209,7 @@ public static class PresentationFamilyValidation
         Directory.CreateDirectory(Path.GetDirectoryName(Latest));
         string text = JsonUtility.ToJson(run, true);
         File.WriteAllText(Latest, text);
-        var archive = Path.Combine(Root, ".tools/mechanic-coverage/unity", run.run);
+        var archive = Path.Combine(Root, ".tools/sa-validation/archived-ui/unity", run.run);
         Directory.CreateDirectory(archive); File.WriteAllText(Path.Combine(archive, "results.json"), text);
     }
 
@@ -211,7 +229,7 @@ public static class PresentationFamilyValidation
         run = null;
         if (!string.IsNullOrEmpty(originalLanguage)) GamePreferences.SetLanguage(originalLanguage);
         originalLanguage = null;
-        Debug.Log(failed ? "共用交互展示验证含失败项；证据已保存，请刷新覆盖清单。" : "已完成登记的共用交互展示检查；请刷新覆盖清单汇总证据。");
+        Debug.Log(failed ? "存档画面验证含失败项，记录已保存。" : "存档画面验证完成，仅供界面回归使用。");
     }
 }
 #endif

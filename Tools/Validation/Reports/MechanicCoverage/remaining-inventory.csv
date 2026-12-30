@@ -1,16 +1,16 @@
 ﻿原始条目,分类,原始状态,审查方向,脚本引用卡数,声明的场景数量
-Delayed triggers,机制／效果条目,需重测,机制/执行分支复核,448,2
-Perpetually,机制／效果条目,需重测,机制/执行分支复核,239,2
-Conjure,机制／效果条目,需重测,机制/执行分支复核,166,2
+Delayed triggers,机制／效果条目,需重测,机制/执行分支复核,461,2
+Perpetually,机制／效果条目,需重测,机制/执行分支复核,244,2
+Conjure,机制／效果条目,需重测,机制/执行分支复核,176,2
 Morph,机制／效果条目,需重测,机制/执行分支复核,153,4
-Seek,机制／效果条目,需重测,机制/执行分支复核,108,2
+Seek,机制／效果条目,需重测,机制/执行分支复核,110,2
 Suspend,机制／效果条目,需重测,机制/执行分支复核,72,4
-Spellbook,机制／效果条目,需重测,机制/执行分支复核,62,2
+Spellbook,机制／效果条目,需重测,机制/执行分支复核,63,2
 Infect,机制／效果条目,需重测,机制/执行分支复核,50,3
 The Ring Tempts You,机制／效果条目,需重测,机制/执行分支复核,49,1
 Disguise,机制／效果条目,需重测,机制/执行分支复核,48,1
 Venture into the Dungeon,机制／效果条目,需重测,机制/执行分支复核,45,1
-Draft,机制／效果条目,需重测,机制/执行分支复核,42,2
+Draft,机制／效果条目,需重测,机制/执行分支复核,43,2
 Manifest Dread,机制／效果条目,需重测,机制/执行分支复核,38,1
 Earthbend,机制／效果条目,未登记效果测试,机制/执行分支复核,36,0
 Incubate,机制／效果条目,未登记效果测试,机制/执行分支复核,33,0
@@ -19,677 +19,681 @@ Firebending,机制／效果条目,需重测,机制/执行分支复核,27,1
 Waterbend,机制／效果条目,需重测,机制/执行分支复核,27,3
 Initiative,机制／效果条目,需重测,机制/执行分支复核,23,1
 Airbend,机制／效果条目,未登记效果测试,机制/执行分支复核,13,0
-Parameter:DB,脚本参数,未登记效果测试,结构归类,21403,0
-Parameter:Mode,脚本参数,未登记效果测试,结构归类,20125,0
-Parameter:SpellDescription,脚本参数,未登记效果测试,结构归类,17462,0
-Parameter:Execute,脚本参数,未登记效果测试,结构归类,15174,0
-Parameter:TriggerDescription,脚本参数,未登记效果测试,结构归类,15034,0
-Parameter:ValidCard,脚本参数,未登记效果测试,结构归类,13498,0
-Parameter:Defined,脚本参数,未登记效果测试,结构归类,12848,0
-Parameter:ValidTgts,脚本参数,未登记效果测试,结构归类,12392,0
-Parameter:Destination,脚本参数,未登记效果测试,结构归类,12151,0
-Parameter:Origin,脚本参数,未登记效果测试,结构归类,11271,0
-Parameter:Cost,脚本参数,未登记效果测试,结构归类,10220,0
-Parameter:AB,脚本参数,未登记效果测试,结构归类,9713,0
-Parameter:SubAbility,脚本参数,未登记效果测试,结构归类,9303,0
-Parameter:Description,脚本参数,未登记效果测试,结构归类,9216,0
-Parameter:TriggerZones,脚本参数,未登记效果测试,结构归类,8403,0
-Parameter:SP,脚本参数,未登记效果测试,结构归类,7605,0
-Trigger:ChangesZone,触发事件,需重测,机制/执行分支复核,7122,1
-Parameter:TgtPrompt,脚本参数,未登记效果测试,结构归类,6425,0
-API:ChangeZone,引擎操作,需重测,机制/执行分支复核,5547,74
-Parameter:Count,脚本参数,未登记效果测试,结构归类,5448,0
-API:Pump,引擎操作,需重测,机制/执行分支复核,4552,29
-Static:Continuous,持续异能类型,未登记效果测试,机制/执行分支复核,4480,0
-Cost:Tap,费用类型,需重测,机制/执行分支复核,4463,5
-Parameter:Affected,脚本参数,未登记效果测试,结构归类,3970,0
-API:Draw,引擎操作,需重测,机制/执行分支复核,3638,42
-Flying,机制／效果条目,未登记效果测试,机制/执行分支复核,3575,0
-Parameter:CounterType,脚本参数,未登记效果测试,结构归类,3520,0
-Parameter:TokenScript,脚本参数,未登记效果测试,结构归类,3425,0
-API:Token,引擎操作,需重测,机制/执行分支复核,3406,17
-Parameter:CounterNum,脚本参数,未登记效果测试,结构归类,3234,0
-Parameter:NumCards,脚本参数,未登记效果测试,结构归类,3190,0
-API:PutCounter,引擎操作,需重测,机制/执行分支复核,3184,32
-Parameter:NumAtt,脚本参数,未登记效果测试,结构归类,3177,0
-Parameter:NumDmg,脚本参数,未登记效果测试,结构归类,3037,0
-Parameter:ValidPlayer,脚本参数,未登记效果测试,结构归类,2975,0
-API:Cleanup,引擎操作,需重测,机制/执行分支复核,2899,14
-Parameter:Phase,脚本参数,未登记效果测试,结构归类,2798,0
-API:DealDamage,引擎操作,需重测,机制/执行分支复核,2656,37
-Parameter:ClearRemembered,脚本参数,未登记效果测试,结构归类,2649,0
-Parameter:LifeAmount,脚本参数,未登记效果测试,结构归类,2622,0
-Parameter:KW,脚本参数,未登记效果测试,结构归类,2448,0
-Parameter:ValidCards,脚本参数,未登记效果测试,结构归类,2448,0
-Parameter:AffectedDefined,脚本参数,未登记效果测试,结构归类,2411,0
-Parameter:TokenOwner,脚本参数,未登记效果测试,结构归类,2359,0
-Parameter:Amount,脚本参数,未登记效果测试,结构归类,2330,0
-Parameter:ChangeType,脚本参数,未登记效果测试,结构归类,2303,0
-Trigger:Phase,触发事件,需重测,机制/执行分支复核,2268,2
-Cost:Sac,费用类型,未登记效果测试,机制/执行分支复核,2266,0
-API:Mana,引擎操作,需重测,机制/执行分支复核,2238,72
-Parameter:Produced,脚本参数,未登记效果测试,结构归类,2238,0
-Parameter:NumDef,脚本参数,未登记效果测试,结构归类,2173,0
-Parameter:ChangeNum,脚本参数,未登记效果测试,结构归类,2132,0
-Parameter:Event,脚本参数,未登记效果测试,结构归类,2112,0
-Parameter:AddPower,脚本参数,未登记效果测试,结构归类,1951,0
-Parameter:AddKeyword,脚本参数,未登记效果测试,结构归类,1881,0
-Parameter:ValidTarget,脚本参数,未登记效果测试,结构归类,1822,0
-Parameter:AILogic,脚本参数,未登记效果测试,结构归类,1808,0
-API:Effect,引擎操作,需重测,机制/执行分支复核,1797,10
-API:GainLife,引擎操作,需重测,机制/执行分支复核,1770,11
-Parameter:StackDescription,脚本参数,未登记效果测试,结构归类,1733,0
-Parameter:Choices,脚本参数,未登记效果测试,结构归类,1713,0
-Discard,机制／效果条目,需重测,机制/执行分支复核,1687,1
-Parameter:TargetMin,脚本参数,未登记效果测试,结构归类,1683,0
-Parameter:TargetMax,脚本参数,未登记效果测试,结构归类,1675,0
-Parameter:Duration,脚本参数,未登记效果测试,结构归类,1666,0
-Parameter:ValidSource,脚本参数,未登记效果测试,结构归类,1612,0
-Trigger:Attacks,触发事件,未登记效果测试,机制/执行分支复核,1601,0
-Parameter:ReplaceWith,脚本参数,未登记效果测试,结构归类,1566,0
-Parameter:AddToughness,脚本参数,未登记效果测试,结构归类,1534,0
-Parameter:OptionalDecider,脚本参数,未登记效果测试,结构归类,1501,0
-API:Destroy,引擎操作,需重测,机制/执行分支复核,1479,12
-Destroy,机制／效果条目,未登记效果测试,机制/执行分支复核,1476,0
-API:Tap,引擎操作,需重测,机制/执行分支复核,1474,1
-Tap,机制／效果条目,需重测,机制/执行分支复核,1472,8
-Parameter:RememberObjects,脚本参数,未登记效果测试,结构归类,1464,0
-Parameter:ValidActivatingPlayer,脚本参数,未登记效果测试,结构归类,1382,0
-Trigger:SpellCast,触发事件,需重测,机制/执行分支复核,1370,1
-Parameter:ConditionPresent,脚本参数,未登记效果测试,结构归类,1317,0
-Enchant,机制／效果条目,未登记效果测试,机制/执行分支复核,1269,0
-Parameter:StaticAbilities,脚本参数,未登记效果测试,结构归类,1266,0
-Trample,机制／效果条目,需重测,机制/执行分支复核,1233,16
-Parameter:IsPresent,脚本参数,未登记效果测试,结构归类,1203,0
-Parameter:RememberChanged,脚本参数,未登记效果测试,结构归类,1174,0
-API:LoseLife,引擎操作,需重测,机制/执行分支复核,1152,5
-Parameter:Type,脚本参数,未登记效果测试,结构归类,1120,0
-Parameter:Optional,脚本参数,需重测,结构归类,1099,8
-API:Discard,引擎操作,需重测,机制/执行分支复核,1070,6
-Parameter:IsCurse,脚本参数,未登记效果测试,结构归类,1043,0
-API:PumpAll,引擎操作,需重测,机制/执行分支复核,989,3
-Parameter:TokenAmount,脚本参数,未登记效果测试,结构归类,986,0
-Parameter:ConditionDefined,脚本参数,未登记效果测试,结构归类,984,0
-Parameter:CombatDamage,脚本参数,未登记效果测试,结构归类,982,0
-Parameter:CheckSVar,脚本参数,未登记效果测试,结构归类,981,0
-Replacement:Moved,替代事件,需重测,机制/执行分支复核,971,4
-Parameter:DigNum,脚本参数,未登记效果测试,结构归类,964,0
-API:Animate,引擎操作,需重测,机制/执行分支复核,959,7
-API:Dig,引擎操作,需重测,机制/执行分支复核,952,14
-Parameter:AffectedZone,脚本参数,未登记效果测试,结构归类,949,0
-Parameter:ETB,脚本参数,未登记效果测试,结构归类,947,0
-Parameter:Secondary,脚本参数,未登记效果测试,结构归类,920,0
-Parameter:ReplacementResult,脚本参数,未登记效果测试,结构归类,914,0
-Vigilance,机制／效果条目,未登记效果测试,机制/执行分支复核,900,0
-Trigger:DamageDone,触发事件,未登记效果测试,机制/执行分支复核,870,0
-Parameter:EffectZone,脚本参数,未登记效果测试,结构归类,862,0
-Haste,机制／效果条目,需重测,机制/执行分支复核,850,7
-API:Sacrifice,引擎操作,需重测,机制/执行分支复核,849,7
-Sacrifice,机制／效果条目,未登记效果测试,机制/执行分支复核,842,0
-Parameter:ValidSA,脚本参数,未登记效果测试,结构归类,829,0
-API:Charm,引擎操作,需重测,机制/执行分支复核,811,5
-ScriptMode:TgtChoose,其他脚本模式,未登记效果测试,结构归类,796,0
-Duration:Permanent,持续期限,未登记效果测试,结构归类,791,0
-Parameter:ActiveZones,脚本参数,未登记效果测试,结构归类,747,0
-ScriptMode:Continuous,其他脚本模式,未登记效果测试,结构归类,742,0
-Parameter:ConditionCompare,脚本参数,未登记效果测试,结构归类,701,0
-Cost:SubCounter,费用类型,未登记效果测试,机制/执行分支复核,689,0
-Parameter:UnlessCost,脚本参数,未登记效果测试,结构归类,683,0
-Parameter:DestinationZone,脚本参数,未登记效果测试,结构归类,669,0
-Parameter:Mandatory,脚本参数,未登记效果测试,结构归类,653,0
-Flash,机制／效果条目,未登记效果测试,机制/执行分支复核,645,0
-Parameter:Hidden,脚本参数,未登记效果测试,结构归类,636,0
-Equip,机制／效果条目,未登记效果测试,机制/执行分支复核,635,0
-Parameter:MayPlay,脚本参数,未登记效果测试,结构归类,628,0
-Cost:Discard,费用类型,未登记效果测试,机制/执行分支复核,622,0
-Parameter:ValidAttacker,脚本参数,未登记效果测试,结构归类,612,0
-Parameter:ConditionCheckSVar,脚本参数,未登记效果测试,结构归类,607,0
-Mill,机制／效果条目,未登记效果测试,机制/执行分支复核,596,0
-API:Mill,引擎操作,需重测,机制/执行分支复核,588,3
-API:ChangeZoneAll,引擎操作,需重测,机制/执行分支复核,586,1
-Parameter:TargetType,脚本参数,未登记效果测试,结构归类,572,0
-Parameter:UnlessPayer,脚本参数,未登记效果测试,结构归类,560,0
-First strike,机制／效果条目,需重测,机制/执行分支复核,538,1
-Parameter:Types,脚本参数,未登记效果测试,结构归类,534,0
-Parameter:SorcerySpeed,脚本参数,未登记效果测试,结构归类,533,0
-Parameter:Tapped,脚本参数,未登记效果测试,结构归类,532,0
-ScriptMode:Phase,其他脚本模式,未登记效果测试,结构归类,530,0
-Parameter:SacValid,脚本参数,未登记效果测试,结构归类,529,0
-Parameter:SVarCompare,脚本参数,未登记效果测试,结构归类,526,0
-Static:ReduceCost,持续异能类型,需重测,机制/执行分支复核,521,144
-API:Counter,引擎操作,需重测,机制/执行分支复核,519,7
-Counter,机制／效果条目,需重测,机制/执行分支复核,518,25
-Menace,机制／效果条目,需重测,机制/执行分支复核,503,1
-Parameter:Triggers,脚本参数,未登记效果测试,结构归类,493,0
-Reach,机制／效果条目,未登记效果测试,机制/执行分支复核,493,0
-Lifelink,机制／效果条目,需重测,机制/执行分支复核,490,2
-API:Untap,引擎操作,未登记效果测试,机制/执行分支复核,478,0
-Untap,机制／效果条目,需重测,机制/执行分支复核,478,8
-Parameter:ExileOnMoved,脚本参数,未登记效果测试,结构归类,471,0
-Parameter:Remembered,脚本参数,未登记效果测试,结构归类,469,0
+Parameter:DB,脚本参数,未登记效果测试,结构归类,21803,0
+Parameter:Mode,脚本参数,未登记效果测试,结构归类,20498,0
+Parameter:SpellDescription,脚本参数,未登记效果测试,结构归类,17692,0
+Parameter:Execute,脚本参数,未登记效果测试,结构归类,15501,0
+Parameter:TriggerDescription,脚本参数,未登记效果测试,结构归类,15359,0
+Parameter:ValidCard,脚本参数,未登记效果测试,结构归类,13768,0
+Parameter:Defined,脚本参数,未登记效果测试,结构归类,13039,0
+Parameter:ValidTgts,脚本参数,未登记效果测试,结构归类,12560,0
+Parameter:Destination,脚本参数,未登记效果测试,结构归类,12390,0
+Parameter:Origin,脚本参数,未登记效果测试,结构归类,11501,0
+Parameter:Cost,脚本参数,未登记效果测试,结构归类,10363,0
+Parameter:AB,脚本参数,未登记效果测试,结构归类,9854,0
+Parameter:SubAbility,脚本参数,未登记效果测试,结构归类,9474,0
+Parameter:Description,脚本参数,未登记效果测试,结构归类,9373,0
+Parameter:TriggerZones,脚本参数,未登记效果测试,结构归类,8584,0
+Parameter:SP,脚本参数,未登记效果测试,结构归类,7665,0
+Trigger:ChangesZone,触发事件,需重测,机制/执行分支复核,7286,1
+Parameter:TgtPrompt,脚本参数,未登记效果测试,结构归类,6453,0
+API:ChangeZone,引擎操作,需重测,机制/执行分支复核,5633,74
+Parameter:Count,脚本参数,未登记效果测试,结构归类,5534,0
+API:Pump,引擎操作,需重测,机制/执行分支复核,4595,29
+Static:Continuous,持续异能类型,未登记效果测试,机制/执行分支复核,4567,0
+Cost:Tap,费用类型,需重测,机制/执行分支复核,4543,5
+Parameter:Affected,脚本参数,未登记效果测试,结构归类,4067,0
+API:Draw,引擎操作,需重测,机制/执行分支复核,3724,42
+Flying,机制／效果条目,未登记效果测试,机制/执行分支复核,3628,0
+Parameter:CounterType,脚本参数,未登记效果测试,结构归类,3614,0
+Parameter:TokenScript,脚本参数,未登记效果测试,结构归类,3508,0
+API:Token,引擎操作,需重测,机制/执行分支复核,3489,17
+Parameter:CounterNum,脚本参数,未登记效果测试,结构归类,3325,0
+API:PutCounter,引擎操作,需重测,机制/执行分支复核,3273,32
+Parameter:NumCards,脚本参数,未登记效果测试,结构归类,3244,0
+Parameter:NumAtt,脚本参数,未登记效果测试,结构归类,3218,0
+Parameter:NumDmg,脚本参数,未登记效果测试,结构归类,3064,0
+Parameter:ValidPlayer,脚本参数,未登记效果测试,结构归类,3012,0
+API:Cleanup,引擎操作,需重测,机制/执行分支复核,2951,14
+Parameter:Phase,脚本参数,未登记效果测试,结构归类,2848,0
+Parameter:ClearRemembered,脚本参数,未登记效果测试,结构归类,2686,0
+API:DealDamage,引擎操作,需重测,机制/执行分支复核,2679,37
+Parameter:LifeAmount,脚本参数,未登记效果测试,结构归类,2667,0
+Parameter:ValidCards,脚本参数,未登记效果测试,结构归类,2490,0
+Parameter:KW,脚本参数,未登记效果测试,结构归类,2472,0
+Parameter:AffectedDefined,脚本参数,未登记效果测试,结构归类,2456,0
+Parameter:TokenOwner,脚本参数,未登记效果测试,结构归类,2429,0
+Parameter:Amount,脚本参数,未登记效果测试,结构归类,2383,0
+Parameter:ChangeType,脚本参数,未登记效果测试,结构归类,2343,0
+Trigger:Phase,触发事件,需重测,机制/执行分支复核,2302,2
+Cost:Sac,费用类型,未登记效果测试,机制/执行分支复核,2291,0
+API:Mana,引擎操作,需重测,机制/执行分支复核,2281,72
+Parameter:Produced,脚本参数,未登记效果测试,结构归类,2281,0
+Parameter:NumDef,脚本参数,未登记效果测试,结构归类,2198,0
+Parameter:ChangeNum,脚本参数,未登记效果测试,结构归类,2171,0
+Parameter:Event,脚本参数,未登记效果测试,结构归类,2150,0
+Parameter:AddPower,脚本参数,未登记效果测试,结构归类,1973,0
+Parameter:AddKeyword,脚本参数,未登记效果测试,结构归类,1932,0
+Parameter:ValidTarget,脚本参数,未登记效果测试,结构归类,1850,0
+API:Effect,引擎操作,需重测,机制/执行分支复核,1835,10
+Parameter:AILogic,脚本参数,未登记效果测试,结构归类,1824,0
+API:GainLife,引擎操作,需重测,机制/执行分支复核,1804,11
+Parameter:Choices,脚本参数,未登记效果测试,结构归类,1773,0
+Parameter:StackDescription,脚本参数,未登记效果测试,结构归类,1743,0
+Parameter:TargetMin,脚本参数,未登记效果测试,结构归类,1731,0
+Parameter:TargetMax,脚本参数,未登记效果测试,结构归类,1723,0
+Discard,机制／效果条目,需重测,机制/执行分支复核,1706,1
+Parameter:Duration,脚本参数,未登记效果测试,结构归类,1694,0
+Parameter:ValidSource,脚本参数,未登记效果测试,结构归类,1643,0
+Trigger:Attacks,触发事件,未登记效果测试,机制/执行分支复核,1620,0
+Parameter:ReplaceWith,脚本参数,未登记效果测试,结构归类,1601,0
+Parameter:AddToughness,脚本参数,未登记效果测试,结构归类,1549,0
+Parameter:OptionalDecider,脚本参数,未登记效果测试,结构归类,1532,0
+Parameter:RememberObjects,脚本参数,未登记效果测试,结构归类,1511,0
+API:Tap,引擎操作,需重测,机制/执行分支复核,1503,1
+Tap,机制／效果条目,需重测,机制/执行分支复核,1501,8
+API:Destroy,引擎操作,需重测,机制/执行分支复核,1492,12
+Destroy,机制／效果条目,未登记效果测试,机制/执行分支复核,1489,0
+Parameter:ValidActivatingPlayer,脚本参数,未登记效果测试,结构归类,1401,0
+Trigger:SpellCast,触发事件,需重测,机制/执行分支复核,1388,1
+Parameter:ConditionPresent,脚本参数,未登记效果测试,结构归类,1343,0
+Parameter:StaticAbilities,脚本参数,未登记效果测试,结构归类,1280,0
+Enchant,机制／效果条目,未登记效果测试,机制/执行分支复核,1271,0
+Trample,机制／效果条目,需重测,机制/执行分支复核,1243,16
+Parameter:IsPresent,脚本参数,未登记效果测试,结构归类,1220,0
+Parameter:RememberChanged,脚本参数,未登记效果测试,结构归类,1201,0
+API:LoseLife,引擎操作,需重测,机制/执行分支复核,1170,5
+Parameter:Optional,脚本参数,需重测,结构归类,1149,8
+Parameter:Type,脚本参数,未登记效果测试,结构归类,1130,0
+API:Discard,引擎操作,需重测,机制/执行分支复核,1084,6
+Parameter:IsCurse,脚本参数,未登记效果测试,结构归类,1057,0
+Parameter:TokenAmount,脚本参数,未登记效果测试,结构归类,1032,0
+Parameter:CombatDamage,脚本参数,未登记效果测试,结构归类,1009,0
+API:PumpAll,引擎操作,需重测,机制/执行分支复核,1007,3
+Parameter:CheckSVar,脚本参数,未登记效果测试,结构归类,1005,0
+Parameter:ConditionDefined,脚本参数,未登记效果测试,结构归类,1004,0
+Replacement:Moved,替代事件,需重测,机制/执行分支复核,995,4
+Parameter:DigNum,脚本参数,未登记效果测试,结构归类,982,0
+API:Animate,引擎操作,需重测,机制/执行分支复核,981,7
+Parameter:ETB,脚本参数,未登记效果测试,结构归类,973,0
+Parameter:AffectedZone,脚本参数,未登记效果测试,结构归类,971,0
+API:Dig,引擎操作,需重测,机制/执行分支复核,970,14
+Parameter:ReplacementResult,脚本参数,未登记效果测试,结构归类,939,0
+Parameter:Secondary,脚本参数,未登记效果测试,结构归类,938,0
+Vigilance,机制／效果条目,未登记效果测试,机制/执行分支复核,922,0
+Trigger:DamageDone,触发事件,未登记效果测试,机制/执行分支复核,876,0
+Haste,机制／效果条目,需重测,机制/执行分支复核,862,7
+API:Sacrifice,引擎操作,需重测,机制/执行分支复核,858,7
+Parameter:EffectZone,脚本参数,未登记效果测试,结构归类,857,0
+Sacrifice,机制／效果条目,未登记效果测试,机制/执行分支复核,851,0
+API:Charm,引擎操作,需重测,机制/执行分支复核,844,5
+Parameter:ValidSA,脚本参数,未登记效果测试,结构归类,828,0
+ScriptMode:TgtChoose,其他脚本模式,未登记效果测试,结构归类,808,0
+Duration:Permanent,持续期限,未登记效果测试,结构归类,806,0
+ScriptMode:Continuous,其他脚本模式,未登记效果测试,结构归类,768,0
+Parameter:ActiveZones,脚本参数,未登记效果测试,结构归类,760,0
+Parameter:ConditionCompare,脚本参数,未登记效果测试,结构归类,715,0
+Parameter:Mandatory,脚本参数,未登记效果测试,结构归类,709,0
+Cost:SubCounter,费用类型,未登记效果测试,机制/执行分支复核,692,0
+Parameter:DestinationZone,脚本参数,未登记效果测试,结构归类,684,0
+Parameter:UnlessCost,脚本参数,未登记效果测试,结构归类,684,0
+Flash,机制／效果条目,未登记效果测试,机制/执行分支复核,652,0
+Parameter:Hidden,脚本参数,未登记效果测试,结构归类,647,0
+Parameter:MayPlay,脚本参数,未登记效果测试,结构归类,647,0
+Equip,机制／效果条目,未登记效果测试,机制/执行分支复核,641,0
+Cost:Discard,费用类型,未登记效果测试,机制/执行分支复核,628,0
+Parameter:ConditionCheckSVar,脚本参数,未登记效果测试,结构归类,624,0
+Parameter:ValidAttacker,脚本参数,未登记效果测试,结构归类,624,0
+Mill,机制／效果条目,未登记效果测试,机制/执行分支复核,600,0
+API:Mill,引擎操作,需重测,机制/执行分支复核,592,3
+API:ChangeZoneAll,引擎操作,需重测,机制/执行分支复核,590,1
+Parameter:TargetType,脚本参数,未登记效果测试,结构归类,575,0
+Parameter:UnlessPayer,脚本参数,未登记效果测试,结构归类,561,0
+Parameter:SorcerySpeed,脚本参数,未登记效果测试,结构归类,547,0
+Parameter:Tapped,脚本参数,未登记效果测试,结构归类,546,0
+ScriptMode:Phase,其他脚本模式,未登记效果测试,结构归类,546,0
+Parameter:SVarCompare,脚本参数,未登记效果测试,结构归类,542,0
+Parameter:Types,脚本参数,未登记效果测试,结构归类,541,0
+First strike,机制／效果条目,需重测,机制/执行分支复核,540,1
+Parameter:SacValid,脚本参数,未登记效果测试,结构归类,538,0
+Parameter:Triggers,脚本参数,未登记效果测试,结构归类,533,0
+Static:ReduceCost,持续异能类型,需重测,机制/执行分支复核,528,144
+API:Counter,引擎操作,需重测,机制/执行分支复核,521,7
+Counter,机制／效果条目,需重测,机制/执行分支复核,520,25
+Menace,机制／效果条目,需重测,机制/执行分支复核,517,1
+Parameter:Power,脚本参数,未登记效果测试,结构归类,502,0
+Lifelink,机制／效果条目,需重测,机制/执行分支复核,498,2
+Reach,机制／效果条目,未登记效果测试,机制/执行分支复核,496,0
+Parameter:Toughness,脚本参数,未登记效果测试,结构归类,492,0
+API:Untap,引擎操作,未登记效果测试,机制/执行分支复核,485,0
+Parameter:ExileOnMoved,脚本参数,未登记效果测试,结构归类,485,0
+Untap,机制／效果条目,需重测,机制/执行分支复核,485,8
+Parameter:Remembered,脚本参数,未登记效果测试,结构归类,476,0
+Parameter:ConditionSVarCompare,脚本参数,未登记效果测试,结构归类,475,0
 Parameter:Condition,脚本参数,未登记效果测试,结构归类,464,0
-Parameter:ConditionSVarCompare,脚本参数,未登记效果测试,结构归类,460,0
-Parameter:LibraryPosition,脚本参数,未登记效果测试,结构归类,453,0
-API:Scry,引擎操作,需重测,机制/执行分支复核,450,17
-Parameter:SetPower,脚本参数,未登记效果测试,结构归类,450,0
-Parameter:Power,脚本参数,未登记效果测试,结构归类,449,0
-API:DelayedTrigger,引擎操作,需重测,机制/执行分支复核,448,4
-Scry,机制／效果条目,未登记效果测试,机制/执行分支复核,445,0
-Parameter:Toughness,脚本参数,未登记效果测试,结构归类,440,0
-Parameter:ReplacementEffects,脚本参数,未登记效果测试,结构归类,437,0
-Parameter:ScryNum,脚本参数,未登记效果测试,结构归类,437,0
-Deathtouch,机制／效果条目,需重测,机制/执行分支复核,428,3
-Parameter:Activator,脚本参数,未登记效果测试,结构归类,428,0
-Parameter:ForgetOnMoved,脚本参数,未登记效果测试,结构归类,426,0
-API:DamageAll,引擎操作,需重测,机制/执行分支复核,406,3
-Parameter:ChangeValid,脚本参数,未登记效果测试,结构归类,396,0
-Parameter:SetToughness,脚本参数,未登记效果测试,结构归类,389,0
+API:DelayedTrigger,引擎操作,需重测,机制/执行分支复核,461,4
+Parameter:LibraryPosition,脚本参数,未登记效果测试,结构归类,459,0
+Parameter:SetPower,脚本参数,未登记效果测试,结构归类,456,0
+API:Scry,引擎操作,需重测,机制/执行分支复核,451,17
+Scry,机制／效果条目,未登记效果测试,机制/执行分支复核,446,0
+Parameter:ReplacementEffects,脚本参数,未登记效果测试,结构归类,441,0
+Parameter:ScryNum,脚本参数,未登记效果测试,结构归类,438,0
+Parameter:ForgetOnMoved,脚本参数,未登记效果测试,结构归类,437,0
+Parameter:Activator,脚本参数,未登记效果测试,结构归类,434,0
+Parameter:ValidTgtsDesc,脚本参数,未登记效果测试,结构归类,434,0
+Deathtouch,机制／效果条目,需重测,机制/执行分支复核,432,3
+API:DamageAll,引擎操作,需重测,机制/执行分支复核,410,3
+Parameter:ChangeValid,脚本参数,未登记效果测试,结构归类,402,0
+Parameter:Keywords,脚本参数,未登记效果测试,结构归类,393,0
+Parameter:SetToughness,脚本参数,未登记效果测试,结构归类,393,0
 Parameter:PresentCompare,脚本参数,未登记效果测试,结构归类,386,0
-API:ChooseCard,引擎操作,需重测,机制/执行分支复核,382,6
-Parameter:RepeatSubAbility,脚本参数,未登记效果测试,结构归类,381,0
-Parameter:Layer,脚本参数,未登记效果测试,结构归类,378,0
-Parameter:ValidBlocker,脚本参数,未登记效果测试,结构归类,378,0
-Parameter:ActivationZone,脚本参数,未登记效果测试,结构归类,377,0
-Parameter:ChangeTypeDesc,脚本参数,未登记效果测试,结构归类,368,0
-Parameter:Planeswalker,脚本参数,未登记效果测试,结构归类,368,0
-API:CopyPermanent,引擎操作,需重测,机制/执行分支复核,364,10
-Parameter:ValidDescription,脚本参数,未登记效果测试,结构归类,362,0
-Static:CantBlockBy,持续异能类型,未登记效果测试,机制/执行分支复核,362,0
-Parameter:AddAbility,脚本参数,未登记效果测试,结构归类,360,0
-Cost:AddCounter,费用类型,未登记效果测试,机制/执行分支复核,353,0
-Parameter:ValidTgtsDesc,脚本参数,未登记效果测试,结构归类,350,0
-Parameter:Valid,脚本参数,未登记效果测试,结构归类,349,0
-Parameter:Keywords,脚本参数,未登记效果测试,结构归类,344,0
-API:DestroyAll,引擎操作,需重测,机制/执行分支复核,340,4
+Parameter:ActivationZone,脚本参数,未登记效果测试,结构归类,385,0
+Parameter:ValidBlocker,脚本参数,未登记效果测试,结构归类,382,0
+API:ChooseCard,引擎操作,需重测,机制/执行分支复核,380,6
+Parameter:Layer,脚本参数,未登记效果测试,结构归类,380,0
+Parameter:RepeatSubAbility,脚本参数,未登记效果测试,结构归类,380,0
+API:CopyPermanent,引擎操作,需重测,机制/执行分支复核,374,10
+Parameter:ChangeTypeDesc,脚本参数,未登记效果测试,结构归类,371,0
+Parameter:Planeswalker,脚本参数,未登记效果测试,结构归类,371,0
+Parameter:ValidDescription,脚本参数,未登记效果测试,结构归类,371,0
+Parameter:Valid,脚本参数,未登记效果测试,结构归类,366,0
+Parameter:AddAbility,脚本参数,未登记效果测试,结构归类,365,0
+Static:CantBlockBy,持续异能类型,未登记效果测试,机制/执行分支复核,364,0
+Cost:AddCounter,费用类型,未登记效果测试,机制/执行分支复核,356,0
+Parameter:AddType,脚本参数,未登记效果测试,结构归类,355,0
+API:DestroyAll,引擎操作,需重测,机制/执行分支复核,343,4
 Parameter:GainControl,脚本参数,未登记效果测试,结构归类,338,0
-API:RepeatEach,引擎操作,需重测,机制/执行分支复核,329,2
-Defender,机制／效果条目,未登记效果测试,机制/执行分支复核,324,0
-Protection,机制／效果条目,需重测,机制/执行分支复核,324,2
-Parameter:AddType,脚本参数,未登记效果测试,结构归类,321,0
-API:ImmediateTrigger,引擎操作,未登记效果测试,机制/执行分支复核,319,0
-API:Play,引擎操作,需重测,机制/执行分支复核,319,5
-API:GainControl,引擎操作,需重测,机制/执行分支复核,318,5
-Play,机制／效果条目,未登记效果测试,机制/执行分支复核,318,0
-Parameter:Num,脚本参数,未登记效果测试,结构归类,317,0
-Parameter:TriggerCount,脚本参数,未登记效果测试,结构归类,312,0
+API:Play,引擎操作,需重测,机制/执行分支复核,329,5
+Play,机制／效果条目,未登记效果测试,机制/执行分支复核,328,0
+API:RepeatEach,引擎操作,需重测,机制/执行分支复核,327,2
+Defender,机制／效果条目,未登记效果测试,机制/执行分支复核,327,0
+Protection,机制／效果条目,需重测,机制/执行分支复核,326,2
+API:ImmediateTrigger,引擎操作,未登记效果测试,机制/执行分支复核,325,0
+Parameter:TriggerCount,脚本参数,未登记效果测试,结构归类,323,0
+API:GainControl,引擎操作,需重测,机制/执行分支复核,322,5
+Parameter:Num,脚本参数,未登记效果测试,结构归类,322,0
+Parameter:ChoiceTitle,脚本参数,未登记效果测试,结构归类,316,0
 Parameter:Shuffle,脚本参数,未登记效果测试,结构归类,310,0
 Cycling,机制／效果条目,需重测,机制/执行分支复核,309,1
-Cost:PayLife,费用类型,需重测,机制/执行分支复核,302,1
-API:PutCounterAll,引擎操作,需重测,机制/执行分支复核,301,3
-Parameter:ChoiceTitle,脚本参数,未登记效果测试,结构归类,297,0
-Parameter:ActivationLimit,脚本参数,未登记效果测试,结构归类,288,0
-Parameter:Ultimate,脚本参数,未登记效果测试,结构归类,287,0
-Parameter:Reveal,脚本参数,未登记效果测试,结构归类,286,0
-Parameter:DefinedPlayer,脚本参数,未登记效果测试,结构归类,284,0
-API:SetState,引擎操作,需重测,机制/执行分支复核,282,8
-Parameter:CharacteristicDefining,脚本参数,未登记效果测试,结构归类,279,0
-Parameter:Static,脚本参数,未登记效果测试,结构归类,277,0
-Parameter:WithoutManaCost,脚本参数,未登记效果测试,结构归类,277,0
-Parameter:PrecostDesc,脚本参数,未登记效果测试,结构归类,274,0
-Parameter:Name,脚本参数,未登记效果测试,结构归类,271,0
+API:PutCounterAll,引擎操作,需重测,机制/执行分支复核,307,3
+Cost:PayLife,费用类型,需重测,机制/执行分支复核,303,1
+Parameter:ActivationLimit,脚本参数,未登记效果测试,结构归类,293,0
+Parameter:Reveal,脚本参数,未登记效果测试,结构归类,290,0
+Parameter:CharacteristicDefining,脚本参数,未登记效果测试,结构归类,288,0
+Parameter:DefinedPlayer,脚本参数,未登记效果测试,结构归类,288,0
+Parameter:Ultimate,脚本参数,未登记效果测试,结构归类,288,0
+Parameter:WithoutManaCost,脚本参数,未登记效果测试,结构归类,286,0
+Parameter:PrecostDesc,脚本参数,未登记效果测试,结构归类,285,0
+API:SetState,引擎操作,需重测,机制/执行分支复核,283,8
+Parameter:Name,脚本参数,未登记效果测试,结构归类,281,0
+Parameter:Static,脚本参数,未登记效果测试,结构归类,274,0
+Parameter:TokenTapped,脚本参数,未登记效果测试,结构归类,273,0
 API:Regenerate,引擎操作,需重测,机制/执行分支复核,270,4
 Regenerate,机制／效果条目,未登记效果测试,机制/执行分支复核,269,0
-Parameter:SVar,脚本参数,未登记效果测试,结构归类,265,0
-Ward,机制／效果条目,未登记效果测试,机制/执行分支复核,260,0
-Parameter:Zone,脚本参数,未登记效果测试,结构归类,257,0
-Parameter:TokenTapped,脚本参数,未登记效果测试,结构归类,256,0
-ScriptMode:CantBlockBy,其他脚本模式,未登记效果测试,结构归类,252,0
-Parameter:AddTrigger,脚本参数,未登记效果测试,结构归类,250,0
-API:CopySpellAbility,引擎操作,需重测,机制/执行分支复核,244,6
-API:Attach,引擎操作,未登记效果测试,机制/执行分支复核,243,0
-Attach,机制／效果条目,未登记效果测试,机制/执行分支复核,243,0
-Parameter:TriggeredCard,脚本参数,未登记效果测试,结构归类,240,0
-Duration:Perpetual,持续期限,未登记效果测试,结构归类,239,0
-Kicker,机制／效果条目,需重测,机制/执行分支复核,239,5
-Parameter:ClearChosenCard,脚本参数,未登记效果测试,结构归类,238,0
-Parameter:PlayerCountOpponents,脚本参数,未登记效果测试,结构归类,235,0
-Parameter:RepeatPlayers,脚本参数,未登记效果测试,结构归类,232,0
-API:Surveil,引擎操作,需重测,机制/执行分支复核,231,2
-Cost:ExileFromGrave,费用类型,未登记效果测试,机制/执行分支复核,230,0
-Surveil,机制／效果条目,需重测,机制/执行分支复核,229,2
-Cost:tapXType,费用类型,未登记效果测试,机制/执行分支复核,228,0
-Trigger:AttackersDeclared,触发事件,未登记效果测试,机制/执行分支复核,228,0
-ScriptMode:Transform,其他脚本模式,未登记效果测试,结构归类,227,0
-Parameter:Chooser,脚本参数,未登记效果测试,结构归类,226,0
-Parameter:Controller,脚本参数,未登记效果测试,结构归类,226,0
-Flashback,机制／效果条目,需重测,机制/执行分支复核,223,5
-Parameter:ChoiceZone,脚本参数,未登记效果测试,结构归类,218,0
-Parameter:RememberRevealed,脚本参数,未登记效果测试,结构归类,217,0
-Parameter:Targeted,脚本参数,未登记效果测试,结构归类,217,0
-Parameter:TgtZone,脚本参数,未登记效果测试,结构归类,216,0
-Parameter:CharmNum,脚本参数,未登记效果测试,结构归类,213,0
-Parameter:ShuffleNonMandatory,脚本参数,未登记效果测试,结构归类,213,0
-ScriptMode:ChangesZone,其他脚本模式,未登记效果测试,结构归类,212,0
+Parameter:AddTrigger,脚本参数,未登记效果测试,结构归类,266,0
+Ward,机制／效果条目,未登记效果测试,机制/执行分支复核,266,0
+Parameter:Zone,脚本参数,未登记效果测试,结构归类,265,0
+Parameter:SVar,脚本参数,未登记效果测试,结构归类,263,0
+ScriptMode:CantBlockBy,其他脚本模式,未登记效果测试,结构归类,262,0
+API:Surveil,引擎操作,需重测,机制/执行分支复核,251,2
+API:CopySpellAbility,引擎操作,需重测,机制/执行分支复核,248,6
+Surveil,机制／效果条目,需重测,机制/执行分支复核,248,2
+API:Attach,引擎操作,未登记效果测试,机制/执行分支复核,245,0
+Attach,机制／效果条目,未登记效果测试,机制/执行分支复核,245,0
+Parameter:ClearChosenCard,脚本参数,未登记效果测试,结构归类,245,0
+Duration:Perpetual,持续期限,未登记效果测试,结构归类,244,0
+Parameter:TriggeredCard,脚本参数,未登记效果测试,结构归类,244,0
+Kicker,机制／效果条目,需重测,机制/执行分支复核,241,5
+Parameter:PlayerCountOpponents,脚本参数,未登记效果测试,结构归类,240,0
+Trigger:AttackersDeclared,触发事件,未登记效果测试,机制/执行分支复核,239,0
+Parameter:Chooser,脚本参数,未登记效果测试,结构归类,237,0
+Cost:tapXType,费用类型,未登记效果测试,机制/执行分支复核,234,0
+Cost:ExileFromGrave,费用类型,未登记效果测试,机制/执行分支复核,233,0
+Parameter:RepeatPlayers,脚本参数,未登记效果测试,结构归类,233,0
+Parameter:Controller,脚本参数,未登记效果测试,结构归类,231,0
+ScriptMode:ChangesZone,其他脚本模式,未登记效果测试,结构归类,230,0
+ScriptMode:Transform,其他脚本模式,未登记效果测试,结构归类,228,0
+Parameter:TgtZone,脚本参数,未登记效果测试,结构归类,226,0
+Flashback,机制／效果条目,需重测,机制/执行分支复核,224,5
+Parameter:ChoiceZone,脚本参数,未登记效果测试,结构归类,222,0
+Parameter:RememberRevealed,脚本参数,未登记效果测试,结构归类,219,0
+Parameter:Targeted,脚本参数,未登记效果测试,结构归类,219,0
+Parameter:CharmNum,脚本参数,未登记效果测试,结构归类,217,0
+Parameter:ShuffleNonMandatory,脚本参数,未登记效果测试,结构归类,216,0
+Parameter:DestinationZone2,脚本参数,未登记效果测试,结构归类,213,0
+Parameter:RestRandomOrder,脚本参数,未登记效果测试,结构归类,213,0
+Replacement:DamageDone,替代事件,需重测,机制/执行分支复核,211,13
 Parameter:ValidStepTurnToController,脚本参数,未登记效果测试,结构归类,210,0
-Replacement:DamageDone,替代事件,需重测,机制/执行分支复核,210,13
-Parameter:DestinationZone2,脚本参数,未登记效果测试,结构归类,209,0
-Parameter:RestRandomOrder,脚本参数,未登记效果测试,结构归类,209,0
-Trigger:DamageDoneOnce,触发事件,未登记效果测试,机制/执行分支复核,205,0
-Parameter:DamageSource,脚本参数,未登记效果测试,结构归类,202,0
-Parameter:ClearImprinted,脚本参数,未登记效果测试,结构归类,201,0
-Parameter:MayChooseTarget,脚本参数,未登记效果测试,结构归类,199,0
-Parameter:PlayerTurn,脚本参数,未登记效果测试,结构归类,199,0
-API:RemoveCounter,引擎操作,未登记效果测试,机制/执行分支复核,198,0
-Indestructible,机制／效果条目,需重测,机制/执行分支复核,198,1
-Parameter:Prevent,脚本参数,未登记效果测试,结构归类,196,0
+Trigger:DamageDoneOnce,触发事件,未登记效果测试,机制/执行分支复核,208,0
+Parameter:ClearImprinted,脚本参数,未登记效果测试,结构归类,207,0
+AbilityLabel:Landfall,异能词／待核对文本标签,未登记效果测试,结构归类,206,0
+Parameter:DamageSource,脚本参数,未登记效果测试,结构归类,205,0
+Parameter:Number,脚本参数,未登记效果测试,结构归类,203,0
+Parameter:PlayerTurn,脚本参数,未登记效果测试,结构归类,203,0
+Parameter:MayChooseTarget,脚本参数,未登记效果测试,结构归类,201,0
+Indestructible,机制／效果条目,需重测,机制/执行分支复核,200,1
+API:RemoveCounter,引擎操作,未登记效果测试,机制/执行分支复核,199,0
+Hexproof,机制／效果条目,未登记效果测试,机制/执行分支复核,199,0
+Parameter:ReplaceCount,脚本参数,未登记效果测试,结构归类,198,0
+Parameter:RestrictValid,脚本参数,未登记效果测试,结构归类,198,0
+API:MakeCard,引擎操作,需重测,机制/执行分支复核,197,3
+Parameter:Prevent,脚本参数,未登记效果测试,结构归类,197,0
+Crew,机制／效果条目,需重测,机制/执行分支复核,196,1
+Double strike,机制／效果条目,需重测,机制/执行分支复核,196,2
+Parameter:AtEOT,脚本参数,需重测,结构归类,196,2
 Parameter:SacCost,脚本参数,未登记效果测试,结构归类,196,0
-Crew,机制／效果条目,需重测,机制/执行分支复核,195,1
-AbilityLabel:Landfall,异能词／待核对文本标签,未登记效果测试,结构归类,194,0
-Hexproof,机制／效果条目,未登记效果测试,机制/执行分支复核,194,0
-Parameter:Number,脚本参数,未登记效果测试,结构归类,194,0
-Parameter:ReplaceCount,脚本参数,未登记效果测试,结构归类,194,0
-Double strike,机制／效果条目,需重测,机制/执行分支复核,193,2
-Parameter:RestrictValid,脚本参数,未登记效果测试,结构归类,192,0
-Parameter:ValidCreature,脚本参数,未登记效果测试,结构归类,190,0
-Parameter:AtEOT,脚本参数,需重测,结构归类,187,2
-ScriptMode:SpellCast,其他脚本模式,未登记效果测试,结构归类,187,0
-API:MakeCard,引擎操作,需重测,机制/执行分支复核,186,3
-Parameter:RemoveCreatureTypes,脚本参数,未登记效果测试,结构归类,186,0
-Parameter:AddSVar,脚本参数,未登记效果测试,结构归类,181,0
-API:ChooseType,引擎操作,需重测,机制/执行分支复核,178,13
-API:DigUntil,引擎操作,需重测,机制/执行分支复核,172,1
+Parameter:ValidCreature,脚本参数,未登记效果测试,结构归类,191,0
+ScriptMode:SpellCast,其他脚本模式,未登记效果测试,结构归类,190,0
+Parameter:RemoveCreatureTypes,脚本参数,未登记效果测试,结构归类,189,0
+Parameter:AddSVar,脚本参数,未登记效果测试,结构归类,184,0
+Parameter:AttackingPlayer,脚本参数,未登记效果测试,结构归类,184,0
+API:DigUntil,引擎操作,需重测,机制/执行分支复核,183,1
+API:ChooseType,引擎操作,需重测,机制/执行分支复核,180,13
+Parameter:Conjure,脚本参数,未登记效果测试,结构归类,176,0
+Parameter:RevealedDestination,脚本参数,未登记效果测试,结构归类,175,0
+API:Clone,引擎操作,未登记效果测试,机制/执行分支复核,173,0
+Parameter:Colors,脚本参数,未登记效果测试,结构归类,172,0
+Parameter:LoseControl,脚本参数,未登记效果测试,结构归类,172,0
 Parameter:Caster,脚本参数,未登记效果测试,结构归类,171,0
-Parameter:Colors,脚本参数,未登记效果测试,结构归类,171,0
-Parameter:AttackingPlayer,脚本参数,未登记效果测试,结构归类,169,0
-Parameter:LoseControl,脚本参数,未登记效果测试,结构归类,169,0
-Parameter:RememberSacrificed,脚本参数,未登记效果测试,结构归类,169,0
-API:Clone,引擎操作,未登记效果测试,机制/执行分支复核,168,0
-Parameter:Conjure,脚本参数,未登记效果测试,结构归类,166,0
-Parameter:RevealedDestination,脚本参数,未登记效果测试,结构归类,164,0
-Parameter:ValidPlayers,脚本参数,未登记效果测试,结构归类,164,0
+Parameter:RememberSacrificed,脚本参数,未登记效果测试,结构归类,171,0
+Parameter:ValidZone,脚本参数,未登记效果测试,结构归类,170,0
+Parameter:ValidPlayers,脚本参数,未登记效果测试,结构归类,168,0
+Parameter:VarName,脚本参数,未登记效果测试,结构归类,164,0
 Parameter:UnlessSwitched,脚本参数,未登记效果测试,结构归类,163,0
-Parameter:ValidZone,脚本参数,未登记效果测试,结构归类,163,0
-Parameter:VarName,脚本参数,未登记效果测试,结构归类,162,0
+API:PeekAndReveal,引擎操作,需重测,机制/执行分支复核,162,11
+Trigger:Drawn,触发事件,未登记效果测试,机制/执行分支复核,161,0
+API:ReplaceEffect,引擎操作,需重测,机制/执行分支复核,160,7
 Parameter:PresentZone,脚本参数,未登记效果测试,结构归类,160,0
-API:PeekAndReveal,引擎操作,需重测,机制/执行分支复核,158,11
-API:ReplaceEffect,引擎操作,需重测,机制/执行分支复核,158,7
+Parameter:VarValue,脚本参数,未登记效果测试,结构归类,159,0
 Replacement:Untap,替代事件,未登记效果测试,机制/执行分支复核,158,0
 Trigger:ChaosEnsues,触发事件,未登记效果测试,机制/执行分支复核,158,0
-Parameter:VarValue,脚本参数,未登记效果测试,结构归类,157,0
+Parameter:FoundDestination,脚本参数,未登记效果测试,结构归类,157,0
+Static:CantBlock,持续异能类型,未登记效果测试,机制/执行分支复核,156,0
+Parameter:MinCharmNum,脚本参数,未登记效果测试,结构归类,155,0
+API:GenericChoice,引擎操作,需重测,机制/执行分支复核,154,3
 Landwalk,机制／效果条目,未登记效果测试,机制/执行分支复核,154,0
-API:GenericChoice,引擎操作,需重测,机制/执行分支复核,153,3
-Parameter:MinCharmNum,脚本参数,未登记效果测试,结构归类,153,0
+Parameter:PumpZone,脚本参数,未登记效果测试,结构归类,154,0
 Parameter:OverwriteColors,脚本参数,未登记效果测试,结构归类,153,0
-Parameter:PumpZone,脚本参数,未登记效果测试,结构归类,153,0
-Static:CantBlock,持续异能类型,未登记效果测试,机制/执行分支复核,151,0
-API:Fight,引擎操作,需重测,机制/执行分支复核,150,5
-Fight,机制／效果条目,未登记效果测试,机制/执行分支复核,150,0
+API:Fight,引擎操作,需重测,机制/执行分支复核,152,5
+Fight,机制／效果条目,未登记效果测试,机制/执行分支复核,152,0
 Parameter:ActivationPhases,脚本参数,未登记效果测试,结构归类,150,0
+Parameter:SelectPrompt,脚本参数,未登记效果测试,结构归类,150,0
+API:Investigate,引擎操作,需重测,机制/执行分支复核,148,2
+Investigate,机制／效果条目,未登记效果测试,机制/执行分支复核,148,0
+Parameter:RememberDiscarded,脚本参数,未登记效果测试,结构归类,148,0
 Static:AlternativeCost,持续异能类型,未登记效果测试,机制/执行分支复核,148,0
-Parameter:FoundDestination,脚本参数,未登记效果测试,结构归类,147,0
-Parameter:RememberDiscarded,脚本参数,未登记效果测试,结构归类,146,0
-Parameter:SelectPrompt,脚本参数,未登记效果测试,结构归类,146,0
-Trigger:Drawn,触发事件,未登记效果测试,机制/执行分支复核,146,0
+Parameter:WithCountersType,脚本参数,未登记效果测试,结构归类,147,0
+Duration:UntilYourNextTurn,持续期限,未登记效果测试,结构归类,143,0
 Parameter:CostDesc,脚本参数,未登记效果测试,结构归类,143,0
-Parameter:WithCountersType,脚本参数,未登记效果测试,结构归类,143,0
-API:Investigate,引擎操作,需重测,机制/执行分支复核,142,2
-Investigate,机制／效果条目,未登记效果测试,机制/执行分支复核,142,0
-Duration:UntilYourNextTurn,持续期限,未登记效果测试,结构归类,141,0
-Reveal,机制／效果条目,未登记效果测试,机制/执行分支复核,139,0
+Reveal,机制／效果条目,未登记效果测试,机制/执行分支复核,141,0
+Parameter:RememberTokens,脚本参数,未登记效果测试,结构归类,139,0
 Parameter:NoReveal,脚本参数,需重测,结构归类,138,4
-Parameter:RememberTokens,脚本参数,未登记效果测试,结构归类,138,0
 Parameter:NoRegen,脚本参数,未登记效果测试,结构归类,137,0
+API:ChooseColor,引擎操作,需重测,机制/执行分支复核,134,10
+RollDice,机制／效果条目,需重测,机制/执行分支复核,134,2
 API:AnimateAll,引擎操作,需重测,机制/执行分支复核,133,1
-API:ChooseColor,引擎操作,需重测,机制/执行分支复核,133,10
+API:RollDice,引擎操作,需重测,机制/执行分支复核,133,31
 Devoid,机制／效果条目,未登记效果测试,机制/执行分支复核,133,0
-Parameter:Sacrificed,脚本参数,未登记效果测试,结构归类,132,0
-RollDice,机制／效果条目,需重测,机制/执行分支复核,132,2
-API:RollDice,引擎操作,需重测,机制/执行分支复核,131,31
-API:SacrificeAll,引擎操作,需重测,机制/执行分支复核,131,2
-Parameter:DividedAsYouChoose,脚本参数,未登记效果测试,结构归类,131,0
+Parameter:AtRandom,脚本参数,未登记效果测试,结构归类,133,0
+Parameter:DividedAsYouChoose,脚本参数,未登记效果测试,结构归类,133,0
+Parameter:Sacrificed,脚本参数,未登记效果测试,结构归类,133,0
+API:SacrificeAll,引擎操作,需重测,机制/执行分支复核,132,2
 Duration:UntilHostLeavesPlay,持续期限,未登记效果测试,结构归类,129,0
 Parameter:PreventionEffect,脚本参数,需重测,结构归类,129,7
+ScriptMode:DamageDone,其他脚本模式,未登记效果测试,结构归类,129,0
+API:UntapAll,引擎操作,需重测,机制/执行分支复核,128,2
 Trigger:Blocks,触发事件,未登记效果测试,机制/执行分支复核,128,0
-Parameter:AtRandom,脚本参数,未登记效果测试,结构归类,127,0
-Trigger:AttackerBlocked,触发事件,未登记效果测试,机制/执行分支复核,127,0
-API:UntapAll,引擎操作,需重测,机制/执行分支复核,126,2
+Trigger:AttackerBlocked,触发事件,未登记效果测试,机制/执行分支复核,126,0
+Trigger:ChangesZoneAll,触发事件,未登记效果测试,机制/执行分支复核,126,0
 Trigger:TurnFaceUp,触发事件,未登记效果测试,机制/执行分支复核,126,0
-API:AlterAttribute,引擎操作,需重测,机制/执行分支复核,123,7
-Parameter:Attributes,脚本参数,需重测,结构归类,123,6
-Parameter:ForceRevealToController,脚本参数,未登记效果测试,结构归类,123,0
+API:AlterAttribute,引擎操作,需重测,机制/执行分支复核,125,7
+Parameter:Attributes,脚本参数,需重测,结构归类,125,6
+API:ChoosePlayer,引擎操作,需重测,机制/执行分支复核,122,9
 Parameter:IsCombat,脚本参数,未登记效果测试,结构归类,122,0
-Trigger:ChangesZoneAll,触发事件,未登记效果测试,机制/执行分支复核,122,0
-API:ChoosePlayer,引擎操作,需重测,机制/执行分支复核,121,9
 Static:CantAttack,持续异能类型,未登记效果测试,机制/执行分支复核,120,0
+Parameter:ValidAttackers,脚本参数,未登记效果测试,结构归类,119,0
+Trigger:BecomesTarget,触发事件,未登记效果测试,机制/执行分支复核,119,0
 Convoke,机制／效果条目,需重测,机制/执行分支复核,118,8
-Parameter:ValidAttackers,脚本参数,未登记效果测试,结构归类,118,0
+Trigger:Taps,触发事件,未登记效果测试,机制/执行分支复核,118,0
 Cost:PayEnergy,费用类型,未登记效果测试,机制/执行分支复核,117,0
-Trigger:BecomesTarget,触发事件,未登记效果测试,机制/执行分支复核,117,0
 API:PreventDamage,引擎操作,需重测,机制/执行分支复核,115,2
-Parameter:PlayerCountPlayers,脚本参数,未登记效果测试,结构归类,115,0
+Trigger:Sacrificed,触发事件,未登记效果测试,机制/执行分支复核,115,0
+API:Branch,引擎操作,需重测,机制/执行分支复核,114,3
 Parameter:ActivatorThisTurnCast,脚本参数,未登记效果测试,结构归类,114,0
-ScriptMode:DamageDone,其他脚本模式,未登记效果测试,结构归类,114,0
-Trigger:Sacrificed,触发事件,未登记效果测试,机制/执行分支复核,114,0
-API:Branch,引擎操作,需重测,机制/执行分支复核,113,3
-Parameter:BranchConditionSVar,脚本参数,未登记效果测试,结构归类,113,0
-Parameter:TrueSubAbility,脚本参数,未登记效果测试,结构归类,113,0
-Trigger:Taps,触发事件,未登记效果测试,机制/执行分支复核,113,0
-Parameter:RememberMilled,脚本参数,未登记效果测试,结构归类,110,0
-Replacement:Counter,替代事件,未登记效果测试,机制/执行分支复核,110,0
-Parameter:Untap,脚本参数,未登记效果测试,结构归类,109,0
-API:Seek,引擎操作,需重测,机制/执行分支复核,108,2
-Parameter:MayLookAt,脚本参数,未登记效果测试,结构归类,106,0
+Parameter:BranchConditionSVar,脚本参数,未登记效果测试,结构归类,114,0
+Parameter:PlayerCountPlayers,脚本参数,未登记效果测试,结构归类,114,0
+Parameter:TrueSubAbility,脚本参数,未登记效果测试,结构归类,114,0
+Parameter:RememberMilled,脚本参数,未登记效果测试,结构归类,112,0
+Parameter:Untap,脚本参数,未登记效果测试,结构归类,112,0
+Replacement:Counter,替代事件,未登记效果测试,机制/执行分支复核,111,0
+API:Seek,引擎操作,需重测,机制/执行分支复核,110,2
+Duration:UntilTheEndOfYourNextTurn,持续期限,未登记效果测试,结构归类,109,0
+Parameter:MayLookAt,脚本参数,未登记效果测试,结构归类,109,0
+ScriptMode:Attacks,其他脚本模式,未登记效果测试,结构归类,107,0
 ScriptMode:Hand,其他脚本模式,未登记效果测试,结构归类,106,0
-Duration:UntilTheEndOfYourNextTurn,持续期限,未登记效果测试,结构归类,105,0
-Parameter:DefinedCards,脚本参数,未登记效果测试,结构归类,104,0
-Parameter:PeekAmount,脚本参数,未登记效果测试,结构归类,104,0
-Parameter:TargetsValid,脚本参数,未登记效果测试,结构归类,104,0
-Static:MustAttack,持续异能类型,未登记效果测试,机制/执行分支复核,104,0
+Parameter:PeekAmount,脚本参数,未登记效果测试,结构归类,105,0
+Parameter:TargetsValid,脚本参数,未登记效果测试,结构归类,105,0
+Static:MustAttack,持续异能类型,未登记效果测试,机制/执行分支复核,105,0
+API:NameCard,引擎操作,需重测,机制/执行分支复核,104,26
+Parameter:AddKWs,脚本参数,未登记效果测试,结构归类,103,0
+Parameter:DefinedCards,脚本参数,未登记效果测试,结构归类,103,0
+Parameter:RememberFound,脚本参数,未登记效果测试,结构归类,103,0
 Parameter:RemoveCardTypes,脚本参数,未登记效果测试,结构归类,103,0
-Parameter:RememberTargets,脚本参数,未登记效果测试,结构归类,102,0
-Prowess,机制／效果条目,未登记效果测试,机制/执行分支复核,102,0
-Parameter:AddKWs,脚本参数,未登记效果测试,结构归类,101,0
+Prowess,机制／效果条目,未登记效果测试,机制/执行分支复核,103,0
+Parameter:Imprint,脚本参数,未登记效果测试,结构归类,102,0
+Parameter:RememberTargets,脚本参数,未登记效果测试,结构归类,101,0
+Parameter:RemoveAllAbilities,脚本参数,未登记效果测试,结构归类,101,0
+Trigger:LifeGained,触发事件,未登记效果测试,机制/执行分支复核,101,0
 TypeCycling,机制／效果条目,未登记效果测试,机制/执行分支复核,101,0
-Parameter:RemoveAllAbilities,脚本参数,未登记效果测试,结构归类,100,0
-Trigger:LifeGained,触发事件,未登记效果测试,机制/执行分支复核,99,0
-API:NameCard,引擎操作,需重测,机制/执行分支复核,98,26
+API:Proliferate,引擎操作,未登记效果测试,机制/执行分支复核,99,0
+Parameter:AddTypes,脚本参数,未登记效果测试,结构归类,99,0
+Proliferate,机制／效果条目,未登记效果测试,机制/执行分支复核,99,0
 Parameter:AITgts,脚本参数,未登记效果测试,结构归类,98,0
 Parameter:AttachedTo,脚本参数,未登记效果测试,结构归类,98,0
-API:Proliferate,引擎操作,未登记效果测试,机制/执行分支复核,97,0
 Parameter:DiscardValid,脚本参数,未登记效果测试,结构归类,97,0
 Parameter:FalseSubAbility,脚本参数,未登记效果测试,结构归类,97,0
-Parameter:Imprint,脚本参数,未登记效果测试,结构归类,97,0
-Proliferate,机制／效果条目,未登记效果测试,机制/执行分支复核,97,0
 Static:CantBeCast,持续异能类型,需重测,机制/执行分支复核,97,1
-Parameter:AddTypes,脚本参数,未登记效果测试,结构归类,95,0
-Parameter:RememberFound,脚本参数,未登记效果测试,结构归类,95,0
+Parameter:PlayerCountPropertyYou,脚本参数,未登记效果测试,结构归类,95,0
+Parameter:NoResolvingCheck,脚本参数,未登记效果测试,结构归类,94,0
 Parameter:TargetUnique,脚本参数,未登记效果测试,结构归类,94,0
-Parameter:ThisTurn,脚本参数,未登记效果测试,结构归类,92,0
+Parameter:ThisTurn,脚本参数,未登记效果测试,结构归类,94,0
+Parameter:TokenAttacking,脚本参数,未登记效果测试,结构归类,91,0
 Static:RaiseCost,持续异能类型,需重测,机制/执行分支复核,91,145
-Parameter:NoResolvingCheck,脚本参数,未登记效果测试,结构归类,90,0
 Parameter:DamageMap,脚本参数,未登记效果测试,结构归类,89,0
-ScriptMode:Attacks,其他脚本模式,未登记效果测试,结构归类,89,0
-Cost:Return,费用类型,未登记效果测试,机制/执行分支复核,88,0
-Parameter:ParentTargeted,脚本参数,未登记效果测试,结构归类,88,0
-Parameter:TokenAttacking,脚本参数,未登记效果测试,结构归类,88,0
-Parameter:NewController,脚本参数,未登记效果测试,结构归类,87,0
-Parameter:Object,脚本参数,未登记效果测试,结构归类,86,0
-API:Reveal,引擎操作,需重测,机制/执行分支复核,85,12
+Parameter:ParentTargeted,脚本参数,未登记效果测试,结构归类,89,0
+Parameter:NewController,脚本参数,未登记效果测试,结构归类,88,0
+API:Reveal,引擎操作,需重测,机制/执行分支复核,87,12
+Cost:Return,费用类型,未登记效果测试,机制/执行分支复核,87,0
+Parameter:Object,脚本参数,未登记效果测试,结构归类,87,0
+Parameter:ExileFaceDown,脚本参数,未登记效果测试,结构归类,86,0
+Affinity,机制／效果条目,需重测,机制/执行分支复核,85,3
+Parameter:LibraryPosition2,脚本参数,未登记效果测试,结构归类,85,0
 Parameter:BranchConditionSVarCompare,脚本参数,未登记效果测试,结构归类,84,0
-Parameter:LibraryPosition2,脚本参数,未登记效果测试,结构归类,84,0
 Trigger:SetInMotion,触发事件,未登记效果测试,机制/执行分支复核,84,0
-Affinity,机制／效果条目,需重测,机制/执行分支复核,83,3
-Parameter:PlayerCountPropertyYou,脚本参数,未登记效果测试,结构归类,83,0
 API:FlipCoin,引擎操作,需重测,机制/执行分支复核,82,6
 Cumulative upkeep,机制／效果条目,需重测,机制/执行分支复核,82,8
-Parameter:ExileFaceDown,脚本参数,未登记效果测试,结构归类,82,0
-ScriptMode:RevealYouChoose,其他脚本模式,未登记效果测试,结构归类,81,0
-API:RevealHand,引擎操作,需重测,机制/执行分支复核,80,1
-Parameter:RememberLKI,脚本参数,未登记效果测试,结构归类,80,0
-Parameter:Image,脚本参数,未登记效果测试,结构归类,79,0
+ScriptMode:RevealYouChoose,其他脚本模式,未登记效果测试,结构归类,82,0
+Parameter:RevealedLibraryPosition,脚本参数,未登记效果测试,结构归类,81,0
+Parameter:Image,脚本参数,未登记效果测试,结构归类,80,0
+AbilityLabel:Threshold,异能词／待核对文本标签,未登记效果测试,结构归类,79,0
+Cost:Exile,费用类型,未登记效果测试,机制/执行分支复核,79,0
+Exile,机制／效果条目,未登记效果测试,机制/执行分支复核,79,0
+Partner,机制／效果条目,未登记效果测试,机制/执行分支复核,79,0
 Shroud,机制／效果条目,未登记效果测试,机制/执行分支复核,79,0
-Cost:Exile,费用类型,未登记效果测试,机制/执行分支复核,78,0
-Exile,机制／效果条目,未登记效果测试,机制/执行分支复核,78,0
 Parameter:SetColor,脚本参数,未登记效果测试,结构归类,78,0
+Parameter:Sides,脚本参数,未登记效果测试,结构归类,78,0
 Parameter:WinSubAbility,脚本参数,未登记效果测试,结构归类,78,0
-Partner,机制／效果条目,未登记效果测试,机制/执行分支复核,78,0
-AbilityLabel:Threshold,异能词／待核对文本标签,未登记效果测试,结构归类,77,0
-Parameter:RevealedLibraryPosition,脚本参数,未登记效果测试,结构归类,77,0
+Parameter:Abilities,脚本参数,未登记效果测试,结构归类,77,0
+Parameter:NumTurns,脚本参数,未登记效果测试,结构归类,77,0
 Trigger:Cycled,触发事件,未登记效果测试,机制/执行分支复核,77,0
-Parameter:NumTurns,脚本参数,未登记效果测试,结构归类,76,0
-Parameter:Sides,脚本参数,未登记效果测试,结构归类,76,0
-Trigger:Discarded,触发事件,未登记效果测试,机制/执行分支复核,76,0
-Parameter:Abilities,脚本参数,未登记效果测试,结构归类,75,0
+Trigger:Discarded,触发事件,未登记效果测试,机制/执行分支复核,77,0
+API:RevealHand,引擎操作,需重测,机制/执行分支复核,76,1
+Prepared,机制／效果条目,未登记效果测试,机制/执行分支复核,76,0
 Parameter:TargetedPlayer,脚本参数,未登记效果测试,结构归类,75,0
 Parameter:TargetsWithDefinedController,脚本参数,未登记效果测试,结构归类,75,0
 Parameter:TokenPower,脚本参数,未登记效果测试,结构归类,75,0
 Parameter:Transformed,脚本参数,未登记效果测试,结构归类,75,0
-Parameter:RememberChosen,脚本参数,未登记效果测试,结构归类,74,0
-Prepared,机制／效果条目,未登记效果测试,机制/执行分支复核,74,0
-API:TapAll,引擎操作,未登记效果测试,机制/执行分支复核,73,0
+API:TapAll,引擎操作,未登记效果测试,机制/执行分支复核,74,0
+Parameter:Target,脚本参数,未登记效果测试,结构归类,73,0
 Parameter:TokenToughness,脚本参数,未登记效果测试,结构归类,73,0
 API:Amass,引擎操作,需重测,机制/执行分支复核,72,2
 Amass,机制／效果条目,未登记效果测试,机制/执行分支复核,72,0
 Duration:UntilHostLeavesPlayOrEOT,持续期限,未登记效果测试,结构归类,72,0
-Parameter:Target,脚本参数,未登记效果测试,结构归类,72,0
+Parameter:PumpKeywords,脚本参数,未登记效果测试,结构归类,72,0
 Parameter:ValidCause,脚本参数,未登记效果测试,结构归类,72,0
 ScriptMode:Always,其他脚本模式,未登记效果测试,结构归类,72,0
-Threshold,机制／效果条目,需重测,机制/执行分支复核,71,1
-API:Goad,引擎操作,需重测,机制/执行分支复核,69,2
-Parameter:PumpKeywords,脚本参数,未登记效果测试,结构归类,69,0
-API:StoreSVar,引擎操作,需重测,机制/执行分支复核,68,11
-Goad,机制／效果条目,未登记效果测试,机制/执行分支复核,68,0
-Parameter:Expression,脚本参数,未登记效果测试,结构归类,68,0
-Parameter:Max,脚本参数,未登记效果测试,结构归类,68,0
-Parameter:TargetsForEachPlayer,脚本参数,未登记效果测试,结构归类,68,0
+Threshold,机制／效果条目,需重测,机制/执行分支复核,72,1
+Parameter:RememberChosen,脚本参数,未登记效果测试,结构归类,71,0
+Parameter:TargetsForEachPlayer,脚本参数,未登记效果测试,结构归类,71,0
+API:Goad,引擎操作,需重测,机制/执行分支复核,70,2
+Goad,机制／效果条目,未登记效果测试,机制/执行分支复核,69,0
+Parameter:Max,脚本参数,未登记效果测试,结构归类,69,0
+Parameter:RememberLKI,脚本参数,未登记效果测试,结构归类,69,0
+Station,机制／效果条目,未登记效果测试,机制/执行分支复核,69,0
 API:ChooseSource,引擎操作,需重测,机制/执行分支复核,67,1
 API:Shuffle,引擎操作,需重测,机制/执行分支复核,67,1
 Parameter:ImprintCards,脚本参数,未登记效果测试,结构归类,67,0
+API:AddTurn,引擎操作,未登记效果测试,机制/执行分支复核,66,0
 API:DamageResolve,引擎操作,未登记效果测试,机制/执行分支复核,66,0
 ScriptMode:MustAttack,其他脚本模式,未登记效果测试,结构归类,66,0
 Shuffle,机制／效果条目,未登记效果测试,机制/执行分支复核,66,0
-API:AddTurn,引擎操作,未登记效果测试,机制/执行分支复核,65,0
+Parameter:AddStaticAbility,脚本参数,未登记效果测试,结构归类,65,0
+Parameter:DefinedName,脚本参数,未登记效果测试,结构归类,65,0
 Parameter:ForgetOtherRemembered,脚本参数,未登记效果测试,结构归类,65,0
+Parameter:Kind,脚本参数,未登记效果测试,结构归类,65,0
+Parameter:RememberMade,脚本参数,未登记效果测试,结构归类,65,0
 API:BecomeMonarch,引擎操作,需重测,机制/执行分支复核,64,5
-Parameter:DefinedName,脚本参数,未登记效果测试,结构归类,64,0
 Parameter:ResultSubAbilities,脚本参数,未登记效果测试,结构归类,64,0
+Parameter:RevealValid,脚本参数,未登记效果测试,结构归类,64,0
+Trigger:AttackerBlockedByCreature,触发事件,未登记效果测试,机制/执行分支复核,64,0
 Trigger:TapsForMana,触发事件,未登记效果测试,机制/执行分支复核,64,0
+API:StoreSVar,引擎操作,需重测,机制/执行分支复核,63,11
 Changeling,机制／效果条目,未登记效果测试,机制/执行分支复核,63,0
 Madness,机制／效果条目,未登记效果测试,机制/执行分支复核,63,0
-Parameter:RevealValid,脚本参数,未登记效果测试,结构归类,63,0
+Parameter:Expression,脚本参数,未登记效果测试,结构归类,63,0
+Parameter:Gains,脚本参数,未登记效果测试,结构归类,63,0
+Parameter:Spellbook,脚本参数,未登记效果测试,结构归类,63,0
 ScriptMode:Random,其他脚本模式,未登记效果测试,结构归类,63,0
-Trigger:AttackerBlockedByCreature,触发事件,未登记效果测试,机制/执行分支复核,63,0
-Parameter:AddStaticAbility,脚本参数,未登记效果测试,结构归类,62,0
+ScriptMode:ReduceCost,其他脚本模式,未登记效果测试,结构归类,63,0
 Parameter:AttackedTarget,脚本参数,未登记效果测试,结构归类,62,0
-Parameter:Gains,脚本参数,未登记效果测试,结构归类,62,0
 Parameter:OriginAlternative,脚本参数,未登记效果测试,结构归类,62,0
-Parameter:RememberMade,脚本参数,未登记效果测试,结构归类,62,0
-Parameter:Spellbook,脚本参数,未登记效果测试,结构归类,62,0
-ScriptMode:ReduceCost,其他脚本模式,未登记效果测试,结构归类,62,0
+Parameter:RevealRandomOrder,脚本参数,未登记效果测试,结构归类,62,0
+Parameter:SetMaxHandSize,脚本参数,未登记效果测试,结构归类,62,0
 Trigger:Always,触发事件,未登记效果测试,机制/执行分支复核,62,0
 Unearth,机制／效果条目,未登记效果测试,机制/执行分支复核,62,0
 Parameter:AnyNumber,脚本参数,未登记效果测试,结构归类,61,0
 Parameter:ConditionDescription,脚本参数,未登记效果测试,结构归类,61,0
+Parameter:MayPlayLimit,脚本参数,未登记效果测试,结构归类,61,0
+API:Repeat,引擎操作,需重测,机制/执行分支复核,60,4
 Parameter:Alone,脚本参数,未登记效果测试,结构归类,60,0
 Parameter:MayPlayWithoutManaCost,脚本参数,未登记效果测试,结构归类,60,0
-Parameter:SetMaxHandSize,脚本参数,未登记效果测试,结构归类,60,0
-API:Repeat,引擎操作,需重测,机制/执行分支复核,59,4
-Parameter:ReplaceDyingDefined,脚本参数,未登记效果测试,结构归类,59,0
-API:AddPhase,引擎操作,需重测,机制/执行分支复核,58,2
+Parameter:ReplaceDyingDefined,脚本参数,未登记效果测试,结构归类,60,0
+API:AddPhase,引擎操作,需重测,机制/执行分支复核,59,2
+API:ChooseNumber,引擎操作,需重测,机制/执行分支复核,59,7
+Parameter:AdditionalDescription,脚本参数,未登记效果测试,结构归类,59,0
+Parameter:ExtraPhase,脚本参数,未登记效果测试,结构归类,59,0
+Parameter:NoPeek,脚本参数,未登记效果测试,结构归类,59,0
+Parameter:SacMessage,脚本参数,未登记效果测试,结构归类,59,0
+API:Phases,引擎操作,需重测,机制/执行分支复核,58,12
 Foretell,机制／效果条目,未登记效果测试,机制/执行分支复核,58,0
-Parameter:AdditionalDescription,脚本参数,未登记效果测试,结构归类,58,0
+Parameter:AddKeywords,脚本参数,未登记效果测试,结构归类,58,0
 Parameter:DamageTarget,脚本参数,未登记效果测试,结构归类,58,0
-Parameter:ExtraPhase,脚本参数,未登记效果测试,结构归类,58,0
-Parameter:MayPlayLimit,脚本参数,未登记效果测试,结构归类,58,0
-Parameter:NoPeek,脚本参数,未登记效果测试,结构归类,58,0
-Parameter:RevealRandomOrder,脚本参数,未登记效果测试,结构归类,58,0
-Parameter:SacMessage,脚本参数,未登记效果测试,结构归类,58,0
+Parameter:WithCountersAmount,脚本参数,未登记效果测试,结构归类,58,0
 "Static:CantAttack,CantBlock",持续异能类型,未登记效果测试,机制/执行分支复核,58,0
-API:ChooseNumber,引擎操作,需重测,机制/执行分支复核,57,7
-API:Phases,引擎操作,需重测,机制/执行分支复核,57,12
 Parameter:Attacked,脚本参数,未登记效果测试,结构归类,57,0
 Parameter:NextTurn,脚本参数,未登记效果测试,结构归类,57,0
 Parameter:RemoveLandTypes,脚本参数,未登记效果测试,结构归类,57,0
 Trigger:PlaneswalkedTo,触发事件,未登记效果测试,机制/执行分支复核,57,0
-Parameter:RepeatCards,脚本参数,未登记效果测试,结构归类,56,0
-Parameter:WithCountersAmount,脚本参数,未登记效果测试,结构归类,56,0
 Static:CastWithFlash,持续异能类型,未登记效果测试,机制/执行分支复核,56,0
+API:MultiplyCounter,引擎操作,未登记效果测试,机制/执行分支复核,55,0
 Cost:Reveal,费用类型,需重测,机制/执行分支复核,55,3
 Fear,机制／效果条目,未登记效果测试,机制/执行分支复核,55,0
+Parameter:Random,脚本参数,未登记效果测试,结构归类,55,0
 Parameter:StaticEffect,脚本参数,未登记效果测试,结构归类,55,0
-Parameter:AddKeywords,脚本参数,未登记效果测试,结构归类,54,0
-API:MultiplyCounter,引擎操作,未登记效果测试,机制/执行分支复核,53,0
+Cost:ExileFromHand,费用类型,未登记效果测试,机制/执行分支复核,54,0
+Parameter:Attacking,脚本参数,未登记效果测试,结构归类,54,0
+Parameter:RememberDestroyed,脚本参数,未登记效果测试,结构归类,54,0
+Parameter:RepeatCards,脚本参数,未登记效果测试,结构归类,54,0
 API:Protection,引擎操作,未登记效果测试,机制/执行分支复核,53,0
-Parameter:Random,脚本参数,未登记效果测试,结构归类,53,0
+Parameter:ConditionZone,脚本参数,未登记效果测试,结构归类,53,0
+Parameter:ValidSpell,脚本参数,未登记效果测试,结构归类,53,0
 AbilityLabel:Delirium,异能词／待核对文本标签,未登记效果测试,结构归类,52,0
 Cascade,机制／效果条目,未登记效果测试,机制/执行分支复核,52,0
-Cost:ExileFromHand,费用类型,未登记效果测试,机制/执行分支复核,52,0
+Duration:UntilEndOfTurn,持续期限,未登记效果测试,结构归类,52,0
 Echo,机制／效果条目,需重测,机制/执行分支复核,52,3
 Parameter:AddHiddenKeyword,脚本参数,未登记效果测试,结构归类,52,0
-Parameter:Attacking,脚本参数,未登记效果测试,结构归类,52,0
-Parameter:ConditionZone,脚本参数,未登记效果测试,结构归类,52,0
-Parameter:RememberDestroyed,脚本参数,未登记效果测试,结构归类,52,0
+Parameter:CopyCard,脚本参数,未登记效果测试,结构归类,52,0
 Parameter:ResultSVar,脚本参数,未登记效果测试,结构归类,52,0
-Parameter:ValidSpell,脚本参数,未登记效果测试,结构归类,52,0
 Partner with,机制／效果条目,未登记效果测试,机制/执行分支复核,52,0
 API:Connive,引擎操作,需重测,机制/执行分支复核,51,6
 AbilityLabel:Domain,异能词／待核对文本标签,未登记效果测试,结构归类,51,0
 Connive,机制／效果条目,未登记效果测试,机制/执行分支复核,51,0
 Cost:Draw,费用类型,未登记效果测试,机制/执行分支复核,51,0
-Duration:UntilEndOfTurn,持续期限,未登记效果测试,结构归类,50,0
-Parameter:CopyCard,脚本参数,未登记效果测试,结构归类,50,0
-Parameter:EffectOwner,脚本参数,未登记效果测试,结构归类,50,0
-Parameter:RememberedLKI,脚本参数,未登记效果测试,结构归类,50,0
+Parameter:ClearNamedCard,脚本参数,未登记效果测试,结构归类,51,0
+Parameter:EffectOwner,脚本参数,未登记效果测试,结构归类,51,0
+Parameter:ReduceCost,脚本参数,未登记效果测试,结构归类,51,0
 API:RingTemptsYou,引擎操作,需重测,机制/执行分支复核,49,8
+Parameter:AdjustLandPlays,脚本参数,未登记效果测试,结构归类,49,0
 Parameter:AllValid,脚本参数,未登记效果测试,结构归类,49,0
+Parameter:DestinationAlternative,脚本参数,未登记效果测试,结构归类,49,0
+Parameter:ForgetChanged,脚本参数,未登记效果测试,结构归类,49,0
 Parameter:LoseSubAbility,脚本参数,未登记效果测试,结构归类,49,0
+Parameter:RandomOrder,脚本参数,未登记效果测试,结构归类,49,0
+Parameter:RememberedLKI,脚本参数,未登记效果测试,结构归类,49,0
 Trigger:DamageDealtOnce,触发事件,未登记效果测试,机制/执行分支复核,49,0
 API:Debuff,引擎操作,未登记效果测试,机制/执行分支复核,48,0
 API:TapOrUntap,引擎操作,未登记效果测试,机制/执行分支复核,48,0
-Parameter:AdjustLandPlays,脚本参数,未登记效果测试,结构归类,48,0
+Parameter:AINoRecursiveCheck,脚本参数,未登记效果测试,结构归类,48,0
 Parameter:ChangeZoneTable,脚本参数,未登记效果测试,结构归类,48,0
-Parameter:DestinationAlternative,脚本参数,未登记效果测试,结构归类,48,0
-Parameter:ForgetChanged,脚本参数,未登记效果测试,结构归类,48,0
-Parameter:ReduceCost,脚本参数,未登记效果测试,结构归类,48,0
+Parameter:Text,脚本参数,未登记效果测试,结构归类,48,0
+Parameter:Tickets,脚本参数,未登记效果测试,结构归类,48,0
+Parameter:Word,脚本参数,未登记效果测试,结构归类,48,0
+Trigger:CounterAddedOnce,触发事件,未登记效果测试,机制/执行分支复核,48,0
+API:LosesGame,引擎操作,未登记效果测试,机制/执行分支复核,47,0
 API:ManaReflected,引擎操作,需重测,机制/执行分支复核,47,13
+API:SetLife,引擎操作,需重测,机制/执行分支复核,47,4
 Duration:UntilEndOfCombat,持续期限,未登记效果测试,结构归类,47,0
 Ninjutsu,机制／效果条目,需重测,机制/执行分支复核,47,1
-Parameter:AINoRecursiveCheck,脚本参数,未登记效果测试,结构归类,47,0
+Parameter:CloneTarget,脚本参数,未登记效果测试,结构归类,47,0
 Parameter:ColorOrType,脚本参数,未登记效果测试,结构归类,47,0
+Parameter:ControlledByPlayer,脚本参数,需重测,结构归类,47,1
+Parameter:NonLegendary,脚本参数,未登记效果测试,结构归类,47,0
 Parameter:ReflectProperty,脚本参数,未登记效果测试,结构归类,47,0
-Trigger:CounterAddedOnce,触发事件,未登记效果测试,机制/执行分支复核,47,0
-API:LosesGame,引擎操作,未登记效果测试,机制/执行分支复核,46,0
-Parameter:ClearNamedCard,脚本参数,未登记效果测试,结构归类,46,0
-Parameter:CloneTarget,脚本参数,未登记效果测试,结构归类,46,0
-Parameter:RandomOrder,脚本参数,未登记效果测试,结构归类,46,0
+AbilityLabel:Heroic,异能词／待核对文本标签,未登记效果测试,结构归类,46,0
 Parameter:Stackable,脚本参数,未登记效果测试,结构归类,46,0
 Parameter:TriggeredSpellAbility,脚本参数,未登记效果测试,结构归类,46,0
 Start your engines,机制／效果条目,未登记效果测试,机制/执行分支复核,46,0
 Toxic,机制／效果条目,未登记效果测试,机制/执行分支复核,46,0
-API:SetLife,引擎操作,需重测,机制/执行分支复核,45,4
 API:Venture,引擎操作,需重测,机制/执行分支复核,45,20
-AbilityLabel:Heroic,异能词／待核对文本标签,未登记效果测试,结构归类,45,0
 Parameter:RememberDamaged,脚本参数,未登记效果测试,结构归类,45,0
 Parameter:UnlessDefender,脚本参数,未登记效果测试,结构归类,45,0
 Parameter:ValidLKI,脚本参数,未登记效果测试,结构归类,45,0
 Trigger:CrankContraption,触发事件,未登记效果测试,机制/执行分支复核,45,0
+API:Explore,引擎操作,需重测,机制/执行分支复核,44,3
+API:WinsGame,引擎操作,需重测,机制/执行分支复核,44,1
 Parameter:Activation,脚本参数,未登记效果测试,结构归类,44,0
+Parameter:MayPlayIgnoreType,脚本参数,未登记效果测试,结构归类,44,0
+Parameter:VarType,脚本参数,未登记效果测试,结构归类,44,0
 Shadow,机制／效果条目,未登记效果测试,机制/执行分支复核,44,0
 Trigger:AbilityCast,触发事件,未登记效果测试,机制/执行分支复核,44,0
 API:ChangeTargets,引擎操作,需重测,机制/执行分支复核,43,3
-API:Explore,引擎操作,需重测,机制/执行分支复核,43,3
-API:WinsGame,引擎操作,需重测,机制/执行分支复核,43,1
+API:Draft,引擎操作,需重测,机制/执行分支复核,43,2
 Bestow,机制／效果条目,未登记效果测试,机制/执行分支复核,43,0
-Parameter:MayPlayIgnoreType,脚本参数,未登记效果测试,结构归类,43,0
-Parameter:NonLegendary,脚本参数,未登记效果测试,结构归类,43,0
+Explore,机制／效果条目,需重测,机制/执行分支复核,43,3
+Parameter:MinAmount,脚本参数,未登记效果测试,结构归类,43,0
 Parameter:OneOff,脚本参数,未登记效果测试,结构归类,43,0
 Parameter:TriggerRemembered,脚本参数,未登记效果测试,结构归类,43,0
 Parameter:UseImprinted,脚本参数,未登记效果测试,结构归类,43,0
-Parameter:VarType,脚本参数,未登记效果测试,结构归类,43,0
-API:Draft,引擎操作,需重测,机制/执行分支复核,42,2
-Explore,机制／效果条目,需重测,机制/执行分支复核,42,3
-Parameter:ManaConversion,脚本参数,未登记效果测试,结构归类,42,0
-Parameter:MinAmount,脚本参数,未登记效果测试,结构归类,42,0
+Parameter:Exhaust,脚本参数,未登记效果测试,结构归类,42,0
 Parameter:TriggerController,脚本参数,未登记效果测试,结构归类,42,0
 Static:MinMaxBlocker,持续异能类型,未登记效果测试,机制/执行分支复核,42,0
 Exalted,机制／效果条目,未登记效果测试,机制/执行分支复核,41,0
-Parameter:Exhaust,脚本参数,未登记效果测试,结构归类,41,0
-Parameter:NoLooking,脚本参数,未登记效果测试,结构归类,41,0
 Parameter:PresentDefined,脚本参数,未登记效果测试,结构归类,41,0
+Parameter:UnlessResolveSubs,脚本参数,未登记效果测试,结构归类,41,0
 Storm,机制／效果条目,需重测,机制/执行分支复核,41,1
 AbilityLabel:Max speed,异能词／待核对文本标签,未登记效果测试,结构归类,40,0
 Buyback,机制／效果条目,需重测,机制/执行分支复核,40,2
 Max Speed,机制／效果条目,未登记效果测试,机制/执行分支复核,40,0
-Parameter:UnlessResolveSubs,脚本参数,未登记效果测试,结构归类,40,0
+Parameter:RevealOptional,脚本参数,未登记效果测试,结构归类,40,0
 Static:OptionalCost,持续异能类型,未登记效果测试,机制/执行分支复核,40,0
-Trigger:LandPlayed,触发事件,未登记效果测试,机制/执行分支复核,40,0
 Parameter:ClearChosenPlayer,脚本参数,未登记效果测试,结构归类,39,0
 Parameter:DiscardCost,脚本参数,未登记效果测试,结构归类,39,0
 Parameter:LibraryPositionAlternative,脚本参数,未登记效果测试,结构归类,39,0
-Parameter:RevealOptional,脚本参数,未登记效果测试,结构归类,39,0
+Parameter:NoLooking,脚本参数,未登记效果测试,结构归类,39,0
+Replacement:Draw,替代事件,需重测,机制/执行分支复核,39,18
 API:ManifestDread,引擎操作,需重测,机制/执行分支复核,38,4
 API:ReplaceDamage,引擎操作,需重测,机制/执行分支复核,38,7
 Bushido,机制／效果条目,未登记效果测试,机制/执行分支复核,38,0
+Cost:RemoveAnyCounter,费用类型,未登记效果测试,机制/执行分支复核,38,0
 Parameter:ActivationFirstCombat,脚本参数,未登记效果测试,结构归类,38,0
 Parameter:ShowChoice,脚本参数,未登记效果测试,结构归类,38,0
 Warp,机制／效果条目,未登记效果测试,机制/执行分支复核,38,0
+API:Discover,引擎操作,需重测,机制/执行分支复核,37,9
 API:Poison,引擎操作,未登记效果测试,机制/执行分支复核,37,0
+API:ReplaceCounter,引擎操作,需重测,机制/执行分支复核,37,6
+API:ReplaceToken,引擎操作,需重测,机制/执行分支复核,37,4
+Discover,机制／效果条目,未登记效果测试,机制/执行分支复核,37,0
 Escape,机制／效果条目,需重测,机制/执行分支复核,37,3
 Evoke,机制／效果条目,需重测,机制/执行分支复核,37,3
-Parameter:ControlledByPlayer,脚本参数,需重测,结构归类,37,1
+Parameter:Monstrosity,脚本参数,未登记效果测试,结构归类,37,0
 Parameter:PowerUp,脚本参数,未登记效果测试,结构归类,37,0
 Rebound,机制／效果条目,需重测,机制/执行分支复核,37,1
-Replacement:Draw,替代事件,需重测,机制/执行分支复核,37,18
 ScriptMode:CantBeCast,其他脚本模式,未登记效果测试,结构归类,37,0
 Static:Panharmonicon,持续异能类型,未登记效果测试,机制/执行分支复核,37,0
 Trigger:AttackerUnblocked,触发事件,未登记效果测试,机制/执行分支复核,37,0
+Trigger:LandPlayed,触发事件,未登记效果测试,机制/执行分支复核,37,0
 API:Earthbend,引擎操作,未登记效果测试,机制/执行分支复核,36,0
-API:ReplaceToken,引擎操作,需重测,机制/执行分支复核,36,4
+API:Empower,引擎操作,需重测,机制/执行分支复核,36,4
+API:PutSticker,引擎操作,未登记效果测试,机制/执行分支复核,36,0
 AbilityLabel:Raid,异能词／待核对文本标签,未登记效果测试,结构归类,36,0
 Cost:Exert,费用类型,需重测,机制/执行分支复核,36,8
 Daybound,机制／效果条目,未登记效果测试,机制/执行分支复核,36,0
+Empower,机制／效果条目,需重测,机制/执行分支复核,36,5
 Exert,机制／效果条目,需重测,机制/执行分支复核,36,14
 Nightbound,机制／效果条目,未登记效果测试,机制/执行分支复核,36,0
 Parameter:AfterPhase,脚本参数,未登记效果测试,结构归类,36,0
 Parameter:AlternativeDecider,脚本参数,未登记效果测试,结构归类,36,0
-Parameter:Monstrosity,脚本参数,未登记效果测试,结构归类,36,0
+Parameter:PumpDuration,脚本参数,未登记效果测试,结构归类,36,0
 Parameter:ReplaceGraveyard,脚本参数,未登记效果测试,结构归类,36,0
-API:Discover,引擎操作,需重测,机制/执行分支复核,35,9
-API:Empower,引擎操作,需重测,机制/执行分支复核,35,4
 API:ExchangeControl,引擎操作,需重测,机制/执行分支复核,35,4
 AbilityLabel:Constellation,异能词／待核对文本标签,未登记效果测试,结构归类,35,0
-Cost:RemoveAnyCounter,费用类型,未登记效果测试,机制/执行分支复核,35,0
-Discover,机制／效果条目,未登记效果测试,机制/执行分支复核,35,0
-Empower,机制／效果条目,需重测,机制/执行分支复核,35,5
+Parameter:Min,脚本参数,未登记效果测试,结构归类,35,0
+Parameter:ResolvedLimit,脚本参数,未登记效果测试,结构归类,35,0
 Parameter:TargetsWithSameController,脚本参数,未登记效果测试,结构归类,35,0
 Parameter:ValidAttackersAmount,脚本参数,未登记效果测试,结构归类,35,0
-Station,机制／效果条目,未登记效果测试,机制/执行分支复核,35,0
+ScriptMode:CantAttack,其他脚本模式,未登记效果测试,结构归类,35,0
 API:Fog,引擎操作,需重测,机制/执行分支复核,34,1
-API:ReplaceCounter,引擎操作,需重测,机制/执行分支复核,34,6
 API:Vote,引擎操作,未登记效果测试,机制/执行分支复核,34,0
 Delirium,机制／效果条目,需重测,机制/执行分支复核,34,2
 Mutate,机制／效果条目,未登记效果测试,机制/执行分支复核,34,0
-Parameter:ListTitle,脚本参数,未登记效果测试,结构归类,34,0
 Parameter:OpponentTurn,脚本参数,未登记效果测试,结构归类,34,0
-Parameter:PumpDuration,脚本参数,未登记效果测试,结构归类,34,0
 Parameter:ValidMode,脚本参数,未登记效果测试,结构归类,34,0
+Parameter:ValidToken,脚本参数,未登记效果测试,结构归类,34,0
 Plot,机制／效果条目,未登记效果测试,机制/执行分支复核,34,0
-ScriptMode:CantAttack,其他脚本模式,未登记效果测试,结构归类,34,0
+Replacement:AddCounter,替代事件,需重测,机制/执行分支复核,34,6
+Replacement:CreateToken,替代事件,需重测,机制/执行分支复核,34,3
 Static:CantBeActivated,持续异能类型,未登记效果测试,机制/执行分支复核,34,0
 Vote,机制／效果条目,未登记效果测试,机制/执行分支复核,34,0
 Wither,机制／效果条目,需重测,机制/执行分支复核,34,2
 API:Incubate,引擎操作,未登记效果测试,机制/执行分支复核,33,0
 Flanking,机制／效果条目,未登记效果测试,机制/执行分支复核,33,0
-Parameter:Min,脚本参数,未登记效果测试,结构归类,33,0
-Parameter:ResolvedLimit,脚本参数,未登记效果测试,结构归类,33,0
-Parameter:ValidToken,脚本参数,未登记效果测试,结构归类,33,0
+Parameter:RememberDrawn,脚本参数,未登记效果测试,结构归类,33,0
 Parameter:WerewolfUntransformCondition,脚本参数,未登记效果测试,结构归类,33,0
-Replacement:CreateToken,替代事件,需重测,机制/执行分支复核,33,3
 Saddle,机制／效果条目,未登记效果测试,机制/执行分支复核,33,0
+Static:CanAttackDefender,持续异能类型,未登记效果测试,机制/执行分支复核,33,0
 API:Manifest,引擎操作,未登记效果测试,机制/执行分支复核,32,0
 API:MoveCounter,引擎操作,未登记效果测试,机制/执行分支复核,32,0
 API:RearrangeTopOfLibrary,引擎操作,需重测,机制/执行分支复核,32,4
 API:TwoPiles,引擎操作,需重测,机制/执行分支复核,32,22
+AbilityLabel:Magecraft,异能词／待核对文本标签,未登记效果测试,结构归类,32,0
 Choose a Background,机制／效果条目,未登记效果测试,机制/执行分支复核,32,0
 Disturb,机制／效果条目,未登记效果测试,机制/执行分支复核,32,0
 Entwine,机制／效果条目,需重测,机制/执行分支复核,32,2
 Parameter:Announce,脚本参数,未登记效果测试,结构归类,32,0
 Parameter:FirstTime,脚本参数,未登记效果测试,结构归类,32,0
+Parameter:ForgetOnCast,脚本参数,未登记效果测试,结构归类,32,0
 Parameter:GameActivationLimit,脚本参数,未登记效果测试,结构归类,32,0
 Parameter:KWChoice,脚本参数,未登记效果测试,结构归类,32,0
+Parameter:ListTitle,脚本参数,未登记效果测试,结构归类,32,0
 Parameter:NumCopies,脚本参数,未登记效果测试,结构归类,32,0
 Parameter:RememberPeeked,脚本参数,未登记效果测试,结构归类,32,0
-Parameter:RepeatSVarCompare,脚本参数,未登记效果测试,结构归类,32,0
 Parameter:UseAllOriginZones,脚本参数,未登记效果测试,结构归类,32,0
 Parameter:WerewolfTransformCondition,脚本参数,未登记效果测试,结构归类,32,0
-Static:CanAttackDefender,持续异能类型,未登记效果测试,机制/执行分支复核,32,0
 Trigger:AttackersDeclaredOneTarget,触发事件,未登记效果测试,机制/执行分支复核,32,0
 Trigger:Mutates,触发事件,未登记效果测试,机制/执行分支复核,32,0
+Trigger:SpellCastOrCopy,触发事件,未登记效果测试,机制/执行分支复核,32,0
 API:Planeswalk,引擎操作,未登记效果测试,机制/执行分支复核,31,0
-AbilityLabel:Magecraft,异能词／待核对文本标签,未登记效果测试,结构归类,31,0
 Horsemanship,机制／效果条目,未登记效果测试,机制/执行分支复核,31,0
 Intimidate,机制／效果条目,未登记效果测试,机制/执行分支复核,31,0
 Megamorph,机制／效果条目,未登记效果测试,机制/执行分支复核,31,0
 Parameter:ChosenPile,脚本参数,未登记效果测试,结构归类,31,0
 Parameter:PhaseCount,脚本参数,未登记效果测试,结构归类,31,0
-Parameter:RememberDrawn,脚本参数,未登记效果测试,结构归类,31,0
-Replacement:AddCounter,替代事件,需重测,机制/执行分支复核,31,6
-Trigger:SpellCastOrCopy,触发事件,未登记效果测试,机制/执行分支复核,31,0
 Ascend,机制／效果条目,需重测,机制/执行分支复核,30,2
 Delve,机制／效果条目,需重测,机制/执行分支复核,30,4
+Duration:UntilUntaps,持续期限,未登记效果测试,结构归类,30,0
 Parameter:CanBlockAmount,脚本参数,未登记效果测试,结构归类,30,0
-Parameter:ForgetOnCast,脚本参数,未登记效果测试,结构归类,30,0
 Parameter:Imprinted,脚本参数,未登记效果测试,结构归类,30,0
+Parameter:RepeatSVarCompare,脚本参数,未登记效果测试,结构归类,30,0
 Parameter:Revolt,脚本参数,未登记效果测试,结构归类,30,0
 Parameter:TargetingPlayer,脚本参数,未登记效果测试,结构归类,30,0
 Parameter:WithMayLook,脚本参数,未登记效果测试,结构归类,30,0
@@ -700,85 +704,91 @@ Trigger:Untaps,触发事件,未登记效果测试,机制/执行分支复核,30,0
 API:Clash,引擎操作,需重测,机制/执行分支复核,29,5
 API:EachDamage,引擎操作,未登记效果测试,机制/执行分支复核,29,0
 Clash,机制／效果条目,未登记效果测试,机制/执行分支复核,29,0
-Duration:UntilUntaps,持续期限,未登记效果测试,结构归类,29,0
 Parameter:RemoveType,脚本参数,未登记效果测试,结构归类,29,0
 Parameter:Separator,脚本参数,未登记效果测试,结构归类,29,0
+Parameter:TriggeredPlayer,脚本参数,未登记效果测试,结构归类,29,0
 API:RemoveFromCombat,引擎操作,需重测,机制/执行分支复核,28,3
 Banding,机制／效果条目,需重测,机制/执行分支复核,28,5
+Duration:AsLongAsControl,持续期限,未登记效果测试,结构归类,28,0
 Encore,机制／效果条目,未登记效果测试,机制/执行分支复核,28,0
 Overload,机制／效果条目,需重测,机制/执行分支复核,28,2
-Parameter:ForgetOtherTargets,脚本参数,未登记效果测试,结构归类,28,0
-Parameter:Look,脚本参数,未登记效果测试,结构归类,28,0
+Parameter:ChoiceRestriction,脚本参数,未登记效果测试,结构归类,28,0
 Parameter:MayPlayAltManaCost,脚本参数,未登记效果测试,结构归类,28,0
 Parameter:MayPlayIgnoreColor,脚本参数,未登记效果测试,结构归类,28,0
 Parameter:ModeCost,脚本参数,未登记效果测试,结构归类,28,0
 Parameter:RepeatCheckSVar,脚本参数,未登记效果测试,结构归类,28,0
 Parameter:TargetValidTargeting,脚本参数,未登记效果测试,结构归类,28,0
+Parameter:Value,脚本参数,未登记效果测试,结构归类,28,0
 Sneak,机制／效果条目,未登记效果测试,机制/执行分支复核,28,0
+Static:CantTarget,持续异能类型,未登记效果测试,机制/执行分支复核,28,0
 Static:OptionalAttackCost,持续异能类型,需重测,机制/执行分支复核,28,3
+API:MustBlock,引擎操作,需重测,机制/执行分支复核,27,3
 API:PermanentCreature,引擎操作,需重测,机制/执行分支复核,27,2
 AbilityLabel:Alliance,异能词／待核对文本标签,未登记效果测试,结构归类,27,0
 Aftermath,机制／效果条目,未登记效果测试,机制/执行分支复核,27,0
 Doctor's companion,机制／效果条目,未登记效果测试,机制/执行分支复核,27,0
-Duration:AsLongAsControl,持续期限,未登记效果测试,结构归类,27,0
 Gift,机制／效果条目,需重测,机制/执行分支复核,27,2
 Improvise,机制／效果条目,需重测,机制/执行分支复核,27,6
+Parameter:AddSVars,脚本参数,未登记效果测试,结构归类,27,0
 Parameter:AlwaysReplace,脚本参数,未登记效果测试,结构归类,27,0
-Parameter:ChoiceRestriction,脚本参数,未登记效果测试,结构归类,27,0
+Parameter:CheckDefinedPlayer,脚本参数,未登记效果测试,结构归类,27,0
+Parameter:ConditionPhases,脚本参数,未登记效果测试,结构归类,27,0
 Parameter:ConditionPlayerTurn,脚本参数,未登记效果测试,结构归类,27,0
+Parameter:ForgetOtherTargets,脚本参数,未登记效果测试,结构归类,27,0
 Parameter:GiftDescription,脚本参数,未登记效果测试,结构归类,27,0
 Parameter:MustAttack,脚本参数,未登记效果测试,结构归类,27,0
 Parameter:Populate,脚本参数,未登记效果测试,结构归类,27,0
-Parameter:Value,脚本参数,未登记效果测试,结构归类,27,0
+Parameter:ValidCounterType,脚本参数,未登记效果测试,结构归类,27,0
 Persist,机制／效果条目,未登记效果测试,机制/执行分支复核,27,0
 Soulshift,机制／效果条目,未登记效果测试,机制/执行分支复核,27,0
-Static:CantTarget,持续异能类型,未登记效果测试,机制/执行分支复核,27,0
-API:MustBlock,引擎操作,需重测,机制/执行分支复核,26,3
+Static:CantAttackUnless,持续异能类型,未登记效果测试,机制/执行分支复核,27,0
 Backup,机制／效果条目,未登记效果测试,机制/执行分支复核,26,0
 Cost:Waterbend,费用类型,未登记效果测试,机制/执行分支复核,26,0
 Evolve,机制／效果条目,未登记效果测试,机制/执行分支复核,26,0
 Exploit,机制／效果条目,未登记效果测试,机制/执行分支复核,26,0
 Level up,机制／效果条目,需重测,机制/执行分支复核,26,1
 Myriad,机制／效果条目,未登记效果测试,机制/执行分支复核,26,0
-Parameter:AddSVars,脚本参数,未登记效果测试,结构归类,26,0
 Parameter:ChoiceAmount,脚本参数,未登记效果测试,结构归类,26,0
-Parameter:Upto,脚本参数,未登记效果测试,结构归类,26,0
+Parameter:NoShuffle,脚本参数,未登记效果测试,结构归类,26,0
 ScriptMode:AssignNoCombatDamage,其他脚本模式,未登记效果测试,结构归类,26,0
+ScriptMode:Defined,其他脚本模式,未登记效果测试,结构归类,26,0
 Split second,机制／效果条目,未登记效果测试,机制/执行分支复核,26,0
-Static:CantAttackUnless,持续异能类型,未登记效果测试,机制/执行分支复核,26,0
 Trigger:UnlockDoor,触发事件,未登记效果测试,机制/执行分支复核,26,0
 AbilityLabel:Enrage,异能词／待核对文本标签,未登记效果测试,结构归类,25,0
 Blight,机制／效果条目,未登记效果测试,机制/执行分支复核,25,0
 Parameter:Adapt,脚本参数,未登记效果测试,结构归类,25,0
-Parameter:CheckDefinedPlayer,脚本参数,未登记效果测试,结构归类,25,0
+Parameter:Bolster,脚本参数,未登记效果测试,结构归类,25,0
 Parameter:ConditionManaSpent,脚本参数,未登记效果测试,结构归类,25,0
-Parameter:ConditionPhases,脚本参数,未登记效果测试,结构归类,25,0
 Parameter:GainsAbilitiesOf,脚本参数,未登记效果测试,结构归类,25,0
 Parameter:MayPlayDontGrantZonePermissions,脚本参数,未登记效果测试,结构归类,25,0
-Parameter:NoShuffle,脚本参数,未登记效果测试,结构归类,25,0
 Parameter:Player,脚本参数,未登记效果测试,结构归类,25,0
+Parameter:RememberAmount,脚本参数,未登记效果测试,结构归类,25,0
 Parameter:RememberRemoved,脚本参数,未登记效果测试,结构归类,25,0
 Parameter:TempRemember,脚本参数,未登记效果测试,结构归类,25,0
 Parameter:ThisDoor,脚本参数,未登记效果测试,结构归类,25,0
-Parameter:ValidCounterType,脚本参数,未登记效果测试,结构归类,25,0
-ScriptMode:Defined,其他脚本模式,未登记效果测试,结构归类,25,0
+Replicate,机制／效果条目,需重测,机制/执行分支复核,25,1
 Soulbond,机制／效果条目,未登记效果测试,机制/执行分支复核,25,0
 Trigger:Exploited,触发事件,未登记效果测试,机制/执行分支复核,25,0
+AbilityLabel:Metalcraft,异能词／待核对文本标签,未登记效果测试,结构归类,24,0
 Bloodthirst,机制／效果条目,未登记效果测试,机制/执行分支复核,24,0
 Craft,机制／效果条目,未登记效果测试,机制/执行分支复核,24,0
 Devour,机制／效果条目,未登记效果测试,机制/执行分支复核,24,0
 Modular,机制／效果条目,未登记效果测试,机制/执行分支复核,24,0
-Parameter:Bolster,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:Boon,脚本参数,未登记效果测试,结构归类,24,0
+Parameter:CanRepeatModes,脚本参数,未登记效果测试,结构归类,24,0
+Parameter:ChooseCounter,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:EachFromSource,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:ExcessSVar,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:GainThisAbility,脚本参数,未登记效果测试,结构归类,24,0
-Parameter:RememberAmount,脚本参数,未登记效果测试,结构归类,24,0
+Parameter:Look,脚本参数,未登记效果测试,结构归类,24,0
+Parameter:ManaConversion,脚本参数,未登记效果测试,结构归类,24,0
+Parameter:PersistentMana,脚本参数,未登记效果测试,结构归类,24,0
+Parameter:PlayerCountRemembered,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:RemoveKeywords,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:RevealDefined,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:Skip,脚本参数,未登记效果测试,结构归类,24,0
 Parameter:UnchosenPile,脚本参数,未登记效果测试,结构归类,24,0
-Replicate,机制／效果条目,需重测,机制/执行分支复核,24,1
+Parameter:ValidResult,脚本参数,未登记效果测试,结构归类,24,0
 ScriptMode:CanAttackDefender,其他脚本模式,未登记效果测试,结构归类,24,0
 Trigger:Scry,触发事件,未登记效果测试,机制/执行分支复核,24,0
 API:AssembleContraption,引擎操作,需重测,机制/执行分支复核,23,4
@@ -786,40 +796,42 @@ API:Learn,引擎操作,需重测,机制/执行分支复核,23,5
 API:ReplaceMana,引擎操作,需重测,机制/执行分支复核,23,2
 API:TakeInitiative,引擎操作,需重测,机制/执行分支复核,23,10
 AbilityLabel:Imprint,异能词／待核对文本标签,未登记效果测试,结构归类,23,0
-AbilityLabel:Metalcraft,异能词／待核对文本标签,未登记效果测试,结构归类,23,0
 Collect Evidence,机制／效果条目,需重测,机制/执行分支复核,23,1
 Learn,机制／效果条目,未登记效果测试,机制/执行分支复核,23,0
-Parameter:CanRepeatModes,脚本参数,未登记效果测试,结构归类,23,0
-Parameter:ChooseCounter,脚本参数,未登记效果测试,结构归类,23,0
-Parameter:ForgetObjects,脚本参数,未登记效果测试,结构归类,23,0
-Parameter:PersistentMana,脚本参数,未登记效果测试,结构归类,23,0
-Parameter:PlayerCountRemembered,脚本参数,未登记效果测试,结构归类,23,0
+Parameter:AddAllCreatureTypes,脚本参数,未登记效果测试,结构归类,23,0
 Parameter:Relative,脚本参数,未登记效果测试,结构归类,23,0
 Parameter:Secretly,脚本参数,需重测,结构归类,23,1
 Parameter:Trigger,脚本参数,未登记效果测试,结构归类,23,0
-Parameter:ValidResult,脚本参数,未登记效果测试,结构归类,23,0
+Parameter:Upto,脚本参数,未登记效果测试,结构归类,23,0
 ScriptMode:TurnFaceUp,其他脚本模式,未登记效果测试,结构归类,23,0
 Undying,机制／效果条目,未登记效果测试,机制/执行分支复核,23,0
+API:OpenAttraction,引擎操作,需重测,机制/执行分支复核,22,4
 API:Radiation,引擎操作,未登记效果测试,机制/执行分支复核,22,0
 Bargain,机制／效果条目,需重测,机制/执行分支复核,22,2
 Cost:CollectEvidence,费用类型,未登记效果测试,机制/执行分支复核,22,0
 Dash,机制／效果条目,需重测,机制/执行分支复核,22,2
 Duration:UntilTheEndOfYourNextUntap,持续期限,未登记效果测试,结构归类,22,0
 Offspring,机制／效果条目,需重测,机制/执行分支复核,22,2
-Parameter:AddAllCreatureTypes,脚本参数,未登记效果测试,结构归类,22,0
+OpenAttraction,机制／效果条目,需重测,机制/执行分支复核,22,3
+Parameter:Ability,脚本参数,未登记效果测试,结构归类,22,0
 Parameter:Delirium,脚本参数,未登记效果测试,结构归类,22,0
-Parameter:FaceDown,脚本参数,未登记效果测试,结构归类,22,0
 Parameter:ImprintFound,脚本参数,未登记效果测试,结构归类,22,0
+Parameter:MaxRepeat,脚本参数,未登记效果测试,结构归类,22,0
 Parameter:SetChosenNumber,脚本参数,未登记效果测试,结构归类,22,0
 Parameter:TriggeredTarget,脚本参数,未登记效果测试,结构归类,22,0
+ScriptMode:RaiseCost,其他脚本模式,未登记效果测试,结构归类,22,0
 "Static:CantAttack,CantBlock,CantBeActivated",持续异能类型,未登记效果测试,机制/执行分支复核,22,0
 Trigger:DiscardedAll,触发事件,未登记效果测试,机制/执行分支复核,22,0
+API:Intensify,引擎操作,需重测,机制/执行分支复核,21,2
 AbilityLabel:Battalion,异能词／待核对文本标签,未登记效果测试,结构归类,21,0
 Blitz,机制／效果条目,未登记效果测试,机制/执行分支复核,21,0
 Parameter:DifferentNames,脚本参数,未登记效果测试,结构归类,21,0
+Parameter:DiscardValidDesc,脚本参数,未登记效果测试,结构归类,21,0
 Parameter:DungeonsCompleted,脚本参数,未登记效果测试,结构归类,21,0
-Parameter:MaxRepeat,脚本参数,未登记效果测试,结构归类,21,0
+Parameter:FaceDown,脚本参数,未登记效果测试,结构归类,21,0
+Parameter:ForgetPlayed,脚本参数,未登记效果测试,结构归类,21,0
 Parameter:PresentPlayer,脚本参数,未登记效果测试,结构归类,21,0
+Parameter:RaiseCost,脚本参数,未登记效果测试,结构归类,21,0
 Parameter:StartingWith,脚本参数,未登记效果测试,结构归类,21,0
 Prototype,机制／效果条目,需重测,机制/执行分支复核,21,3
 Reconfigure,机制／效果条目,未登记效果测试,机制/执行分支复核,21,0
@@ -827,34 +839,31 @@ Renown,机制／效果条目,未登记效果测试,机制/执行分支复核,21,
 Replacement:BeginPhase,替代事件,未登记效果测试,机制/执行分支复核,21,0
 Replacement:GainLife,替代事件,未登记效果测试,机制/执行分支复核,21,0
 Retrace,机制／效果条目,未登记效果测试,机制/执行分支复核,21,0
-ScriptMode:ManaConvert,其他脚本模式,未登记效果测试,结构归类,21,0
 Spree,机制／效果条目,需重测,机制/执行分支复核,21,5
+Starting intensity,机制／效果条目,需重测,机制/执行分支复核,21,2
 Trigger:CommitCrime,触发事件,未登记效果测试,机制/执行分支复核,21,0
+Trigger:LifeLost,触发事件,未登记效果测试,机制/执行分支复核,21,0
 Vanishing,机制／效果条目,未登记效果测试,机制/执行分支复核,21,0
 API:Abandon,引擎操作,未登记效果测试,机制/执行分支复核,20,0
-API:Intensify,引擎操作,需重测,机制/执行分支复核,20,2
-API:OpenAttraction,引擎操作,需重测,机制/执行分支复核,20,4
 API:ReplaceSplitDamage,引擎操作,需重测,机制/执行分支复核,20,1
 Abandon,机制／效果条目,未登记效果测试,机制/执行分支复核,20,0
+AbilityLabel:Morbid,异能词／待核对文本标签,未登记效果测试,结构归类,20,0
 Cost:Blight,费用类型,未登记效果测试,机制/执行分支复核,20,0
 Living Weapon,机制／效果条目,未登记效果测试,机制/执行分支复核,20,0
 Mentor,机制／效果条目,未登记效果测试,机制/执行分支复核,20,0
 Miracle,机制／效果条目,未登记效果测试,机制/执行分支复核,20,0
-OpenAttraction,机制／效果条目,需重测,机制/执行分支复核,20,3
 Parameter:DefinedDamagers,脚本参数,未登记效果测试,结构归类,20,0
-Parameter:DiscardValidDesc,脚本参数,未登记效果测试,结构归类,20,0
 Parameter:ForgetImprinted,脚本参数,未登记效果测试,结构归类,20,0
-Parameter:RaiseCost,脚本参数,未登记效果测试,结构归类,20,0
+Parameter:Goad,脚本参数,未登记效果测试,结构归类,20,0
+Parameter:RememberDrafted,脚本参数,未登记效果测试,结构归类,20,0
+Parameter:ValidObject,脚本参数,未登记效果测试,结构归类,20,0
 ScriptMode:Flip,其他脚本模式,未登记效果测试,结构归类,20,0
-ScriptMode:RaiseCost,其他脚本模式,未登记效果测试,结构归类,20,0
-Starting intensity,机制／效果条目,需重测,机制/执行分支复核,20,2
 Static:CantGainLife,持续异能类型,未登记效果测试,机制/执行分支复核,20,0
 Static:CombatDamageToughness,持续异能类型,未登记效果测试,机制/执行分支复核,20,0
 Strive,机制／效果条目,未登记效果测试,机制/执行分支复核,20,0
-Trigger:LifeLost,触发事件,未登记效果测试,机制/执行分支复核,20,0
+Trigger:RolledDie,触发事件,未登记效果测试,机制/执行分支复核,20,0
 API:RemoveCounterAll,引擎操作,未登记效果测试,机制/执行分支复核,19,0
 AbilityLabel:Inspired,异能词／待核对文本标签,未登记效果测试,结构归类,19,0
-AbilityLabel:Morbid,异能词／待核对文本标签,未登记效果测试,结构归类,19,0
 Annihilator,机制／效果条目,未登记效果测试,机制/执行分支复核,19,0
 Casualty,机制／效果条目,需重测,机制/执行分支复核,19,4
 Job select,机制／效果条目,未登记效果测试,机制/执行分支复核,19,0
@@ -862,21 +871,19 @@ Multikicker,机制／效果条目,需重测,机制/执行分支复核,19,2
 Parameter:Boast,脚本参数,未登记效果测试,结构归类,19,0
 Parameter:Color,脚本参数,未登记效果测试,结构归类,19,0
 Parameter:CounterTypes,脚本参数,未登记效果测试,结构归类,19,0
-Parameter:ForgetPlayed,脚本参数,未登记效果测试,结构归类,19,0
-Parameter:ImprintChosen,脚本参数,未登记效果测试,结构归类,19,0
+Parameter:ForgetObjects,脚本参数,未登记效果测试,结构归类,19,0
 Parameter:LowPriority,脚本参数,未登记效果测试,结构归类,19,0
+Parameter:MayPlayPlayer,脚本参数,未登记效果测试,结构归类,19,0
 Parameter:NoteCards,脚本参数,未登记效果测试,结构归类,19,0
 Parameter:NoteCardsFor,脚本参数,未登记效果测试,结构归类,19,0
-Parameter:RememberDrafted,脚本参数,未登记效果测试,结构归类,19,0
-Parameter:RememberTapped,脚本参数,未登记效果测试,结构归类,19,0
+Parameter:RememberPlayed,脚本参数,未登记效果测试,结构归类,19,0
 Parameter:Support,脚本参数,未登记效果测试,结构归类,19,0
-Parameter:ValidObject,脚本参数,未登记效果测试,结构归类,19,0
+Replacement:GameLoss,替代事件,未登记效果测试,机制/执行分支复核,19,0
 ScriptMode:CantRegenerate,其他脚本模式,未登记效果测试,结构归类,19,0
 ScriptMode:MustBlock,其他脚本模式,未登记效果测试,结构归类,19,0
 Specialize,机制／效果条目,未登记效果测试,机制/执行分支复核,19,0
 Trigger:BecomeMonstrous,触发事件,未登记效果测试,机制/执行分支复核,19,0
 Trigger:CounterAdded,触发事件,未登记效果测试,机制/执行分支复核,19,0
-Trigger:RolledDie,触发事件,未登记效果测试,机制/执行分支复核,19,0
 AbilityLabel:Survival,异能词／待核对文本标签,未登记效果测试,结构归类,18,0
 Cost:DamageYou,费用类型,未登记效果测试,机制/执行分支复核,18,0
 Cost:ExileAnyGrave,费用类型,未登记效果测试,机制/执行分支复核,18,0
@@ -884,32 +891,32 @@ Cost:Untap,费用类型,未登记效果测试,机制/执行分支复核,18,0
 Double team,机制／效果条目,未登记效果测试,机制/执行分支复核,18,0
 Extort,机制／效果条目,未登记效果测试,机制/执行分支复核,18,0
 Fading,机制／效果条目,未登记效果测试,机制/执行分支复核,18,0
+Parameter:DefinedDesc,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:ForgetCounter,脚本参数,未登记效果测试,结构归类,18,0
-Parameter:Goad,脚本参数,未登记效果测试,结构归类,18,0
-Parameter:IsPresent2,脚本参数,未登记效果测试,结构归类,18,0
+Parameter:GainsAbilitiesOfZones,脚本参数,未登记效果测试,结构归类,18,0
+Parameter:ImprintRevealed,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:MaxRollsPerTurn,脚本参数,未登记效果测试,结构归类,18,0
-Parameter:MayPlayPlayer,脚本参数,未登记效果测试,结构归类,18,0
+Parameter:NewName,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:Placer,脚本参数,未登记效果测试,结构归类,18,0
-Parameter:RememberPlayed,脚本参数,未登记效果测试,结构归类,18,0
+Parameter:RememberSVarAmount,脚本参数,未登记效果测试,结构归类,18,0
+Parameter:RememberTapped,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:Replacements,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:Source,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:TargetedController,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:TriggerAmount,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:TriggeredAttacker,脚本参数,未登记效果测试,结构归类,18,0
 Parameter:UntapType,脚本参数,未登记效果测试,结构归类,18,0
-Replacement:GameLoss,替代事件,未登记效果测试,机制/执行分支复核,18,0
 Skulk,机制／效果条目,未登记效果测试,机制/执行分支复核,18,0
 AbilityLabel:Converge,异能词／待核对文本标签,未登记效果测试,结构归类,17,0
 AbilityLabel:Eerie,异能词／待核对文本标签,未登记效果测试,结构归类,17,0
+AbilityLabel:Hellbent,异能词／待核对文本标签,未登记效果测试,结构归类,17,0
+AbilityLabel:Vivid,异能词／待核对文本标签,未登记效果测试,结构归类,17,0
 Assist,机制／效果条目,未登记效果测试,机制/执行分支复核,17,0
 Fuse,机制／效果条目,未登记效果测试,机制/执行分支复核,17,0
 Mayhem,机制／效果条目,未登记效果测试,机制/执行分支复核,17,0
-Parameter:DefinedDesc,脚本参数,未登记效果测试,结构归类,17,0
-Parameter:GainsAbilitiesOfZones,脚本参数,未登记效果测试,结构归类,17,0
-Parameter:ImprintRevealed,脚本参数,未登记效果测试,结构归类,17,0
+Parameter:Discarded,脚本参数,未登记效果测试,结构归类,17,0
+Parameter:IsPresent2,脚本参数,未登记效果测试,结构归类,17,0
 Parameter:IsSingleTarget,脚本参数,未登记效果测试,结构归类,17,0
-Parameter:NewName,脚本参数,未登记效果测试,结构归类,17,0
-Parameter:RememberSVarAmount,脚本参数,未登记效果测试,结构归类,17,0
 Parameter:RemoveKeyword,脚本参数,未登记效果测试,结构归类,17,0
 Parameter:TriggerObjectsAttackers,脚本参数,未登记效果测试,结构归类,17,0
 Phasing,机制／效果条目,未登记效果测试,机制/执行分支复核,17,0
@@ -922,23 +929,25 @@ Trigger:FullyUnlock,触发事件,未登记效果测试,机制/执行分支复核
 Umbra armor,机制／效果条目,未登记效果测试,机制/执行分支复核,17,0
 API:SkipPhase,引擎操作,未登记效果测试,机制/执行分支复核,16,0
 AbilityLabel:Corrupted,异能词／待核对文本标签,未登记效果测试,结构归类,16,0
-AbilityLabel:Hellbent,异能词／待核对文本标签,未登记效果测试,结构归类,16,0
-AbilityLabel:Vivid,异能词／待核对文本标签,未登记效果测试,结构归类,16,0
 Cost:ExiledMoveToGrave,费用类型,未登记效果测试,机制/执行分支复核,16,0
 Embalm,机制／效果条目,未登记效果测试,机制/执行分支复核,16,0
 Fabricate,机制／效果条目,未登记效果测试,机制/执行分支复核,16,0
 Mobilize,机制／效果条目,未登记效果测试,机制/执行分支复核,16,0
+Parameter:AddTriggers,脚本参数,未登记效果测试,结构归类,16,0
 Parameter:CardChoices,脚本参数,未登记效果测试,结构归类,16,0
-Parameter:Discarded,脚本参数,未登记效果测试,结构归类,16,0
+Parameter:ImprintChosen,脚本参数,未登记效果测试,结构归类,16,0
 Parameter:NumLimitEachTurn,脚本参数,未登记效果测试,结构归类,16,0
+Parameter:Reorder,脚本参数,未登记效果测试,结构归类,16,0
 Parameter:SharedKeywordsZone,脚本参数,未登记效果测试,结构归类,16,0
 Parameter:SharedRestrictions,脚本参数,未登记效果测试,结构归类,16,0
 Parameter:ThisDefinedAndTgts,脚本参数,未登记效果测试,结构归类,16,0
 Parameter:UntapUpTo,脚本参数,未登记效果测试,结构归类,16,0
+Squad,机制／效果条目,需重测,机制/执行分支复核,16,2
 Trigger:Surveil,触发事件,未登记效果测试,机制/执行分支复核,16,0
 AbilityLabel:Coven,异能词／待核对文本标签,未登记效果测试,结构归类,15,0
 AbilityLabel:To solve,异能词／待核对文本标签,未登记效果测试,结构归类,15,0
 Awaken,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
+Battle cry,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
 Cipher,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
 Dredge,机制／效果条目,需重测,机制/执行分支复核,15,3
 Duration:UntilYourNextEndStep,持续期限,未登记效果测试,结构归类,15,0
@@ -946,8 +955,9 @@ Emerge,机制／效果条目,需重测,机制/执行分支复核,15,3
 Enlist,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
 For Mirrodin,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
 Hideaway,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
+Melee,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
 More Than Meets the Eye,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
-Parameter:AddTriggers,脚本参数,未登记效果测试,结构归类,15,0
+Parameter:DefinedAttacker,脚本参数,未登记效果测试,结构归类,15,0
 Parameter:ImprintTokens,脚本参数,未登记效果测试,结构归类,15,0
 Parameter:RememberManifested,脚本参数,未登记效果测试,结构归类,15,0
 Parameter:SetChosenMode,脚本参数,未登记效果测试,结构归类,15,0
@@ -957,12 +967,11 @@ Rampage,机制／效果条目,未登记效果测试,机制/执行分支复核,15
 Riot,机制／效果条目,需重测,机制/执行分支复核,15,2
 ScriptMode:CantPreventDamage,其他脚本模式,未登记效果测试,结构归类,15,0
 Solved,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
-Squad,机制／效果条目,需重测,机制/执行分支复核,15,2
 Static:UntapOtherPlayer,持续异能类型,未登记效果测试,机制/执行分支复核,15,0
 Sunburst,机制／效果条目,未登记效果测试,机制/执行分支复核,15,0
 API:DayTime,引擎操作,需重测,机制/执行分支复核,14,3
 AbilityLabel:Rally,异能词／待核对文本标签,未登记效果测试,结构归类,14,0
-Battle cry,机制／效果条目,未登记效果测试,机制/执行分支复核,14,0
+AbilityLabel:Strange new worlds,异能词／待核对文本标签,未登记效果测试,结构归类,14,0
 Conspire,机制／效果条目,需重测,机制/执行分支复核,14,2
 Duration:AsLongAsInPlay,持续期限,未登记效果测试,结构归类,14,0
 Duration:EndOfTurn,持续期限,未登记效果测试,结构归类,14,0
@@ -970,14 +979,14 @@ Hidden agenda,机制／效果条目,未登记效果测试,机制/执行分支复
 Jump-start,机制／效果条目,未登记效果测试,机制/执行分支复核,14,0
 Parameter:CheckSecondSVar,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:ChooseFromList,脚本参数,未登记效果测试,结构归类,14,0
-Parameter:DefinedAttacker,脚本参数,未登记效果测试,结构归类,14,0
+Parameter:FollowedBy,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:ManaFrom,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:MaxTotalTargetCMC,脚本参数,未登记效果测试,结构归类,14,0
+Parameter:RememberControlled,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:RememberCounteredCMC,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:RemoveEnchantmentTypes,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:RemoveThisAbility,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:ReplaceType,脚本参数,未登记效果测试,结构归类,14,0
-Parameter:TriggeredPlayer,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:TriggersWhenSpent,脚本参数,未登记效果测试,结构归类,14,0
 Parameter:VoteTiedAbility,脚本参数,未登记效果测试,结构归类,14,0
 Static:AssignCombatDamageAsUnblocked,持续异能类型,未登记效果测试,机制/执行分支复核,14,0
@@ -991,29 +1000,29 @@ API:VillainousChoice,引擎操作,需重测,机制/执行分支复核,13,2
 AbilityLabel:Infusion,异能词／待核对文本标签,未登记效果测试,结构归类,13,0
 AbilityLabel:Lieutenant,异能词／待核对文本标签,未登记效果测试,结构归类,13,0
 AbilityLabel:Repartee,异能词／待核对文本标签,未登记效果测试,结构归类,13,0
+AbilityLabel:Seek out,异能词／待核对文本标签,未登记效果测试,结构归类,13,0
+AbilityLabel:Valiant,异能词／待核对文本标签,未登记效果测试,结构归类,13,0
 Afflict,机制／效果条目,未登记效果测试,机制/执行分支复核,13,0
 Blessing,机制／效果条目,需重测,机制/执行分支复核,13,2
 Detain,机制／效果条目,未登记效果测试,机制/执行分支复核,13,0
 Freerunning,机制／效果条目,未登记效果测试,机制/执行分支复核,13,0
 Graft,机制／效果条目,未登记效果测试,机制/执行分支复核,13,0
 Living metal,机制／效果条目,未登记效果测试,机制/执行分支复核,13,0
-Melee,机制／效果条目,未登记效果测试,机制/执行分支复核,13,0
 Parameter:AddColor,脚本参数,未登记效果测试,结构归类,13,0
-Parameter:AlwaysRemember,脚本参数,未登记效果测试,结构归类,13,0
+Parameter:AlreadyRevealed,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:ClassLevel,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:ClearNotedCardsFor,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:CounterType2,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:Exiled,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:FallbackAbility,脚本参数,未登记效果测试,结构归类,13,0
-Parameter:FollowedBy,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:LockTokenScript,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:OnlyFirstSpell,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:RememberCards,脚本参数,未登记效果测试,结构归类,13,0
-Parameter:RememberControlled,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:RememberPumped,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:RememberPut,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:RevertCost,脚本参数,未登记效果测试,结构归类,13,0
 Parameter:StoreVoteNum,脚本参数,未登记效果测试,结构归类,13,0
+Parameter:ValidAfterStack,脚本参数,未登记效果测试,结构归类,13,0
 ScriptMode:AttackersDeclared,其他脚本模式,未登记效果测试,结构归类,13,0
 ScriptMode:CantBeActivated,其他脚本模式,未登记效果测试,结构归类,13,0
 ScriptMode:ClassLevelGained,其他脚本模式,未登记效果测试,结构归类,13,0
@@ -1025,58 +1034,60 @@ API:Endure,引擎操作,需重测,机制/执行分支复核,12,2
 AbilityLabel:Celebration,异能词／待核对文本标签,未登记效果测试,结构归类,12,0
 AbilityLabel:Kinship,异能词／待核对文本标签,未登记效果测试,结构归类,12,0
 AbilityLabel:Revolt,异能词／待核对文本标签,未登记效果测试,结构归类,12,0
-AbilityLabel:Valiant,异能词／待核对文本标签,未登记效果测试,结构归类,12,0
 AbilityLabel:Will of the Council,异能词／待核对文本标签,未登记效果测试,结构归类,12,0
+Behold,机制／效果条目,需重测,机制/执行分支复核,12,3
 Champion,机制／效果条目,未登记效果测试,机制/执行分支复核,12,0
+Cost:Behold,费用类型,需重测,机制/执行分支复核,12,2
 Endure,机制／效果条目,未登记效果测试,机制/执行分支复核,12,0
 Eternalize,机制／效果条目,未登记效果测试,机制/执行分支复核,12,0
 Harmonize,机制／效果条目,未登记效果测试,机制/执行分支复核,12,0
 Outlast,机制／效果条目,未登记效果测试,机制/执行分支复核,12,0
 Parameter:AIManaPref,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:AllCounters,脚本参数,未登记效果测试,结构归类,12,0
+Parameter:ChoiceDesc,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:ChooseAnyNumber,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:ChooseFromDefined,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:DamageAmount,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:EffectOnly,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:Forecast,脚本参数,未登记效果测试,结构归类,12,0
-Parameter:LifeTotal,脚本参数,未登记效果测试,结构归类,12,0
+Parameter:ForgetChosen,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:NonBasicSpell,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:RememberCountered,脚本参数,未登记效果测试,结构归类,12,0
-Parameter:Reorder,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:Result,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:ShowCurrentCard,脚本参数,未登记效果测试,结构归类,12,0
-Parameter:ValidAfterStack,脚本参数,未登记效果测试,结构归类,12,0
 Parameter:WithTotalCMC,脚本参数,未登记效果测试,结构归类,12,0
 Ravenous,机制／效果条目,未登记效果测试,机制/执行分支复核,12,0
 ScriptMode:RevealDiscardAll,其他脚本模式,未登记效果测试,结构归类,12,0
+Static:TapPowerValue,持续异能类型,未登记效果测试,机制/执行分支复核,12,0
 Trigger:ManaExpend,触发事件,未登记效果测试,机制/执行分支复核,12,0
 API:AddOrRemoveCounter,引擎操作,未登记效果测试,机制/执行分支复核,11,0
 API:Cloak,引擎操作,未登记效果测试,机制/执行分支复核,11,0
+API:ProtectionAll,引擎操作,未登记效果测试,机制/执行分支复核,11,0
 AbilityLabel:Flurry,异能词／待核对文本标签,未登记效果测试,结构归类,11,0
 AbilityLabel:Opus,异能词／待核对文本标签,未登记效果测试,结构归类,11,0
 AbilityLabel:Solved,异能词／待核对文本标签,未登记效果测试,结构归类,11,0
 AbilityLabel:Void,异能词／待核对文本标签,未登记效果测试,结构归类,11,0
 Afterlife,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
-Behold,机制／效果条目,需重测,机制/执行分支复核,11,3
+Beam me up,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
 Cloak,机制／效果条目,需重测,机制/执行分支复核,11,1
-Cost:Behold,费用类型,需重测,机制/执行分支复核,11,2
 Demonstrate,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
 Parameter:AllDefined,脚本参数,未登记效果测试,结构归类,11,0
-Parameter:AlreadyRevealed,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:CanBlockAny,脚本参数,未登记效果测试,结构归类,11,0
-Parameter:ChoiceDesc,脚本参数,未登记效果测试,结构归类,11,0
+Parameter:ClearChosenColor,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:CopyForEachCanTarget,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:CounterAmount,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:DefinedKW,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:ExecuteMode,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:FaceDownSetType,脚本参数,未登记效果测试,结构归类,11,0
-Parameter:ForgetChosen,脚本参数,未登记效果测试,结构归类,11,0
+Parameter:LifeTotal,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:NoCall,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:NoPrevention,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:RepeatPresent,脚本参数,未登记效果测试,结构归类,11,0
+Parameter:RevealAllValid,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:RevealNumber,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:RollInMain1,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:SetCreatureTypes,脚本参数,未登记效果测试,结构归类,11,0
+Parameter:Valiant,脚本参数,未登记效果测试,结构归类,11,0
 Parameter:sVars,脚本参数,未登记效果测试,结构归类,11,0
 Prowl,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
 Read ahead,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
@@ -1088,16 +1099,16 @@ ScriptMode:TurnFaceDown,其他脚本模式,未登记效果测试,结构归类,11
 Spectacle,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
 Static:CantPlayLand,持续异能类型,未登记效果测试,机制/执行分支复核,11,0
 Static:CantPreventDamage,持续异能类型,需重测,机制/执行分支复核,11,1
+Static:CantSacrifice,持续异能类型,未登记效果测试,机制/执行分支复核,11,0
 Static:IgnoreLegendRule,持续异能类型,未登记效果测试,机制/执行分支复核,11,0
-Static:TapPowerValue,持续异能类型,未登记效果测试,机制/执行分支复核,11,0
 Surge,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
 Tribute,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
 Trigger:Attached,触发事件,未登记效果测试,机制/执行分支复核,11,0
 Trigger:CounterRemoved,触发事件,未登记效果测试,机制/执行分支复核,11,0
 Trigger:Specializes,触发事件,未登记效果测试,机制/执行分支复核,11,0
 Web-slinging,机制／效果条目,未登记效果测试,机制/执行分支复核,11,0
+API:ChangeCombatants,引擎操作,需重测,机制/执行分支复核,10,2
 API:GainControlVariant,引擎操作,未登记效果测试,机制/执行分支复核,10,0
-API:ProtectionAll,引擎操作,未登记效果测试,机制/执行分支复核,10,0
 API:Recruit,引擎操作,需重测,机制/执行分支复核,10,4
 API:TimeTravel,引擎操作,未登记效果测试,机制/执行分支复核,10,0
 AbilityLabel:Ferocious,异能词／待核对文本标签,未登记效果测试,结构归类,10,0
@@ -1106,10 +1117,11 @@ Cost:Mana,费用类型,未登记效果测试,机制/执行分支复核,10,0
 Haunt,机制／效果条目,未登记效果测试,机制/执行分支复核,10,0
 Increment,机制／效果条目,未登记效果测试,机制/执行分支复核,10,0
 Parameter:ChangeController,脚本参数,未登记效果测试,结构归类,10,0
+Parameter:ChooseEach,脚本参数,需重测,结构归类,10,1
 Parameter:Choser,脚本参数,未登记效果测试,结构归类,10,0
-Parameter:ClearChosenColor,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:DayTime,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:Exclude,脚本参数,未登记效果测试,结构归类,10,0
+Parameter:ExiledWith,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:FaceDownPower,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:FaceDownToughness,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:HasCreatureInPlay,脚本参数,未登记效果测试,结构归类,10,0
@@ -1118,20 +1130,18 @@ Parameter:IsDamage,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:PlayerCountRegisteredOpponents,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:Radiance,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:RepeatDefined,脚本参数,未登记效果测试,结构归类,10,0
-Parameter:Revealed,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:Step,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:TargetsAtRandom,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:UnlessAI,脚本参数,未登记效果测试,结构归类,10,0
-Parameter:Valiant,脚本参数,未登记效果测试,结构归类,10,0
 Parameter:ValidCardsDesc,脚本参数,未登记效果测试,结构归类,10,0
+Parameter:ValidTypes,脚本参数,未登记效果测试,结构归类,10,0
 Recruit,机制／效果条目,未登记效果测试,机制/执行分支复核,10,0
 ScriptMode:CantBlock,其他脚本模式,未登记效果测试,结构归类,10,0
 ScriptMode:Drawn,其他脚本模式,未登记效果测试,结构归类,10,0
-Static:CantSacrifice,持续异能类型,未登记效果测试,机制/执行分支复核,10,0
+ScriptMode:Taps,其他脚本模式,未登记效果测试,结构归类,10,0
 Static:IgnoreLandwalk,持续异能类型,未登记效果测试,机制/执行分支复核,10,0
 Time Travel,机制／效果条目,未登记效果测试,机制/执行分支复核,10,0
 Trigger:DayTimeChanges,触发事件,未登记效果测试,机制/执行分支复核,10,0
-API:ChangeCombatants,引擎操作,需重测,机制/执行分支复核,9,2
 API:ControlPlayer,引擎操作,需重测,机制/执行分支复核,9,5
 API:EndTurn,引擎操作,未登记效果测试,机制/执行分支复核,9,0
 AbilityLabel:Addendum,异能词／待核对文本标签,未登记效果测试,结构归类,9,0
@@ -1146,41 +1156,42 @@ Ingest,机制／效果条目,未登记效果测试,机制/执行分支复核,9,0
 Parameter:AddReplacementEffect,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:AnnounceTitle,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:ChangeColorWord,脚本参数,未登记效果测试,结构归类,9,0
-Parameter:ChoiceOptional,脚本参数,未登记效果测试,结构归类,9,0
-Parameter:ChooseEach,脚本参数,需重测,结构归类,9,1
 Parameter:ChooseOrder,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:ConditionNotPresent,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:CopyFromChosenName,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:DelayedTriggerDefinedPlayer,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:ExcessSVarCondition,脚本参数,未登记效果测试,结构归类,9,0
+Parameter:ForceRevealToController,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:Hellbent,脚本参数,未登记效果测试,结构归类,9,0
+Parameter:LockInText,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:MaxAttackers,脚本参数,未登记效果测试,结构归类,9,0
+Parameter:Phases,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:PlayerChoices,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:PromptToSkipOptionalAbility,脚本参数,未登记效果测试,结构归类,9,0
 Parameter:RaiseMaxHandSize,脚本参数,未登记效果测试,结构归类,9,0
-Parameter:RevealAllValid,脚本参数,未登记效果测试,结构归类,9,0
-Parameter:TargetControls,脚本参数,未登记效果测试,结构归类,9,0
-Parameter:ValidTypes,脚本参数,未登记效果测试,结构归类,9,0
+Parameter:ValidLoseReason,脚本参数,未登记效果测试,结构归类,9,0
 Provoke,机制／效果条目,未登记效果测试,机制/执行分支复核,9,0
 Replacement:LifeReduced,替代事件,未登记效果测试,机制/执行分支复核,9,0
-ScriptMode:Taps,其他脚本模式,未登记效果测试,结构归类,9,0
 Static:CantBlockUnless,持续异能类型,未登记效果测试,机制/执行分支复核,9,0
 Storied,机制／效果条目,需重测,机制/执行分支复核,9,2
 Trigger:DamageAll,触发事件,未登记效果测试,机制/执行分支复核,9,0
 Trigger:PlaneswalkedFrom,触发事件,未登记效果测试,机制/执行分支复核,9,0
 Trigger:RingTemptsYou,触发事件,未登记效果测试,机制/执行分支复核,9,0
+API:Assimilate,引擎操作,未登记效果测试,机制/执行分支复核,8,0
 API:ExchangeLife,引擎操作,需重测,机制/执行分支复核,8,4
 API:Heist,引擎操作,未登记效果测试,机制/执行分支复核,8,0
 API:Unattach,引擎操作,需重测,机制/执行分支复核,8,1
 AbilityLabel:Chroma,异能词／待核对文本标签,未登记效果测试,结构归类,8,0
 AbilityLabel:Disappear,异能词／待核对文本标签,未登记效果测试,结构归类,8,0
 AbilityLabel:Pack tactics,异能词／待核对文本标签,未登记效果测试,结构归类,8,0
+AbilityLabel:Parley,异能词／待核对文本标签,未登记效果测试,结构归类,8,0
 AbilityLabel:Radiance,异能词／待核对文本标签,未登记效果测试,结构归类,8,0
 AbilityLabel:Undergrowth,异能词／待核对文本标签,未登记效果测试,结构归类,8,0
 EnduringStory,机制／效果条目,需重测,机制/执行分支复核,8,2
+Parameter:AILifeThreshold,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:Activate,脚本参数,未登记效果测试,结构归类,8,0
-Parameter:AddAbilities,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ChangeTypeWord,脚本参数,未登记效果测试,结构归类,8,0
+Parameter:ChoiceOptional,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ConditionOptionalPaid,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ConditionPlayerContains,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ConditionPlayerDefined,脚本参数,未登记效果测试,结构归类,8,0
@@ -1190,17 +1201,14 @@ Parameter:HeadsSubAbility,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:InstantSpeed,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:InvalidTypes,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:LeaveBattlefield,脚本参数,未登记效果测试,结构归类,8,0
-Parameter:LockInText,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:MinChoiceAmount,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:MinMana,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:MinTurn,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:NoMoveRevealed,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:OrColors,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:PhaseInOrOut,脚本参数,未登记效果测试,结构归类,8,0
-Parameter:Phases,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:PlayCost,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:RememberOriginalTokens,脚本参数,未登记效果测试,结构归类,8,0
-Parameter:RemoveTypes,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:RepeatOptionalForEachPlayer,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:RepeatOptionalMessage,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ST,脚本参数,未登记效果测试,结构归类,8,0
@@ -1209,7 +1217,6 @@ Parameter:ValidBlocked,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ValidCrew,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ValidDefender,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ValidKeyword,脚本参数,未登记效果测试,结构归类,8,0
-Parameter:ValidLoseReason,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ValidOriginalController,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:ValidSAonCard,脚本参数,未登记效果测试,结构归类,8,0
 Parameter:XColor,脚本参数,未登记效果测试,结构归类,8,0
@@ -1222,21 +1229,21 @@ Static:CantPutCounter,持续异能类型,未登记效果测试,机制/执行分�
 Static:DisableTriggers,持续异能类型,未登记效果测试,机制/执行分支复核,8,0
 Static:MustBlock,持续异能类型,未登记效果测试,机制/执行分支复核,8,0
 Trigger:CounterPlayerAddedAll,触发事件,未登记效果测试,机制/执行分支复核,8,0
+Trigger:FacesDilemma,触发事件,未登记效果测试,机制/执行分支复核,8,0
 Trigger:TurnBegin,触发事件,未登记效果测试,机制/执行分支复核,8,0
 API:Meld,引擎操作,需重测,机制/执行分支复核,7,18
+AbilityLabel:Battlefront,异能词／待核对文本标签,未登记效果测试,结构归类,7,0
 AbilityLabel:Eminence,异能词／待核对文本标签,未登记效果测试,结构归类,7,0
-AbilityLabel:Parley,异能词／待核对文本标签,未登记效果测试,结构归类,7,0
 AbilityLabel:Tempting offer,异能词／待核对文本标签,未登记效果测试,结构归类,7,0
 Compleated,机制／效果条目,未登记效果测试,机制/执行分支复核,7,0
 Cost:ExileFromTop,费用类型,未登记效果测试,机制/执行分支复核,7,0
 Meld,机制／效果条目,需重测,机制/执行分支复核,7,18
-Parameter:AILifeThreshold,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:Adamant,脚本参数,未登记效果测试,结构归类,7,0
+Parameter:AddAbilities,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:AtEOTTrig,脚本参数,需重测,结构归类,7,1
 Parameter:ChoicePrompt,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:ClearRememberedBeforeLoop,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:Discard,脚本参数,未登记效果测试,结构归类,7,0
-Parameter:ExiledWith,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:ForCost,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:Modifier,脚本参数,需重测,结构归类,7,1
 Parameter:NotFirstCardInDrawStep,脚本参数,需重测,结构归类,7,2
@@ -1244,7 +1251,10 @@ Parameter:PreventionSubAbility,脚本参数,未登记效果测试,结构归类,7
 Parameter:Primary,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:RememberAttached,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:RememberDiscardingPlayers,脚本参数,未登记效果测试,结构归类,7,0
+Parameter:RemoveSubTypes,脚本参数,未登记效果测试,结构归类,7,0
+Parameter:RemoveTypes,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:RepeatOptional,脚本参数,未登记效果测试,结构归类,7,0
+Parameter:Revealed,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:ShieldEffectTarget,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:SourceZone,脚本参数,未登记效果测试,结构归类,7,0
 Parameter:TargetedObjects,脚本参数,未登记效果测试,结构归类,7,0
@@ -1260,13 +1270,18 @@ Trigger:Crewed,触发事件,未登记效果测试,机制/执行分支复核,7,0
 Trigger:FlippedCoin,触发事件,未登记效果测试,机制/执行分支复核,7,0
 Trigger:LosesGame,触发事件,未登记效果测试,机制/执行分支复核,7,0
 Trigger:RolledDieOnce,触发事件,未登记效果测试,机制/执行分支复核,7,0
+Trigger:SpellAbilityCast,触发事件,未登记效果测试,机制/执行分支复核,7,0
+Trigger:StickerPlaced,触发事件,未登记效果测试,机制/执行分支复核,7,0
+Undaunted,机制／效果条目,未登记效果测试,机制/执行分支复核,7,0
 API:Blight,引擎操作,需重测,机制/执行分支复核,6,4
 API:ChooseEvenOdd,引擎操作,需重测,机制/执行分支复核,6,2
 API:ControlSpell,引擎操作,需重测,机制/执行分支复核,6,5
 AbilityLabel:Fathomless descent,异能词／待核对文本标签,未登记效果测试,结构归类,6,0
 Bands with other,机制／效果条目,需重测,机制/执行分支复核,6,1
+Cost:PutCardToLibFromGrave,费用类型,未登记效果测试,机制/执行分支复核,6,0
 Impending,机制／效果条目,未登记效果测试,机制/执行分支复核,6,0
 Offering,机制／效果条目,需重测,机制/执行分支复核,6,3
+Parameter:AddStaticAbilities,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:AdditionalDesc,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:AddsKeywords,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:AddsKeywordsValid,脚本参数,未登记效果测试,结构归类,6,0
@@ -1292,35 +1307,37 @@ Parameter:ManaType,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:Metalcraft,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:Move,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:Names,脚本参数,未登记效果测试,结构归类,6,0
+Parameter:Pawprint,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:RandomCopied,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:RememberNewCard,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:RememberNumber,脚本参数,未登记效果测试,结构归类,6,0
-Parameter:RemoveSubTypes,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:SetName,脚本参数,未登记效果测试,结构归类,6,0
+Parameter:Threshold,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:TopCardOfLibraryIs,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:TriggeredDefendingPlayer,脚本参数,未登记效果测试,结构归类,6,0
 Parameter:ValidActivator,脚本参数,未登记效果测试,结构归类,6,0
+Replacement:Destroy,替代事件,未登记效果测试,机制/执行分支复核,6,0
 Ripple,机制／效果条目,未登记效果测试,机制/执行分支复核,6,0
+ScriptMode:AttackerBlockedByCreature,其他脚本模式,未登记效果测试,结构归类,6,0
 ScriptMode:ChangesController,其他脚本模式,未登记效果测试,结构归类,6,0
 ScriptMode:ChangesZoneAll,其他脚本模式,未登记效果测试,结构归类,6,0
 Static:UnspentMana,持续异能类型,未登记效果测试,机制/执行分支复核,6,0
 Trigger:ChangesController,触发事件,未登记效果测试,机制/执行分支复核,6,0
 Trigger:Proliferate,触发事件,未登记效果测试,机制/执行分支复核,6,0
-Trigger:SpellAbilityCast,触发事件,未登记效果测试,机制/执行分支复核,6,0
 Trigger:SpellCopy,触发事件,未登记效果测试,机制/执行分支复核,6,0
-Undaunted,机制／效果条目,未登记效果测试,机制/执行分支复核,6,0
 API:AssignGroup,引擎操作,需重测,机制/执行分支复核,5,3
 API:BecomesBlocked,引擎操作,需重测,机制/执行分支复核,5,2
 API:BlankLine,引擎操作,未登记效果测试,机制/执行分支复核,5,0
 API:ChooseDirection,引擎操作,未登记效果测试,机制/执行分支复核,5,0
 API:DrainMana,引擎操作,需重测,机制/执行分支复核,5,5
 AbilityLabel:Fateful hour,异能词／待核对文本标签,未登记效果测试,结构归类,5,0
+AbilityLabel:Federation,异能词／待核对文本标签,未登记效果测试,结构归类,5,0
 AbilityLabel:Formidable,异能词／待核对文本标签,未登记效果测试,结构归类,5,0
 AbilityLabel:Join forces,异能词／待核对文本标签,未登记效果测试,结构归类,5,0
 AbilityLabel:Secret council,异能词／待核对文本标签,未登记效果测试,结构归类,5,0
+AbilityLabel:Visit,异能词／待核对文本标签,未登记效果测试,结构归类,5,0
 AbilityLabel:Will of the Planeswalkers,异能词／待核对文本标签,未登记效果测试,结构归类,5,0
 Cost:BeholdExile,费用类型,需重测,机制/执行分支复核,5,2
-Cost:PutCardToLibFromGrave,费用类型,未登记效果测试,机制/执行分支复核,5,0
 Duration:UntilUnattached,持续期限,未登记效果测试,结构归类,5,0
 Epic,机制／效果条目,未登记效果测试,机制/执行分支复核,5,0
 Paradigm,机制／效果条目,未登记效果测试,机制/执行分支复核,5,0
@@ -1328,9 +1345,9 @@ Parameter:AIPhyrexianPayment,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:AITgtOwnCards,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:ActivationAfterBlockers,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:AddColors,脚本参数,未登记效果测试,结构归类,5,0
-Parameter:AddStaticAbilities,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:AttachedToPlayer,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:ChangeValidDesc,脚本参数,未登记效果测试,结构归类,5,0
+Parameter:ChosenCard,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:ChosenSVar,脚本参数,需重测,结构归类,5,2
 Parameter:ConditionManaNotSpent,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:ConditionPresent2,脚本参数,未登记效果测试,结构归类,5,0
@@ -1342,6 +1359,7 @@ Parameter:ExileWithCounters,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:FirstCardInDrawStep,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:FlipUntilYouLose,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:ForReveal,脚本参数,未登记效果测试,结构归类,5,0
+Parameter:ForgetDefined,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:GainsValidAbilities,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:IgnoreGeneric,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:ImprintPlayed,脚本参数,未登记效果测试,结构归类,5,0
@@ -1349,11 +1367,12 @@ Parameter:ManaNotSpent,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:MaxBlockers,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:MayPlayWithFlash,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:MayShuffle,脚本参数,未登记效果测试,结构归类,5,0
+Parameter:Multiplier,脚本参数,未登记效果测试,结构归类,5,0
+Parameter:NoPutDesc,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:OptionQuestion,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:OptionalAbilityPrompt,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:OtherSVar,脚本参数,需重测,结构归类,5,2
 Parameter:Paid,脚本参数,未登记效果测试,结构归类,5,0
-Parameter:Pawprint,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:PlayerCountRememberedController,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:PrimaryPrompt,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:RandomNum,脚本参数,未登记效果测试,结构归类,5,0
@@ -1363,18 +1382,18 @@ Parameter:RepeatCompare,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:RepeatTypesFrom,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:SacEachValid,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:SpellbookName,脚本参数,未登记效果测试,结构归类,5,0
+Parameter:StickerKind,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:TailsSubAbility,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:TargetRestriction,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:TargetingPlayerControls,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:TargetsWithSameCardType,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:TargetsWithSharedCardType,脚本参数,未登记效果测试,结构归类,5,0
-Parameter:Threshold,脚本参数,未登记效果测试,结构归类,5,0
+Parameter:Twice,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:ValidEntity,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:VoteCard,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:WontPhaseInNormal,脚本参数,未登记效果测试,结构归类,5,0
 Parameter:XMin,脚本参数,未登记效果测试,结构归类,5,0
 Replacement:BeginTurn,替代事件,未登记效果测试,机制/执行分支复核,5,0
-Replacement:Destroy,替代事件,未登记效果测试,机制/执行分支复核,5,0
 Replacement:GameWin,替代事件,未登记效果测试,机制/执行分支复核,5,0
 Replacement:LoseMana,替代事件,未登记效果测试,机制/执行分支复核,5,0
 ScriptMode:AssignCombatDamageAsUnblocked,其他脚本模式,未登记效果测试,结构归类,5,0
@@ -1398,7 +1417,6 @@ API:LookAt,引擎操作,需重测,机制/执行分支复核,4,5
 API:UnlockDoor,引擎操作,需重测,机制/执行分支复核,4,1
 AbilityLabel:Spell mastery,异能词／待核对文本标签,未登记效果测试,结构归类,4,0
 AbilityLabel:Sweep,异能词／待核对文本标签,未登记效果测试,结构归类,4,0
-AbilityLabel:Visit,异能词／待核对文本标签,未登记效果测试,结构归类,4,0
 Cost:ExileFromStack,费用类型,需重测,机制/执行分支复核,4,4
 Cost:PutCardToLibFromHand,费用类型,未登记效果测试,机制/执行分支复核,4,0
 Cost:RevealChosen,费用类型,需重测,机制/执行分支复核,4,4
@@ -1408,7 +1426,6 @@ Parameter:AddsKeywordsUntil,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:AttachAfter,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:Blessing,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ChoiceTitleAppend,脚本参数,未登记效果测试,结构归类,4,0
-Parameter:ChosenCard,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ClearChosenType,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ConditionActivationLimit,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ConditionLifeAmount,脚本参数,未登记效果测试,结构归类,4,0
@@ -1423,18 +1440,16 @@ Parameter:ExtraPhaseDelayedTrigger,脚本参数,未登记效果测试,结构归�
 Parameter:ExtraPhaseDelayedTriggerExcute,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ExtraTurn,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:FirstAttack,脚本参数,未登记效果测试,结构归类,4,0
-Parameter:ForgetDefined,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ForgetRemembered,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:HasXManaCost,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:IgnoreEffectCost,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ImprintMade,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:MaxControlled,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:MaxFromEffect,脚本参数,未登记效果测试,结构归类,4,0
-Parameter:Multiplier,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:NeverCastIfLifeBelow,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:NewCounterAmount,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:NextRoom,脚本参数,未登记效果测试,结构归类,4,0
-Parameter:NoPutDesc,脚本参数,未登记效果测试,结构归类,4,0
+Parameter:Note,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:OptionalFoundMove,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:OrString,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:RegenerationAbility,脚本参数,未登记效果测试,结构归类,4,0
@@ -1449,12 +1464,14 @@ Parameter:RevealTitle,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:RoomName,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:SearchOwnLibrary,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:SpellTargeted,脚本参数,未登记效果测试,结构归类,4,0
+Parameter:Statics,脚本参数,未登记效果测试,结构归类,4,0
+Parameter:StrictAmount,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:TargetsWithSameCreatureType,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:Times,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:TokenBlocking,脚本参数,未登记效果测试,结构归类,4,0
+Parameter:TriggerObjectsCards,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:TriggeredBlocker,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:TriggeredCardController,脚本参数,未登记效果测试,结构归类,4,0
-Parameter:Twice,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:UnblockCreaturesBlockedOnlyBy,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:UseDifferenceBetweenRolls,脚本参数,未登记效果测试,结构归类,4,0
 Parameter:ValidAttachment,脚本参数,未登记效果测试,结构归类,4,0
@@ -1466,11 +1483,11 @@ Parameter:Won,脚本参数,未登记效果测试,结构归类,4,0
 Replacement:RollDice,替代事件,未登记效果测试,机制/执行分支复核,4,0
 Replacement:Transform,替代事件,未登记效果测试,机制/执行分支复核,4,0
 ScriptMode:AbilityCast,其他脚本模式,未登记效果测试,结构归类,4,0
-ScriptMode:AttackerBlockedByCreature,其他脚本模式,未登记效果测试,结构归类,4,0
 "ScriptMode:CantAttack,CantBlock,CantBeActivated",其他脚本模式,未登记效果测试,结构归类,4,0
 ScriptMode:CantChangeLife,其他脚本模式,未登记效果测试,结构归类,4,0
 ScriptMode:CantPhaseIn,其他脚本模式,未登记效果测试,结构归类,4,0
 ScriptMode:NumLoyaltyAct,其他脚本模式,未登记效果测试,结构归类,4,0
+ScriptMode:Panharmonicon,其他脚本模式,未登记效果测试,结构归类,4,0
 ScriptMode:SpellAbilityCast,其他脚本模式,未登记效果测试,结构归类,4,0
 Static:ActivateAbilityAsIfHaste,持续异能类型,未登记效果测试,机制/执行分支复核,4,0
 Static:AttackRequirement,持续异能类型,未登记效果测试,机制/执行分支复核,4,0
@@ -1491,6 +1508,7 @@ Trigger:Unattached,触发事件,未登记效果测试,机制/执行分支复核,
 API:BidLife,引擎操作,需重测,机制/执行分支复核,3,3
 API:Block,引擎操作,需重测,机制/执行分支复核,3,1
 API:ExchangeLifeVariant,引擎操作,需重测,机制/执行分支复核,3,3
+API:HealDamage,引擎操作,需重测,机制/执行分支复核,3,2
 API:Regeneration,引擎操作,需重测,机制/执行分支复核,3,5
 API:ReverseTurnOrder,引擎操作,未登记效果测试,机制/执行分支复核,3,0
 API:Subgame,引擎操作,未登记效果测试,机制/执行分支复核,3,0
@@ -1508,6 +1526,7 @@ Parameter:AIXMax,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:AdditionalOptionalVote,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:AddsNoCounter,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:AllTargeted,脚本参数,未登记效果测试,结构归类,3,0
+Parameter:AllowRepeats,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:AmountFromVotes,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:BidSubAbility,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:BoonAmount,脚本参数,未登记效果测试,结构归类,3,0
@@ -1523,6 +1542,7 @@ Parameter:ConniveNum,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:CounterNumPerDefined,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:DefenderNotNearestToYouInChosenDirection,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:DefinedAssembler,脚本参数,未登记效果测试,结构归类,3,0
+Parameter:DefinedExiler,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:DefinedPiles,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:DefinedTarget,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:Destroy,脚本参数,未登记效果测试,结构归类,3,0
@@ -1541,7 +1561,6 @@ Parameter:ManaSpent,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:MayPlayText,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:MinLimit,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:MinTotalCMC,脚本参数,未登记效果测试,结构归类,3,0
-Parameter:Note,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:OnlySorcerySpeed,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:OppHasCreatureInPlay,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:OptionalPrompt,脚本参数,未登记效果测试,结构归类,3,0
@@ -1550,26 +1569,25 @@ Parameter:PlayerCount,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:PlayerCountDefinedRegistered,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:PlayerCountOther,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:PresentCompare2,脚本参数,未登记效果测试,结构归类,3,0
-Parameter:QuasiLibrarySearch,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:RandomKeyword,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:Redistribute,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:Regeneration,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:RememberCopies,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:RememberEach,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:RememberPlayers,脚本参数,未登记效果测试,结构归类,3,0
-Parameter:RememberSearched,脚本参数,未登记效果测试,结构归类,3,0
+Parameter:RememberSearcher,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:RemoveConditionSVar,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:ReplaceAmount,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:ReplaceColor,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:ReplaceMana,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:ReplacedSource,脚本参数,未登记效果测试,结构归类,3,0
-Parameter:Searched,脚本参数,未登记效果测试,结构归类,3,0
-Parameter:StrictAmount,脚本参数,未登记效果测试,结构归类,3,0
+Parameter:RevealedCards,脚本参数,未登记效果测试,结构归类,3,0
+Parameter:RolledToVisitAttractions,脚本参数,未登记效果测试,结构归类,3,0
+Parameter:SameNameAsEach,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:Tapper,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:TapperController,脚本参数,未登记效果测试,结构归类,3,0
-Parameter:TargetsWithDifferentCMC,脚本参数,未登记效果测试,结构归类,3,0
+Parameter:ToVisitYourAttractions,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:TokenCard,脚本参数,未登记效果测试,结构归类,3,0
-Parameter:TriggerObjectsCards,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:TriggeredCounterMap,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:TriggeredSource,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:TwoColors,脚本参数,未登记效果测试,结构归类,3,0
@@ -1579,8 +1597,9 @@ Parameter:WithCounters,脚本参数,未登记效果测试,结构归类,3,0
 Parameter:WithDifferentPowers,脚本参数,需重测,结构归类,3,1
 Parameter:WithTotalPower,脚本参数,需重测,结构归类,3,1
 Replacement:Attached,替代事件,未登记效果测试,机制/执行分支复核,3,0
+ScriptMode:AttackerBlocked,其他脚本模式,未登记效果测试,结构归类,3,0
+ScriptMode:ManaConvert,其他脚本模式,未登记效果测试,结构归类,3,0
 ScriptMode:NoCleanupDamage,其他脚本模式,未登记效果测试,结构归类,3,0
-ScriptMode:Panharmonicon,其他脚本模式,未登记效果测试,结构归类,3,0
 ScriptMode:Sacrificed,其他脚本模式,未登记效果测试,结构归类,3,0
 Static:Activations,持续异能类型,未登记效果测试,机制/执行分支复核,3,0
 Static:CanAttackIfHaste,持续异能类型,未登记效果测试,机制/执行分支复核,3,0
@@ -1589,6 +1608,7 @@ Static:CantPayLife,持续异能类型,未登记效果测试,机制/执行分支�
 Static:IgnoreHexproof,持续异能类型,未登记效果测试,机制/执行分支复核,3,0
 Static:ManaRestriction,持续异能类型,未登记效果测试,机制/执行分支复核,3,0
 Static:MustTarget,持续异能类型,未登记效果测试,机制/执行分支复核,3,0
+Static:NumLoyaltyAct,持续异能类型,未登记效果测试,机制/执行分支复核,3,0
 Trigger:AttackerBlockedOnce,触发事件,未登记效果测试,机制/执行分支复核,3,0
 Trigger:ConjureAll,触发事件,未登记效果测试,机制/执行分支复核,3,0
 Trigger:Connives,触发事件,未登记效果测试,机制/执行分支复核,3,0
@@ -1605,11 +1625,11 @@ Trigger:Vote,触发事件,未登记效果测试,机制/执行分支复核,3,0
 API:ActivateAbility,引擎操作,未登记效果测试,机制/执行分支复核,2,0
 API:ChangeSpeed,引擎操作,需重测,机制/执行分支复核,2,6
 API:ChangeX,引擎操作,需重测,机制/执行分支复核,2,4
+API:EndCombatPhase,引擎操作,需重测,机制/执行分支复核,2,11
 API:ExchangePower,引擎操作,需重测,机制/执行分支复核,2,1
 API:ExchangeTextBox,引擎操作,需重测,机制/执行分支复核,2,1
 API:FlipOntoBattlefield,引擎操作,需重测,机制/执行分支复核,2,15
 API:GameDrawn,引擎操作,未登记效果测试,机制/执行分支复核,2,0
-API:HealDamage,引擎操作,需重测,机制/执行分支复核,2,2
 API:LosePerpetual,引擎操作,未登记效果测试,机制/执行分支复核,2,0
 API:RemoveFromMatch,引擎操作,需重测,机制/执行分支复核,2,2
 API:ReorderZone,引擎操作,需重测,机制/执行分支复核,2,1
@@ -1622,7 +1642,6 @@ AbilityLabel:Body Thief,异能词／待核对文本标签,未登记效果测试,
 AbilityLabel:Cure Wounds,异能词／待核对文本标签,未登记效果测试,结构归类,2,0
 AbilityLabel:Dispel Magic,异能词／待核对文本标签,未登记效果测试,结构归类,2,0
 AbilityLabel:Fear Ray,异能词／待核对文本标签,未登记效果测试,结构归类,2,0
-AbilityLabel:Federation,异能词／待核对文本标签,未登记效果测试,结构归类,2,0
 AbilityLabel:Fight the Current,异能词／待核对文本标签,未登记效果测试,结构归类,2,0
 AbilityLabel:Find a Crossing,异能词／待核对文本标签,未登记效果测试,结构归类,2,0
 AbilityLabel:Gentle Repose,异能词／待核对文本标签,未登记效果测试,结构归类,2,0
@@ -1642,7 +1661,6 @@ Parameter:APlayerHasMoreLifeThanEachOther,脚本参数,未登记效果测试,结
 Parameter:Additional,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:AdditionalActivationZone,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:AllCards,脚本参数,未登记效果测试,结构归类,2,0
-Parameter:AllowRepeats,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:AnnounceMax,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:AnySupportedCard,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:AtEOTCondition,脚本参数,未登记效果测试,结构归类,2,0
@@ -1662,7 +1680,6 @@ Parameter:Convoked,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:CounterTypePerDefined,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:DamageDesc,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:DefinedContraption,脚本参数,未登记效果测试,结构归类,2,0
-Parameter:DefinedExiler,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:DestZone2Optional,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:DestroyPermanent,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:DividedRandomly,脚本参数,未登记效果测试,结构归类,2,0
@@ -1673,6 +1690,7 @@ Parameter:ExcludedOrigins,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:Filter,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:FirstTimeCrewed,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:FirstUpkeepThisGame,脚本参数,未登记效果测试,结构归类,2,0
+Parameter:ForceReveal,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:Foretold,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:FromBottom,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:FromDesc,脚本参数,未登记效果测试,结构归类,2,0
@@ -1686,6 +1704,7 @@ Parameter:Log,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:ManaAbility,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:MaxControlledGlobally,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:MaxTotalTargetPower,脚本参数,未登记效果测试,结构归类,2,0
+Parameter:MostPrevalentInDefinedZone,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:MustHaveInHand,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:Natural,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:NextTurnForEachPlayer,脚本参数,未登记效果测试,结构归类,2,0
@@ -1695,7 +1714,7 @@ Parameter:OptionPrompt,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:OrOtherConditionSVarCompare,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:OrderDuplicates,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:PlayReduceCost,脚本参数,未登记效果测试,结构归类,2,0
-Parameter:PlayerCountNonActive,脚本参数,未登记效果测试,结构归类,2,0
+Parameter:PlayerCountDefinedNonTriggeredPlayer,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:PresentPlayer2,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:PresentZone2,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:RandomChange,脚本参数,未登记效果测试,结构归类,2,0
@@ -1716,7 +1735,6 @@ Parameter:RemoveNonManaAbilities,脚本参数,未登记效果测试,结构归类
 Parameter:RemovePhase,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:ReplaceGraveyardValid,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:ReplacedCardLKI,脚本参数,未登记效果测试,结构归类,2,0
-Parameter:RolledToVisitAttractions,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:SecondaryType,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:SetChosenPlayer,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:SetLoyalty,脚本参数,未登记效果测试,结构归类,2,0
@@ -1735,6 +1753,7 @@ Parameter:TargetRelativeToSource,脚本参数,未登记效果测试,结构归类
 Parameter:TargetedByTarget,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:TargetedObjectsDistinct,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:TargetsWithControllerProperty,脚本参数,未登记效果测试,结构归类,2,0
+Parameter:TargetsWithDifferentCMC,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:TargetsWithDifferentNames,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:TargetsWithRelatedProperty,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:TargetsWithSharedTypes,脚本参数,未登记效果测试,结构归类,2,0
@@ -1756,6 +1775,7 @@ Parameter:ValidDestination,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:ValidExplorer,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:ValidMessage,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:ValidSides,脚本参数,未登记效果测试,结构归类,2,0
+Parameter:VarKey,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:VotePlayer,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:WhileKeyword,脚本参数,未登记效果测试,结构归类,2,0
 Parameter:WithCounter,脚本参数,未登记效果测试,结构归类,2,0
@@ -1771,7 +1791,6 @@ Replacement:Planeswalk,替代事件,未登记效果测试,机制/执行分支复
 Replacement:RemoveCounter,替代事件,未登记效果测试,机制/执行分支复核,2,0
 Replacement:Scry,替代事件,未登记效果测试,机制/执行分支复核,2,0
 ScriptMode:AlternativeCost,其他脚本模式,未登记效果测试,结构归类,2,0
-ScriptMode:AttackerBlocked,其他脚本模式,未登记效果测试,结构归类,2,0
 ScriptMode:AttackersDeclaredOneTarget,其他脚本模式,未登记效果测试,结构归类,2,0
 ScriptMode:CantBlockUnless,其他脚本模式,未登记效果测试,结构归类,2,0
 ScriptMode:CantLoseLife,其他脚本模式,未登记效果测试,结构归类,2,0
@@ -1789,10 +1808,13 @@ ScriptMode:UntapOtherPlayer,其他脚本模式,未登记效果测试,结构归�
 ScriptMode:YouChoose,其他脚本模式,未登记效果测试,结构归类,2,0
 Set in Motion,机制／效果条目,未登记效果测试,机制/执行分支复核,2,0
 "Static:CantAttack,CantBlock,CantCrew,CantBeActivated",持续异能类型,未登记效果测试,机制/执行分支复核,2,0
+Static:CantBeBeamedUp,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
 Static:CantPhaseIn,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
+Static:CombatDamageNegatePower,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
 "Static:Continuous,CantAttack,CantBlock,CantBeActivated",持续异能类型,未登记效果测试,机制/执行分支复核,2,0
 Static:CountersRemain,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
-Static:NumLoyaltyAct,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
+Static:DrawFromBottom,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
+Static:ForetellAnyTurn,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
 Static:PlayerMustAttack,持续异能类型,未登记效果测试,机制/执行分支复核,2,0
 Trigger:AbilityResolves,触发事件,未登记效果测试,机制/执行分支复核,2,0
 Trigger:BecomeRenowned,触发事件,未登记效果测试,机制/执行分支复核,2,0
@@ -1801,7 +1823,6 @@ Trigger:CollectEvidence,触发事件,未登记效果测试,机制/执行分支�
 Trigger:CounterTypeAddedAll,触发事件,未登记效果测试,机制/执行分支复核,2,0
 Trigger:Discover,触发事件,未登记效果测试,机制/执行分支复核,2,0
 Trigger:Evolved,触发事件,未登记效果测试,机制/执行分支复核,2,0
-Trigger:FacesDilemma,触发事件,未登记效果测试,机制/执行分支复核,2,0
 Trigger:Investigated,触发事件,未登记效果测试,机制/执行分支复核,2,0
 Trigger:LifeLostAll,触发事件,未登记效果测试,机制/执行分支复核,2,0
 Trigger:Milled,触发事件,未登记效果测试,机制/执行分支复核,2,0
@@ -1814,7 +1835,6 @@ API:AdvanceCrank,引擎操作,需重测,机制/执行分支复核,1,4
 API:Camouflage,引擎操作,未登记效果测试,机制/执行分支复核,1,0
 API:ChooseSector,引擎操作,未登记效果测试,机制/执行分支复核,1,0
 API:ClaimThePrize,引擎操作,未登记效果测试,机制/执行分支复核,1,0
-API:EndCombatPhase,引擎操作,需重测,机制/执行分支复核,1,11
 API:ExchangeControlVariant,引擎操作,需重测,机制/执行分支复核,1,3
 API:ExchangeZone,引擎操作,未登记效果测试,机制/执行分支复核,1,0
 API:MultiplePiles,引擎操作,需重测,机制/执行分支复核,1,3
@@ -1824,6 +1844,7 @@ API:RestartGame,引擎操作,需重测,机制/执行分支复核,1,2
 API:RollPlanarDice,引擎操作,未登记效果测试,机制/执行分支复核,1,0
 API:RunChaos,引擎操作,未登记效果测试,机制/执行分支复核,1,0
 AbilityLabel:AV Bead,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Abandon Ship,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Aberrant Tinkering,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Ability,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Acid Breath,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -1835,6 +1856,7 @@ AbilityLabel:Aim For the Cursed Amulet,异能词／待核对文本标签,未登�
 AbilityLabel:Aim For the Wyvern,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Allies,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Allure of Slaanesh,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Alter the Past,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Ambitious,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Animal May-Ham,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Animate Chains,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -1850,9 +1872,11 @@ AbilityLabel:Bad Breath,异能词／待核对文本标签,未登记效果测试,
 AbilityLabel:Bad Wolf,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Bardic Inspiration,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Battle Cannon,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Battle Stations,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Beacon of Hope,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Bear Form,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Befriend Them,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Begin Negotiations,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Benediction of the Omnissiah,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Berserk,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Berzerker,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -1897,8 +1921,10 @@ AbilityLabel:Charge Them,异能词／待核对文本标签,未登记效果测试
 AbilityLabel:Check Map,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Cheer,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Children of the Cult,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Cloaking Device,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Cold Breath,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Cold Snap,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Come in Peace,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Command Protocols,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Command Section,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Communication Bead,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -1912,6 +1938,7 @@ AbilityLabel:Corrupted Metalcraft,异能词／待核对文本标签,未登记效
 AbilityLabel:Coruscating Flames,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Cosmic Awareness,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Cosmo Memory,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Covercast,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Crash Land,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Crash Landing,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Create Undead,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2025,6 +2052,8 @@ AbilityLabel:Grant an Advantage,异能词／待核对文本标签,未登记效�
 AbilityLabel:Grav-cannon,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Gungnir,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Gust of Wind,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Hail,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Hailing Frequencies,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Hall of Sorrow,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Harbinger of Despair,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Healing Tears,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2045,6 +2074,8 @@ AbilityLabel:Hunters for Hire,异能词／待核对文本标签,未登记效果�
 AbilityLabel:Hyperfang Round,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Hyperphase Threshers,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Hypertoxic Miasma,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:I Am Klingon,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:I Am Starfleet,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Ice,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Immune,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Impossible Girl,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2068,6 +2099,7 @@ AbilityLabel:Jenova Cells,异能词／待核对文本标签,未登记效果测�
 AbilityLabel:Journey On,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Judgment Bolt,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Jump Kick,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Kal-if-fee,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Keen Senses,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Keen Sight,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Kerplunk,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2119,6 +2151,7 @@ AbilityLabel:Mold Earth,异能词／待核对文本标签,未登记效果测试,
 AbilityLabel:Molting Exoskeleton,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Mug,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Multi-threat Eliminator,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Multivector Assault Mode,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:My First Friend,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:My Will Be Done,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Mystic Arcanum,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2129,9 +2162,12 @@ AbilityLabel:Negative Energy Cone,异能词／待核对文本标签,未登记效
 AbilityLabel:Net,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Neurotraumal Rod,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:No Mercy,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Obliterate the Transwarp Network,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Oblivion,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Observe,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Of the Obsidian Order,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:One for My Baby,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Open a Channel,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Pact Boon,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Pain,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Parallel Universe,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2145,12 +2181,15 @@ AbilityLabel:Phaeron,异能词／待核对文本标签,未登记效果测试,结
 AbilityLabel:Phalanx Commander,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Pheromone Trail,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Photographic Reflexes,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Picard Maneuver,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Pick a Perk,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Pizza,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Plasma Incinerator,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Play Games,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Poison Breath,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Polymorphine,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Power to Engines,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Power to Life Support,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Praesidium Protectiva,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Praise Him,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Pray,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2182,11 +2221,14 @@ AbilityLabel:Reckless Behavior,异能词／待核对文本标签,未登记效果
 AbilityLabel:Red-Eye,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Rejuvenation,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Release Juno,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Remain Fused,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Repair,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Repair Barge,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Repair the Timeline,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Reveal,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Revelation,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Reverberating Summons,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Rewrite the Past,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Rising Flames,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Rites of Banishment,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Rogue Trader,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2212,8 +2254,10 @@ AbilityLabel:Selfie Shot,异能词／待核对文本标签,未登记效果测试
 AbilityLabel:Sell Contraband,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Sensational Save,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Sense the Good,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Sensors,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Set Off Traps,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Share Intelligence,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Shoot to Kill,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Shooting Star,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Shoryuken,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Shrieking Gargoyles,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2257,7 +2301,6 @@ AbilityLabel:Stew,异能词／待核对文本标签,未登记效果测试,结构
 AbilityLabel:Still Point in Time,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Stimpak,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Stowage,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
-AbilityLabel:Strange new worlds,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Strategic Coordinator,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Street Justice,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Strike a Deal,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2267,6 +2310,7 @@ AbilityLabel:Summon,异能词／待核对文本标签,未登记效果测试,结�
 AbilityLabel:Sumo Spirit,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Super Nova,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Suppressing Fire,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Surgical Separation,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Survey the Realm,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Suspended Animation,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Symphony of Pain,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2306,6 +2350,7 @@ AbilityLabel:Trace Aether,异能词／待核对文本标签,未登记效果测�
 AbilityLabel:Tragic Backstory,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Trance,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Transdimensional Scout,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
+AbilityLabel:Transport,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Treasure Hunter,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Trick Arrows,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 AbilityLabel:Triple,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
@@ -2348,7 +2393,6 @@ AbilityLabel:Zantetsuken,异能词／待核对文本标签,未登记效果测试
 AbilityLabel:then faces a villainous choice,异能词／待核对文本标签,未登记效果测试,结构归类,1,0
 Absorb,机制／效果条目,未登记效果测试,机制/执行分支复核,1,0
 Aura swap,机制／效果条目,未登记效果测试,机制/执行分支复核,1,0
-Beam me up,机制／效果条目,未登记效果测试,机制/执行分支复核,1,0
 ClaimThePrize,机制／效果条目,需重测,机制/执行分支复核,1,2
 Cost:ChooseCard,费用类型,未登记效果测试,机制/执行分支复核,1,0
 Cost:ExileCtrlOrGrave,费用类型,未登记效果测试,机制/执行分支复核,1,0
@@ -2455,6 +2499,7 @@ Parameter:Embalm,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:Emerged,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:EnduringStory,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ExcessDamageCondition,脚本参数,未登记效果测试,结构归类,1,0
+Parameter:ExcludeColorsFrom,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ExcludeZone,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ExileOnLost,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ExiledCards,脚本参数,未登记效果测试,结构归类,1,0
@@ -2467,12 +2512,13 @@ Parameter:ForEachColorPair,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ForEachPlayer,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ForEachShard,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ForbiddenNewTypes,脚本参数,未登记效果测试,结构归类,1,0
-Parameter:ForceReveal,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ForetoldCost,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:FoundSearchingLibrary,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:FromDraftNotes,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:GainTextAbilities,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:GainTextOf,脚本参数,未登记效果测试,结构归类,1,0
+Parameter:GainsStickerAbilitiesOf,脚本参数,未登记效果测试,结构归类,1,0
+Parameter:GainsStickerAbilitiesOfDefined,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:GameStage,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:GuessCorrect,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:GuessWrong,脚本参数,未登记效果测试,结构归类,1,0
@@ -2487,6 +2533,7 @@ Parameter:IncludeAllComponentCards,脚本参数,未登记效果测试,结构归�
 Parameter:IncludeSideboard,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:IncludeSpellsOnStack,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:InvertValidCause,脚本参数,未登记效果测试,结构归类,1,0
+Parameter:InvertValidSA,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:InvertValidSource,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:KeepName,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:KeepRemembered,脚本参数,未登记效果测试,结构归类,1,0
@@ -2503,10 +2550,10 @@ Parameter:MatchedAbility,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:MaxNum,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:MaxRevealed,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:MaxRollsResults,脚本参数,未登记效果测试,结构归类,1,0
+Parameter:MaxTickets,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:MayPlaySnowIgnoreColor,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:MinCreaturesBelowThreshold,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:Monarch,脚本参数,未登记效果测试,结构归类,1,0
-Parameter:MostPrevalentInDefinedZone,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NeverCastIfLifeAbove,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NewState,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NewTime,脚本参数,未登记效果测试,结构归类,1,0
@@ -2517,6 +2564,7 @@ Parameter:NoRedirection,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NoRegenValid,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NoRepetition,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NoSchemes,脚本参数,未登记效果测试,结构归类,1,0
+Parameter:NoTicketCost,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NonZero,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NoneFoundDestination,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:NoneFoundLibraryPosition,脚本参数,未登记效果测试,结构归类,1,0
@@ -2538,7 +2586,6 @@ Parameter:OriginalHost,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:OtherBidder,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:Piles,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:PlayRaiseCost,脚本参数,未登记效果测试,结构归类,1,0
-Parameter:PlayerCountDefinedActivePlayer,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:PlayerCountDefinedNonTriggeredTarget,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:PlayerCountDefinedRememberedOwner,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:PlayerCountDefinedTriggeredAttackedTargetAndYou,脚本参数,未登记效果测试,结构归类,1,0
@@ -2632,7 +2679,6 @@ Parameter:TargetsWithEqualToughness,脚本参数,未登记效果测试,结构归
 Parameter:TargetsWithoutSameCreatureType,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:Teamwork,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ToBottom,脚本参数,未登记效果测试,结构归类,1,0
-Parameter:ToVisitYourAttractions,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:TransferActivator,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:TriggerCountMax,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:TriggerObjectsSources,脚本参数,未登记效果测试,结构归类,1,0
@@ -2672,14 +2718,15 @@ Parameter:ValidRoll,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ValidSaddled,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ValidTrigger,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:ValidTurned,脚本参数,未登记效果测试,结构归类,1,0
-Parameter:VarKey,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:WithCountersPlacer,脚本参数,未登记效果测试,结构归类,1,0
+Parameter:WithDifferentManaValues,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:WithDifferentNames,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:WithNotedCounters,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:WithTotalCardTypes,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:XAlternative,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:Zone1,脚本参数,未登记效果测试,结构归类,1,0
 Parameter:Zone2,脚本参数,未登记效果测试,结构归类,1,0
+Prismatic,机制／效果条目,未登记效果测试,机制/执行分支复核,1,0
 Reflect,机制／效果条目,未登记效果测试,机制/执行分支复核,1,0
 Replacement:AssembleContraption,替代事件,未登记效果测试,机制/执行分支复核,1,0
 Replacement:Cascade,替代事件,未登记效果测试,机制/执行分支复核,1,0
@@ -2717,6 +2764,7 @@ ScriptMode:RevealTgtChoose,其他脚本模式,未登记效果测试,结构归类
 ScriptMode:RolledDieOnce,其他脚本模式,未登记效果测试,结构归类,1,0
 ScriptMode:SacrificedOnce,其他脚本模式,未登记效果测试,结构归类,1,0
 ScriptMode:Shuffled,其他脚本模式,未登记效果测试,结构归类,1,0
+ScriptMode:SpellCastOrCopy,其他脚本模式,未登记效果测试,结构归类,1,0
 ScriptMode:TurnBegin,其他脚本模式,未登记效果测试,结构归类,1,0
 ScriptMode:Unspecialize,其他脚本模式,未登记效果测试,结构归类,1,0
 ScriptMode:UnspentMana,其他脚本模式,未登记效果测试,结构归类,1,0
@@ -2726,7 +2774,6 @@ Static:BlockTapped,持续异能类型,未登记效果测试,机制/执行分支�
 Static:CanBlockIfReach,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 "Static:CantAttack,CantBlock,CantCrew",持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 "Static:CantAttack,CantBlock,CantTransform",持续异能类型,未登记效果测试,机制/执行分支复核,1,0
-Static:CantBeBeamedUp,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 Static:CantBeSuspected,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 Static:CantChangeDayTime,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 Static:CantChangeLife,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
@@ -2736,7 +2783,6 @@ Static:CantGainControl,持续异能类型,未登记效果测试,机制/执行分
 Static:CantTransform,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 Static:CantVenture,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 Static:ColorlessDamageSource,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
-Static:CombatDamageNegatePower,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 "Static:Continuous,CantPlayLand,CantBeCast",持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 Static:Devotion,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
 Static:FlipCoinDoubler,持续异能类型,未登记效果测试,机制/执行分支复核,1,0
@@ -2816,6 +2862,9 @@ Cost:Sacrifice,费用类型,需重测,机制/执行分支复核,0,3
 Cost:Teamwork,费用类型,未登记效果测试,机制/执行分支复核,0,0
 Create,机制／效果条目,未登记效果测试,机制/执行分支复核,0,0
 Daybound and Nightbound,机制／效果条目,未登记效果测试,机制/执行分支复核,0,0
+Descend 20,机制／效果条目,未登记效果测试,机制/执行分支复核,0,0
+Devour 3,机制／效果条目,未登记效果测试,机制/执行分支复核,0,0
+Dive,机制／效果条目,未登记效果测试,机制/执行分支复核,0,0
 Double,机制／效果条目,未登记效果测试,机制/执行分支复核,0,0
 Emblems,机制／效果条目,需重测,机制/执行分支复核,0,1
 Empower Jace,机制／效果条目,未登记效果测试,机制/执行分支复核,0,0

@@ -1,0 +1,80 @@
+--- a/src/interact.rs
++++ b/src/interact.rs
+@@ -517,6 +517,48 @@
+         self.pending_triggers.clear();
+         if !self.begin_opening_hand_actions() {
+             self.start_first_turn();
++        }
++    }
++
++    // A player can leave before declaring, after a declaration, or while
++    // another player is selecting cards for a London mulligan. No default
++    // answer can restore cards that left the game with their owner.
++    pub(crate) fn remove_lost_opening_seats(&mut self) {
++        use crate::decision::Purpose;
++        let live = self.alive();
++        if live.is_empty() { return; }
++
++        if !live.contains(&self.first_player) {
++            self.first_player = self.next_in_turn_order(self.first_player);
++            self.active = self.first_player;
++            for player in self.turn_team() {
++                self.note_turn_began(player);
++            }
++        }
++        self.kw.companion_queue.retain(|p| live.contains(p));
++        self.kw.opening_queue.retain(|p| live.contains(p));
++        self.kw.opening_pending.retain(|(_, p, _)| live.contains(p));
++        if let Some(st) = self.mulligan.as_mut() {
++            st.queue.retain(|p| live.contains(p));
++            st.declared.retain(|(p, _, _)| live.contains(p));
++            st.taken.retain(|p, _| live.contains(p));
++            st.bottomed = st.bottomed.filter(|p| live.contains(p));
++        }
++
++        match self.awaiting.as_ref() {
++            Some(Decision::Mulligan { .. }) => {
++                // Recompute the public declarations even if the current
++                // player is still here. Apply surviving choices exactly once.
++                self.awaiting = None;
++                if !self.ask_next_mulligan() {
++                    self.after_mulligans();
++                }
++            }
++            Some(Decision::PickCards { player, purpose: Purpose::Companion, .. })
++                if !live.contains(player) => self.answer_companion(*player, Vec::new()),
++            Some(Decision::PickCards { player, purpose: Purpose::OpeningHand, .. })
++                if !live.contains(player) => self.answer_opening_hand(*player, Vec::new()),
++            _ => {}
+         }
+     }
+ }
+--- a/src/sba.rs
++++ b/src/sba.rs
+@@ -247,5 +247,8 @@
+             self.priority = Some(self.next_in_turn_order(p));
+             self.passes = 0;
+         }
++        if self.kw.dealing {
++            self.remove_lost_opening_seats();
++        }
+     }
+ }
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -99,6 +99,7 @@
+         if ante {
+             for p in 0..self.players.len() {
+                 let p = PlayerId(p as u8);
++                if self.player(p).lost { continue; }
+                 let n = (self.conspiracy_opening_count(p, opening_hand) + self.hand_size_mod(p)).max(0);
+                 self.shuffle_for_opening_hand(p, n as usize);
+             }
+@@ -106,6 +107,7 @@
+         }
+         for p in 0..self.players.len() {
+             let p = PlayerId(p as u8);
++            if self.player(p).lost { continue; }
+             // 先锋化身改起手张数
+             let n = (self.conspiracy_opening_count(p, opening_hand) + self.hand_size_mod(p)).max(0);
+             if !ante {

@@ -16,11 +16,12 @@ Shader "MTGB/World Card"
   _UseVertexColor("Vector glyph colors",Float)=0
   _Contact("Compact contact shadow",Float)=0
   _FrameTint("Colored metal frame",Float)=0
-  _FrameFinish("Dark engraved frame",Float)=0
+  _FrameFinish("Frame finish (paper, metal, creature, permanent, land)",Float)=0
   _FrameWidth("Metal inner edge",Float)=0
   _FrameAspect("Metal aspect",Float)=1
   _FrameColorA("Frame left color",Color)=(1,1,1,1)
   _FrameColorB("Frame right color",Color)=(1,1,1,1)
+  _PrintedLabel("Printed caption ink",Color)=(1,1,1,1)
   _PaperSize("Printed frame size",Vector)=(1.04,1.12,0,0)
   _PaperHeader("Extended card header",Float)=0
   _FooterTrim("Inset footer finish",Float)=0
@@ -51,6 +52,7 @@ Shader "MTGB/World Card"
    TEXTURE2D(_NameTex); SAMPLER(sampler_NameTex);
    CBUFFER_START(UnityPerMaterial)
     float4 _Color,_UVRect,_ClipRect,_FrameColorA,_FrameColorB,_PaperSize,_NameUVRect,_ActionBounds,_ActionCorners,_StatBadgeSize,_SourceTexelSize;float _Shadow,_Radius,_CutCorner,_Bevel,_TopFade,_BottomFade,_MipBias,_ImageSharpness,_Brightness,_Contact,_FrameTint,_FrameWidth,_FrameAspect,_ActionHint,_StatBadge,_PaperHeader,_FooterTrim;
+    float4 _PrintedLabel;
     float _UseVertexColor,_FrameFinish;
     float _WoundMark;
     float _DeathDissolve;
@@ -124,6 +126,44 @@ Shader "MTGB/World Card"
    float PaperContour(float2 p,float2 halfSize,float radius){
     float2 q=abs(p)-halfSize+radius;
     return length(max(q,0))+min(max(q.x,q.y),0)-radius;
+   }
+   // Printed captions have gently bowed ends, shared by the name, type and P/T.
+   // Measurements are in card widths, with antialiasing in screen pixels.
+   float CaptionContour(float2 p,float2 h){
+    float bow=p.y/h.y;
+    return PaperContour(float2(abs(p.x)+.015*bow*bow,p.y),h,.012);
+   }
+   half4 PermanentFrame(float2 uv){
+    float2 size=_PaperSize.xy,p=(uv-.5)*size;
+    float top=(1-uv.y)*size.y, bottom=uv.y*size.y;
+    float header=_PaperSize.z,foot=_PaperSize.w;
+    float aa=max(.5*fwidth(p.x),.0005);
+    float outer=PaperContour(p,size*.5,.044);
+    float side=.5-abs(p.x);
+    float opening=min(side-.027,min(top-header,bottom-foot));
+    float alpha=(1-smoothstep(-aa,aa,outer))*(1-smoothstep(-aa,aa,opening))*_Color.a;
+    clip(alpha-.005);
+
+    const half3 key=half3(.007,.008,.011);
+    half3 rail=_FrameColorA.rgb;
+    if(_FrameFinish>3.5){
+     // Dual lands use separate edges and one neutral caption, never a spectrum.
+     half3 edge=p.x<0?_FrameColorA.rgb:_FrameColorB.rgb;
+     rail=lerp(_PrintedLabel.rgb*.48,edge,1-smoothstep(.024,.035,side));
+    }
+    float name=CaptionContour(float2(p.x,top-(header+.021)*.5),float2(.486,(header-.021)*.5));
+    float label=name;
+    if(_FrameFinish>2.5){
+     float typeBand=CaptionContour(float2(p.x,bottom-(foot+.021)*.5),float2(.486,(foot-.021)*.5));
+     label=min(name,typeBand);
+    }
+    float edgeDistance=max(outer+.006,opening+.005);
+    half3 paper=lerp(rail,key,smoothstep(-aa,aa,edgeDistance));
+    paper=lerp(paper,key,1-smoothstep(-aa,aa,label));
+    float bandY=top<header?1-(top-.021)/(header-.021):(bottom-.021)/(foot-.021);
+    half3 caption=_PrintedLabel.rgb*lerp(.88,1.05,saturate(bandY));
+    paper=lerp(paper,caption,1-smoothstep(-aa,aa,label+.0075));
+    return half4(paper*_Brightness,alpha);
    }
    half4 PrintedFrame(float2 uv){
     float2 size=max(_PaperSize.xy,float2(.1,.1)),p=(uv-.5)*size;
@@ -246,6 +286,16 @@ Shader "MTGB/World Card"
     return lerp(lerp(AshHash(i),AshHash(i+float2(1,0)),f.x),
                 lerp(AshHash(i+float2(0,1)),AshHash(i+1),f.x),f.y);
    }
+   half4 PrintedStats(float2 uv){
+    float2 size=max(_StatBadgeSize.xy,float2(.01,.01));
+    float plate=CaptionContour((uv-.5)*size,size*.5);
+    float width=max(.5*fwidth(plate),.0005);
+    half coverage=(1-smoothstep(-width,width,plate))*_Color.a;
+    clip(coverage-.005);
+    half3 caption=_PrintedLabel.rgb*lerp(.88,1.05,uv.y);
+    half3 ink=lerp(caption,half3(.007,.008,.011),smoothstep(-width,width,plate+.008));
+    return half4(ink*_Brightness,coverage);
+   }
    half4 StatBadge(float2 uv){
     // Work in card units so wide numbers keep the same edge thickness and
     // clipped corners. The defense shield leaves a shallow point below its text.
@@ -321,9 +371,37 @@ Shader "MTGB/World Card"
      clip(threshold-_DeathDissolve);
     }
     if(_ActionHint>.5)return ActionGlow(i.uv);
+    if(_UseVertexColor>1.5){
+     // The fixed-size printed area stays put when selection widens the rim.
+     float2 p=(i.uv-.5)*_PaperSize.xy;
+     float2 halfSize=.5*_PaperSize.zw;
+     float edge=-PaperContour(p,halfSize,.038);
+     float aa=max(.5*fwidth(edge),.0005);
+     if(_UseVertexColor>2.5){
+      // The printed overlay carries the colour. Keep the exposed cut edge
+      // neutral, including when an action outline widens the backing mesh.
+      half3 base=lerp(_Color.rgb,half3(.005,.005,.006),smoothstep(-aa,aa,edge));
+      return half4(lerp(.14*i.color.rgb,base,i.color.a)*_Brightness,_Color.a);
+     }
+     half3 tint=lerp(_FrameColorA.rgb,_FrameColorB.rgb,smoothstep(-.17,.17,p.x));
+     // Charcoal stock under both captions. Only the fine inset line carries
+     // the full hue, leaving a dark keyline outside it for the state outline.
+     float grain=PaperGrain(p*float2(42,62))-.5;
+     float light=.68+.37*i.uv.y-.18*p.x+.12*grain;
+     half3 paper=half3(.015,.015,.017)*light;
+     paper+=tint*(.009+.018*smoothstep(.24,.50,abs(p.x)));
+     half3 dye=lerp(tint,dot(tint,half3(.213,.715,.072)),.31);
+     float inlay=smoothstep(.004-aa,.004+aa,edge)-smoothstep(.018-aa,.018+aa,edge);
+     paper+=inlay*(half3(.018,.017,.015)+dye*.38)*light;
+     half3 front=lerp(_Color.rgb,paper,smoothstep(-aa,aa,edge));
+     half3 stock=lerp(i.color.rgb,front,i.color.a);
+     return half4(stock*_Brightness,_Color.a);
+    }
     if(_WoundMark>.5)return ToughnessClaws(i.uv);
+    if(_StatBadge>2.5 && _FrameFinish>1.5)return PrintedStats(i.uv);
     if(_StatBadge>.5)return StatBadge(i.uv);
     if(_FrameTint>1.5){
+     if(_FrameFinish>1.5)return PermanentFrame(i.uv);
      if(_FrameFinish>.5)return EngravedFrame(i.uv);
      return PrintedFrame(i.uv);
     }
@@ -333,6 +411,14 @@ Shader "MTGB/World Card"
     float aa=max(fwidth(d),.0005);
     float mask=1-smoothstep(-aa,aa,d);
     if(_Shadow>.5){
+     if(_Contact>2.5){
+      float2 p=(i.uv-.5)*(_PaperSize.xy+.46);
+      float d0=PaperContour(p+float2(.017,-.026),_PaperSize.xy*.5,.054);
+      float d1=PaperContour(p-float2(.014,-.018),_PaperSize.xy*.5,.074);
+      half contact=.54*(1-smoothstep(-.025,.060,d0));
+      half ambient=.44*(1-smoothstep(-.030,.185,d1));
+      return half4(.002,.003,.006,(contact+ambient*(1-contact))*_Color.a);
+     }
      float2 p=abs(i.uv-.5)*2;float edge=max(p.x,p.y);
      float shadow=(1-smoothstep(.65,1,edge))*.38;
      if(_Contact>1.5)shadow=(1-smoothstep(.80,1,edge))*.26;

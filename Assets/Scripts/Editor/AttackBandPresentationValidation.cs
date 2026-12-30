@@ -15,7 +15,7 @@ public static class AttackBandPresentationValidation
     static bool running;
     static void Check(bool condition,string message){if(!condition)throw new Exception(message);}
     static void Step(string name)=>File.AppendAllText(Output+"steps.log",name+" PASS\n");
-    static ForgeSeatView Read(string path)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));
+    static DuelSeatView Read(string path)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));
     static IEnumerator Frame(){yield return new WaitForSeconds(.5f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
     static IEnumerator Shot(string name){ScreenCapture.CaptureScreenshot(Output+name+".png");yield return new WaitForEndOfFrame();}
     static void Click(Button button)
@@ -31,7 +31,7 @@ public static class AttackBandPresentationValidation
         Check(text.cachedTextGenerator.vertexCount>0,"No glyphs "+text.name);
         Check(text.preferredHeight<=text.rectTransform.rect.height+2,"Clipped text "+text.text+" "+text.preferredHeight+"/"+text.rectTransform.rect.height);
     }
-    static void Groups(ForgeSeatView view)
+    static void Groups(DuelSeatView view)
     {
         foreach(var card in view.players.SelectMany(p=>p.battlefield)) {
             var root=GameObject.Find("Card_"+card.id);Check(root!=null,"Missing native card "+card.id);
@@ -45,16 +45,16 @@ public static class AttackBandPresentationValidation
     {
         if(running)return;Check(Application.isPlaying,"Enter Play Mode");running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"result.txt","RUNNING");File.WriteAllText(Output+"steps.log","");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("AttackBandValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("AttackBandValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     public static void RunGroupLabels()
     {
         Check(Application.isPlaying,"Enter Play Mode");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         Check(ui!=null,"No existing controller");ui.StartCoroutine(GroupLabels(ui));
     }
-    static IEnumerator GroupLabels(ForgeBattlefieldController ui)
+    static IEnumerator GroupLabels(BattlefieldController ui)
     {
         string language=GamePreferences.Language;File.WriteAllText(Output+"group-badge-result.txt","RUNNING");
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
@@ -86,7 +86,7 @@ public static class AttackBandPresentationValidation
             File.WriteAllText(Output+"result.txt","PASS: exact native two-recipient requests; real card/defender and band/recall button rays, legal availability, group identity on both perspectives, zh/en/ja new label fit, stale/duplicate/nonacting/disabled guards, attacker-owned damage allocation and resolved cleanup. Six native starts reused; no full or live-network claim.");
         } finally {running=false;GamePreferences.SetLanguage(language);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         GamePreferences.SetLanguage("zh-CN");float deadline=Time.realtimeSinceStartup+8;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<deadline)yield return null;Check(GamePreferences.Ready,"Language unavailable");
         var plans=new Dictionary<string,string[]> {

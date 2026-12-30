@@ -14,11 +14,10 @@ public static class ConvokeGenericPresentationValidation
     [Serializable] class Meta { public string folder,status,runtimeHash; }
     static bool running;
     static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
-    static ForgeSeatView Read(string file) {
-        var meta=JsonUtility.FromJson<Meta>(File.ReadAllText(".tools/convoke-generic-1007/native/convoke-generic-result.json"));
-        var runtime=JsonUtility.FromJson<Meta>(File.ReadAllText("ForgeRuntime/runtime.json"));
-        Check(meta.status=="PASS"&&meta.runtimeHash==runtime.runtimeHash,"Native proof/runtime identity");
-        return JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Path.Combine(meta.folder,file+".json")));
+    static DuelSeatView Read(string file) {
+        var meta=ArchivedViewReports.Read<Meta>(".tools/convoke-generic-1007/native/convoke-generic-result.json");
+        Check(meta.status=="PASS"&&!string.IsNullOrEmpty(meta.runtimeHash),"Archived reference view");
+        return JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Path.Combine(meta.folder,file+".json")));
     }
     static IEnumerator Frame(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
     static void Click(Button button) {
@@ -31,7 +30,7 @@ public static class ConvokeGenericPresentationValidation
     public static void Run() {
         Check(Application.isPlaying&&!running,"Play/runner state");running=true;Directory.CreateDirectory(Output);
         File.WriteAllText(Output+"/result.txt","RUNNING");File.WriteAllText(Output+"/steps.log","");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("ConvokeGenericValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("ConvokeGenericValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator work) {
@@ -40,7 +39,7 @@ public static class ConvokeGenericPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS three-language actual convoke COLORLESS request renders generic {1}, green/white preserved, original index/raycast/stale/duplicate guards and native selected-state return. Separate ordinary-colorless UI adapter renders {C}; no additional native effect or live-network claim.");
         }finally{running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui) {
+    static IEnumerator Validate(BattlefieldController ui) {
         string language=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();bool inputs=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try {
@@ -55,7 +54,7 @@ public static class ConvokeGenericPresentationValidation
                     var symbol=GameObject.Find("Option_"+index).GetComponentsInChildren<TMPro.TMP_Text>().Single(t=>t.name=="Mana");
                     symbol.ForceMeshUpdate();Check(symbol.text==CardSymbolText.Format(pair.Item2)&&symbol.textInfo.characterInfo.Take(symbol.textInfo.characterCount).Any(c=>c.isVisible),"Visible glyph "+pair.Item1);
                 }
-                Check(ForgeBattlefieldController.ChoiceManaSymbols("COLORLESS")=="{C}"&&ForgeBattlefieldController.ChoiceManaSymbols("Add {C}{C}.",native.request)=="{C}{C}","Ordinary colorless semantics changed");
+                Check(BattlefieldController.ChoiceManaSymbols("COLORLESS")=="{C}"&&BattlefieldController.ChoiceManaSymbols("Add {C}{C}.",native.request)=="{C}{C}","Ordinary colorless semantics changed");
                 Check(!ui.TrySubmitPresentedOption(generic,native.request.requestId-1),"Stale generic selection accepted");
                 ScreenCapture.CaptureScreenshot(Output+"/"+locale+"-generic.png");yield return Frame();
                 var button=GameObject.Find("Option_"+generic).GetComponent<Button>();Click(button);button.onClick.Invoke();Check(calls==1&&last==generic,"Native index/duplicate guard");

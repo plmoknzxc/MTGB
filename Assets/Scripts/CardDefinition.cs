@@ -75,11 +75,11 @@ public class CardDefinition
 {
     public string cardName;
     public int cardID;
-    public string forgeSet;
-    public int forgeArtIndex;
-    public bool forgeAmbiguous;
-    public int forgeDeckLimit = 4;
-    public string forgeSplitType;
+    [UnityEngine.Serialization.FormerlySerializedAs("forgeSet")] public string printingSet;
+    [UnityEngine.Serialization.FormerlySerializedAs("forgeArtIndex")] public int printingArtIndex;
+    [UnityEngine.Serialization.FormerlySerializedAs("forgeAmbiguous")] public bool printingAmbiguous;
+    [UnityEngine.Serialization.FormerlySerializedAs("forgeDeckLimit")] public int printingDeckLimit = 4;
+    [UnityEngine.Serialization.FormerlySerializedAs("forgeSplitType")] public string printingSplitType;
     [NonSerialized] public string flavorText;
     // cardID is local to sourceDatabasePath; PrintingKey identifies a definition across libraries.
     [NonSerialized] public string sourceDatabasePath;
@@ -101,8 +101,16 @@ public class CardDefinition
     public Sprite artwork;
     public string effectKey;
     public bool customContent;
-    public List<CardFeatureDefinition> features = new List<CardFeatureDefinition>();
+    public List<CardFeatureDefinition> features;
     [NonSerialized] public bool artworkRuntime;
+
+    public CardDefinition() : this(true) { }
+
+    // The dedicated server only needs construction fields, never the display faces.
+    internal CardDefinition(bool includeFeatures)
+    {
+        if (includeFeatures) features = new List<CardFeatureDefinition>();
+    }
 
     public string name
     {

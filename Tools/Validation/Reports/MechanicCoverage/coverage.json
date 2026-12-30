@@ -2,7 +2,7 @@
   "scope": "Controlled Forge games using the production bridge. Passing covers only the listed assertions; Unity input/rendering and other cards or edge cases remain unverified.",
   "provenance": {
     "revision": "583714b8bfbd9cb04f8bc39ad95861190caf7691",
-    "fingerprint": "73eaed1385e569e2f9c5d01e1213aaf59952813d4c9555ebb7baf6097ccd950b",
+    "fingerprint": "405735e17fe44c4816ada2f06665e9c13afb0d2c8fcb68ff3cff500063b6f0f8",
     "cardScripts": 34466,
     "scriptRoots": {
       "cardsfolder": 34466,
@@ -1576,7 +1576,7 @@
       "chinese": "",
       "status": "未登记效果测试",
       "priority": 1,
-      "cardCount": 5535,
+      "cardCount": 5534,
       "cards": [
         "A Premonition of Your Demise",
         "A-Alrund, God of the Cosmos",
@@ -69643,8 +69643,10 @@
     "Tools/ForgeBridge/Test-OpeningLatency.py",
     "Tools/ForgeBridge/Test-PlaneswalkerActivation.py",
     "Tools/ForgeBridge/Test-PuzzleObjectives.py",
+    "Tools/ForgeBridge/Test-RealityFracture.py",
     "Tools/ForgeBridge/Test-ResolutionRegressions.py",
     "Tools/ForgeBridge/Test-RogueCommander.py",
+    "Tools/ForgeBridge/Test-Scry.py",
     "Tools/ForgeBridge/Test-ShockInteraction.py",
     "Tools/ForgeBridge/Test-ShuffleAudit.py",
     "Tools/ForgeBridge/Test-SideboardCasting.py",
@@ -69748,34 +69750,6 @@
       ],
       "scope": "Mox Opal cancel/blue activation, evoke cancel/menu, actual Skateboard trigger target/reset/confirm and tapped Welding Jar. trigger-auto is optional, not default.",
       "remaining": "R10 retains mana intent rollback semantics; R11/R51 nonmana evoke cancel resources; R18 real trigger identities. evoke-menu has no archived PASS and is not migrated. Historical source/output review saved at .tools/legacy-proof-review-1006/result.json; not registered current effect PASS.",
-      "reviewedOn": "2026-10-06"
-    },
-    {
-      "path": "Tools/ForgeBridge/Test-Scry.py",
-      "kind": "legacy-effect-regression",
-      "sourceHash": "e3df2457971d7bdca0fb201548d6d5521c1587fad89d7392958447fc18498dfa",
-      "sourceGuards": [
-        {
-          "path": "Tools/ForgeBridge/tests/ScryFixture.java",
-          "sha256": "0e51666b30661bda1d928daf489a5cb2ef10da4c063a4171faca0cb38a16096f"
-        }
-      ],
-      "scope": "Four actual Preordain scry/reset/order/draw branches; fifth case is forced worker fatal/private-diagnostic handling, not a scry effect.",
-      "remaining": "R16 retains specific multi-card/dual-zone ordering differences; worker-fatal result is summary-only contract evidence. No current Preordain version claim. Historical source/output review saved at .tools/legacy-proof-review-1006/result.json; not registered current effect PASS.",
-      "reviewedOn": "2026-10-06"
-    },
-    {
-      "path": "Tools/ForgeBridge/Test-RealityFracture.py",
-      "kind": "legacy-effect-regression",
-      "sourceHash": "9ebbeedb3937cf00b21ca835bfc14a81f4d57b22620512c9a0cdaa4ffbb24858",
-      "sourceGuards": [
-        {
-          "path": "Tools/ForgeBridge/tests/AdvancedInteractionFixture.java",
-          "sha256": "29856501cb3a47e3014f1d1a2353997c37eaa38d3ecb040e91bac72814a4c930"
-        }
-      ],
-      "scope": "FRA/FRC instantiation count is data validation; separate actual No Admittance cast verifies life 20 to 17 and one Jace token.",
-      "remaining": "R49 receives only concrete uncovered semantic branches; this single historical effect is not 372 tests. Runtime/producer identity absent prevents current PASS. Historical source/output review saved at .tools/legacy-proof-review-1006/result.json; not registered current effect PASS.",
       "reviewedOn": "2026-10-06"
     },
     {
@@ -70443,7 +70417,15 @@
   ],
   "scriptClassificationsNeedingReview": [
     {
+      "path": "Tools/ForgeBridge/Test-Scry.py",
+      "reason": "Classification source missing or changed; review required"
+    },
+    {
       "path": "Tools/ForgeBridge/Test-ShockInteraction.py",
+      "reason": "Classification source missing or changed; review required"
+    },
+    {
+      "path": "Tools/ForgeBridge/Test-RealityFracture.py",
       "reason": "Classification source missing or changed; review required"
     },
     {

@@ -13,7 +13,7 @@ public sealed class ReplayPlayback : MonoBehaviour
     public bool Playing { get; private set; } = true;
     public int Seat { get; private set; } = 1;
     public float Speed { get; private set; } = 1;
-    private ForgeBattlefieldController board;
+    private BattlefieldController board;
     private Canvas controls;
     private RectTransform controlBar;
     private Button controlsToggle;
@@ -23,7 +23,7 @@ public sealed class ReplayPlayback : MonoBehaviour
     private int lastPresentationRevision = -1;
     private string source;
     internal static string BattlefieldScene(int playerCount) => playerCount == 4
-        ? ForgeBattlefieldController.FourPlayerSceneName : ForgeBattlefieldController.SceneName;
+        ? BattlefieldController.FourPlayerSceneName : BattlefieldController.SceneName;
     public static void Open(MatchReplay replay, string path, bool export)
     {
         if (Current != null) return;
@@ -34,8 +34,8 @@ public sealed class ReplayPlayback : MonoBehaviour
     private IEnumerator Load(bool export)
     {
         yield return SceneManager.LoadSceneAsync(BattlefieldScene(Replay.players.Length));
-        board = FindFirstObjectByType<ForgeBattlefieldController>();
-        if (board == null) board = new GameObject("ReplayBattlefield").AddComponent<ForgeBattlefieldController>();
+        board = FindFirstObjectByType<BattlefieldController>();
+        if (board == null) board = new GameObject("ReplayBattlefield").AddComponent<BattlefieldController>();
         BuildControls(); Render(0,true);
         if (export) ChooseExport();
     }
@@ -45,7 +45,7 @@ public sealed class ReplayPlayback : MonoBehaviour
         var bar = controlBar = ReplayWidgets.Panel(controls.transform, "Controls", 0, 295, 1280, 170, new Color(.045f,.065f,.09f,.96f));
         var header=ReplayWidgets.Panel(bar,"DragHeader",0,65,1260,30,new Color(.08f,.12f,.17f));
         ReplayWidgets.Label(header,"录像控制 · 拖动此处移动",0,0,1190,30,18,TextAnchor.MiddleCenter);
-        header.gameObject.AddComponent<ForgeCardNoticeDrag>().Window=bar;
+        header.gameObject.AddComponent<DuelCardNoticeDrag>().Window=bar;
         controlsToggle=ReplayWidgets.Button(controls.transform,"录像控制",0,0,160,()=>SetControlsVisible(!controlBar.gameObject.activeSelf));
         var toggleRect=(RectTransform)controlsToggle.transform;
         toggleRect.anchorMin=toggleRect.anchorMax=new Vector2(1,1);toggleRect.pivot=new Vector2(1,1);toggleRect.anchoredPosition=new Vector2(-20,-18);

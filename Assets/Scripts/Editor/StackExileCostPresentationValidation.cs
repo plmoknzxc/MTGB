@@ -16,15 +16,15 @@ public static class StackExileCostPresentationValidation
     public static string Output{get;private set;}
     static int checks;
     static void Check(bool value,string message){if(!value)throw new Exception(message);checks++;}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
     public static void Run(){
         Check(Application.isPlaying&&!Running,"Play required/already running");Running=true;checks=0;
         Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");Directory.CreateDirectory(Output+"/sources");
         File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
         foreach(string path in Directory.GetFiles(Base+"/ui-inputs"))File.Copy(path,Output+"/inputs/"+Path.GetFileName(path));
-        foreach(string path in new[]{"Assets/Scripts/Editor/StackExileCostPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.Notices.cs","Assets/Scripts/UI/ForgeBattlefieldController.LandChoices.cs","Assets/Scripts/UI/ForgeBattlefieldController.cs"})File.Copy(path,Output+"/sources/"+Path.GetFileName(path));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("StackExileCostValidation").AddComponent<ForgeBattlefieldController>();
+        foreach(string path in new[]{"Assets/Scripts/Editor/StackExileCostPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.Notices.cs","Assets/Scripts/UI/BattlefieldController.LandChoices.cs","Assets/Scripts/UI/BattlefieldController.cs"})File.Copy(path,Output+"/sources/"+Path.GetFileName(path));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("StackExileCostValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine){
@@ -40,7 +40,7 @@ public static class StackExileCostPresentationValidation
         Check(button.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Actual ray blocked "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         string language=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.currentInputModule;bool moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}){

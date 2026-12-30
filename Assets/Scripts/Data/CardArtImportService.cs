@@ -12,10 +12,10 @@ public static class CardArtImportService
 
     public static string GetPath(CardDefinition card, int faceIndex = 0)
     {
-        if (card == null || card.forgeAmbiguous || !PrintingKeyUtility.TryGetPrinting(card, out var set, out var number)
+        if (card == null || card.printingAmbiguous || !PrintingKeyUtility.TryGetPrinting(card, out var set, out var number)
             || set.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 || number.IndexOfAny(new[] { '/', '\\', ':' }) >= 0)
             throw new ArgumentException("需要有效且无歧义的卡牌版本。");
-        bool validFace = faceIndex == 0 || faceIndex == 1 && card.forgeSplitType is ("Modal" or "Transform");
+        bool validFace = faceIndex == 0 || faceIndex == 1 && card.printingSplitType is ("Modal" or "Transform");
         if (card.features != null)
             foreach (var feature in card.features)
                 if (feature != null && feature.faceIndex == faceIndex && faceIndex >= 0) validFace = true;

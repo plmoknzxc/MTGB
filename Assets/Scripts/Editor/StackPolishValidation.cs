@@ -13,15 +13,15 @@ public static class StackPolishValidation
 {
     const string Output=".tools/template-polish-1008/";
     const string Native=".tools/component-card-1008/native/1791396437633613700/";
-    static ForgeSeatView Read(string p)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(p));
+    static DuelSeatView Read(string p)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(p));
     static void Check(bool ok,string why){if(!ok)throw new Exception(why);File.AppendAllText(Output+"stack-checks.log",why+" PASS\n");}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.6f);Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();}
     static Vector2 Point(RectTransform r,Vector2 p)=>RectTransformUtility.WorldToScreenPoint(null,r.TransformPoint(p));
     static Button Hit(Vector2 p){var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current){position=p},hits);return hits.FirstOrDefault().gameObject?.GetComponentInParent<Button>();}
-    public static void Run(){ComponentCardFaceDemo.Stop();Directory.CreateDirectory(Output);File.WriteAllText(Output+"stack-checks.log","");File.WriteAllText(Output+"stack-result.txt","RUNNING");UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>().StartCoroutine(Guard());}
+    public static void Run(){ComponentCardFaceDemo.Stop();Directory.CreateDirectory(Output);File.WriteAllText(Output+"stack-checks.log","");File.WriteAllText(Output+"stack-result.txt","RUNNING");UnityEngine.Object.FindFirstObjectByType<BattlefieldController>().StartCoroutine(Guard());}
     static IEnumerator Guard(){var work=Validate();try{while(true){object v;try{if(!work.MoveNext())break;v=work.Current;}catch(Exception e){File.WriteAllText(Output+"stack-result.txt","FAIL "+e);throw;}yield return v;}File.WriteAllText(Output+"stack-result.txt","PASS focused 1/2/3 fan bounds, exposed-card rays, exact native stack target, collapse/restore and smaller scan hover.");}finally{}}
     static IEnumerator Validate(){
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         foreach(var state in new[]{Read(Native+"stack-giant.json"),Read(Native+"stack-adventure.json"),Read("Tools/Validation/Reports/StackInteractions/spells-three.json")}){
             ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(state,1,false,null,null,"");yield return Frame();GameObject.Find("InspectPanel")?.SetActive(false);int n=state.stackItems.Length;
             var viewport=GameObject.Find("StackColumn/Viewport").GetComponent<RectTransform>();
@@ -38,7 +38,7 @@ public static class StackPolishValidation
         }
         var target=Read("Tools/Validation/Reports/StackInteractions/triggers-target-2.json");int calls=0;string sent=null;ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(target,1,true,i=>{calls++;sent=target.request.options[i].id;},null,"");yield return Frame();GameObject.Find("InspectPanel")?.SetActive(false);
         var rear=GameObject.Find("StackCard_1").GetComponent<RectTransform>();var exposed=Point(rear,new Vector2(-100,-14));Check(!ui.TryChooseTargetAt(exposed,target.request.requestId-1),"stale target rejected");Check(ui.TryChooseTargetAt(exposed,target.request.requestId)&&calls==1&&sent=="stack:"+target.stackItems[1].id,"fan selects exact native rear target");Check(!ui.TryChooseTargetAt(exposed,target.request.requestId),"duplicate target rejected");
-        var two=Read(Native+"stack-adventure.json");ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(two,1,false,null,null,"");yield return Frame();var card=two.players[0].battlefield.First(c=>c.name=="Bonecrusher Giant");typeof(ForgeBattlefieldController).GetMethod("InspectIntegrated",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{card});yield return Frame();var panel=GameObject.Find("InspectPanel").GetComponent<RectTransform>();var art=GameObject.Find("InspectPanel/Art").GetComponent<Image>();Check(panel.rect.width<=300&&panel.rect.height<=720,"smaller bounded hover panel");Check(art.rectTransform.rect.height<=320&&art.sprite!=null&&art.GetComponentInChildren<TemplateCardFace>()==null,"hover retains smaller original scan");ScreenCapture.CaptureScreenshot(Output+"hover.png");yield return Frame();GameObject.Find("InspectPanel")?.SetActive(false);
+        var two=Read(Native+"stack-adventure.json");ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(two,1,false,null,null,"");yield return Frame();var card=two.players[0].battlefield.First(c=>c.name=="Bonecrusher Giant");typeof(BattlefieldController).GetMethod("InspectIntegrated",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{card});yield return Frame();var panel=GameObject.Find("InspectPanel").GetComponent<RectTransform>();var art=GameObject.Find("InspectPanel/Art").GetComponent<Image>();Check(panel.rect.width<=300&&panel.rect.height<=720,"smaller bounded hover panel");Check(art.rectTransform.rect.height<=320&&art.sprite!=null&&art.GetComponentInChildren<TemplateCardFace>()==null,"hover retains smaller original scan");ScreenCapture.CaptureScreenshot(Output+"hover.png");yield return Frame();GameObject.Find("InspectPanel")?.SetActive(false);
     }
 }
 #endif

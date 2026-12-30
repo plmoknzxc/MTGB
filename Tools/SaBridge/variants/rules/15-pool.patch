@@ -1,0 +1,378 @@
+--- a/src/track.rs
++++ b/src/track.rs
+@@ -283,8 +283,8 @@
+     pub(crate) fn exiled_with_linked(&self, card: ObjectId, recorded: ObjectId, host: ObjectId) -> bool {
+         // The pregame pool follows all cards named Volatile Chimera,
+         // even after the revealed library object changes zones.
+-        if self.obj(recorded).card.name == "Volatile Chimera"
+-            && self.obj(host).card.name == "Volatile Chimera"
++        if matches!(self.obj(recorded).card.name.as_str(), "Volatile Chimera" | "Arcane Savant" | "Caller of the Untamed")
++            && self.obj(host).card.name == self.obj(recorded).card.name
+             && self.obj(recorded).owner == self.obj(host).owner {
+             return true;
+         }
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -908,7 +908,7 @@
+         }
+         "Table" => {
+             let op = p.take("Op").unwrap_or_default();
+-            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll") {
++            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll" | "DraftExile" | "DragonRoll" | "Midway" | "CopyRolling") {
+                 return Err(Unsupported(format!("Table {op}")));
+             }
+             SeatEffect::Table { op, who: who(p, Defined::You)? }
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -32,6 +32,7 @@
+     pub(crate) fn table_on_entry(&mut self, id: ObjectId) {
+         let p = self.obj(id).controller;
+         match self.obj(id).def.seat.table_rule.as_deref() {
++            Some("Beebles") => self.table_make_tokens(id, "u_1_1_beeble", 4),
+             Some("Shoe") => {
+                 let n = match self.mid_ask(Decision::PickNumber {
+                     player: p,
+@@ -78,6 +79,10 @@
+         let src = item.source;
+         let p = item.controller;
+         match op {
++            "DraftExile" => self.table_pick_draft(src,p),
++            "Midway" => self.table_midway(item),
++            "DragonRoll" => self.table_dragon(src,p),
++            "CopyRolling" => self.table_copy_roll(item),
+             "RollDifference" => {
+                 let v = self.table_dice(p, 2);
+                 self.mem.noted_numbers.insert(src, (v[0] - v[1]).abs());
+@@ -198,6 +203,258 @@
+     }
+ }
+ use crate::decision::{Action, Decision, Opt, Purpose};
++use crate::state::{PendingTrigger, TriggerCtx};
++impl Game {
++    fn table_pick_draft(&mut self, src: ObjectId, p: PlayerId) {
++        let creature = self.obj(src).def.seat.table_rule.as_deref() == Some("DraftCreature");
++        let options = self
++            .player(p)
++            .sideboard
++            .iter()
++            .copied()
++            .filter(|&c| {
++                let t = &self.obj(c).card.types;
++                if creature {
++                    t.has(CardType::Creature)
++                } else {
++                    t.has(CardType::Instant) || t.has(CardType::Sorcery)
++                }
++            })
++            .collect::<Vec<_>>();
++        if options.is_empty() {
++            return;
++        }
++        if let Some(Action::PickCards { cards }) = self.mid_ask(Decision::PickCards {
++            player: p,
++            source: Some(src),
++            purpose: Purpose::ChooseCard,
++            options,
++            min: 0,
++            max: 1,
++        }) {
++            if let Some(&c) = cards.first() {
++                self.emit(Event::Revealed {
++                    player: p,
++                    cards: vec![src],
++                });
++                if let Some(ex) = self.move_object(c, Zone::Exile, Default::default()) {
++                    self.track.exiled_with.insert(ex, src);
++                }
++            }
++        }
++    }
++    fn table_midway(&mut self, item: &StackItem) {
++        let p = item.controller;
++        let src = item.source;
++        let Some(&Target::Object(c)) = item.targets.iter().flatten().next() else {
++            return;
++        };
++        if self.obj(c).zone != Zone::Graveyard {
++            return;
++        }
++        let Some(ex) = self.move_object(c, Zone::Exile, Default::default()) else {
++            return;
++        };
++        let kind = CounterKind::Named("MIDWAY".into());
++        let options = self
++            .permanents_of(p)
++            .into_iter()
++            .filter(|&id| {
++                self.chars(id).types.has_subtype("Attraction")
++                    && !self.obj(id).counters.contains_key(&kind)
++            })
++            .collect::<Vec<_>>();
++        if options.is_empty() {
++            return;
++        }
++        if let Some(Action::PickCards { cards }) = self.mid_ask(Decision::PickCards {
++            player: p,
++            source: Some(src),
++            purpose: Purpose::ChooseCard,
++            options,
++            min: 1,
++            max: 1,
++        }) {
++            let a = cards[0];
++            self.add_counters(a, kind, 1);
++            self.seat.table.midway.push((a, ex, p, src));
++        }
++    }
++    pub(crate) fn table_visit(&mut self, p: PlayerId, a: ObjectId) {
++        for &(host, ex, owner, source) in &self.seat.table.midway {
++            if host != a || p != owner || self.obj(ex).zone != Zone::Exile {
++                continue;
++            }
++            let ab=crate::card::ability::compile("DB$ Play | Defined$ TriggeredCard | CopyCard$ True | WithoutManaCost$ True | Optional$ True",&Default::default()).expect("midway");
++            self.pending_triggers.push(PendingTrigger {
++                source,
++                controller: p,
++                ability: Arc::new(ab),
++                optional: false,
++                ctx: TriggerCtx {
++                    card: Some(ex),
++                    ..Default::default()
++                },
++            });
++        }
++    }
++    pub(crate) fn table_copy_six(&mut self, p: PlayerId) {
++        let Some(item) = self.resolving.as_ref().map(|r| r.item.clone()) else {
++            return;
++        };
++        for src in self.permanents_of(p) {
++            if !self.table_has(src, "CopySix") {
++                continue;
++            }
++            let ab =
++                crate::card::ability::compile("DB$ Table | Op$ CopyRolling", &Default::default())
++                    .expect("roll");
++            let n = self.seat.table.rolls.len();
++            self.seat.table.rolls.push(item.clone());
++            self.pending_triggers.push(PendingTrigger {
++                source: src,
++                controller: p,
++                ability: Arc::new(ab),
++                optional: true,
++                ctx: TriggerCtx {
++                    amount: n as i32,
++                    ..Default::default()
++                },
++            });
++        }
++    }
++    fn table_copy_roll(&mut self, item: &StackItem) {
++        let Some(mut r) = self.seat.table.rolls.get(item.ctx.amount as usize).cloned() else {
++            return;
++        };
++        let p = item.controller;
++        if let Some(ref ab) = r.ability {
++            for (j, targets) in r.targets.iter_mut().enumerate() {
++                if let Some(slot) = ab.slots.get(j) {
++                    let options = self.legal_targets(slot, r.source, p);
++                    if targets.is_empty() || options.len() < targets.len() {
++                        continue;
++                    }
++                    if let Some(Action::PickTargets { targets: t }) =
++                        self.mid_ask(Decision::PickTargets {
++                            player: p,
++                            source: Some(item.source),
++                            purpose: Purpose::TriggerTargets,
++                            options,
++                            min: 0,
++                            max: targets.len(),
++                        })
++                    {
++                        if t.len() == targets.len() {
++                            *targets = t;
++                        }
++                    }
++                }
++            }
++        }
++        if let Some(c) = r.card {
++            let targets = r.targets.clone();
++            let index = self.stack.len();
++            self.stack.push(r);
++            self.copy_spell(c, p, Some(targets), &Default::default());
++            self.stack.remove(index);
++        } else {
++            let serial = self.next_timestamp();
++            self.cnt_copy_activation(r.ctx.serial, serial);
++            if self.cnt.activated_serials.contains(&r.ctx.serial) {
++                self.cnt.activated_serials.push(serial);
++            }
++            r.ctx.serial = serial;
++            r.controller = p;
++            let source = r.source;
++            let targets = r.targets.clone();
++            self.stack.push(r);
++            self.emit(Event::AbilityCopied {
++                player: p,
++                source,
++                serial,
++            });
++            self.note_targets(p, source, serial, false, &targets);
++        }
++    }
++    pub(crate) fn table_make_tokens(&mut self, id: ObjectId, key: &str, n: i32) {
++        let p = self.obj(id).controller;
++        let Some(def) = self.obj(id).def.tokens.get(key).cloned() else {
++            return;
++        };
++        let total = self.token_count(p, &def, n);
++        for _ in 0..total {
++            if self.create_token(p, def.clone(), false).is_none() {
++                break;
++            }
++        }
++    }
++    fn table_dragon(&mut self, src: ObjectId, p: PlayerId) {
++        for _ in 0..1024 {
++            self.table_make_tokens(src, "mtgb_gold_dragon", 1);
++            let adv = self.trx_dice_advantage(p);
++            let n = (0..=adv).map(|_| self.dev_roll(20)).max().unwrap();
++            if self.modify_rolls_now(p, 20, vec![n])[0] != 20 {
++                break;
++            }
++        }
++    }
++    pub fn table_is_gold(&self, id: ObjectId) -> bool {
++        self.obj(id).def.seat.table_rule.as_deref() == Some("Gold")
++    }
++    fn table_beeble_ids(&self, p: PlayerId) -> Vec<ObjectId> {
++        self.permanents_of(p)
++            .into_iter()
++            .filter(|&c| {
++                self.is_creature(c)
++                    && (self.chars(c).types.has_subtype("Beeble")
++                        || self.has_keyword(c, &crate::card::Keyword::Changeling))
++            })
++            .collect()
++    }
++    pub(crate) fn table_sac_beebles(&mut self, id: ObjectId, n: i32) {
++        let player = self.obj(id).controller;
++        let options = self.table_beeble_ids(player);
++        let need = options.len().min(n as usize);
++        if need == 0 {
++            return;
++        }
++        let cards = if need == options.len() {
++            options
++        } else if let Some(Action::PickCards { cards }) = self.mid_ask(Decision::PickCards {
++            player,
++            source: Some(id),
++            purpose: Purpose::Sacrifice,
++            options,
++            min: need,
++            max: need,
++        }) {
++            cards
++        } else {
++            return;
++        };
++        for c in cards {
++            self.sacrifice(c);
++        }
++    }
++    pub(crate) fn table_beebles(&mut self) {
++        let ids = self
++            .battlefield
++            .iter()
++            .copied()
++            .filter(|&id| self.table_has(id, "Beebles"))
++            .collect::<Vec<_>>();
++        for id in ids {
++            let p = self.obj(id).controller;
++            let count = self.table_beeble_ids(p).len() as i32;
++            if self.obj(id).counters.get(&CounterKind::loyalty()).copied() != Some(count) {
++                self.obj_mut(id)
++                    .counters
++                    .insert(CounterKind::loyalty(), count);
++            }
++        }
++    }
++}
+ use crate::events::Event;
+ use crate::ids::{ObjectId, PlayerId};
+ use crate::mana::{Color, ManaVia};
+@@ -206,6 +463,8 @@
+ 
+ #[derive(Clone, Debug, Default)]
+ pub(crate) struct TableState {
++    midway:Vec<(ObjectId,ObjectId,PlayerId,ObjectId)>,
++    rolls:Vec<StackItem>,
+     ante: Vec<ObjectId>,
+     started: bool,
+     pool: Arc<Vec<Arc<CardDef>>>,
+--- a/src/card/mod.rs
++++ b/src/card/mod.rs
+@@ -845,6 +845,11 @@
+                 walk(a, &mut out);
+             }
+         }
++        match self.seat.table_rule.as_deref() {
++            Some("Beebles")=>out.push("u_1_1_beeble".into()),
++            Some("DragonRoll")=>out.push("mtgb_gold_dragon".into()),
++            _=>()
++        }
+         out.sort();
+         out.dedup();
+         out
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -37,6 +37,11 @@
+         // 有重配的武具不管被什么挂上去（佩带、席嘉妲的援助、亚德恩），都不再是生物（301.5c、702.151b）
+         if let Event::Attached { card, to } = ev {
+             self.reconfigure_on_attach(card, to);
++        }
++        match &ev {
++            Event::DiceRolled{player,result:6,..} => self.table_copy_six(*player),
++            Event::AttractionVisited{player,card} => self.table_visit(*player,*card),
++            _=>()
+         }
+         self.flt_observe(&ev);
+         self.cnt_observe(&ev);
+@@ -914,6 +919,7 @@
+         if self.obj(id).zone == Zone::Exile && kind == CounterKind::Named("TIME".into()) && self.chars(id).keywords.iter().any(|k| matches!(k, Keyword::Suspend(..))) {
+             self.obj_mut(id).ext.suspended = true;
+         }
++        if kind==CounterKind::loyalty() && self.table_has(id,"Beebles"){self.table_make_tokens(id,"u_1_1_beeble",n);}
+         self.emit(Event::CountersAdded { card: id, kind, amount: n });
+     }
+ 
+@@ -945,6 +951,7 @@
+         } else {
+             self.obj_mut(id).counters.insert(kind.clone(), left);
+         }
++        if kind==CounterKind::loyalty() && self.table_has(id,"Beebles"){self.table_sac_beebles(id,n);}
+         self.emit(Event::CountersRemoved { card: id, kind, amount: n });
+     }
+ 
+--- a/src/sba.rs
++++ b/src/sba.rs
+@@ -28,6 +28,7 @@
+     /// 一轮：所有适用的状态动作同时执行（704.3）。
+     fn state_based_actions_once(&mut self) -> bool {
+         mtg_meter::bump(mtg_meter::Work::Sba);
++        self.table_beebles();
+         // 新的一轮是新的一次动作（离场回头看的范围，crate::lki）
+         self.begin_action();
+         // 生命为 0、从空牌库抓牌、十个毒性指示物（704.5a–c）；「你不会输」的替代挡着就不输
+--- a/src/filter/valid.rs
++++ b/src/filter/valid.rs
+@@ -103,7 +103,7 @@
+             // 作为伤害来源算无色的（crate::statics::colorless_as_damage_source）
+             Prop::Color(col) => c.has_color(*col) && !self.colorless_as_damage_source(id),
+             Prop::NonColor(col) => !c.has_color(*col) || self.colorless_as_damage_source(id),
+-            Prop::Colorless => c.colors.is_empty() || self.colorless_as_damage_source(id),
++            Prop::Colorless => (c.colors.is_empty() && !self.table_is_gold(id)) || self.colorless_as_damage_source(id),
+             Prop::Multicolor => c.colors.len() > 1 && !self.colorless_as_damage_source(id),
+             Prop::Attacking => self.combat.as_ref().is_some_and(|cb| cb.attackers.iter().any(|(a, _)| *a == id)),
+             Prop::Blocking => self.combat.as_ref().is_some_and(|cb| cb.blocks.iter().any(|(b, _)| *b == id)),

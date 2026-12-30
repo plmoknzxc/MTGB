@@ -76,8 +76,8 @@ public sealed class GameAudio : MonoBehaviour
     {
         if (!started) return;
         string id = SceneManager.GetActiveScene().name;
-        bool battle = id == ForgeBattlefieldController.SceneName ||
-            id == ForgeBattlefieldController.FourPlayerSceneName;
+        bool battle = id == BattlefieldController.SceneName ||
+            id == BattlefieldController.FourPlayerSceneName;
         var theme = MenuThemeCatalog.Current;
         if (requestedTheme == theme && requestedBattle == battle) return;
         CancelLoad();

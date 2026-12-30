@@ -1,0 +1,31 @@
+--- a/src/effects/objects/play.rs
++++ b/src/effects/objects/play.rs
+@@ -372,6 +372,13 @@
+     // Check the actual face (712.11) both when offering the card and when
+     // processing it. An earlier play can use up the last land drop.
+     fn legal_play_ways(&self, pl: &Play, card: ObjectId, source: ObjectId, you: PlayerId, caster: PlayerId) -> Vec<Option<usize>> {
++        // A library search grants permission through the keyword on the card.
++        // Its PlayFrom::Zone predicate is an empty placeholder. Recheck the
++        // library and cast restrictions as earlier picks can change both.
++        if let Some(p) = pl.searching {
++            let allowed = p == caster && self.player(p).library.contains(&card) && self.can_cast_while_searching(p, card);
++            return if allowed { vec![None] } else { Vec::new() };
++        }
+         let mut ways = self.play_ways(pl, card, source, you);
+         ways.retain(|&face| {
+             let o = self.obj(card);
+--- a/src/keywords/cast_while_searching.rs
++++ b/src/keywords/cast_while_searching.rs
+@@ -11,7 +11,11 @@
+ impl Game {
+     /// 搜寻者牌库里可以这样施放的牌。
+     pub(crate) fn search_castable(&self, searcher: PlayerId) -> Vec<crate::ids::ObjectId> {
+-        self.player(searcher).library.iter().copied().filter(|&c| self.chars(c).keywords.iter().any(|k| *k == Keyword::CastWhileSearching)).collect()
++        self.player(searcher).library.iter().copied().filter(|&c| self.can_cast_while_searching(searcher, c)).collect()
++    }
++
++    pub(crate) fn can_cast_while_searching(&self, searcher: PlayerId, card: crate::ids::ObjectId) -> bool {
++        self.chars(card).keywords.contains(&Keyword::CastWhileSearching) && !self.cast_forbidden(searcher, card)
+     }
+ 
+     /// 在这次搜寻（`search` 是它自己的节点效果）前面插入施放的机会：插了返回 true，调用处就此结束这一步（搜寻随后重来）。

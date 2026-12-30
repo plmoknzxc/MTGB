@@ -12,18 +12,18 @@ public static class ModeCardPresentationValidation
     const string Output=".tools/mode-frame-review-1004";
     static bool running;
     static void Check(bool valid,string message){if(!valid)throw new Exception(message);}
-    public static void Run(){if(running)return;Check(Application.isPlaying,"Requires Play Mode");running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("ModeCardValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));}
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    public static void Run(){if(running)return;Check(Application.isPlaying,"Requires Play Mode");running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("ModeCardValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));}
+    static IEnumerator Guard(BattlefieldController ui)
     {
         string language=GamePreferences.Language;var iterator=Validate(ui);
         try{while(true){object next;try{if(!iterator.MoveNext())break;next=iterator.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt","PASS: zh-CN/en-US/ja-JP real Spree, mode and optional-cost requests; separate local-art/effect cards, fixed font and bounded scroll; original rule-line identity after target filtering; selected/disabled/minimum gates; raycast native index, stale/disabled/duplicate/viewer guards. Not a live network or all-cards claim.");}finally{running=false;GamePreferences.SetLanguage(language);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             GamePreferences.SetLanguage(language);float limit=Time.realtimeSinceStartup+10;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<limit)yield return null;Check(GamePreferences.Ready,"Locale not ready");
             foreach(string scenario in new[]{"spree-rich-choices","spree-rich-selected","spree-limited-selected","spree-targets-choices","spree-unpayable-choices","choose-one-choices","kicker-choices","kicker-base-choices","evoke-choices","evoke-normal-choices","fra-two-modes"}) {
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(scenario=="fra-two-modes"?"Tools/Validation/Reports/FraMechanics/modal-modes.json":"Tools/Validation/Reports/ModeChoices/"+scenario+".json"));
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(scenario=="fra-two-modes"?"Tools/Validation/Reports/FraMechanics/modal-modes.json":"Tools/Validation/Reports/ModeChoices/"+scenario+".json"));
                 int calls=0,last=-1;ui.Present(null,view.seat,false,null,null,"");ui.Present(view,view.seat,true,i=>{calls++;last=i;},null,"");yield return new WaitForSecondsRealtime(.4f);yield return new WaitForEndOfFrame();
                 var menu=GameObject.Find("CardAbilityChoices");Check(menu!=null,"Missing mode-card menu");
                 bool casting=view.request.selectionPurpose=="castingCosts";

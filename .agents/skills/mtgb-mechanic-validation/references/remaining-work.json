@@ -26783,7 +26783,8 @@
     "executionRule": "选择一组可共享开局/消费者的多个缺失结果，在既有夹具集中补断言；先核对旧证据，仅缺失断言执行。驱动按结果边界保存检查点，失败仅续失败差异；共用UI/语言取代表，批末一次登记。只剩单组可执行或本组修复阻塞时记录原因。",
     "outsideGoalReference": {
       "path": ".agents/skills/mtgb-mechanic-validation/references/scope-exclusions.json",
-      "sha256": "bcbc46df909512c5275885392726cc62eb053c3b44df901473f31efb1ee2c57b"
+      "sha256": "289114b294b68509733d3ff4b9fc2126814cba34aff31a04ffd27c1d86f7c557",
+      "lineEndings": "LF"
     },
     "excludedInputs": [
       {

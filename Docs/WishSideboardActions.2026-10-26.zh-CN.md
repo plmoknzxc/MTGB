@@ -1,3 +1,5 @@
+> 历史记录。下文的旧引擎夹具和驱动已退役。原脚本的 Git 修订和展示证据摘要见 `Tools/Validation/Fixtures/ArchivedDemos.json`。
+
 # 愿望术的延后备牌行动
 
 官方 AFR 发行说明：愿望术在本回合提供一次使用许可，实际使用时才选牌，仍遵守全部费用和时机：https://magic.wizards.com/en/news/feature/adventures-forgotten-realms-release-notes-2021-07-09 。原生 wish.txt 已有 MayPlay、MayPlayLimit 1 和本回合持续时间，本轮未改卡牌脚本。

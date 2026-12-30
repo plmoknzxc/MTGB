@@ -2,37 +2,43 @@
 
 ## 运行模型
 
-正式联机使用独立权威服务器。客户端只提交 `GameAction` 意图并锁定后续规则输入，不在本地推演隐藏状态。服务器在所属房间的 `OnlineMatchSession` 中恢复并推进完整规则状态，再分别为玩家 1、玩家 2 生成允许看到的视图。动作被拒绝或确认超时时，客户端进入 `Resyncing` 并请求自己的脱敏权威快照，视图哈希确认后才解锁。
+正式联机使用独立权威服务器。客户端只提交 `GameAction` 意图并锁定后续规则输入，不在本地推演隐藏状态。服务器在所属房间的 `OnlineMatchSession` 中恢复并推进完整规则状态，再分别为各个席位 生成允许看到的视图。动作被拒绝或确认超时时，客户端进入 `Resyncing` 并请求自己的脱敏权威快照，视图哈希确认后才解锁。
 
 ## 联机资源与权威结算
 
-局域网主机在房主电脑上运行 Forge；独立服务器在服务器上运行 Forge。客户端只发送操作意图并显示各自可见的状态，规则、效果、卡组校验和胜负由权威端决定。
+局域网主机在房主电脑上运行 SA；独立服务器在服务器上运行 SA。客户端只发送操作意图并显示各自可见的状态，规则、效果、卡组校验和胜负由权威端决定。
 
-入房只比较 `OnlineProtocol.Version`。客户端和服务器不再要求相同的 Forge 文件、卡牌目录哈希或游戏发布版本号，握手不读取或扫描本地 Forge 资源。通信消息或视图结构发生不兼容变更时必须递增协议版本。
+房间握手比较 `OnlineProtocol.Version`（当前为 23）。客户端与服务器的游戏版本号可以不同。能否进入特定房间还要看客户端声明的模式能力。对局程序和印刷表使用独立的 SA27 版本标记。
 
-权威端启动对局时检查自己的桥接版本、包内 Java 与必要目录。普通卡牌目录加载只校验并读取目录文件；完整运行资源扫描保留在显式重载与验证流程中。服务器仍用自己的目录检查玩家提交的卡组，并拒绝不存在的印刷版本、违规数量和不合法操作。
+权威端使用自身的 SA 程序、印刷表与卡库检查提交的卡组，拒绝未知印刷、违规数量和不合法操作。入房无需读取客户端本地引擎。
 
-卡图、翻译和静态卡牌说明来自各客户端本地资料，不随入房自动同步。缺少本地资料的公开卡使用服务器提供的名称和状态显示，卡图或详细说明可能缺失；面朝下和隐藏卡仍遵守原有可见性限制。中转服务若只转发网络消息，规则权威仍在实际运行 Forge 的主机。
+卡图、翻译和静态卡牌说明来自各客户端本地资料，不随入房自动同步。缺少本地资料的公开卡使用服务器提供的名称和状态显示，卡图或详细说明可能缺失；面朝下和隐藏卡仍遵守原有可见性限制。中转服务若只转发网络消息，规则权威仍在实际运行 SA 的主机。
 
-回归入口：`MTGB/验证/联机/权威与权限`，验证不同内容的握手、协议拒绝、主机启动配置、服务器卡组检查及真实 Forge 会话中的席位隔离和操作校验。
+回归入口：`MTGB/验证/联机/权威与权限`，验证不同内容的握手、协议拒绝、主机启动配置、服务器卡组检查及真实 SA 会话中的席位隔离和操作校验。
 
 ## 构建与启动服务器
 
-1. 在 Unity 菜单执行 `MTGB/构建/Windows 独立服务器`，或执行 `MTGB/构建/Linux 独立服务器` 并选择 Linux Java 17 运行环境目录（含 `bin/java`）。新安装平台模块后需要重启 Editor。
+1. 在 Unity 菜单执行 `MTGB/构建/Windows 独立服务器` 或 `MTGB/构建/Linux 独立服务器`。Linux 构建先按 [SA 构建说明](../Tools/SaBridge/README.md) 准备 `.tools/sa-server-linux`。
 2. 启动：`Builds/Server/MTGBServer.exe -batchmode -nographics -mtgb-server -port 7777`。
-3. 客户端在主界面选择“联机对战”，先在连接页输入服务器 IP、UDP 端口、房间号与建房规则。不存在的房间号会按首位玩家填写的生命、BO1/BO3、允许系列与 DIY 开关创建房间；每局先手由服务器重新随机决定。连接成功后整页切换到独立的房间准备页，可选择本局牌组、查看两名玩家状态并准备。BO3 局间会再切换到独立的全屏换备页，主牌与备牌以卡面网格显示，直接拖到另一侧即可移动一张；房间准备页不会常驻显示换备控件。已有房间号会加入并显示房间现有规则。大厅内断开或返回会退出房间并释放席位。
+3. 在联机对战中创建或加入房间，提交牌组并准备。指定首局先手时以房间设置为准。默认 BO1 随机决定先手，BO3 由指定席位选择先后手，局间可换备。
 
 也可以通过命令行构建：
 
-Linux 构建使用 `-buildTarget Linux64 -standaloneBuildSubtarget Server -executeMethod DedicatedServerBuildMenu.BuildFromCommandLine -serverPlatform linux -serverJavaRoot <Linux-JRE-17目录> -serverOutput Builds/LinuxServer/MTGBServer`。使用当前 Forge 类和资源，重新生成 Linux JRE 的资源清单；Windows 运行包不改动。Linux 启动命令为 `./MTGBServer -batchmode -nographics -mtgb-server -port 7777`，部署后要确保它和 `ForgeRuntime/jre/bin/*` 有执行权限。游戏连接用 UDP 7777，房间查询用 TCP 7777，云安全组需要允许两者。
+Linux 构建参数为 `-buildTarget Linux64 -standaloneBuildSubtarget Server -executeMethod DedicatedServerBuildMenu.BuildFromCommandLine -serverPlatform linux -serverOutput Builds/LinuxServer/MTGBServer`。使用随包的 `run-server.sh` 启动，确保主程序、`MTGBServer_Data/StreamingAssets/SaRuntime/mtgb-sa` 和同目录的 `mtgb-sa-relay` 都有执行权限（建议 0755）。
 
-可通过 `-max-matches 1` 限制独立服务器同时进行的对局数（包含待选先手的 BO3 房间）；没有指定时沿用原上限策略。Java 子进程继承 `JAVA_TOOL_OPTIONS`，可由部署服务设置堆内存与处理器上限。每场会话使用独立 Java 用户目录，Linux 与 Windows 的类路径分别使用 `:` 和 `;`。部署与资源占用检查不能代替全机制或多房间容量验证。
+Linux 专服建议使用 `./run-server.sh -port 2323 -max-matches auto -sa-shared`。模板需要 cgroup v2 和可读的 `/proc`。部署时同时更新专服、SA 及印刷表、通信程序和服务单元，运行 `systemctl daemon-reload`，在无对局时重启。运行中的旧单元不会自动切换参数。
 
-独立服务器使用 `Assets/Scenes/DedicatedServer.unity`，不加载客户端主菜单和战场。Forge 运行资源只复制规则引擎、完整卡牌／衍生物脚本、印刷目录、赛制与必要数据、英文引擎提示和平台 Java；不复制冒险模式、音乐皮肤、卡图、制卡源码或客户端多语言资源。输出中的 StreamingAssets 只保留 DeckFormats，发布压缩包还要排除示例牌组和 Unity 调试备份目录。客户端构建沿用原资源。
+- `-sa-shared` 在第一桌启动时预载一次卡库。每桌独立执行对局，最后一桌退出约 15 秒后释放卡库。移除此参数可回到每桌单独加载。
+- `-max-matches auto` 按先后顺序检查可用内存、服务内存预算、任务数和最近的 CPU 配额使用率。新桌至少间隔 0.35 秒，前一桌初始化完成后再开下一桌。等待 2 秒后提示，60 秒后超时。不会为新桌结束正在进行的比赛。无法读取内存统计时暂停开局。
+- 仍可传 `-max-matches N` 手工设置正整数上限。八人轮抓的席位数与整机战斗并发数独立。
 
-Linux 可通过 `Tools/Server/mtgb-server.service` 管理服务：程序安装在 `/opt/mtgb/releases/<版本>/`，`/opt/mtgb/current` 指向当前版本，运行数据写入 `/var/lib/mtgb`，日志使用 `journalctl -u mtgb-server`。该模板限制单场对局与服务资源，正式容量以部署后的实测为准。
+独立服务器使用 `Assets/Scenes/DedicatedServer.unity`。对输出目录运行 `python -B -X utf8 Tools/SaBridge/card_data.py --server --streaming <MTGBServer_Data/StreamingAssets目录>` 校验专服内容，再执行真实联机回归。详见 [SA 房间验证](SaRoomValidation.zh-CN.md)。
+
+Linux 可通过 `Tools/Server/mtgb-server.service` 管理服务：程序安装在 `/opt/mtgb/releases/<版本>/`，`/opt/mtgb/current` 指向当前版本，运行数据写入 `/var/lib/mtgb`，日志使用 `journalctl -u mtgb-server`。模板限制整项服务的资源，正式容量以部署后的实测为准。
 
 当前部署服务模板使用 `-port 2323`。客户端连接相同端口，云安全组同时放行 TCP 2323（房间查询）和 UDP 2323（对战）；上面的 7777 是程序默认端口与通用启动示例。
+
+### 旧版部署记录（仅供追溯）
 
 2026-10-12 公网部署检查：TCP 2323 房间查询通过；两位真实客户端经公网 UDP 2323 加入席位并收到初始权威视图通过。完整对局启动未通过，Forge 未发出首个可操作请求。当前 1.58 GiB 主机同时运行其他服务，750／850 MiB 的服务内存回收阈值产生明显回收阻塞；提高 MTGB 内存预算仍未完成启动，随后 SSH 登录超时。此结果不能视为完整联机对局通过。恢复操作和实测原始记录保存在 `.tools/ubuntu-server-deploy/`；本地服务模板保留保守预算，重部署前须复核该主机的实际资源与启动结果。
 
@@ -101,7 +107,7 @@ Unity.exe -batchmode -quit -projectPath D:\project\MTGB `
 - 每条连接使用单调请求 ID 门，拒绝缺失、重复和乱序请求，并用认证席位覆盖客户端声明的玩家 ID。
 - 心跳、45 秒空闲断开、512K 字符消息上限、十秒窗口限流，以及名称、房间号、牌组和操作字段边界。
 
-## 联机验证
+## 历史联机验证（旧版 Java 命令仅供追溯）
 
 ### Ubuntu 独立服务端（2026-10-12）
 
@@ -123,9 +129,11 @@ Unity.exe -batchmode -quit -projectPath D:\project\MTGB `
 
 原失败记录保留：Linux 04 的第二局超时与内存压力；Linux 05 前两次在调度阶段看到一方七张、一方六张，触发旧驱动开局断言，尚未单独确定瞬时快照与引擎时序原因。之后两次完整冒烟通过不能删除或覆盖此前失败，内存修复结论限于上述短局和单个同时对局；未验证长期复杂对局、并发容量和全部卡牌机制。原始记录见 `.tools/ubuntu-server-deploy/linux-05-final.json` 及其引用的报告。
 
-`MTGB/验证/联机/权威与权限` 检查握手兼容性、权威端启动配置、牌组校验、席位隔离与输入拒绝。Windows 双客户端回归使用 `Tools/ForgeBridge/Run-NetworkSmoke.py`，具体构建与运行方式见 [ForgeBridge](../Tools/ForgeBridge/README.zh-CN.md)。
+## 当前联机回归
 
-`MTGB/验证/基础运行检查` 检查官方目录、牌组保存重载、真实 Forge 会话和进程隔离。规则机制与界面交互通过对应专项验证入口复核。
+`MTGB/验证/联机/权威与权限` 检查握手兼容性、权威端启动配置、牌组校验、席位隔离与输入拒绝。Windows 双客户端回归使用 `Tools/Validation/Run-NetworkSmoke.py`，具体构建与运行方式见 [SA 房间验证](SaRoomValidation.zh-CN.md)。
+
+`MTGB/验证/基础运行检查` 检查官方目录、牌组保存重载、真实 SA 会话和进程隔离。规则机制与界面交互通过对应专项验证入口复核。
 
 ## 安全边界
 

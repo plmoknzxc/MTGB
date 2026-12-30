@@ -20,7 +20,7 @@ catalog_path.write_text(json.dumps(catalog, ensure_ascii=False, separators=(',',
 path = ROOT / 'Assets/Resources/SearchTypeLabels.json'
 labels = json.loads(path.read_text(encoding='utf8'))
 allowed=set((WORK/'type-options.txt').read_text(encoding='utf8').splitlines())
-allowed.update(json.loads((ROOT/'Tools/ForgeBridge/Reports/JapaneseTypeVocabulary.json').read_text(encoding='utf8'))['terms'])
+allowed.update(json.loads((ROOT/'Tools/CardData/Reports/JapaneseTypeVocabulary.json').read_text(encoding='utf8'))['terms'])
 indexed = {e['en']:e for e in labels['entries'] if e['en'] in allowed}
 existing = json.loads((ROOT / 'Assets/Resources/TokenTypeAliases.json').read_text(encoding='utf8'))['entries']
 known = {e['en']:e for e in existing}

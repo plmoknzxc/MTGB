@@ -16,11 +16,11 @@ public static class BoltAmberFlowCapture1014 {
  static IEnumerator Guard(IEnumerator e){while(true){bool more;object next;try{more=e.MoveNext();next=more?e.Current:null;}catch(Exception ex){checks.Add("FAIL "+ex);more=false;next=null;}if(!more)break;yield return next;}File.WriteAllLines(Out+"/ui-result.txt",checks);Running=false;}
  static IEnumerator Exercise(){
   while(!GamePreferences.Ready)yield return null;
-  var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("BoltAmberFlowBoard").AddComponent<ForgeBattlefieldController>();ui.enabled=false;
+  var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("BoltAmberFlowBoard").AddComponent<BattlefieldController>();ui.enabled=false;
   string[] names={"bolt-01-hand","bolt-02-select-target","bolt-03-target-selected","bolt-04-mana-payment","bolt-06-on-stack","bolt-07-resolved","amber-01-hand","amber-03-on-stack","amber-04-battlefield","amber-05-select-color","amber-06-mana-produced"};
   foreach(string name in names){
-   var v=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Out+"/"+name+".json"));ui.Present(v,1,v.awaitingInput,i=>{},null,"");yield return new WaitForSecondsRealtime(.75f);Canvas.ForceUpdateCanvases();
-   Check(((ForgeSeatView)Get(ui,"view")).request.requestId==v.request.requestId,"Displayed request matches captured stage "+name);
+   var v=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Out+"/"+name+".json"));ui.Present(v,1,v.awaitingInput,i=>{},null,"");yield return new WaitForSecondsRealtime(.75f);Canvas.ForceUpdateCanvases();
+   Check(((DuelSeatView)Get(ui,"view")).request.requestId==v.request.requestId,"Displayed request matches captured stage "+name);
    if(name=="bolt-02-select-target")Check(v.request.options.Any(o=>o.id=="player:1"),"Bolt actual opponent target present");
    if(name=="bolt-03-target-selected")Check(v.request.options.Any(o=>o.id=="ok"&&!o.disabled),"Bolt selected target has native confirm");
    if(name=="bolt-04-mana-payment")Check(v.request.remainingManaCost=="{R}","Bolt native payment requests one red mana");

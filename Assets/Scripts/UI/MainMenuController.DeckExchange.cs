@@ -386,6 +386,7 @@ public sealed partial class MainMenuController
     void ShowSaveAsDeck()
     {
         if(currentDeck==null)return;
+        if(ChooseMissingCommanderColor(ShowSaveAsDeck))return;
         var panel=ExchangePanel("另存卡组",new Vector2(620,290));
         var name=ExchangeInput(panel,"NewDeckName",new Vector2(0,35),new Vector2(560,46));name.text=currentDeck.name+" - 副本";name.characterLimit=100;
         var error=AddText(panel,"Error","",17,new Color(1,.55f,.5f),TextAnchor.MiddleLeft);Place(error.rectTransform,new Vector2(0,-25),new Vector2(560,56));

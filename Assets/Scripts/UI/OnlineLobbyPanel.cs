@@ -68,6 +68,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private CanvasGroup contentGroup;
     private CanvasGroup connectionPageGroup;
     private CanvasGroup roomPageGroup;
+    private DraftPodPanel draftPanel;
+    private string openedDraft;
     private CanvasGroup sideboardPageGroup;
     private Coroutine transitionRoutine;
     private readonly List<DeckDefinition> availableDecks = new List<DeckDefinition>();
@@ -690,9 +692,12 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             firstPlayerSeat = 0,
             bestOf = formatDropdown != null && formatDropdown.value == 1 ? 3 : 1,
             formatId = SetupCardFormat,
+            draftPod = LimitedDraft.IsDraft(SetupCardFormat),
             draftDoublePick = LimitedDraft.IsDraft(SetupCardFormat) && draftSetup.DoublePick,
+            draftSeats = LimitedDraft.IsRochester(SetupCardFormat) || SetupCardFormat==LimitedDraft.Commander ? draftSetup.Seats : LimitedDraft.MinSeats,
             sealedBoosters = LimitedDraft.IsDraft(SetupCardFormat) ? draftSetup.Products : isSealed ? sealedPacks.Selected : null,
-            twoHeadedGiant=teamDropdown.value==1,planechase=planarToggle.isOn,
+            twoHeadedGiant=teamDropdown.value==1,planechase=planarToggle.isOn || publicDecks?.HasPlanes == true,
+            publicTable=SaRoomTable.Encode(publicDecks),
             noCommanderBanlist = SetupNoBanlist,
             commanderEvent = OnlineRoomConfig.EventFor(SetupCardFormat,EventKeys[roomEventDropdown.value]),
             commanderBracket = DeckCommander.EffectiveBracket(SetupCardFormat, roomBracketDropdown.value),
@@ -830,6 +835,27 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         SetPageVisible(browserPageGroup, !joinedRoom && !creatingRoom);
         SetPageVisible(roomPageGroup, joinedRoom && !betweenGames);
         SetPageVisible(sideboardPageGroup, betweenGames);
+        bool inPod=joinedRoom && lobby?.config?.draftPod==true && lobby.pod?.seat>0;
+        if (!joinedRoom || service.LocalDraftHand==null) openedDraft=null;
+        if(draftPanel!=null)draftPanel.gameObject.SetActive(inPod);
+        if(inPod) {
+            SetPageVisible(roomPageGroup,false);
+            ready=false;
+            SyncSealedDeck(service);
+            if(selectedDeck==null && lobby.players.Any(p=>p.seat==service.LocalSeat && p.hasDeck))
+                selectedDeck=service.LocalRegisteredDeck;
+            if(draftPanel==null)draftPanel=DraftPodPanel.Create(transform,OpenSealedBuilder,LeaveRoom);
+            draftPanel.Bind(service,selectedDeck,deckRejection ?? statusText.text);
+            // Open once at the start or after rejoining, even when another
+            // player takes the first Rochester pick. Returning to the lobby
+            // deliberately must not reopen the picker on every hand.
+            if (isActiveAndEnabled && !closing && lobby.pod.started && !lobby.pod.finished &&
+                service.LocalDraftHand is {timed:true,finished:false} hand && hand.id!=openedDraft) {
+                openedDraft=hand.id;
+                OpenSealedBuilder();
+            }
+            return;
+        }
 
         bool sideboardRoundChanged = betweenGames ? sideboardGameNumber != series.gameNumber : sideboardGameNumber >= 0;
         if (!joinedRoom || service.IsSpectator || sideboardRoundChanged)
@@ -997,10 +1023,17 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
                     ? "N/A"
                     : config.noCommanderBanlist ? format : format + " · " + DeckCompanion.Text("现行禁限牌表","Current ban list","現行禁止制限");
                 if (SealedPool.Supports(config.formatId)) rules = format + " · 6 包 · 主牌至少 40 张";
-                rules+=TableSuffix(config.twoHeadedGiant,config.planechase);
+                var tableSetup = PublicRoomSetup(config);
+                rules+=TableSuffix(config.twoHeadedGiant,config.planechase,tableSetup?.Archenemy ?? 0,SaRoomTable.HasVanguard(tableSetup));
                 if(!string.IsNullOrEmpty(config.commanderEvent))rules+=" · "+EventName(config.commanderEvent);
                 if (SealedPool.Supports(config.formatId))
-                    roomRulesText.text = (LimitedDraft.IsDraft(config.formatId) ? format : rules) + "\n" + (LimitedDraft.IsDraft(config.formatId) ? ("八人桌 · "+SealedPool.PackSummary(config.sealedBoosters,config.formatId)) : SealedPool.PackSummary(config.sealedBoosters)) + "\nBO" + config.bestOf + " · " + StartingLifeLabel("", config.startingLife);
+                {
+                    string table = LimitedDraft.IsRochester(config.formatId) || config.formatId==LimitedDraft.Commander ? $"{config.draftSeats} 人桌 · " :
+                        !LimitedDraft.IsDraft(config.formatId) ? "" : config.draftDoublePick ? "四人桌 · " : "八人桌 · ";
+                    roomRulesText.text = (LimitedDraft.IsDraft(config.formatId) ? format : rules) + "\n" +
+                        table + SealedPool.PackSummary(config.sealedBoosters,config.formatId,config.draftSeats) +
+                        "\nBO" + config.bestOf + " · " + StartingLifeLabel("", config.startingLife);
+                }
                 else roomRulesText.text = rules+"\nBO"+config.bestOf+" · "+StartingLifeLabel(config.commanderEvent,config.startingLife)
                     +" · "+ShuffleRuleLabel(config.noShuffle)
                     +(config.skipDeckCheck ? " · "+DeckCompanion.Text("不检查卡组","Deck checks off","デッキ検査なし") : "")
@@ -1194,7 +1227,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         if(family=="limited") {
             bool drafting=LimitedDraft.IsDraft(config.formatId);
             limitedMode?.SetValueWithoutNotify(drafting ? 1 : 0);
-            if(drafting) draftSetup?.RestoreMode(config.formatId,config.draftDoublePick);
+            if(drafting) draftSetup?.RestoreMode(config.formatId,config.draftDoublePick,config.draftSeats,config.sealedBoosters);
         }
         if(family=="commander")roomVariantDropdown?.SetValueWithoutNotify(Array.IndexOf(CommanderFormatMenu.Variants,config.formatId));
         roomBanlistDropdown?.SetValueWithoutNotify(config.noCommanderBanlist ? 1 : 0);

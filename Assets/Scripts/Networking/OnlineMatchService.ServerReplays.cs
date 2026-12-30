@@ -15,6 +15,9 @@ public sealed partial class OnlineMatchService
         // A LAN host also has a personal replay browser. Keep its server copy
         // out of that list when the player leaves without saving.
         serverReplayDirectory=IsClient ? Path.Combine(ReplayRepository.Root,"Server") : ReplayRepository.Root;
+#if UNITY_EDITOR
+        if (validationHistoryDirectory != null) serverReplayDirectory = validationHistoryDirectory;
+#endif
         try { Directory.CreateDirectory(serverReplayDirectory); }
         catch(Exception error) { Debug.LogError("无法创建服务器录像目录："+error.Message); }
     }

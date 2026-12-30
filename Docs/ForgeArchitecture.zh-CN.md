@@ -1,3 +1,5 @@
+> 历史资料 · 本页保留原批次的命令、路径及验证范围。当前运行与测试入口见 [SA 对局](../Tools/SaBridge/README.md) 和 [房间验证](SaRoomValidation.zh-CN.md)。
+
 # 项目架构
 
 MTGB 使用 Unity 6 展示组卡、房间和战场界面，使用固定版本的 Forge 执行对局规则。当前版本为 Forge 2.0.15，来源提交记录在 `Tools/ForgeProof/forge-version.txt`。

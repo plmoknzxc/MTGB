@@ -12,8 +12,8 @@ public static class FraMechanicsPresentationValidation
     public static void Run()
     {
         Directory.CreateDirectory(Output);
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("FraValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("FraValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine)
@@ -26,10 +26,10 @@ public static class FraMechanicsPresentationValidation
         }
         File.WriteAllText(Output+"/result.txt","PASS: 8 real-engine snapshots rendered; token art, count labels, and battlefield objects checked. Screenshots require visual review.");
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string test in new[]{"heartwood-resolved","prepare-prepared","flashback-resolved","surveil-surveil","cycling-select","modal-dialog","grave-empower-resolved","behold-hand-select"}) {
-            var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/FraMechanics/"+test+".json"));
+            var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/FraMechanics/"+test+".json"));
             ui.Present(view,1,true,i=>{},null,"");
             yield return new WaitForSecondsRealtime(.8f);
             foreach(var token in view.players[0].battlefield.Where(c=>c.token)) {

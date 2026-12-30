@@ -1,0 +1,24 @@
+--- a/src/keywords/companion.rs
++++ b/src/keywords/companion.rs
+@@ -40,7 +40,11 @@
+ 
+     /// 起始套牌（此刻的牌库）符不符合这张行侣的条件。
+     fn companion_fits(&self, p: PlayerId, companion: ObjectId, rule: &CompanionRule) -> bool {
+-        let deck = &self.player(p).library;
++        // Commanders are part of the starting deck even after being
++        // set aside. Only that player's registered leaders count.
++        let deck: Vec<_> = self.player(p).library.iter().copied()
++            .chain(self.seat.commanders.iter().filter_map(|&(owner, id)| (owner == p).then_some(id)))
++            .collect();
+         let nonland = || deck.iter().map(|&c| &self.obj(c).def).filter(|d| !d.types.has(CardType::Land));
+         match rule {
+             CompanionRule::Each(valid) => deck.iter().all(|&c| self.card_matches(valid, c, companion, p)),
+@@ -57,7 +61,7 @@
+             }),
+             CompanionRule::SharesCardType => CORE_TYPES.iter().any(|&t| nonland().all(|d| d.types.has(t))),
+             // 指挥官套牌张数是定死的，多不出二十张
+-            CompanionRule::DeckSizePlus20 => self.seat.rules.is_none() && deck.len() >= self.kw.min_deck.unwrap_or(60) + 20,
++            CompanionRule::DeckSizePlus20 => self.seat.rules.is_none() && deck.len() >= self.conspiracy_minimum(p, self.kw.min_deck.unwrap_or(60)).max(7) + 20,
+         }
+     }
+ 

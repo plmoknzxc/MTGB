@@ -1,0 +1,15 @@
+--- a/src/casting/pay_search.rs
++++ b/src/casting/pay_search.rs
+@@ -803,7 +803,11 @@
+                         Some(k) if k > 0 && !self.stx_cant_pay_life(player) => (life.saturating_sub(1) / k).max(1),
+                         _ => 1,
+                     };
+-                    m.amount.max(1) * times
++                    // A fixed mixed output such as WUBRG is compiled to one
++                    // initial unit and one AddMana node per remaining color.
++                    let extra = m.ext.then.as_ref().map_or(0, |t| t.nodes.iter()
++                        .filter(|n| matches!(n.effect, crate::card::Effect::AddMana { .. })).count() as u32);
++                    (m.amount.max(1) + extra) * times
+                 })
+                 .max()
+                 .unwrap_or(0);

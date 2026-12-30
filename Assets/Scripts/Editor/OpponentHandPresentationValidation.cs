@@ -12,13 +12,13 @@ public static class OpponentHandPresentationValidation
     const string Output=".tools/direct-hand-review-1004";
     static bool running;
     static void Check(bool condition,string message){if(!condition)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Thoughtseize/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Thoughtseize/"+name+".json"));
     public static void Run()
     {
         if(running)return;Check(Application.isPlaying,"Requires Play Mode");running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("OpponentHandValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("OpponentHandValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -31,7 +31,7 @@ public static class OpponentHandPresentationValidation
     }
     static IEnumerator Rendered(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
     static IEnumerator Shot(string name){yield return Rendered();ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForEndOfFrame();}
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=locale;GamePreferences.SetLanguage(locale);
@@ -66,32 +66,32 @@ public static class OpponentHandPresentationValidation
             // Both ends straighten and lift toward the battlefield, keeping a stable hit area.
             ui.Present(choice,1,true,_=>{},null,"");yield return new WaitForSecondsRealtime(.5f);
             foreach(var card in new[]{choice.players[1].hand.First(),choice.players[1].hand.Last()}) {
-                var visual=root.GetComponentsInChildren<ForgeBattlefieldCardPointer>().First(p=>p.name=="Card_"+card.id);
+                var visual=root.GetComponentsInChildren<BattlefieldCardPointer>().First(p=>p.name=="Card_"+card.id);
                 var face=(RectTransform)visual.transform.Find("Visual");Vector3 oldCenter=face.position;
                 visual.OnPointerEnter(new PointerEventData(EventSystem.current));yield return new WaitForSecondsRealtime(.4f);
                 Check(Mathf.Abs(Mathf.DeltaAngle(face.eulerAngles.z,180))<1 && Mathf.Abs(face.position.x-oldCenter.x)<2 && face.position.y<oldCenter.y-40,"Opponent end card hover tilts/slides outward");
                 yield return Shot(locale+"-opponent-end-"+card.id);visual.OnPointerExit(new PointerEventData(EventSystem.current));yield return new WaitForSecondsRealtime(.4f);
             }
             var manyChoice=Read("choice");var visible=manyChoice.players[1].hand.ToList();
-            for(int i=0;i<6;i++){var copy=JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(visible[2]));copy.id=50000+i;visible.Add(copy);}
+            for(int i=0;i<6;i++){var copy=JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(visible[2]));copy.id=50000+i;visible.Add(copy);}
             manyChoice.players[1].hand=visible.ToArray();manyChoice.players[1].handCount=visible.Count;
             ui.Present(manyChoice,1,true,_=>{},null,"");yield return Rendered();
             Check(GameObject.Find("CardSelection")!=null && GameObject.Find("CardSelection").GetComponentsInChildren<Button>().Count(b=>b.name=="Artwork")==2,"Dense hand lacks eligible options / lights ineligible lands");yield return Shot(locale+"-dense-opponent-hand");
-            var own=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/CardSelection/hand-choice.json"));
+            var own=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/CardSelection/hand-choice.json"));
             int ownCalls=0;ui.Present(own,own.seat,true,_=>ownCalls++,null,"");yield return new WaitForSecondsRealtime(.5f);
             Check(GameObject.Find("CardSelection")==null,"Small own hand still opens a list");
             var ownRoot=GameObject.Find("PlayerHandRoot");int ownIndex=Array.FindIndex(own.request.options,o=>o.id.StartsWith("card:"));
             Check(ownIndex>=0,"Missing native own-hand candidate");
             var ownButton=ownRoot.GetComponentsInChildren<Button>().First(b=>b.name=="Card_"+own.request.options[ownIndex].id.Substring(5));
             foreach(var card in new[]{own.players.First(p=>p.seat==own.seat).hand.First(),own.players.First(p=>p.seat==own.seat).hand.Last()}) {
-                var visual=ownRoot.GetComponentsInChildren<ForgeBattlefieldCardPointer>().First(p=>p.name=="Card_"+card.id);
+                var visual=ownRoot.GetComponentsInChildren<BattlefieldCardPointer>().First(p=>p.name=="Card_"+card.id);
                 var face=(RectTransform)visual.transform.Find("Visual");Vector3 oldCenter=face.position;
                 visual.OnPointerEnter(new PointerEventData(EventSystem.current));yield return new WaitForSecondsRealtime(.4f);
                 Check(Mathf.Abs(Mathf.DeltaAngle(face.eulerAngles.z,0))<1 && Mathf.Abs(face.position.x-oldCenter.x)<2 && face.position.y>oldCenter.y+40,"Own end card hover tilts/slides outward");
                 yield return Shot(locale+"-own-end-"+card.id);visual.OnPointerExit(new PointerEventData(EventSystem.current));yield return new WaitForSecondsRealtime(.4f);
             }
             yield return Shot(locale+"-own-discard");Click(ownButton);Check(ownCalls==1,"Own hand direct click failed");
-            var denseOwn=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(manyChoice));denseOwn.players[0].hand=denseOwn.players[1].hand;denseOwn.players[0].handCount=denseOwn.players[1].handCount;denseOwn.players[1].hand=Array.Empty<ForgeCardView>();denseOwn.players[1].handCount=0;
+            var denseOwn=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(manyChoice));denseOwn.players[0].hand=denseOwn.players[1].hand;denseOwn.players[0].handCount=denseOwn.players[1].handCount;denseOwn.players[1].hand=Array.Empty<DuelCardView>();denseOwn.players[1].handCount=0;
             ui.Present(denseOwn,1,true,_=>{},null,"");yield return Rendered();Check(GameObject.Find("CardSelection")!=null,"Dense own hand lacks list fallback");yield return Shot(locale+"-dense-own-hand");
             var resolved=Read("resolved");ui.Present(resolved,1,true,null,null,"");yield return Rendered();
             Check(root.GetComponentsInChildren<Image>().All(c=>c.sprite==back),"Opponent private faces persisted");yield return Shot(locale+"-thoughtseize-resolved");

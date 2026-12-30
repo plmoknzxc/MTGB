@@ -1,0 +1,732 @@
+{
+  "Accelerated Evolution": [
+    "9d10dbe27bddde9e615761dfd01ccd9936a71cf72163a17a368f278f04f22cd8",
+    [
+      "aura:h:stat2/2,Hexproof"
+    ]
+  ],
+  "Accursed Centaur": [
+    "5c50b51ec41a84a938a0b22e9b4d4a0ff867cd84b7c78a8bb788ab309ca6b7af",
+    [
+      "e:s:sacbody"
+    ]
+  ],
+  "Aether Chaser": [
+    "53f6b6345cf4fec193b5b0385f9519af988e7ea7a54cfdb2cbfde52369f6c2e6",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,tk1.c_1_1_a_servo"
+    ]
+  ],
+  "Aether Herder": [
+    "af632da67556b1092aa126add3d1c2ab9a0a1dd44111b99f1d7b5fabceba199f",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,tk1.c_1_1_a_servo"
+    ]
+  ],
+  "Aether Inspector": [
+    "226f31e7994b5255d8659bfa55d0f978d64e64bee6578ea648a50d54245620fe",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,tk1.c_1_1_a_servo"
+    ]
+  ],
+  "Aether Poisoner": [
+    "1ef19b375ef50b9554cb94de525925cc8c23782541cbb914b3f5bdc62f26a226",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,tk1.c_1_1_a_servo"
+    ]
+  ],
+  "Aether Swooper": [
+    "0c560df6a781b56b753ed3c71b86346f55bbb76ad149c0f2e8bf4de5dae559dc",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,tk1.c_1_1_a_servo"
+    ]
+  ],
+  "Aetherstream Leopard": [
+    "137a2bbb36b56c8d74a96ac045242726ceb79167220a35a558277b2496a9bef2",
+    [
+      "e:s:energy1",
+      "attack:s:spend1,p2/0"
+    ]
+  ],
+  "Aquitect's Defenses": [
+    "ebecca561c249668f133ccbbe81e7f3e247cc13ce6cc27ac79df3b06cf6962ea",
+    [
+      "aura:h:stat1/2,Hexproof"
+    ]
+  ],
+  "Archmage of Runes": [
+    "ac1a20331130e1d38cd9a323f350fcc989e47e27aa85a4dfe2a91d68b0b28791",
+    [
+      "discount:s:spell",
+      "instant:s:draw1"
+    ]
+  ],
+  "Aspect of Lamprey": [
+    "18e4e1e66c7463150a0b4bba31e4ae329e3ac1f31b534b66278bdc65c038bd65",
+    [
+      "aura:b:giveLifelink,dropB2"
+    ]
+  ],
+  "Banisher Priest": [
+    "690d21c6cec56d90d6bf9ddbda22f79554a15e96fd2fe0151e462ac42e46a781",
+    [
+      "e:x:exile,untilgone"
+    ]
+  ],
+  "Bearer of Glory": [
+    "8b6821cadfe11f9f3bd6d2f248f5c7421b0af5151ed32e9ca46dab4dc10532ba",
+    [
+      "own:s:FirstStrike",
+      "a:s:team1/1"
+    ]
+  ],
+  "Bequeathal": [
+    "9a006c85837f9809df0e2a7387626a9da28e7dcb6cbe7f134f2ad06ba73c3ad3",
+    [
+      "host:s:draw2"
+    ]
+  ],
+  "Blood Petal Celebrant": [
+    "754ac80d13f3f2bad5bfe5391126c84e3e57cd1a65332c6633b23a62757b165c",
+    [
+      "swing:s:FirstStrike",
+      "d:s:tk1.c_a_blood_draw"
+    ]
+  ],
+  "Boar Umbra": [
+    "cd42609f7bb5d4cb55b64e8226a56ac08cb4679f63dc27122ec28268c2c65e52",
+    [
+      "static:s:stat3/3,umbra"
+    ]
+  ],
+  "Cartouche of Ambition": [
+    "56eef589b4a6cedf6cd10be910bcaa3e8ac368d946fa1370c905db417c627bba",
+    [
+      "aura:x:stat1/1,giveLifelink,minus1"
+    ]
+  ],
+  "Cartouche of Knowledge": [
+    "5ea147ff3574aeb64116ff364a5f46acd16723dbc566eddaaf8ddda2375fa7b1",
+    [
+      "aura:s:stat1/1,giveFlying,draw1"
+    ]
+  ],
+  "Chieftain en-Dal": [
+    "116f4539c0a6b2896c7ae89554f5a4dd88fd8a04896523a2bf97d006ae8e5f41",
+    [
+      "attack:s:allFirstStrike"
+    ]
+  ],
+  "Commander Greven il-Vec": [
+    "5af01b92213eea12adaa20811804f9185439f6d58bdcf7654f65936f7215aefe",
+    [
+      "e:s:sacbody"
+    ]
+  ],
+  "Dangerous Wager": [
+    "17f98595a9d78794536944b867523711816b4d9ccd38cbab656cf37c9368248e",
+    [
+      "sp:s:empty,draw2"
+    ]
+  ],
+  "Deathcap Cultivator": [
+    "c3d7b8114deffb24321db4007ba7ee2974c8a469699bc27cbcbeab99cd419d71",
+    [
+      "delirium:s:Deathtouch",
+      "mana:s:BG"
+    ]
+  ],
+  "Demonic Vigor": [
+    "557a8588e27186f751af366be9c6b25cda6b0673002b42f5367f4a334e94aff6",
+    [
+      "host:s:stat1/1,backhand"
+    ]
+  ],
+  "Despoil": [
+    "7f9cef2a123c807cf18a3e606fac1c5b0197e812f7adcbbe3e845f1dc8a9c7c2",
+    [
+      "sp:l:destroy,loseB2"
+    ]
+  ],
+  "Drake Umbra": [
+    "403e063dd26824218178f9508d7c74c7d917406c468c3b417a7a61adbac7feb7",
+    [
+      "static:s:stat3/3,giveFlying,umbra"
+    ]
+  ],
+  "Duelist of Deep Faith": [
+    "61d3ea9e82aa73f1ccc06c91f923cfb32019c5e7af9b49ca18f0747b39930f5e",
+    [
+      "own:s:FirstStrike"
+    ]
+  ],
+  "Dying Wail": [
+    "b79d5acb3f0e834e3554e20ce1d1c9c07db5255b620e21827cd50ca8300b411d",
+    [
+      "host:b:dropB2"
+    ]
+  ],
+  "Eel Umbra": [
+    "c3368c2419c1fd6366865d1148850508783cab019767fb406d23830059640ce2",
+    [
+      "static:s:stat1/1,umbra"
+    ]
+  ],
+  "Eland Umbra": [
+    "f1305da0d1d3607cdab00a87c7d2e84387ea4b11e1a1b4f422088f33d65cbdc2",
+    [
+      "static:s:stat0/4,umbra"
+    ]
+  ],
+  "Fairgrounds Warden": [
+    "65390c2328338d8ae98bfdaf0c37d1c4c2af44a7e903f65b5131c3f469b9228c",
+    [
+      "e:x:exile,untilgone"
+    ]
+  ],
+  "Feisty Spikeling": [
+    "d4cdf1c37222d991390b5c5f86dfba0a9a86fdbf7abef6cbea4be742d389f396",
+    [
+      "own:s:FirstStrike"
+    ]
+  ],
+  "Food Coma": [
+    "e634ab7b1558a1423482240b920fde53b234e31b83804b227a7bdb964772d363",
+    [
+      "e:x:exile,untilgone,tk1.c_a_food_sac"
+    ]
+  ],
+  "Foul Spirit": [
+    "8510ac7b1cf733497703059935be6a3b2e82cada5b53700287ccdc9be276c9c0",
+    [
+      "e:s:sacland"
+    ]
+  ],
+  "Foul Watcher": [
+    "215a2f5a58260d4bad7e48348f7208e7bda563af0c06293c27a8bf0f78cbbeab",
+    [
+      "e:s:surveil1",
+      "delirium:s:p1/0"
+    ]
+  ],
+  "Gaea's Embrace": [
+    "6dc29ffb08ead1194040aade0180e7b321dc17153333ba5a6318c3704109ae03",
+    [
+      "a:h:stat3/3,giveTrample,regen"
+    ]
+  ],
+  "Goblin Electromancer": [
+    "fab25c4f3bafabf5999a2d492d0d5e902b76c3b28e41b9c1ca6ac50b156df626",
+    [
+      "discount:s:spell"
+    ]
+  ],
+  "Goblin Firebug": [
+    "52431cff78542f071f219d08e9bcad553f925998079fbac355bbd7f79dbe520d",
+    [
+      "d:s:sacland"
+    ]
+  ],
+  "Honored Crop-Captain": [
+    "a43fa366afc157061db85c23b567e546708c55044aa26dad5e1168e07c398fe1",
+    [
+      "attack:s:other1/0"
+    ]
+  ],
+  "Hyena Umbra": [
+    "8717c69b24dd1aa6cdf9840b8ea8cb705ed46c85349a3f07b158b8305c950ee8",
+    [
+      "static:s:stat1/1,giveFirstStrike,umbra"
+    ]
+  ],
+  "Iroas's Blessing": [
+    "e5bff5118faac81473dea07878a3049b7a47c09811a13645b63b4e4553dc7bda",
+    [
+      "aura:x:stat1/1,dmg4"
+    ]
+  ],
+  "Jace's Sanctum": [
+    "c7c7be3ce214311f11a93e3abe0984d57235b5a2366aad6b22b79dbfe246aaac",
+    [
+      "discount:s:spell",
+      "instant:s:scry1"
+    ]
+  ],
+  "Jelenn Sphinx": [
+    "2bb43ab6d972153a86b326c65691df4333cfab2586b76f74649f9d50cc24624f",
+    [
+      "attack:s:other1/1"
+    ]
+  ],
+  "Jolrael's Favor": [
+    "139cb3b2b99100014df4e168677daec4efdd344ac2b06cafe4a288b9323d77d2",
+    [
+      "a:h:regen"
+    ]
+  ],
+  "Keldon Mantle": [
+    "4f0125082e9aa7ab2ba0ecc4d14fa4ab0fbbcb1de53dd874c39f8444d7d25a6b",
+    [
+      "a:h:regen",
+      "a:h:p1/0",
+      "a:h:Trample"
+    ]
+  ],
+  "Kitesail Corsair": [
+    "c94188fcbb239d525187fc9233bb1bf960cfdfb8364fcc159756bb58f599d6be",
+    [
+      "swing:s:Flying"
+    ]
+  ],
+  "Kjeldoran Dead": [
+    "703509696a8f4cdaeffe9bde94999228fdcee598ec08744e23c475622b990f8d",
+    [
+      "e:s:sacbody",
+      "a:s:regen"
+    ]
+  ],
+  "Kor Scythemaster": [
+    "17e90e51fc27a01b9d65c8d46e5b2b74ac571760ca9c9ce41e805c18fa27d4c8",
+    [
+      "swing:s:FirstStrike"
+    ]
+  ],
+  "Krosan Grip": [
+    "f07bb7d61ee2f5c68449ee2f9c4ab8a21bd8de722ab467e7d5fc4ffeb66797e9",
+    [
+      "sp:r:destroy,split"
+    ]
+  ],
+  "Lightshell Duo": [
+    "49e928d50a4a6f426145ebf837f6f46ff2b2ff854cb3751b30e59f08ec92beb7",
+    [
+      "e:s:surveil2"
+    ]
+  ],
+  "Magma Giant": [
+    "a5aa84625c7b204662b78a5a07a61991bb72952cb62ec10b3de18c64eaac041a",
+    [
+      "e:s:blast2,lose2,loseB2"
+    ]
+  ],
+  "Makeshift Binding": [
+    "8743e32c2cf1b7f2741216047c24a800e8e84fbff23f9a6ac33f0dc30f0aa162",
+    [
+      "e:x:exile,untilgone,life2"
+    ]
+  ],
+  "Mammoth Umbra": [
+    "c73c05bf75e56aa3c0d43b487c521a31d3faa1aaaa4b686574e386a78bff1d8a",
+    [
+      "static:s:stat3/3,giveVigilance,umbra"
+    ]
+  ],
+  "Mindslicer": [
+    "4f4495a36c555666a4a46793140a405861a225ea529ee63b80b37ff873c226d8",
+    [
+      "d:s:empty,emptyB"
+    ]
+  ],
+  "Minion's Return": [
+    "e649cfc00631ca7f59da1dbc65a6146987f973da8a85eea23fecfe5ee9741780",
+    [
+      "host:s:backmine"
+    ]
+  ],
+  "Mocking Sprite": [
+    "cc3fc7e673036d752f8e5d8d4dfbc2f358eb265a50ac62c00cfcbcf082ee2fd9",
+    [
+      "discount:s:spell"
+    ]
+  ],
+  "Most Wanted": [
+    "bbadc09b2a71aa799b26612854cfb835e26f99f07cd4d61207e457bfe1f9f880",
+    [
+      "host:s:stat2/1,tk2.c_a_treasure_sac"
+    ]
+  ],
+  "Mystic Crusader": [
+    "0315cf1fcd10fd19da3c56bf5da3e5ca72de6e9e4b346b36206f6a701ff62373",
+    [
+      "threshold:s:p1/1,Flying"
+    ]
+  ],
+  "Mystic Enforcer": [
+    "32a03e49bf6668e009cff2f13d8d1b0194a88d0437c719edb279e24f00a533a9",
+    [
+      "threshold:s:p3/3,Flying"
+    ]
+  ],
+  "Nimble Mongoose": [
+    "4bfa0aec503a2a73744a0e8c3a8063fd8f941b2d9b0350c5420a59b0ff0c1e19",
+    [
+      "threshold:s:p2/2"
+    ]
+  ],
+  "One with Nothing": [
+    "0e6543ae89d77fd65b7d1c17ab5bf1c428e0d9b2d6ff75290e86ec6d68a94468",
+    [
+      "sp:s:empty"
+    ]
+  ],
+  "Patriarch's Desire": [
+    "4b56cd0bb5abb38ecc0bf827deb4e04f4da7692e2aa32b085157b2719bff4f97",
+    [
+      "threshold:h:stat2/-2,p2/-2"
+    ]
+  ],
+  "Phyrexian War Beast": [
+    "f3dc22e7bf55da8472eaf8b5ee56ab9a124df1d1e01e6e2a433720518de993f4",
+    [
+      "d:s:sacland,lose1"
+    ]
+  ],
+  "Regeneration": [
+    "0a7b224277e663b0166791c863c80355de2a5a6a546fb5ff785cab3ac9ea06fd",
+    [
+      "a:h:regen"
+    ]
+  ],
+  "Renegade Warlord": [
+    "198b7b1d9cad05f1b3ba3b4dc4a60b9ca4a3aa089c9956ba6cd1904f9b86b6c0",
+    [
+      "attack:s:other1/0"
+    ]
+  ],
+  "Screams from Within": [
+    "d08ebd319eda54b7305b842c24ecc719562782a72153790cdb6c9a29785d3a65",
+    [
+      "host:s:stat-1/-1,reattach"
+    ]
+  ],
+  "Serpent Skin": [
+    "034ec2a8e711e259bdf689a5602214216a62b1a0a9f1f7a576df68c9e1e713b5",
+    [
+      "a:h:stat1/1,regen"
+    ]
+  ],
+  "Servant of Volrath": [
+    "840adcecb7b66874dddd8ec7c1ad16e08b44b09b59b9342bae4fe0c1413ccc53",
+    [
+      "d:s:sacbody"
+    ]
+  ],
+  "Shuttle Ace": [
+    "10e04817cd9feb4ecad00a0b6e31fe460252f464a0a0f81b3311d6fb8cb08d24",
+    [
+      "own:s:Flying",
+      "attack:s:life2"
+    ]
+  ],
+  "Sire of Insanity": [
+    "88ed311ccca897dd458b3f1c6670b6dd7aa926cb95116ae7e576ed3f53751f3f",
+    [
+      "end:s:empty,emptyB"
+    ]
+  ],
+  "Skilled Battlecarver": [
+    "29eaf47e50076172994e9a7e46c522d0c8fd6d046fa3d9463151a6a04b5c361e",
+    [
+      "own:s:FirstStrike",
+      "a:s:p1/0"
+    ]
+  ],
+  "Slinking Giant": [
+    "b9b76371f11303116a1d12ed027219e25a86491e29961928e1aa1905fe3bb5e5",
+    [
+      "blocked:s:p-3/0",
+      "block:s:p-3/0"
+    ]
+  ],
+  "Smogsteed Rider": [
+    "0e456ea3086ca4796d5618eb784c5cd4377f5540c42c3328d9bfaa919ab07c99",
+    [
+      "attack:s:otherFear"
+    ]
+  ],
+  "Spartan Veteran": [
+    "84470c5fbfa21e8c0e8394af289a14bfdaf0c53cac9dec20a8eedfa354f44fc6",
+    [
+      "own:s:FirstStrike",
+      "a:s:p1/0"
+    ]
+  ],
+  "Spider Umbra": [
+    "76978d958a05dc99125536ca854089a6b347881ef6cbc11d17f75869ef3872bc",
+    [
+      "static:s:stat1/1,giveReach,umbra"
+    ]
+  ],
+  "Spined Fluke": [
+    "489017a7cfaeb83fb049bfedd0cb7195e11564c9eac812d355e8352df83b4244",
+    [
+      "e:s:sacbody",
+      "a:s:regen"
+    ]
+  ],
+  "Spirit of the Night": [
+    "e5d16aeca8393963360dbc6e1c348bd81155f9bd4409906f6709cd12315b5dbc",
+    [
+      "swing:s:FirstStrike"
+    ]
+  ],
+  "Spreading Rot": [
+    "da2c9c3aa46e6b510b85dc259aa5ca17fe94a39d028fa06c52dd30b17601432b",
+    [
+      "sp:l:destroy,loseB2"
+    ]
+  ],
+  "Squee's Embrace": [
+    "1c8899c95180756318d8df295bd79bd4ecbc3057a145307fdd9f4c9e83c0b854",
+    [
+      "host:s:stat2/2,backhand"
+    ]
+  ],
+  "Stasis Snare": [
+    "c36f4c4cfb7568ba81e60a0da28e98af01fb4da65854d3fe99b9c07d164b4e45",
+    [
+      "e:x:exile,untilgone"
+    ]
+  ],
+  "Stonewood Invocation": [
+    "8b063a42dd4cbaecc2b01ebe31a5193335ab0f877e9e3ded6534b958af598e60",
+    [
+      "sp:x:p5/5,Shroud,split"
+    ]
+  ],
+  "Storm Skreelix": [
+    "107dc19aa73d5862b85b8a91fde9b818bcce22ef28cf132475ac40256d4621f9",
+    [
+      "discount:s:spell",
+      "instant:s:p2/0"
+    ]
+  ],
+  "Stormcatch Mentor": [
+    "ca5028abee77b35788959987a2368ff8580159fdbe16fd261a32d4d44610178e",
+    [
+      "discount:s:spell"
+    ]
+  ],
+  "Strands of Undeath": [
+    "06bb509cb39d33d2d63b25c28627be73ccbff95b7667311ff8216401444d3151",
+    [
+      "aura:b:dropB2",
+      "a:h:regen"
+    ]
+  ],
+  "Strange Augmentation": [
+    "32f8fd9fd8ce48684f9d8c7daac69a661c9fa93284da202633ff5bca3ddac548",
+    [
+      "delirium:h:stat1/1,p2/2"
+    ]
+  ],
+  "Street Riot": [
+    "09bc1ac93580cd850ef4c22ba583c55cba5addecf3b4452314f3ff390204f6cc",
+    [
+      "own:f:Trample,p1/0"
+    ]
+  ],
+  "Sudden Death": [
+    "cc4926cc14241c39935decf698d8e9191f2cc6648ba6139e07284fc894a29587",
+    [
+      "sp:x:p-4/-4,split"
+    ]
+  ],
+  "Sudden Shock": [
+    "43bb469882a26e7f4e9fdef9756e9be07c7a80b0cf39b8425995cd67a3a4ba86",
+    [
+      "sp:b:loseB2,split"
+    ]
+  ],
+  "The Brute": [
+    "06500980667d40cdd3a5dbd74600f672f3296caf677069d191ecb998b7fbd546",
+    [
+      "a:h:stat1/0,regen"
+    ]
+  ],
+  "Thorned Moloch": [
+    "04038b18a3fcdd1b6b803a8d5dbe4008b8a92c299455d3b9d6826c3237c3288e",
+    [
+      "swing:s:FirstStrike"
+    ]
+  ],
+  "Thriving Grubs": [
+    "1d79b50074e77991f411b5c52efbfd3fdbc2fbde3cc5d1bf76c3f133fbb1c1f5",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,add1"
+    ]
+  ],
+  "Thriving Ibex": [
+    "ce31db3e18b160df5dc7274b69a0936a6ad026ddd8f86594088e587cbe67a643",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,add1"
+    ]
+  ],
+  "Thriving Rats": [
+    "7a2fd96614896366b9db5dc4708648e176c4ad2f4ccf013cda21fafc230dd935",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,add1"
+    ]
+  ],
+  "Thriving Rhino": [
+    "2a6b354617d74c331d176023890c9fb75b6bb11da7666bba1de1379c618d8bd1",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,add1"
+    ]
+  ],
+  "Thriving Turtle": [
+    "030a05e4270e7f02e486c6f21ca1e7b30acc16e49039fc831bed1ff12c63406d",
+    [
+      "e:s:energy2",
+      "attack:s:spend2,add1"
+    ]
+  ],
+  "Tormented Hero": [
+    "8a064a634240eaa1cddd992e3d4393f30c35347d953406dfd0fa37e3228e2da8",
+    [
+      "targeted:s:loseB1,life1,tappedentry"
+    ]
+  ],
+  "Trapjaw Tyrant": [
+    "8c3187fe482b722fb886bb98ae37d3740cb5848dc6e4aa1e256c7b7d819ba4d2",
+    [
+      "hurt:x:exile,untilgone"
+    ]
+  ],
+  "Unhallowed Pact": [
+    "47abb104de6c0628544e0c7405517b5171947f32942684d02901ee5f3b6a2042",
+    [
+      "host:s:backmine"
+    ]
+  ],
+  "Unholy Indenture": [
+    "a7de982ecc72221a4a59753c79c8758d3a985fbaa8f53e3e9cb7b435e4c183af",
+    [
+      "host:s:backplus"
+    ]
+  ],
+  "Valor of the Worthy": [
+    "0dc1fa69fcf78cc21ee064a85df4aef27db36e0ab9e140c6cc007406f2a861a4",
+    [
+      "host:s:stat1/1,tk1.w_1_1_spirit_flying"
+    ]
+  ],
+  "Vivid Crag": [
+    "40ffa399c942a7901732006cef38794e6647ebaa007af3b58e4b06639d1132e1",
+    [
+      "mana:s:R,base",
+      "mana:s:WUBRG,charge"
+    ]
+  ],
+  "Vivid Creek": [
+    "ac294ec0d0d24ac89c8a28a10c0199c0487e8527c64587bce7f1a95204896162",
+    [
+      "mana:s:U,base",
+      "mana:s:WUBRG,charge"
+    ]
+  ],
+  "Vivid Flying Fish": [
+    "c0678e5dbfb3578e68b2b17007048e90bf51b2de3125a5cfbc35bbc20ab0b5ce",
+    [
+      "swing:s:Flying"
+    ]
+  ],
+  "Vivid Grove": [
+    "6c2658f30e98c8974388daef67e03eba67dbf3c3601a50498b443eb42dcb80ce",
+    [
+      "mana:s:G,base",
+      "mana:s:WUBRG,charge"
+    ]
+  ],
+  "Vivid Marsh": [
+    "c18ef5299eb471d7ba4ff12cb009fc2dd105d5142d70d0de7efa4875c97665b4",
+    [
+      "mana:s:B,base",
+      "mana:s:WUBRG,charge"
+    ]
+  ],
+  "Vivid Meadow": [
+    "cfc19d4cb0585680d3752b05ad3e33c102b61bcec9fae8a57d82583e43e8e0c4",
+    [
+      "mana:s:W,base",
+      "mana:s:WUBRG,charge"
+    ]
+  ],
+  "Voldaren Stinger": [
+    "1912c9b72018d500b9b3063c694838c0152fd4c3e579e23993a83b6be4880dc5",
+    [
+      "swing:s:FirstStrike",
+      "a:s:p2/0"
+    ]
+  ],
+  "Vow of Duty": [
+    "a19ed67ca9aec27e77bd8dada758ba3f61c870ec2f94db99eb895b4b251998ea",
+    [
+      "static:s:stat2/2,giveVigilance,vow"
+    ]
+  ],
+  "Vow of Flight": [
+    "e712a505e843510dc62bd895daae6b71bbe28061cb3d67fcb9d0171f41d8aef5",
+    [
+      "static:s:stat2/2,giveFlying,vow"
+    ]
+  ],
+  "Vow of Lightning": [
+    "b298857f126aa4b7446efab6bf7146dd2f0eccb1891e9a23add4755aab91bd73",
+    [
+      "static:s:stat2/2,giveFirstStrike,vow"
+    ]
+  ],
+  "Vow of Torment": [
+    "df0b407cf705d1931fcb8fa1bc6ce8d8fa3a1fed76d4d8731534369974899037",
+    [
+      "static:s:stat2/2,giveMenace,vow"
+    ]
+  ],
+  "Vow of Wildness": [
+    "288af78ab10e60a97332a06fce2eb0c2396588ae7a64599ebb9dafb3be392c8e",
+    [
+      "static:s:stat3/3,giveTrample,vow"
+    ]
+  ],
+  "Warlord's Fury": [
+    "a16625d3003a9989c5690d27d97763080904c72d700b05cb80080b441902954c",
+    [
+      "sp:s:teamFirstStrike,draw1"
+    ]
+  ],
+  "Werebear": [
+    "5a5e3f5df18848cce7878231b8c8592e8dbfc5402d0d208bfa0132697fbff734",
+    [
+      "threshold:s:p3/3",
+      "mana:s:G"
+    ]
+  ],
+  "Wheel of Fortune": [
+    "67096cf762624e4dac179623aa31dc70ec1ffbe712104e03f35995fbb7adf006",
+    [
+      "sp:s:empty,emptyB,draw7,drawB7"
+    ]
+  ],
+  "Wipe Away": [
+    "9d9764d0a9fc8e27d2bf0a8a393dbf7786c9fc5265ce8e01ccb048aa5257cc9f",
+    [
+      "sp:x:bounce,split"
+    ]
+  ],
+  "Wit's End": [
+    "3a6c3a7dd29c0c468237db6ef7609ed71a0bd30f76600035ed4291453bbc2009",
+    [
+      "sp:b:emptyB"
+    ]
+  ]
+}

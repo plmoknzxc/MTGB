@@ -9,17 +9,17 @@ using UnityEngine;
 public static class NativeMessageValidation
 {
     [Serializable] sealed class Fixture { public Sample[] samples; }
-    [Serializable] sealed class Sample { public string name; public ForgeStackItem item; }
+    [Serializable] sealed class Sample { public string name; public DuelStackItem item; }
     const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     public static string RunCurrentLocale()
     {
         if (!Application.isPlaying || !GamePreferences.Ready) throw new InvalidOperationException("Ready locale required");
         var checks=new List<string>();
         void Check(bool value,string name) { if(!value)throw new InvalidOperationException(name);checks.Add("PASS "+name); }
-        var go=new GameObject("NativeMessageValidation");var ui=go.AddComponent<ForgeBattlefieldController>();ui.enabled=false;
-        var catalog=(Dictionary<string,CardDefinition>)typeof(ForgeBattlefieldController).GetField("catalog",Private).GetValue(ui);
-        foreach(var c in CardDatabaseRepository.LoadAll())if(!c.forgeAmbiguous)catalog.TryAdd(c.PrintingKey,c);
-        var method=typeof(ForgeBattlefieldController).GetMethod("AbilityEffectText",Private);
+        var go=new GameObject("NativeMessageValidation");var ui=go.AddComponent<BattlefieldController>();ui.enabled=false;
+        var catalog=(Dictionary<string,CardDefinition>)typeof(BattlefieldController).GetField("catalog",Private).GetValue(ui);
+        foreach(var c in CardDatabaseRepository.LoadAll())if(!c.printingAmbiguous)catalog.TryAdd(c.PrintingKey,c);
+        var method=typeof(BattlefieldController).GetMethod("AbilityEffectText",Private);
         string language=GamePreferences.Language;
         try
         {
@@ -28,9 +28,9 @@ public static class NativeMessageValidation
             foreach(var row in fixture.samples)
             {
                 var item=row.item;string before=JsonUtility.ToJson(item);
-                var state=new ForgeSeatView{stackItems=new[]{item},players=Array.Empty<ForgePlayerView>()};
-                if(row.name.StartsWith("order-",StringComparison.Ordinal))state=new ForgeSeatView{stackItems=Array.Empty<ForgeStackItem>(),request=new ForgeRequest{kind="OrderAbilities",options=new[]{new ForgeOption{ability=item}}}};
-                typeof(ForgeBattlefieldController).GetField("view",Private).SetValue(ui,state);
+                var state=new DuelSeatView{stackItems=new[]{item},players=Array.Empty<DuelPlayerView>()};
+                if(row.name.StartsWith("order-",StringComparison.Ordinal))state=new DuelSeatView{stackItems=Array.Empty<DuelStackItem>(),request=new DuelRequest{kind="OrderAbilities",options=new[]{new DuelOption{ability=item}}}};
+                typeof(BattlefieldController).GetField("view",Private).SetValue(ui,state);
                 string actual=(string)method.Invoke(ui,new object[]{item.source,item.description});
                 string original=GamePreferences.CardRules(catalog[item.rulesSource.printingKey]);
                 var definition=catalog[item.rulesSource.printingKey];
@@ -43,7 +43,7 @@ public static class NativeMessageValidation
                 }
                 if(language!="en-US")Check(actual==expected,row.name+" exact paragraph from its own face");
                 Check(JsonUtility.ToJson(item)==before,row.name+" projection does not mutate native input");
-                var publicState=new ForgeSeatView{stackItems=new[]{item}};
+                var publicState=new DuelSeatView{stackItems=new[]{item}};
                 var spectator=OnlineSpectatorView.Create(new OnlinePlayerViewState{forge=publicState},3);
                 Check(spectator.forge.stackItems[0].rulesText==item.rulesText&&spectator.forge.stackItems[0].rulesSource.name==item.rulesSource.name,row.name+" spectator retains public provenance");
                 item.source.faceDown=true;
@@ -78,7 +78,7 @@ public static class NativeMessageValidation
                 (language=="en-US"?mandatory.Contains("must still block"):!mandatory.Contains("still block")),"Required blocker and attacker are both identified");
             Check(BattleTextDiagnostics.IsUntranslatedDisplay("Select one"),"Short selection instructions are audited");
             foreach(string card in new[]{"Arcbound Worker","Arcbound Ravager","Arcbound Stinger"}) {
-                var source=new ForgeCardView{name=card};
+                var source=new DuelCardView{name=card};
                 string trigger=$"When {card} dies, you may put a +1/+1 counter on target artifact creature for each +1/+1 counter on {card}";
                 var rendered=(string)method.Invoke(ui,new object[]{source,trigger});
                 Check(language=="en-US"?rendered==trigger:rendered.Contains("+1/+1")||rendered.Contains("＋1/＋1"),card+" modular counter text");
@@ -112,7 +112,7 @@ public static class NativeMessageValidation
         GamePreferences.ClearLanguageDiagnostics();
         Check(File.ReadAllText(path).Contains(marker),"Clearing locale diagnostics preserves disk evidence");
         string hidden="Hidden diagnostic sentence "+Guid.NewGuid().ToString("N");
-        BattleTextDiagnostics.Record("validation",hidden,hidden,new ForgeCardView{faceDown=true,name="Secret card"});
+        BattleTextDiagnostics.Record("validation",hidden,hidden,new DuelCardView{faceDown=true,name="Secret card"});
         BattleTextDiagnostics.FlushAsync(path).GetAwaiter().GetResult();
         Check(!File.ReadAllText(path).Contains(hidden),"Concealed card is not recorded");
         for(int i=0;i<700;i++)BattleTextDiagnostics.Record("validation","Unknown pending diagnostic sentence "+i,"Unknown pending diagnostic sentence "+i);
@@ -135,11 +135,12 @@ public static class NativeMessageValidation
     // Unknown/card-catalog-missing inputs remain explicit failures.
     public static string ReplaySavedMessages(string path)
     {
+        if(!GamePreferences.Ready)throw new InvalidOperationException("Wait for the locale and card text to finish loading before replaying.");
         var flags=BindingFlags.Instance|BindingFlags.NonPublic;
-        var go=new GameObject("SavedBattleTextReplay");var ui=go.AddComponent<ForgeBattlefieldController>();ui.enabled=false;
-        var catalog=(Dictionary<string,CardDefinition>)typeof(ForgeBattlefieldController).GetField("catalog",flags).GetValue(ui);
-        foreach(var card in CardDatabaseRepository.LoadAll())if(!card.forgeAmbiguous)catalog.TryAdd(card.PrintingKey,card);
-        var method=typeof(ForgeBattlefieldController).GetMethod("AbilityEffectText",flags);
+        var go=new GameObject("SavedBattleTextReplay");var ui=go.AddComponent<BattlefieldController>();ui.enabled=false;
+        var catalog=(Dictionary<string,CardDefinition>)typeof(BattlefieldController).GetField("catalog",flags).GetValue(ui);
+        foreach(var card in CardDatabaseRepository.LoadAll())if(!card.printingAmbiguous)catalog.TryAdd(card.PrintingKey,card);
+        var method=typeof(BattlefieldController).GetMethod("AbilityEffectText",flags);
         var lines=new List<string>();int failed=0;
         try{
             foreach(string line in File.ReadLines(path)){
@@ -148,12 +149,23 @@ public static class NativeMessageValidation
                 if(entry.truncated){failed++;lines.Add("FAIL truncated record requires original input");continue;}
                 string actual;
                 if(entry.channel=="ability"){
-                    var card=new ForgeCardView{name=entry.cardName,originalName=entry.originalName,printingKey=entry.printingKey,currentArtPrintingKey=entry.currentArtPrintingKey,copy=entry.copy,merged=entry.merged};
-                    var origin=new ForgeCardView{name=entry.ruleSourceName,originalName=entry.ruleSourceName,printingKey=entry.ruleSourcePrintingKey};
-                    var item=new ForgeStackItem{source=card,description=entry.source,rulesText=entry.ruleText,rulesSource=origin};
-                    typeof(ForgeBattlefieldController).GetField("view",flags).SetValue(ui,new ForgeSeatView{stackItems=new[]{item}});
+                    var card=new DuelCardView{name=entry.cardName,originalName=entry.originalName,printingKey=entry.printingKey,currentArtPrintingKey=entry.currentArtPrintingKey,copy=entry.copy,merged=entry.merged};
+                    card.id=entry.sourceCardId;
+                    if(card.id==0 && !string.IsNullOrEmpty(card.name)) {
+                        // Older logs may still contain the exact source ID in the stack heading.
+                        var prefix=System.Text.RegularExpressions.Regex.Match(entry.source,"^"+System.Text.RegularExpressions.Regex.Escape(card.name)+@" \((\d+)\)(?: - |: )");
+                        if(prefix.Success && int.TryParse(prefix.Groups[1].Value,out int id))card.id=id;
+                    }
+                    var origin=new DuelCardView{name=entry.ruleSourceName,originalName=entry.ruleSourceName,printingKey=entry.ruleSourcePrintingKey};
+                    var item=new DuelStackItem{source=card,description=entry.source,rulesText=entry.ruleText,rulesSource=origin};
+                    typeof(BattlefieldController).GetField("view",flags).SetValue(ui,new DuelSeatView{stackItems=new[]{item}});
                     actual=(string)method.Invoke(ui,new object[]{card,entry.source});
-                }else if(entry.channel=="catalog-rules"&&catalog.TryGetValue(entry.printingKey??"",out var definition))actual=GamePreferences.CardRules(definition);
+                }else if(entry.channel=="catalog-rules") {
+                    // Tokens and effect objects may have rules but no physical printing.
+                    if(!catalog.TryGetValue(entry.printingKey??"",out var definition))
+                        definition=new CardDefinition{cardName=entry.cardName,description=entry.source};
+                    actual=GamePreferences.CardRules(definition);
+                }
                 else actual=GamePreferences.NativeText(entry.source);
                 bool gap=BattleTextDiagnostics.IsUntranslatedDisplay(actual);
                 if(gap)failed++;

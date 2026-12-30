@@ -13,7 +13,7 @@
 Assets/Unity.VisualScripting.Generated/
 Assets/Unity.VisualScripting.Generated.meta
 # StreamingAssets contains required translations, search indexes and formats.
-# Keep it in version control; generated Forge runtime stays outside Assets.
+# Keep the data files and verified SA runtime in version control.
 Assets/TutorialInfo/
 Assets/TutorialInfo.meta
 Assets/Readme.asset

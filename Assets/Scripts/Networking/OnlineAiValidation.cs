@@ -11,7 +11,7 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 
-// Explicit Editor validation: real loopback clients, authority service and Forge AI.
+// Explicit Editor validation: real loopback clients, authority service and SA AI.
 public sealed class OnlineAiValidation : MonoBehaviour
 {
     static string Root;
@@ -24,7 +24,7 @@ public sealed class OnlineAiValidation : MonoBehaviour
     {
         public NetworkManager net; public OnlineWelcomeMessage welcome;
         public OnlineLobbyState lobby; public OnlinePlayerViewState view;
-        public OnlineMatchEndedMessage ended; public string error,rejection; public bool replay;
+        public OnlineMatchEndedMessage ended; public string error,rejection; public bool replay,synced;
         public long sequence=1,lastNative;
         public void Send<T>(string type,T payload)
         {
@@ -63,15 +63,35 @@ public sealed class OnlineAiValidation : MonoBehaviour
         }
     }
     private OnlineRoomConfig fourSeatConfig;
+    private bool testCompanions;
+    public static void RunCommanderCompanions() =>
+        StartValidation(new OnlineRoomConfig{formatId="commander",startingLife=40}, true);
     public static void RunCommander() => StartValidation(new OnlineRoomConfig{formatId="commander",startingLife=40});
     public static void RunGiantPlanechase() => StartValidation(new OnlineRoomConfig{
         formatId="standard",startingLife=30,twoHeadedGiant=true,planechase=true});
     public static void Run() => StartValidation(null);
-    private static void StartValidation(OnlineRoomConfig config)
+    // Only loopback is allowed here. This test shares neither the host's registry
+    // nor the injected delays used by the in-process race tests.
+    private ushort externalPort;
+    private string probeRoomId = "ai-1027";
+    public static void RunDedicatedTable(ushort port, bool giant)
     {
-        Root="D:/project/MTGB/.tools/online-ai-1027/run-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"); Directory.CreateDirectory(Root); File.WriteAllText("D:/project/MTGB/.tools/online-ai-1027/latest.txt",Root);File.WriteAllText(Root+"/network-result.txt","RUNNING");
+        if (port == 0) throw new ArgumentOutOfRangeException(nameof(port));
+        StartValidation(giant
+            ? new OnlineRoomConfig{formatId="standard",startingLife=30,twoHeadedGiant=true,planechase=true}
+            : new OnlineRoomConfig{formatId="commander",startingLife=40}, !giant, port);
+    }
+    private static void StartValidation(OnlineRoomConfig config, bool companions=false, ushort port=0)
+    {
+        if (!Application.isPlaying || OnlineMatchService.Instance?.IsOnline == true ||
+            UnityEngine.Object.FindAnyObjectByType<OnlineAiValidation>() != null)
+            throw new InvalidOperationException("An idle Play Mode session is required");
+        Root=".tools/online-ai-1027/run-"+DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"); Directory.CreateDirectory(Root); File.WriteAllText(".tools/online-ai-1027/latest.txt",Root);File.WriteAllText(Root+"/network-result.txt","RUNNING");
         var runner=new GameObject("OnlineAiValidation").AddComponent<OnlineAiValidation>();DontDestroyOnLoad(runner.gameObject);
         runner.fourSeatConfig=config;
+        runner.testCompanions=companions;
+        runner.externalPort=port;
+        if (port != 0) runner.probeRoomId = "qa-ai-" + Guid.NewGuid().ToString("N").Substring(0,8);
         runner.StartCoroutine(runner.Guard(config!=null ? runner.ValidateFourSeats() : runner.Validate()));
     }
     void Check(bool ok,string message)
@@ -91,6 +111,7 @@ public sealed class OnlineAiValidation : MonoBehaviour
         foreach(var p in probes)if(p.net!=null)p.net.Shutdown();
         while(probes.Any(p=>p.net!=null&&p.net.ShutdownInProgress))yield return null;
         foreach(var p in probes)if(p.net!=null)Destroy(p.net.gameObject);
+        if(service!=null) service.validationHistoryDirectory=null;
         service?.Disconnect();while(service!=null&&service.IsDisconnecting)yield return null;
         Destroy(gameObject);
     }
@@ -105,8 +126,8 @@ public sealed class OnlineAiValidation : MonoBehaviour
         var p=new Probe();probes.Add(p);var go=new GameObject(name);DontDestroyOnLoad(go);
         var transport=go.AddComponent<UnityTransport>();p.net=go.AddComponent<NetworkManager>();
         p.net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=false};
-        transport.SetConnectionData("127.0.0.1",Port);
-        var manifest=(OnlineContentManifest)Field(service,"localManifest");
+        transport.SetConnectionData("127.0.0.1",externalPort == 0 ? Port : externalPort);
+        var manifest=externalPort == 0 ? (OnlineContentManifest)Field(service,"localManifest") : OnlineContentManifest.Build();
         p.net.OnClientConnectedCallback+=id=>{
             p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.MessageName,(sender,reader)=>{
                 reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);OnlineEnvelopeCodec.Decode(e);
@@ -116,13 +137,14 @@ public sealed class OnlineAiValidation : MonoBehaviour
                 if(e.type==OnlineProtocol.Error)p.error=e.payload;
                 if(e.type==OnlineProtocol.ActionRejected)p.rejection=e.payload;
                 if(e.type==OnlineProtocol.ReplayChunk)p.replay=true;
+                if(e.type==OnlineProtocol.SyncConfirmed)p.synced=true;
                 if(e.type==OnlineProtocol.MatchEnded)p.ended=ServerSnapshotJson.Deserialize<OnlineMatchEndedMessage>(e.payload);
                 if(e.type==OnlineProtocol.StartMatch)p.view=ServerSnapshotJson.Deserialize<OnlineStartMatchMessage>(e.payload).view;
                 if(e.type==OnlineProtocol.StateUpdate)p.view=ServerSnapshotJson.Deserialize<OnlineStateUpdateMessage>(e.payload).view;
                 if(e.type==OnlineProtocol.ResyncState)p.view=ServerSnapshotJson.Deserialize<OnlineResyncMessage>(e.payload).view;
                 if(p.view!=null&&(e.type==OnlineProtocol.StartMatch||e.type==OnlineProtocol.ResyncState))p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
-            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="ai-1027",roomAction=action,reconnectToken=token,manifest=manifest,supportsFourSeats=true,supportsTableVariants=true,
+            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId=probeRoomId,roomAction=action,reconnectToken=token,manifest=manifest,supportsFourSeats=true,supportsTableVariants=true,
                 requestedRoomConfig=fourSeatConfig ?? new OnlineRoomConfig{bestOf=3,startingLife=8}});
         };
         Check(p.net.StartClient(),name+" real UDP client started");return p;
@@ -130,7 +152,7 @@ public sealed class OnlineAiValidation : MonoBehaviour
     DeckDefinition Deck(bool ai)
     {
         var cards=CardDatabaseRepository.LoadAll();var result=new DeckDefinition{name=ai?"AI validation red":"Human validation lands",format="none"};
-        void Add(string name,int count){var c=cards.First(c=>c.cardName==name&&!c.forgeAmbiguous&&!c.customContent);result.cards.Add(new DeckEntry{setCode=c.setCode,collectorNumber=c.CollectorNumber,count=count});}
+        void Add(string name,int count){var c=cards.First(c=>c.cardName==name&&!c.printingAmbiguous&&!c.customContent);result.cards.Add(new DeckEntry{setCode=c.setCode,collectorNumber=c.CollectorNumber,count=count});}
         if(!ai)Add("Forest",60);
         else {
             // This scenario specifically asserts a creature entered the battlefield.
@@ -145,11 +167,14 @@ public sealed class OnlineAiValidation : MonoBehaviour
     }
     IEnumerator ValidateFourSeats()
     {
-        service=OnlineMatchService.EnsureInstance();
-        Check(!service.IsOnline && service.StartDedicatedServer(Port),"Four-seat authority started");
+        if (externalPort == 0) {
+            service=OnlineMatchService.EnsureInstance();
+            service.validationHistoryDirectory=Path.GetFullPath(Root);
+            Check(!service.IsOnline && service.StartDedicatedServer(Port),"Four-seat authority started");
+        }
         var host=Connect("Host","create");
         yield return Wait(()=>host.welcome!=null);
-        Check(host.welcome?.playerCapacity==4,"Room negotiated four seats");
+        Check(host.welcome?.playerCapacity==4,"Room negotiated four seats "+host.error);
         var guest=Connect("Guest","join");
         yield return Wait(()=>guest.welcome!=null);
         Check(guest.welcome?.seat==2,"Second human joined");
@@ -157,8 +182,13 @@ public sealed class OnlineAiValidation : MonoBehaviour
         bool commander = deck.format == "commander";
         deck.cards.Add(new DeckEntry{setCode="10E",collectorNumber="364",count=commander ? 99 : 60});
         if (commander) {
-            deck.name = "Isamaru";
-            deck.commanders.Add(new DeckEntry{setCode="CHK",collectorNumber="19",count=1});
+            deck.name = testCompanions ? "Child of Alara" : "Isamaru";
+            deck.commanders.Add(testCompanions ? new DeckEntry{setCode="V14",collectorNumber="4",count=1}
+                : new DeckEntry{setCode="CHK",collectorNumber="19",count=1});
+            if (testCompanions) {
+                deck.sideboard.Add(new DeckEntry{setCode="IKO",collectorNumber="222",count=1});
+                deck.companion=DeckCompanion.Copy(deck.sideboard[0]);
+            }
         }
         Probe observer = null;
         if (commander) {
@@ -170,10 +200,26 @@ public sealed class OnlineAiValidation : MonoBehaviour
         yield return Wait(()=>host.error!=null);
         Check(host.error!=null,"Human seat protected");host.error=null;
         Task<DeckCommanderInspector.Result> inspection = null;
-        if (commander) {
+        bool localCommander = commander && externalPort == 0;
+        if (localCommander) {
+            if (testCompanions) {
+                // The 99 Plains qualify for Gyruda. The five-mana commander does not.
+                var invalid = JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(deck));
+                invalid.format = "none";
+                invalid.sideboard[0].collectorNumber = "221";
+                invalid.companion = DeckCompanion.Copy(invalid.sideboard[0]);
+                guest.Send(OnlineProtocol.SubmitDeck, new OnlineDeckMessage{deck=invalid});
+                yield return Wait(()=>guest.error!=null, 25);
+                Check(guest.error?.Contains("invalid-companion")==true, "Room validates the leader despite client format " + guest.error);
+                guest.error = null;
+                var eligibility = DeckCompanionInspector.Inspect(deck);
+                yield return Wait(()=>eligibility.IsCompleted, 25);
+                Check(eligibility.IsCompletedSuccessfully && eligibility.Result.native && eligibility.Result.Allows(deck),
+                    "Companion inspection completed without Java");
+            }
             inspection=DeckCommanderInspector.Inspect(deck);
             yield return Wait(()=>inspection.IsCompleted,45);
-            Check(inspection.IsCompletedSuccessfully && inspection.Result.error==null,"Commander inspection completed");
+            Check(inspection.IsCompletedSuccessfully && inspection.Result.error==null && inspection.Result.native,"Commander inspection completed without Java");
             using (new DelayedCommanderCheck(inspection)) {
                 host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=3,deck=deck});
                 yield return Wait(()=>host.lobby.aiPending);
@@ -193,20 +239,20 @@ public sealed class OnlineAiValidation : MonoBehaviour
             }
         }
         foreach(int s in new[]{3,4}) {
-            if (!commander || s!=3) host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=s,deck=deck});
+            if (!localCommander || s!=3) host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=s,deck=deck});
             yield return Wait(()=>host.lobby?.players.Any(p=>p.seat==s && p.isAi && p.ready)==true || host.error!=null,45);
             Check(host.lobby?.players.Any(p=>p.seat==s && p.isAi && p.ready && p.aiDeckName==deck.name)==true,"Ready AI in seat "+s+" "+host.error);
         }
         host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=3,remove=true});
-        if (commander) Check(host.lobby.players.Any(p=>p.seat==2 && !p.hasDeck && !p.ready),
+        if (localCommander) Check(host.lobby.players.Any(p=>p.seat==2 && !p.hasDeck && !p.ready),
             "Returning player must submit and ready again despite the earlier queued request");
         yield return Wait(()=>!host.lobby.players.Any(p=>p.seat==3));
         Check(!host.lobby.players.Any(p=>p.seat==3) && host.lobby.players.Any(p=>p.seat==4 && p.isAi),"Remove targets only chosen AI");
         host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=3,deck=deck});
         yield return Wait(()=>host.lobby.players.Any(p=>p.seat==3 && p.isAi));
-        if (commander) {
+        if (localCommander) {
             var replacement = JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(deck));
-            replacement.name = "Replacement Isamaru";
+            replacement.name = "Replacement " + deck.name;
             using (new DelayedCommanderCheck(inspection)) {
                 host.Send(OnlineProtocol.ConfigureAi,new OnlineAiMessage{seat=4,deck=replacement});
                 yield return Wait(()=>host.lobby.aiPending);
@@ -238,21 +284,87 @@ public sealed class OnlineAiValidation : MonoBehaviour
         }
         yield return Wait(()=>host.lobby.players.Count(p=>p.ready)==4,40);
         Check(host.lobby.players.Count(p=>p.ready)==4,"Both humans and both bots ready "+host.error+" "+guest.error);
-        if (commander) Check(host.lobby.players.Any(p=>p.seat==4 && p.ready && p.aiDeckName=="Replacement Isamaru"),
+        if (localCommander) Check(host.lobby.players.Any(p=>p.seat==4 && p.ready && p.aiDeckName=="Replacement " + deck.name),
             "Late cancellation leaves the accepted replacement intact");
         Check(guest.lobby.players.All(p=>string.IsNullOrEmpty(p.aiDeckName)),"AI deck selection private to host");
         host.Send<object>(OnlineProtocol.RequestStartMatch,null);
-        yield return Wait(()=>host.view?.forge?.players?.Length==4 && guest.view?.forge?.players?.Length==4,50);
-        Check(host.view?.forge?.players?.Length==4 && guest.view?.forge?.players?.Length==4,"Both network clients received four-player game");
+        bool Started() => host.synced && guest.synced &&
+            host.view?.forge?.players?.Length==4 && guest.view?.forge?.players?.Length==4;
+        yield return Wait(()=>Started() || host.error!=null || guest.error!=null,50);
+        Check(Started(),"Both network clients received four-player game "+host.error+" "+guest.error);
+        if (externalPort == 0)
+        {
+            var registry = (OnlineRoomRegistry)Field(service,"roomRegistry");
+            Check(registry.TryGet(probeRoomId,out var activeRoom) && activeRoom.match?.IsSa == true,
+                "Four-seat room is using SA");
+        }
+        else
+        {
+            string match = host.view.matchId;
+            Check(!string.IsNullOrEmpty(match) && guest.view.matchId == match,"Both clients joined one external match");
+            if (observer != null) {
+                yield return Wait(()=>observer.view?.forge?.players?.Length==4);
+                Check(observer.view?.matchId==match && observer.view.forge.players.All(p=>(p.hand?.Length??0)==0),
+                    "External observer has no private hand");
+            }
+            void CheckHands()
+            {
+                foreach (var peer in new[]{host,guest})
+                foreach (var player in peer.view.forge.players)
+                {
+                    int seat=peer.welcome.seat;
+                    bool visible=player.seat==seat || (fourSeatConfig.twoHeadedGiant &&
+                        OnlineRoomConfig.GiantTeam(player.seat)==OnlineRoomConfig.GiantTeam(seat));
+                    Check(player.handCount==7 && (player.hand?.Length ?? 0)==(visible ? 7 : 0),
+                        $"Opening hand visible only to its seat or team: seat {seat} looking at {player.seat}");
+                }
+            }
+            CheckHands();
+            var token=guest.welcome.reconnectToken;
+            guest.net.Shutdown();
+            yield return Wait(()=>!guest.net.ShutdownInProgress);
+            yield return new WaitForSecondsRealtime(.5f);
+            guest=Connect("Resumed","join",token);
+            yield return Wait(()=>guest.synced && guest.view?.forge?.players?.Length==4 || guest.error!=null,25);
+            Check(guest.synced && guest.welcome?.seat==2 && guest.welcome.resumingMatch &&
+                  guest.view?.matchId==match && guest.view.forge?.players?.Length==4,
+                  "External reconnect restores seat two and the same game "+guest.error);
+            guest.sequence=guest.welcome.lastRequestId+1;
+            CheckHands();
+        }
+        if (commander)
+        {
+            if (testCompanions)
+                Check(new[]{host,guest}.All(p=>p.view.forge.players.All(player=>
+                    player.commandCards.Single().printingKey=="IKO/222" && player.commanders.Single().printingKey=="V14/4")),
+                    "Both clients see all four leaders and designated companions");
+        }
         if (fourSeatConfig.twoHeadedGiant)
+        {
             Check(new[]{host,guest}.All(p=>p.view.forge.twoHeadedGiant && p.view.forge.planechase &&
                 p.view.forge.players.All(player=>player.life==30)), "Both clients see Giant teams, Planechase and 30 life");
+        }
+        if (externalPort != 0) {
+            // Finish this game on the wire. Disconnecting everyone instead leaves
+            // a live match occupying the dedicated server's reconnect window.
+            host.Concede();
+            if (!fourSeatConfig.twoHeadedGiant) guest.Concede();
+            yield return Wait(()=>host.ended!=null && guest.ended!=null || host.rejection!=null || guest.rejection!=null,50);
+            Check(host.ended?.winnerSeat is 3 or 4 && guest.ended?.winnerSeat==host.ended.winnerSeat,
+                "Dedicated result returned to both seats "+host.rejection+" "+guest.rejection);
+            if (observer!=null) {
+                yield return Wait(()=>observer.ended!=null);
+                Check(observer.ended?.winnerSeat==host.ended.winnerSeat && observer.ended.ownDeck==null,
+                    "Observer receives result without a private deck");
+            }
+        }
         File.WriteAllText(Root+"/network-result.txt","PASS "+fourSeatConfig.formatId+" four-seat AI room");
     }
 
     IEnumerator Validate()
     {
         service=OnlineMatchService.EnsureInstance();Check(!service.IsOnline,"Isolated service before validation");
+        service.validationHistoryDirectory=Path.GetFullPath(Root);
         Check(service.StartDedicatedServer(Port),"Authority server started");
         var human=Connect("Human","create");yield return Wait(()=>human.welcome!=null);Check(human.welcome?.seat==1,"Human obtains host seat1");
         var registry=(OnlineRoomRegistry)Field(service,"roomRegistry");Check(registry.TryGet("ai-1027",out room),"Authority room exists");

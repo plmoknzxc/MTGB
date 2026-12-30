@@ -1,0 +1,250 @@
+--- a/src/card/activated/mod.rs
++++ b/src/card/activated/mod.rs
+@@ -359,6 +359,7 @@
+     let zone = match p.take("ActivationZone").as_deref() {
+         None | Some("Battlefield") => Zone::Battlefield,
+         Some("Hand") => Zone::Hand,
++        Some("Library") if svars.get("TableRule").is_some_and(|s|s=="Champion") => Zone::Library,
+         Some("Graveyard") => Zone::Graveyard,
+         // 先锋化身、命令区里的指挥官（crate::seat）
+         Some("Command") => Zone::Command,
+--- a/src/casting/actions.rs
++++ b/src/casting/actions.rs
+@@ -933,6 +933,9 @@
+         sources.extend(p.graveyard.iter().copied());
+         // 牌库顶（从牌库顶谋划，crate::statics）
+         sources.extend(p.library.last().copied());
++        if self.step==crate::state::Step::Upkeep && self.is_turn_of(player) {
++            sources.extend(p.library.iter().rev().skip(1).copied().filter(|&c| self.obj(c).def.seat.table_rule.as_deref()==Some("Champion")));
++        }
+         // 放逐区里起动的：牌面印的（巨型加尔加顿）、别的效果赋予的（暗中做牌的Q）
+         sources.extend(p.exile.iter().copied().filter(|&c| self.zone_activatable(c, Zone::Exile)));
+         sources.extend(self.command_activation_sources(player));
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -908,7 +908,7 @@
+         }
+         "Table" => {
+             let op = p.take("Op").unwrap_or_default();
+-            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll" | "ReflectToken" | "RandomHand" | "CopyNissa" | "StowMountain" | "Unload" | "GetCooler" | "ResetCoolness" | "DraftExile" | "DragonRoll" | "Midway" | "CopyRolling" | "AstralStar") {
++            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll" | "ReflectToken" | "RandomHand" | "CopyNissa" | "StowMountain" | "Unload" | "GetCooler" | "ResetCoolness" | "DraftExile" | "DragonRoll" | "Midway" | "CopyRolling" | "AstralStar" | "OfferCopy" | "CavernOpen") {
+                 return Err(Unsupported(format!("Table {op}")));
+             }
+             SeatEffect::Table { op, who: who(p, Defined::You)? }
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -32,6 +32,7 @@
+     pub(crate) fn table_on_entry(&mut self, id: ObjectId) {
+         let p = self.obj(id).controller;
+         match self.obj(id).def.seat.table_rule.as_deref() {
++            Some("Champion") => self.table_champion_target(id,p),
+             Some("ReflectZero") => self.reflect_zero(id,p),
+             Some(rule) if rule.starts_with("Archive|") => self.table_archive(id,p),
+             Some("Beebles") => self.table_make_tokens(id, "u_1_1_beeble", 4),
+@@ -81,6 +82,8 @@
+         let src = item.source;
+         let p = item.controller;
+         match op {
++            "OfferCopy" => self.table_discord(item),
++            "CavernOpen" => self.table_cavern_open(item),
+             "AstralStar" => self.astral_star(p, src),
+             "DraftExile" => self.table_pick_draft(src,p),
+             "Midway" => self.table_midway(item),
+@@ -667,6 +670,142 @@
+     }
+ }
+ 
++impl Game {
++    /// A temporary right to cast a named copy, distinct from cards in exile or in hand.
++    /// The inert object represents the offer to clients until it is used or expires.
++    pub fn table_spell_offers(&self, p: PlayerId) -> Vec<ObjectId> {
++        self.seat
++            .table
++            .spell_offers
++            .iter()
++            .filter_map(|(&id, &(owner, _))| {
++                (owner == p && self.obj(id).zone == Zone::Command).then_some(id)
++            })
++            .collect()
++    }
++    pub(crate) fn table_offer_source(&self, p: PlayerId, id: ObjectId) -> Option<ObjectId> {
++        let &(owner, source) = self.seat.table.spell_offers.get(&id)?;
++        (owner == p && self.obj(id).zone == Zone::Command).then_some(source)
++    }
++    fn table_discord(&mut self, item: &StackItem) {
++        let valid = crate::card::ValidExpr::parse("Card.nonLand").expect("nonland");
++        let Some(def) = self
++            .random_outside_cards(&valid, 1, item.source, item.controller)
++            .pop()
++        else {
++            return;
++        };
++        let ticket = self.create_card(item.controller, def, Zone::Command);
++        self.obj_mut(ticket).ext.outsider = true;
++        self.seat
++            .table
++            .spell_offers
++            .insert(ticket, (item.controller, item.source));
++        self.emit(Event::Revealed {
++            player: item.controller,
++            cards: vec![ticket],
++        });
++    }
++    pub(crate) fn table_expire_offers(&mut self) {
++        let players = self.turn_team();
++        for p in players {
++            for id in self.table_spell_offers(p) {
++                self.seat.table.spell_offers.remove(&id);
++                self.obj_mut(id).zone = Zone::Gone;
++            }
++        }
++    }
++    pub(crate) fn table_copy_on_cast(&mut self, ticket: ObjectId, spell: ObjectId) {
++        let Some((controller, source)) = self.seat.table.spell_offers.remove(&ticket) else {
++            return;
++        };
++        self.obj_mut(spell).token = true;
++        if self.is_on_battlefield(source) {
++            let ability =
++                crate::card::ability::compile("DB$ Table | Op$ OfferCopy", &Default::default())
++                    .expect("named copy");
++            self.pending_triggers.push(PendingTrigger {
++                source,
++                controller,
++                ability: Arc::new(ability),
++                optional: false,
++                ctx: TriggerCtx::default(),
++            });
++        }
++    }
++    fn table_champion_target(&mut self, src: ObjectId, p: PlayerId) {
++        let slot = crate::card::TargetSlot {
++            valid: crate::card::ValidExpr::parse("Opponent").expect("opponent"),
++            min: 1,
++            max: 1,
++            count: None,
++            zone: Zone::Battlefield,
++        };
++        let options = self.legal_targets(&slot, src, p);
++        if options.is_empty() {
++            return;
++        }
++        if let Some(Action::PickTargets { targets }) = self.mid_ask(Decision::PickTargets {
++            player: p,
++            source: Some(src),
++            purpose: Purpose::ChoosePlayer,
++            options,
++            min: 1,
++            max: 1,
++        }) {
++            if let Some(Target::Player(q)) = targets.first() {
++                self.memory_mut(src).chosen_player = Some(*q);
++            }
++        }
++    }
++    /// Attach one existing sealed plot booster. Ordinary generated boosters cannot substitute for it.
++    pub fn register_plot_booster(
++        &mut self,
++        player: PlayerId,
++        title: &str,
++        cards: Vec<Arc<CardDef>>,
++    ) -> bool {
++        if title != "Uncovered Cavern" || cards.is_empty() {
++            return false;
++        }
++        self.seat
++            .table
++            .cavern
++            .entry(player)
++            .or_default()
++            .push(cards);
++        true
++    }
++    pub fn sealed_cavern_count(&self, player: PlayerId) -> usize {
++        self.seat.table.cavern.get(&player).map_or(0, Vec::len)
++    }
++    fn table_cavern_open(&mut self, item: &StackItem) {
++        let Some(defs) = self
++            .seat
++            .table
++            .cavern
++            .get_mut(&item.controller)
++            .and_then(Vec::pop)
++        else {
++            return;
++        };
++        if defs.is_empty() {
++            return;
++        }
++        let cards = defs
++            .into_iter()
++            .map(|d| self.create_card(item.controller, d, Zone::Command))
++            .collect::<Vec<_>>();
++        self.emit(Event::Revealed {
++            player: item.controller,
++            cards: cards.clone(),
++        });
++        for id in cards {
++            self.obj_mut(id).zone = Zone::Gone;
++        }
++    }
++}
++
+ use crate::events::Event;
+ use crate::ids::{ObjectId, PlayerId};
+ use crate::mana::{Color, ManaVia};
+@@ -675,6 +814,8 @@
+ 
+ #[derive(Clone, Debug, Default)]
+ pub(crate) struct TableState {
++    cavern: std::collections::BTreeMap<PlayerId,Vec<Vec<Arc<CardDef>>>>,
++    spell_offers: std::collections::BTreeMap<ObjectId, (PlayerId,ObjectId)>,
+     coolness: std::collections::BTreeMap<PlayerId,i32>,
+     under: std::collections::BTreeMap<ObjectId,Vec<ObjectId>>,
+     commander_sealed: bool,
+--- a/src/track.rs
++++ b/src/track.rs
+@@ -344,6 +344,7 @@
+             _ => {}
+         }
+         if let Event::StepBegan { step, active, .. } = ev {
++            if *step==Step::End { self.table_expire_offers(); }
+             self.track.step_stamp += 1;
+             match step {
+                 Step::Cleanup => self.track.untapped_pending = self.battlefield.iter().copied().filter(|&id| !self.obj(id).tapped).collect(),
+--- a/src/statics/permit.rs
++++ b/src/statics/permit.rs
+@@ -53,6 +53,11 @@
+         let o = self.obj(card);
+         let zone = o.zone;
+         let mut out = Vec::new();
++        if spell && zone==Zone::Command {
++            if let Some(source)=self.table_offer_source(player,card) {
++                out.push(Permit{source,key:0,free:false,extra:None,ext:MayPlayExt{any_mana:true,spells_only:true,..Default::default()}});
++            }
++        }
+         let mut consider = |s: ObjectId, key: usize, st: &crate::card::StaticAbility, own: bool| {
+             let StaticDef::MayPlay { valid, zones, free, extra, ext } = &st.def else { return };
+             if !zones.contains(&zone) {
+--- a/src/keywords/cast.rs
++++ b/src/keywords/cast.rs
+@@ -113,6 +113,11 @@
+         let zoned = p.hand.iter().map(|c| (*c, Zone::Hand)).chain(p.graveyard.iter().map(|c| (*c, Zone::Graveyard))).chain(p.exile.iter().map(|c| (*c, Zone::Exile))).chain(self.outside_playables(player).into_iter().map(|c| (c, Zone::Sideboard))).chain(top).chain(command).chain(self.stx_foreign_zoned(player)).chain(self.trance_zoned(player));
+         for (c, zone) in zoned {
+             out.extend(self.cast_ways_in(player, c, zone).into_iter().map(|w| (c, w)));
++        }
++        for c in self.table_spell_offers(player) {
++            let mut ways=Vec::new();
++            self.permit_ways(player,c,AltCast::Permitted,None,&mut ways);
++            out.extend(ways.into_iter().map(|w|(c,w)));
+         }
+         out.extend(self.prepared_casts(player));
+         out.retain(|(c, w)| self.cast_way_allowed(player, *c, w) && (self.way_timing_ok(player, *c, w) || self.kw_flash_timing(*c, w, false)));
+@@ -1427,6 +1432,7 @@
+         self.refresh();
+         *self.kw.spells_cast.entry(player).or_insert(0) += 1;
+         self.note_spell_cast(player, on_stack);
++        self.table_copy_on_cast(card,on_stack);
+         self.emit(Event::SpellCast { player, card: on_stack, targets: choices.targets.clone() });
+         if crate::casting::variable_costs::waterbend_of(&cc.parts) > 0 {
+             self.elemental_bend(player, 0);

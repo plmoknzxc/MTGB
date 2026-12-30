@@ -10,7 +10,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // Replays native Thoughtseize views through the production redesigned scene.
-// Added battlefield density is a UI fixture, not a new Forge rules assertion.
+// Added battlefield density is a UI fixture, not a new engine rules assertion.
 public static class HandRevealLifecycleValidation
 {
     static string Output => UnityEngine.Object.FindFirstObjectByType<BattlefieldWorldTable>()!=null
@@ -18,13 +18,13 @@ public static class HandRevealLifecycleValidation
     static readonly List<string> results = new();
     static bool running;
     static int run;
-    static ForgeSeatView Read(string stage) => JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Thoughtseize/" + stage + ".json"));
+    static DuelSeatView Read(string stage) => JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Thoughtseize/" + stage + ".json"));
     static void Check(bool value, string message) { results.Add((value ? "PASS " : "FAIL ") + message); if (!value) throw new Exception(message); }
     static IEnumerator Frame() { yield return new WaitForSecondsRealtime(.35f); yield return new WaitForEndOfFrame(); Canvas.ForceUpdateCanvases(); }
     static Rect Bounds(RectTransform rect) { var c = new Vector3[4]; rect.GetWorldCorners(c); return Rect.MinMaxRect(c.Min(p => p.x), c.Min(p => p.y), c.Max(p => p.x), c.Max(p => p.y)); }
     static RectTransform Other => GameObject.Find("OpponentHandRoot").GetComponent<RectTransform>();
-    static ForgeBattlefieldCardPointer[] Cards => Other.GetComponentsInChildren<ForgeBattlefieldCardPointer>().Where(p => p.GetComponent<CanvasGroup>().blocksRaycasts).ToArray();
-    static void FieldClick(ForgeBattlefieldController ui) => typeof(ForgeBattlefieldController).GetMethod("HandleRedesignBattlefieldPointer", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ui, new object[] { new Vector2(Screen.width * .5f, Screen.height * .5f) });
+    static BattlefieldCardPointer[] Cards => Other.GetComponentsInChildren<BattlefieldCardPointer>().Where(p => p.GetComponent<CanvasGroup>().blocksRaycasts).ToArray();
+    static void FieldClick(BattlefieldController ui) => typeof(BattlefieldController).GetMethod("HandleRedesignBattlefieldPointer", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(ui, new object[] { new Vector2(Screen.width * .5f, Screen.height * .5f) });
     static void Press(Transform target)
     {
         var rect = (RectTransform)target;
@@ -41,11 +41,11 @@ public static class HandRevealLifecycleValidation
         }
         throw new Exception("No screen raycast reaches " + target.name);
     }
-    static void AddField(ForgeSeatView v, int count)
+    static void AddField(DuelSeatView v, int count)
     {
         var sample = Read("choice").players[1].hand.First(c => c.land);
         v.players[1].battlefield = Enumerable.Range(0, count).Select(i => {
-            var c = JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(sample));
+            var c = JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(sample));
             c.id = 909000 + i; c.zone = "Battlefield"; c.tapped = i % 2 == 0; c.ownerSeat = 2;
             return c;
         }).ToArray();
@@ -53,9 +53,9 @@ public static class HandRevealLifecycleValidation
     public static void Run()
     {
         if (running) throw new Exception("Already running");
-        if (!Application.isPlaying || !ForgeBattlefieldController.IsBattlefieldSceneActive) throw new Exception("Requires integrated battlefield in Play Mode");
-        var ui = UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if (ui == null) ui = new GameObject("HandRevealValidation").AddComponent<ForgeBattlefieldController>();
+        if (!Application.isPlaying || !BattlefieldController.IsBattlefieldSceneActive) throw new Exception("Requires integrated battlefield in Play Mode");
+        var ui = UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if (ui == null) ui = new GameObject("HandRevealValidation").AddComponent<BattlefieldController>();
         running = true; results.Clear(); run++; Directory.CreateDirectory(Output);
         File.WriteAllText(Output + "/result.txt", "RUNNING"); ui.StartCoroutine(Guard(Validate(ui)));
     }
@@ -72,7 +72,7 @@ public static class HandRevealLifecycleValidation
             File.WriteAllLines(Output + "/result.txt", results); File.WriteAllLines(Output + "/run-" + run + ".txt", results);
         } finally { running = false; }
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         yield return Frame();
         ui.Present(null, 1, false, null, null, "");
@@ -118,7 +118,7 @@ public static class HandRevealLifecycleValidation
         // Own tray must also reopen immediately after repeated battlefield presses.
         for (int i = 0; i < 3; i++) {
             FieldClick(ui); yield return Frame(); Press(GameObject.Find("RedesignHandBackplate").transform); yield return Frame();
-            Check(GameObject.Find("PlayerHandRoot").GetComponentsInChildren<ForgeBattlefieldCardPointer>().Any(p => p.GetComponent<CanvasGroup>().alpha > .9f), "Own tray reopen " + i);
+            Check(GameObject.Find("PlayerHandRoot").GetComponentsInChildren<BattlefieldCardPointer>().Any(p => p.GetComponent<CanvasGroup>().alpha > .9f), "Own tray reopen " + i);
         }
         ScreenCapture.CaptureScreenshot(Output + "/idle-" + Screen.width + "x" + Screen.height + ".png");
     }

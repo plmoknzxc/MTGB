@@ -13,7 +13,7 @@ public static class MechanicCoverageMenu
     private static Process process;
     private static Task<string> output, errors;
     private static string Root => Directory.GetParent(Application.dataPath).FullName;
-    private static string Report => Path.Combine(Root, "Tools/Validation/Reports/MechanicCoverage/README.md");
+    private static string Report => Path.Combine(Root, ".tools/sa-validation/coverage/README.md");
 
     static MechanicCoverageMenu()
     {
@@ -39,8 +39,8 @@ public static class MechanicCoverageMenu
         if (process != null) { Debug.LogWarning("机制验证任务正在运行。"); return; }
         try
         {
-            var script = Path.Combine(Root, "Tools/ForgeBridge/MechanicCoverage.py");
-            process = Process.Start(new ProcessStartInfo("python", "-X utf8 \"" + script + "\"" + (run ? " --run" : ""))
+            var script = Path.Combine(Root, "Tools/SaBridge/MechanicCoverage.py");
+            process = Process.Start(new ProcessStartInfo("python", "-B -X utf8 \"" + script + "\"" + (run ? " --run" : ""))
             {
                 WorkingDirectory = Root, UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardOutput = true, RedirectStandardError = true,
@@ -63,7 +63,7 @@ public static class MechanicCoverageMenu
         EditorApplication.update -= Poll;
         process.Dispose(); process = null;
         if (code == 0) Debug.Log("机制覆盖任务完成。PASS 仅限清单内断言。\n" + text);
-        else Debug.LogError("机制覆盖任务失败；请查看清单和 .tools/mechanic-coverage 中的日志。\n" + text);
+        else Debug.LogError("机制覆盖任务失败；请查看清单和 .tools/sa-validation/coverage 中的日志。\n" + text);
         if (File.Exists(Report)) EditorUtility.OpenWithDefaultApp(Report);
     }
 

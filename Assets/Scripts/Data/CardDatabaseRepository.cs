@@ -26,7 +26,7 @@ public static class CardDatabaseRepository
     {
         var index = new Dictionary<string, CardDefinition>(cards.Count, StringComparer.Ordinal);
         foreach (var card in cards)
-            if (card != null && !card.forgeAmbiguous) index.TryAdd(card.PrintingKey, card);
+            if (card != null && !card.printingAmbiguous) index.TryAdd(card.PrintingKey, card);
         return index;
     }
     private sealed class SnapshotIndex { public int Count; public Dictionary<string,CardDefinition> Cards; }
@@ -35,35 +35,35 @@ public static class CardDatabaseRepository
     // until the next registration; the weak key does not retain closed menus.
     internal static void RegisterPrintingSnapshot(IReadOnlyList<CardDefinition> source)
     {
-        var index=new Dictionary<string,CardDefinition>(StringComparer.OrdinalIgnoreCase);
-        foreach(var item in source)if(item!=null){string key=item.setCode+"/"+item.CollectorNumber;if(!index.ContainsKey(key))index.Add(key,item);}
+        var index = BuildPrintingIndex(source);
         snapshotIndexes.Remove(source);snapshotIndexes.Add(source,new SnapshotIndex{Count=source.Count,Cards=index});
     }
+    private static Dictionary<string, CardDefinition> BuildPrintingIndex(IReadOnlyList<CardDefinition> cards)
+    {
+        var index = new Dictionary<string, CardDefinition>(cards.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var card in cards)
+            if (card != null) index.TryAdd(card.setCode + "/" + card.CollectorNumber, card);
+        return index;
+    }
+
     internal static bool TryResolveSharedPrinting(IReadOnlyList<CardDefinition> source,string key,out CardDefinition card)
     {
         card=null;
-        if(source!=null&&snapshotIndexes.TryGetValue(source,out var snapshot)&&snapshot.Count==source.Count){snapshot.Cards.TryGetValue(key,out card);if(card?.forgeAmbiguous==true)card=null;return true;}
+        if(source!=null&&snapshotIndexes.TryGetValue(source,out var snapshot)&&snapshot.Count==source.Count){snapshot.Cards.TryGetValue(key,out card);if(card?.printingAmbiguous==true)card=null;return true;}
         if(!loaded||!ReferenceEquals(source,LoadedCards))return false;
-        if(printingIndex==null){
-            printingIndex=new Dictionary<string,CardDefinition>(StringComparer.OrdinalIgnoreCase);
-            foreach(var item in LoadedCards)if(item!=null){string printing=item.setCode+"/"+item.CollectorNumber;if(!printingIndex.ContainsKey(printing))printingIndex.Add(printing,item);}
-        }
-        printingIndex.TryGetValue(key,out card);if(card?.forgeAmbiguous==true)card=null;
+        printingIndex ??= BuildPrintingIndex(LoadedCards);
+        printingIndex.TryGetValue(key,out card);if(card?.printingAmbiguous==true)card=null;
         return true;
     }
     public static async Task<IReadOnlyList<CardDefinition>> LoadAllAsync(bool forceReload, CancellationToken cancellation, Action<string> progress)
     {
         if (loaded && !forceReload) return LoadedCards;
-        if (forceReload) ForgeCardCatalog.InvalidateVerification();
-        string root = ForgeCardCatalog.Root;
-        string flavorPath = Path.Combine(Application.streamingAssetsPath, "CardFlavor.jsonl");
+        if (forceReload) CardDataFiles.ResetCache();
+        string root = CardDataFiles.Root;
         var warnings = new List<string>();
         var result = await Task.Run(() =>
         {
-            var catalog = forceReload
-                ? ForgeCardCatalog.Load(root, warnings, cancellation, progress, verifyRuntime: true)
-                : ForgeCatalogStore.Load(root, warnings, cancellation);
-            if (forceReload) CardFlavorCatalog.Apply(catalog, flavorPath, cancellation);
+            var catalog = CardCatalogStore.Load(root, warnings, cancellation);
             return (catalog, index: BuildBattlefieldPrintings(catalog));
         }, cancellation);
         cancellation.ThrowIfCancellationRequested();
@@ -79,15 +79,12 @@ public static class CardDatabaseRepository
     {
         if (loaded && !forceReload) return LoadedCards;
 
-        if (forceReload) ForgeCardCatalog.InvalidateVerification();
+        if (forceReload) CardDataFiles.ResetCache();
 
         Clear();
-        LoadedCards.AddRange(forceReload
-            ? ForgeCardCatalog.Load(ForgeCardCatalog.Root, loadWarnings, CancellationToken.None, null, verifyRuntime: true)
-            : ForgeCatalogStore.Load(ForgeCardCatalog.Root, loadWarnings, CancellationToken.None));
-        if (forceReload) CardFlavorCatalog.Apply(LoadedCards, Path.Combine(Application.streamingAssetsPath, "CardFlavor.jsonl"), CancellationToken.None);
+        LoadedCards.AddRange(CardCatalogStore.Load(CardDataFiles.Root, loadWarnings, CancellationToken.None));
         loaded = true;
-        Debug.Log($"Loaded {LoadedCards.Count} Forge printings.");
+        Debug.Log($"Loaded {LoadedCards.Count} printings.");
         return LoadedCards;
     }
 
@@ -121,7 +118,7 @@ public static class CardDatabaseRepository
                 && string.Equals(card.setCode, expectedSet, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(card.CollectorNumber, expectedCollector, StringComparison.OrdinalIgnoreCase))
             {
-                return card.forgeAmbiguous ? null : card;
+                return card.printingAmbiguous ? null : card;
             }
         }
 

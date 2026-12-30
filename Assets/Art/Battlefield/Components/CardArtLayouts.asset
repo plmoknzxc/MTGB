@@ -13,6 +13,50 @@ MonoBehaviour:
   m_Name: CardArtLayouts
   m_EditorClassIdentifier: Assembly-CSharp::BattlefieldCardArtLayouts
   entries:
+  - printingKey: 6ED/101
+    backFace: 0
+    keepFullScan: 0
+    illustration:
+      serializedVersion: 2
+      x: 0.124
+      y: 0.466
+      width: 0.752
+      height: 0.427
+    rotateClockwise: 0
+    focus: {x: 0.5, y: 0.58}
+  - printingKey: 6ED/106
+    backFace: 0
+    keepFullScan: 0
+    illustration:
+      serializedVersion: 2
+      x: 0.124
+      y: 0.466
+      width: 0.752
+      height: 0.427
+    rotateClockwise: 0
+    focus: {x: 0.5, y: 0.58}
+  - printingKey: 2XM/334
+    backFace: 0
+    keepFullScan: 0
+    illustration:
+      serializedVersion: 2
+      x: 0.06
+      y: 0.522
+      width: 0.88
+      height: 0.373
+    rotateClockwise: 0
+    focus: {x: 0.45, y: 1}
+  - printingKey: H2R/6
+    backFace: 0
+    keepFullScan: 0
+    illustration:
+      serializedVersion: 2
+      x: 0.124
+      y: 0.466
+      width: 0.752
+      height: 0.427
+    rotateClockwise: 0
+    focus: {x: 0.5, y: 0.58}
   - printingKey: MH2/337
     backFace: 0
     keepFullScan: 0

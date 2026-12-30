@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Artwork uses the Image's nine-slice mesh; keep the tint as a missing-asset fallback.
+// Feather the hand into the playmat while keeping the full input rectangle.
 public sealed class BattlefieldHandPanelTint : BaseMeshEffect
 {
     public bool reversed;
@@ -66,10 +66,10 @@ public sealed class BattlefieldHandPanelTint : BaseMeshEffect
         for(int y=0;y<=rows;y++)for(int x=0;x<=columns;x++){
             float u=x/(float)columns,v=y/(float)rows;
             float inward=reversed?1-v:v;
-            float fade=Mathf.SmoothStep(0,1,Mathf.Min(u,1-u)*10)*(1-Mathf.SmoothStep(.58f,1,inward));
+            float fade=Mathf.SmoothStep(0,1,Mathf.Min(u,1-u)*10)*Mathf.SmoothStep(1,0,inward);
             var vertex=UIVertex.simpleVert;
             vertex.position=new Vector3(Mathf.Lerp(rect.xMin,rect.xMax,u),Mathf.Lerp(rect.yMin,rect.yMax,v));
-            vertex.color=new Color(.035f,.065f,.085f,.88f*fade);vertex.uv0=new Vector2(u,v);vertices.AddVert(vertex);
+            vertex.color=new Color(.015f,.02f,.035f,.55f*fade);vertex.uv0=new Vector2(u,v);vertices.AddVert(vertex);
         }
         for(int y=0;y<rows;y++)for(int x=0;x<columns;x++){
             int i=y*(columns+1)+x;vertices.AddTriangle(i,i+columns+1,i+1);vertices.AddTriangle(i+1,i+columns+1,i+columns+2);

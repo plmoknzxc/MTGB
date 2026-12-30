@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../Assets/Scripts/Networking/LegacyClientRetirement.cs" Link="LegacyClientRetirement.cs" />
     <Compile Include="../../../Assets/Scripts/Networking/ClientReleaseUpdate.cs" Link="ClientReleaseUpdate.cs" />
     <Compile Include="../../../Assets/Scripts/Networking/ClientReleaseUpdate.Patch.cs" Link="ClientReleaseUpdate.Patch.cs" />
     <Compile Include="../../../Assets/Scripts/Networking/CardArtPackages.cs" Link="CardArtPackages.cs" />

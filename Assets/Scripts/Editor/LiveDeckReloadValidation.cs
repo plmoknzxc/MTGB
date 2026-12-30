@@ -56,7 +56,7 @@ public static class LiveDeckReloadValidation
             File.WriteAllLines(Output+"/result.txt",checks);Running=false;
             Debug.Log("LIVE DECK RELOAD "+Output);
         }
-        SceneManager.LoadScene(ForgeBattlefieldController.SceneName);
+        SceneManager.LoadScene(BattlefieldController.SceneName);
     }
 }
 #endif

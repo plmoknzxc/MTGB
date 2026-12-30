@@ -4,10 +4,26 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 
+# Compile the generated catalog once for the worker and all integration tests.
+[lib]
+path = "src/printing.rs"
+test = false
+doctest = false
+
+[[test]]
+name = "catalog_suite"
+path = "src/catalog_suite.rs"
+
 [dependencies]
-mtg-engine = { git = "https://github.com/smallchao/SA-engine", rev = "b49fb2d64dd91bc4cef06ae0cfcad0c2cead17a4" }
+mtg-engine = { package = "mtgb-sa-rules", path = "rules" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [profile.release]
 strip = true
+
+# Each catalog revision changes the included table. Reuse unchanged worker
+# and test code across batches without rebuilding the pinned engine.
+[profile.release.package.mtgb-sa]
+incremental = true
+codegen-units = 64

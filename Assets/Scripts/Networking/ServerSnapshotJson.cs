@@ -74,14 +74,22 @@ internal static class ServerSnapshotJson
     }
     private sealed class SnapshotFields : DefaultContractResolver
     {
-        private readonly bool hashing;
-        public SnapshotFields(bool hashing=false){this.hashing=hashing;}
+        private readonly bool hashing, recording;
+        public SnapshotFields(bool hashing=false, bool recording=false)
+        {
+            this.hashing=hashing;
+            this.recording=recording;
+        }
         protected override IList<JsonProperty> CreateProperties(Type type, MemberSerialization memberSerialization)
         {
             var properties = new List<JsonProperty>();
             foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public))
             {
                 if (field.IsNotSerialized) continue;
+                // Recordings are shared by all participants. Only the live owner
+                // can inspect their remaining library after the game.
+                if (recording && field.DeclaringType == typeof(DuelPlayerView) &&
+                    field.Name == nameof(DuelPlayerView.reviewLibrary)) continue;
                 JsonProperty property = CreateProperty(field, MemberSerialization.Fields);
                 property.Readable = true;
                 property.Writable = !field.IsInitOnly;
@@ -114,7 +122,7 @@ internal static class ServerSnapshotJson
     };
     private static readonly JsonSerializerSettings ReplaySettings=new JsonSerializerSettings
     {
-        ContractResolver=Settings.ContractResolver,TypeNameHandling=TypeNameHandling.None,
+        ContractResolver=new SnapshotFields(recording:true),TypeNameHandling=TypeNameHandling.None,
         ReferenceLoopHandling=ReferenceLoopHandling.Error,MaxDepth=64,
         NullValueHandling=NullValueHandling.Ignore,DefaultValueHandling=DefaultValueHandling.Ignore
     };
@@ -122,15 +130,18 @@ internal static class ServerSnapshotJson
     public static string Serialize(object value) => JsonConvert.SerializeObject(value, Settings);
     internal static string SerializeReplayFrame(ReplayFrame frame)=>JsonConvert.SerializeObject(frame,ReplaySettings);
     public static T Deserialize<T>(string json) => JsonConvert.DeserializeObject<T>(json, Settings);
-    internal static void WriteTo(System.IO.TextWriter target,object value)
+    internal static void WriteTo(System.IO.TextWriter target,object value,JsonConverter converter=null)
     {
         using var writer=new JsonTextWriter(target){CloseOutput=false};
-        JsonSerializer.Create(Settings).Serialize(writer,value);writer.Flush();
+        var serializer=JsonSerializer.Create(Settings);
+        if(converter!=null)serializer.Converters.Add(converter);
+        serializer.Serialize(writer,value);writer.Flush();
     }
-    internal static T ReadFrom<T>(System.IO.TextReader source)
+    internal static T ReadFrom<T>(System.IO.TextReader source,JsonConverter converter=null)
     {
         using var reader=new JsonTextReader(source){CloseInput=false,MaxDepth=64};
         var serializer=JsonSerializer.Create(Settings);serializer.CheckAdditionalContent=true;
+        if(converter!=null)serializer.Converters.Add(converter);
         return serializer.Deserialize<T>(reader);
     }
     public static T Copy<T>(T value) => Deserialize<T>(Serialize(value));

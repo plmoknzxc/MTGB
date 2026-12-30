@@ -1,0 +1,66 @@
+--- a/src/state.rs
++++ b/src/state.rs
+@@ -460,6 +460,8 @@
+     pub(crate) counter_takes: Vec<crate::decision::CounterTake>,
+     /// 对局结束时的赢家（全员同时输＝平局，赢家为空）。
+     pub game_over: Option<Vec<PlayerId>>,
++    /// A locally authored puzzle ends at its deadline, even if no one gets priority.
++    pub(crate) puzzle_limit: Option<(u32, bool)>,
+     pub(crate) events: Vec<Event>,
+     /// 正在执行的替代效果（防止同一替代对同一事件用两次，616.5）
+     pub(crate) replacing: Vec<(ObjectId, usize)>,
+@@ -582,6 +584,7 @@
+             resolving: None,
+             counter_takes: vec![],
+             game_over: None,
++            puzzle_limit: None,
+             events: vec![],
+             replacing: vec![],
+             progress: 0,
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -129,6 +129,16 @@
+         self.mid_settle(base, crate::suspend::Op::StartAt(turn, active, step))
+     }
+ 
++    /// Local puzzles are already in progress. Do not shuffle, deal, or fire ETBs.
++    pub fn start_puzzle(&mut self, active: PlayerId, step: Step, deadline: u32, survive: bool) -> Vec<Event> {
++        self.first_player = active;
++        self.puzzle_limit = Some((deadline, survive));
++        self.track.turn_first = self.objects.len() as u32;
++        self.note_starting_life();
++        self.cnt_note_starting_library();
++        self.start_at(1, active, step)
++    }
++
+     pub(crate) fn start_at_inner(&mut self, turn: u32, active: PlayerId, step: Step) {
+         self.turn = turn;
+         self.active = active;
+@@ -147,6 +157,10 @@
+         self.priority = Some(active);
+         self.passes = 0;
+         self.refresh();
++        // The editor's combat start enters this step after the board exists.
++        if self.puzzle_limit.is_some() && step == Step::BeginCombat {
++            self.enter_step(step);
++        }
+         self.run();
+     }
+ 
+@@ -572,6 +586,16 @@
+         if self.tail_take_skip(step, active) || self.step_skipped(step, active) || self.step_replaced(step, active) {
+             return;
+         }
++        if let Some((deadline, survive)) = self.puzzle_limit {
++            if survive && self.turn > deadline && step == Step::Upkeep {
++                self.game_over = Some(vec![PlayerId(0)]);
++                return;
++            }
++            if !survive && self.turn >= deadline && step == Step::Cleanup {
++                self.game_over = Some(vec![PlayerId(1)]);
++                return;
++            }
++        }
+         // 只在确实进入重置步骤时让限时变形到期。先还原地的类别和异能，再判断能否重置。
+         if step == Step::Untap && !self.fx.timed.is_empty() {
+             let team = self.turn_team();

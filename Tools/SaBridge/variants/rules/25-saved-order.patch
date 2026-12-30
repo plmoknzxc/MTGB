@@ -1,0 +1,20 @@
+--- a/src/state.rs
++++ b/src/state.rs
+@@ -800,6 +800,7 @@
+     }
+ 
+     pub fn shuffle_library(&mut self, p: PlayerId) {
++        if self.seat.table.preserve_order { return; }
+         self.settled = false;
+         self.forget_library(p);
+         let mut lib = std::mem::take(&mut self.player_mut(p).library);
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -815,6 +815,7 @@
+ #[derive(Clone, Debug, Default)]
+ pub(crate) struct TableState {
+     pub(crate) ante_on_deal: bool,
++    pub(crate) preserve_order: bool,
+     cavern: std::collections::BTreeMap<PlayerId,Vec<Vec<Arc<CardDef>>>>,
+     spell_offers: std::collections::BTreeMap<ObjectId, (PlayerId,ObjectId)>,
+     coolness: std::collections::BTreeMap<PlayerId,i32>,

@@ -15,8 +15,8 @@ public static class StartingHandPresentationValidation
     {
         if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("StartingHandValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("StartingHandValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -32,7 +32,7 @@ public static class StartingHandPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: actual Backup Plan and London mulligan requests in zh-CN/en-US/ja-JP; separate next/accept controls, London selection/confirmation gates and localized tally, raycast, IDs, independently actionable stale and viewer/duplicate guards, hand refresh; actual adapter zero-count and display-label requests. Engine hand recycling and callback return values are separate assertions.");
         } finally {GamePreferences.SetLanguage(original);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=language;
@@ -40,7 +40,7 @@ public static class StartingHandPresentationValidation
             while(changing&&GamePreferences.Revision==revision&&Time.realtimeSinceStartup<deadline)yield return null;
             Check(!changing||GamePreferences.Revision!=revision,"Language resources not loaded");
             foreach(string name in new[]{"accept-hand-0","rotate-two-hand-0","rotate-two-hand-1","rotate-two-hand-2","rotate-cycle-hand-2","zero-choices-0","display-choices-1"}) {
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/OpeningContracts/"+name+".json"));
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/OpeningContracts/"+name+".json"));
                 int calls=0,last=-1;Action<int> submit=i=>{calls++;last=i;};
                 ui.Present(view,1,true,submit,null,"");yield return new WaitForSecondsRealtime(.18f);Canvas.ForceUpdateCanvases();
                 Button button;
@@ -78,7 +78,7 @@ public static class StartingHandPresentationValidation
                 ui.Choose(expected,view.request.requestId);Check(calls==2,"Actionable current request is blocked");
             }
             foreach(int selected in new[]{0,1,2}) {
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText($"Tools/Validation/Reports/MulliganRounds/rounds-2-2-2-seat-2-selected-{selected}.json"));
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText($"Tools/Validation/Reports/MulliganRounds/rounds-2-2-2-seat-2-selected-{selected}.json"));
                 int calls=0,last=-1;Action<int> submit=i=>{calls++;last=i;};
                 ui.Present(null,2,false,null,null,"");ui.Present(view,2,true,submit,null,"");yield return new WaitForSecondsRealtime(.18f);Canvas.ForceUpdateCanvases();
                 var menu=GameObject.Find("MulliganChoices");Check(menu!=null&&menu.activeInHierarchy,"London controls absent");

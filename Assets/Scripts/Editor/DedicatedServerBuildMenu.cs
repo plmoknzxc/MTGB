@@ -14,27 +14,25 @@ public static class DedicatedServerBuildMenu
     private const string LinuxOutput = "Builds/LinuxServer/MTGBServer";
     private const string PendingKey = "MTGB.DedicatedBuild.Pending";
     private static bool building;
-    [Serializable] private sealed class PendingBuild { public string output, javaRoot; public BuildTarget target; }
+    [Serializable] private sealed class PendingBuild { public string output; public BuildTarget target; }
 
     [MenuItem("MTGB/构建/Windows 独立服务器")]
     public static void BuildFromMenu()
     {
         if (building) return;
-        QueueBuild(DefaultOutput, BuildTarget.StandaloneWindows64, null);
+        QueueBuild(DefaultOutput, BuildTarget.StandaloneWindows64);
     }
 
     [MenuItem("MTGB/构建/Linux 独立服务器")]
     public static void BuildLinuxFromMenu()
     {
         if (building) return;
-        string javaRoot = EditorUtility.OpenFolderPanel("选择 Linux Java 17 运行环境（含 bin/java）", "", "");
-        if (string.IsNullOrEmpty(javaRoot)) return;
-        QueueBuild(LinuxOutput, BuildTarget.StandaloneLinux64, javaRoot);
+        QueueBuild(LinuxOutput, BuildTarget.StandaloneLinux64);
     }
 
-    private static void QueueBuild(string output, BuildTarget target, string javaRoot)
+    private static void QueueBuild(string output, BuildTarget target)
     {
-        SessionState.SetString(PendingKey, JsonUtility.ToJson(new PendingBuild { output = output, target = target, javaRoot = javaRoot }));
+        SessionState.SetString(PendingKey, JsonUtility.ToJson(new PendingBuild { output = output, target = target }));
         EditorApplication.delayCall += ResumePendingBuild;
     }
 
@@ -59,7 +57,7 @@ public static class DedicatedServerBuildMenu
         }
         SessionState.EraseString(PendingKey);
         building = true;
-        try { Build(pending.output, pending.target, pending.javaRoot); }
+        try { Build(pending.output, pending.target); }
         finally { building = false; }
     }
 
@@ -67,17 +65,20 @@ public static class DedicatedServerBuildMenu
     {
         bool linux = string.Equals(ReadArgument("-serverPlatform"), "linux", StringComparison.OrdinalIgnoreCase);
         string output = ReadArgument("-serverOutput") ?? (linux ? LinuxOutput : DefaultOutput);
-        Build(output, linux ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64, ReadArgument("-serverJavaRoot"));
+        Build(output, linux ? BuildTarget.StandaloneLinux64 : BuildTarget.StandaloneWindows64);
     }
 
-    public static void Build(string output, BuildTarget target, string linuxJavaRoot)
+    public static void Build(string output, BuildTarget target)
     {
-        if (target == BuildTarget.StandaloneLinux64 && (string.IsNullOrEmpty(linuxJavaRoot) || !File.Exists(Path.Combine(linuxJavaRoot, "bin", "java"))))
-            throw new InvalidOperationException("Linux 构建需要包内 Linux Java 17，请使用 -serverJavaRoot 指定运行环境目录。");
+        bool linux = target == BuildTarget.StandaloneLinux64;
+        if (!linux && target != BuildTarget.StandaloneWindows64) throw new ArgumentException("不支持的专用服务器平台。", nameof(target));
+        VerifySource(linux);
         if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, target))
             throw new InvalidOperationException("请先安装对应平台的 Dedicated Server 构建模块。");
         string fullOutput = Path.GetFullPath(output);
-        Directory.CreateDirectory(Path.GetDirectoryName(fullOutput) ?? "Builds/Server");
+        string root = Path.GetDirectoryName(fullOutput);
+        ClientBuildMenu.EnsureCleanOutput(root);
+        Directory.CreateDirectory(root);
         string[] scenes = { "Assets/Scenes/DedicatedServer.unity" };
 
         var options = new BuildPlayerOptions
@@ -113,22 +114,60 @@ public static class DedicatedServerBuildMenu
         }
         // Display translations, art indexes and addressable UI bundles belong to clients.
         string streaming = Path.Combine(Path.GetDirectoryName(fullOutput), Path.GetFileNameWithoutExtension(fullOutput) + "_Data", "StreamingAssets");
+        PrepareStreamingAssets(streaming, linux);
+        ClientBuildMenu.CopyNotices(root);
+        if (linux)
+            File.Copy("Tools/Server/Run-DedicatedServer.sh", Path.Combine(root, "run-server.sh"), true);
+        Debug.Log($"MTGB dedicated server built at {fullOutput}");
+    }
+
+    // Unity first copies all client assets. Keep the host's construction data and
+    // replace the entire worker directory so the opposite platform never ships.
+    private static void PrepareStreamingAssets(string streaming, bool linux)
+    {
         if (Directory.Exists(streaming))
         {
+            if ((File.GetAttributes(streaming) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidOperationException("拒绝清理链接指向的服务器资源目录。");
             string safeRoot = Path.GetFullPath(streaming).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             foreach (string entry in Directory.GetFileSystemEntries(streaming))
             {
-                if (Path.GetFileName(entry) is "DeckFormats" or "SealedBoosters.json" or "SealedBoosters.LICENSE.txt") continue;
+                if (Path.GetFileName(entry) is CardDataFiles.Folder or "DeckEditorRules.json" or
+                    "DeckFormats" or "SealedBoosters.json" or "SealedBoosters.LICENSE.txt") continue;
                 string fullEntry = Path.GetFullPath(entry);
                 if (!fullEntry.StartsWith(safeRoot, StringComparison.OrdinalIgnoreCase) || (File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
                     throw new InvalidOperationException("拒绝清理输出目录之外的资源。");
                 if (Directory.Exists(entry)) Directory.Delete(fullEntry, true); else File.Delete(fullEntry);
             }
         }
-        ForgeBuildMenu.CopyRuntimeTo(Path.GetDirectoryName(fullOutput), target == BuildTarget.StandaloneLinux64 ? linuxJavaRoot : null, dedicatedServer: true);
-        if (target == BuildTarget.StandaloneLinux64)
-            File.Copy("Tools/ForgeBridge/Run-DedicatedServer.sh", Path.Combine(Path.GetDirectoryName(fullOutput), "run-server.sh"), true);
-        Debug.Log($"MTGB dedicated server built: {fullOutput}\nRun: {Path.GetFileName(fullOutput)} -batchmode -nographics -mtgb-server -port 7777");
+        string source = RuntimeSource(linux);
+        string worker = SaRuntimeFiles.WorkerName(linux);
+        string destination = Directory.CreateDirectory(Path.Combine(streaming, SaRuntimeFiles.Folder)).FullName;
+        foreach (string file in new[] { worker, SaRuntimeFiles.Table, "Rust-Licenses.txt", "SA-LICENSE.txt", "SA-NOTICE.txt" })
+            File.Copy(Path.Combine(source, file), Path.Combine(destination, file), true);
+        if (linux) File.Copy(Path.Combine(source, worker + "-relay"), Path.Combine(destination, worker + "-relay"), true);
+        CardDataFiles.Verify(streaming, true);
+        SaRuntimeFiles.VerifyDistribution(streaming, linux);
+    }
+
+    private static string RuntimeSource(bool linux) => linux ? ".tools/sa-server-linux" : Path.Combine(Application.streamingAssetsPath, SaRuntimeFiles.Folder);
+
+    private static void VerifySource(bool linux)
+    {
+        string source = RuntimeSource(linux);
+        string worker = Path.Combine(source, SaRuntimeFiles.WorkerName(linux));
+        if (!File.Exists(worker)) throw new FileNotFoundException("缺少对应平台的 SA 对局程序。", worker);
+        if (linux && !File.Exists(worker + "-relay"))
+            throw new FileNotFoundException("缺少 Linux 共享卡库启动程序，请重新构建 SA。", worker + "-relay");
+        SaRuntimeFiles.ReadVerified(worker, out _);
+        if (linux)
+        {
+            // Both manifests pin the same printing rows, with a platform-specific executable digest.
+            SaRuntimeFiles.VerifyDistribution(Application.streamingAssetsPath, false);
+            string Rows(string folder) => File.ReadLines(Path.Combine(folder, SaRuntimeFiles.Table)).First().Split('\t')[2];
+            if (Rows(source) != Rows(RuntimeSource(false)))
+                throw new InvalidDataException("Linux 对局程序与客户端的印刷表不一致。");
+        }
     }
 
     private static string ReadArgument(string name)

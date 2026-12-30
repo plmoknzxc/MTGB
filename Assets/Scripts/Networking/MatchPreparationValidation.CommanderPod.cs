@@ -1,0 +1,362 @@
+#if UNITY_EDITOR
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+
+public sealed partial class MatchPreparationValidation
+{
+    public static void RunCommanderPod() => RunCommanderNetwork("result");
+    public static void RunCommanderLan() => RunCommanderNetwork("lan");
+    public static void RunCommanderMixedSeats() => RunCommanderNetwork("mixed");
+    public static void RunCommanderEndurance() => RunCommanderNetwork("endurance");
+    public static void RunCommanderQueue() => RunCommanderNetwork("queue");
+
+    // No host access or clock override. Create a fresh pod and exercise
+    // the same messages as a client connected to a dedicated server.
+    public static void RunRemoteCommanderDraft(string address, ushort port)
+    {
+        if (running || !Application.isPlaying || OnlineMatchService.Instance?.IsOnline==true) return;
+        Directory.CreateDirectory(".tools/room-browser");
+        var test=new GameObject("Commander draft remote validation").AddComponent<MatchPreparationValidation>();
+        DontDestroyOnLoad(test);
+        test.resultPath=".tools/room-browser/commander-draft-public.txt";
+        File.WriteAllText(test.resultPath,"START remote CMR");
+        running=true;
+        test.StartCoroutine(test.Guard(test.RemoteCommanderDraft(address,port)));
+    }
+
+    IEnumerator RemoteCommanderDraft(string address,ushort port)
+    {
+        var config=new OnlineRoomConfig{formatId=LimitedDraft.Commander,draftSeats=4,sealedBoosters=new[]{"CMR"}};
+        var p=Connect("MTGB QA","create",config,port:port,address:address,
+            roomId:"qa-"+Guid.NewGuid().ToString("N").Substring(0,12));
+        yield return Wait(()=>p.lobby?.pod!=null || p.error!=null,30);
+        Check(p.lobby?.pod?.seat==1 && p.welcome.supportsCommanderDraft &&
+            p.lobby.players.Count(a=>!a.isAi)==1,"remote create "+p.error);
+        Table(p,"begin");
+        yield return Wait(()=>p.draft?.hand!=null || p.error!=null,30);
+        Check(p.draft?.hand!=null && p.lobby.players.Count(a=>a.isAi)==3,"remote start "+p.error);
+        for(int i=0;i<30;i++) {
+            var h=p.draft.hand;
+            Check(h.viewerSeat==1 && h.required==2 && h.timed && h.remainingMs>0 &&
+                h.pack.Length==20-i%10*2 && h.picked.Length==i*2 && !h.waiting,"remote hand "+i);
+            if(i==0) {
+                ReportPod($"Waiting for authority timer {h.pickSeconds}s");
+                p.Send(OnlineProtocol.DraftPreview,new DraftChoice{id=h.id,revision=h.revision,
+                    slots=new[]{h.pack.Length-1}});
+            } else p.Send(OnlineProtocol.DraftPick,TakeFirst(h));
+            bool Advanced()=>p.draft.hand.finished || p.draft.hand.revision>h.revision;
+            yield return Wait(()=>Advanced() || p.error!=null,i==0?h.pickSeconds+12:12);
+            Check(Advanced() && p.error==null,"remote pick "+i+" "+p.error);
+            if(i==0) {
+                Check(p.draft.hand.picked.Length==2 && p.draft.hand.picked.Contains(h.pack.Last()),
+                    "timed pick lost submitted preference");
+                ReportPod("Timed pick with one preferred card PASS");
+            }
+        }
+        Check(p.draft.pool?.opened.Length==60,"pool size");
+        p.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=p.draft.pool.Suggest()});
+        yield return Wait(()=>p.lobby.players.Any(m=>!m.isAi && m.hasDeck) || p.error!=null);
+        Check(p.lobby.players.Any(m=>!m.isAi && m.hasDeck),"register "+p.error);
+        ReportPod("30 picks and registration PASS");
+        Table(p,"ready");
+        bool Synced()=>p.view?.matchId!=null && p.confirmedMatch==p.view.matchId && p.view.forge?.players?.Length==4;
+        yield return Wait(()=>Synced() || p.error!=null,60);
+        Check(Synced() && p.view.HasValidHash() && p.lobby.tableSeat==1 &&
+            p.view.forge.players.All(m=>m.life==40 && (m.seat==1?m.hand.Length==7:m.hand.Length==0)),
+            "remote battle or private hand "+p.error);
+        ReportPod("4 players, 40 life, private hand and snapshot hash PASS");
+        p.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=p.view.matchId,requestId=1,
+            action=new GameAction{type=GameActionType.Concede,playerId=1}});
+        yield return Wait(()=>p.ended!=null || p.rejection!=null,45);
+        Check(p.ended?.ownDeck?.format==LimitedDraft.Commander && !p.ended.aborted,"remote end "+p.rejection);
+        p.Send<object>(OnlineProtocol.LeaveReview,null);
+        yield return Wait(()=>p.lobby.pod?.finished==true && p.lobby.pod.history.Length==1);
+        Check(p.lobby.pod?.history?.SingleOrDefault()?.opponents?.Length==3,"remote history");
+        ReportPod("PASS remote CMR draft and return");
+    }
+
+    private static void RunCommanderNetwork(string mode)
+    {
+        if (running || !Application.isPlaying || OnlineMatchService.Instance?.IsOnline==true) return;
+        running=true;
+        Directory.CreateDirectory(".tools/room-browser");
+        var test=new GameObject("Commander draft network validation").AddComponent<MatchPreparationValidation>();
+        DontDestroyOnLoad(test);
+        test.resultPath=".tools/room-browser/commander-draft-"+mode+".txt";
+        File.WriteAllText(test.resultPath,"START");
+        test.StartCoroutine(test.Guard(mode=="lan" ? test.CheckCommanderLan() : test.CheckCommanderPod(mode)));
+    }
+
+    IEnumerator CheckCommanderLan()
+    {
+        const ushort port=18876;
+        service=OnlineMatchService.EnsureInstance();
+        IsolateMatches();
+        var config=new OnlineRoomConfig{formatId=LimitedDraft.Commander,draftSeats=4,
+            sealedBoosters=new[]{"CLB"}};
+        const string id="draft-lan";
+        service.validationLoopback=true;
+        try { Check(service.StartLanHost(port,"房主","commander-draft-test",id,config),"LAN host"); }
+        finally { service.validationLoopback=false; }
+        yield return Wait(()=>service.LobbyState?.pod?.seat==1,30);
+        Check(service.LobbyState?.pod?.seat==1,"host join");
+        var guest=Connect("访客","join",config,port:port,roomId:id);
+        yield return Wait(()=>guest.lobby?.pod?.seat==2 || guest.error!=null);
+        Check(guest.lobby?.pod?.seat==2,"guest join "+guest.error);
+        service.DraftTable("begin");
+        yield return Wait(()=>service.LocalDraftHand!=null && guest.draft?.hand!=null);
+        for(int i=0;i<30;i++) {
+            var h=service.LocalDraftHand;
+            var g=guest.draft?.hand;
+            Check(h!=null && g!=null && !h.timed && !g.timed && h.picked.Length==i*2 &&
+                h.revision==g.revision && h.required==2 && g.required==2,"LAN hand "+i);
+            service.SubmitDraftPick(TakeFirst(h));
+            guest.Send(OnlineProtocol.DraftPick,TakeFirst(g));
+            yield return Wait(()=>(service.LocalSealedPool!=null || service.LocalDraftHand?.revision>h.revision)
+                && (guest.draft.hand.finished || guest.draft.hand.revision>g.revision));
+        }
+        var pool=service.LocalSealedPool;
+        Check(pool?.opened.Length==60 && guest.draft.pool?.opened.Length==60,"LAN pool");
+        service.SubmitDeck(pool.Suggest());
+        guest.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=guest.draft.pool.Suggest()});
+        yield return Wait(()=>guest.lobby.players.Count(p=>p.hasDeck && !p.isAi)==2 &&
+            service.LobbyState.players.Count(p=>p.hasDeck && !p.isAi)==2);
+        ReportPod("CLB 30 untimed picks + two AI PASS");
+        service.DraftTable("ready");
+        Table(guest,"ready");
+        bool Synced()=>service.IsInMatch && service.CanSubmitRuleAction &&
+            service.DuelView?.forge?.players?.Length==4 && guest.view?.forge?.players?.Length==4 &&
+            guest.view.matchId==service.MatchId && guest.confirmedMatch==service.MatchId;
+        yield return Wait(Synced,60);
+        Check(Synced() && service.LobbyState.players.Count(p=>p.isAi)==2,"LAN battle "+guest.error);
+        CheckWorker(service.MatchId);
+        guest.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=guest.view.matchId,requestId=1,
+            action=new GameAction{type=GameActionType.Concede,playerId=2}});
+        yield return Wait(()=>guest.rejection!=null || guest.receipt==1 && service.CanSubmitRuleAction);
+        Check(guest.receipt==1 && guest.rejection==null,"LAN guest concession "+guest.rejection);
+        service.Concede();
+        yield return Wait(()=>guest.ended!=null && service.EndReview==null && !service.IsInMatch &&
+            service.LobbyState?.pod?.finished==true && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name=="Main",65);
+        Check(guest.ended!=null && !guest.ended.aborted && service.LobbyState?.pod?.finished==true &&
+            service.EndReview==null && !service.IsInMatch && service.LocalSealedPool?.opened.SequenceEqual(pool.opened)==true,
+            $"LAN return, guest={guest.ended?.reason}, match={service.IsInMatch}, review={service.EndReview!=null}, pod={service.LobbyState?.pod?.finished}, pool={service.LocalSealedPool?.opened?.Length}");
+        ReportPod("PASS commander draft LAN battle + return");
+    }
+
+    IEnumerator CheckCommanderPod(string mode)
+    {
+        bool mixed=mode=="mixed";
+        bool endurance=mode=="endurance";
+        const ushort port=18875;
+        service=OnlineMatchService.EnsureInstance();
+        IsolateMatches();
+        service.validationLoopback=true;
+        try { Check(service.StartDedicatedServer(port),"commander draft server"); }
+        finally { service.validationLoopback=false; }
+        var registry=(OnlineRoomRegistry)typeof(OnlineMatchService).GetField("roomRegistry",
+            BindingFlags.Instance|BindingFlags.NonPublic).GetValue(service);
+        foreach (var set in CommanderDraft.Sets) {
+            int humans=endurance ? 1 : mixed ? 5+Array.IndexOf(CommanderDraft.Sets,set) : set=="CMR"?1:set=="CLB"?4:8;
+            int seats=humans>4?8:4;
+            string id="draft-"+set;
+            var config=new OnlineRoomConfig{formatId=LimitedDraft.Commander,draftSeats=4,
+                startingLife=20,bestOf=3,sealedBoosters=new[]{set}};
+            var clients=new Probe[humans];
+            ReportPod($"Testing {set} seats={seats} clients={humans}");
+            string Errors()=>string.Join(" ",clients.Where(c=>c!=null).Select(c=>c.error??c.rejection));
+            for(int i=0;i<humans;i++) {
+                var p=clients[i]=Connect("Draft "+(i+1),i==0?"create":"join",config,port:port,roomId:id);
+                yield return Wait(()=>p.lobby!=null || p.error!=null,30);
+                Check(p.lobby?.pod?.seat==i+1 && p.welcome.supportsCommanderDraft &&
+                    p.lobby.config.startingLife==40 && p.lobby.config.bestOf==1 && p.lobby.config.draftDoublePick,
+                    "create/join "+(i+1)+" "+p.error);
+                if(i==0 && seats==8) {
+                    p.Send(OnlineProtocol.AdjustDraftSeats,new DraftSeatChange{delta=4});
+                    yield return Wait(()=>p.lobby.config.PlayerCapacity==8);
+                    Check(p.lobby.config.PlayerCapacity==8,"host failed to resize");
+                }
+            }
+            var host=clients[0];
+            Check(registry.TryGet(id,out var room),"registry");
+            if(seats==8)host.Send(OnlineProtocol.AdjustDraftSeats,new DraftSeatChange{delta=-4});
+            Table(host,"begin");
+            yield return Wait(()=>clients.All(p=>p.draft?.hand!=null));
+            Check(clients.All(p=>p.draft?.hand?.pack?.Length==20 && p.draft.hand.timed && p.draft.hand.required==2 &&
+                p.lobby.players.Count==seats && p.lobby.players.Count(m=>m.isAi)==seats-humans),"begin "+Errors());
+            for(int step=0;step<30;step++) {
+                int revision=host.draft.hand.revision;
+                foreach(var p in clients) {
+                    var hand=p.draft.hand;
+                    Check(hand.viewerSeat==p.welcome.seat && hand.required==2 && hand.pack.Length==20-step%10*2 &&
+                        hand.picked.Length==step*2 && hand.revision==revision && !hand.waiting,"private pick "+step);
+                    if(step>0)p.Send(OnlineProtocol.DraftPick,TakeFirst(hand));
+                }
+                if(step==0)room.draftClock.deadline=Time.realtimeSinceStartupAsDouble;
+                yield return Wait(()=>clients.All(p=>p.draft.hand.finished || p.draft.hand.revision>revision));
+            }
+            Check(clients.All(p=>p.draft.hand.finished && p.draft.pool.opened.Length==60 &&
+                p.draft.pool.opened.SequenceEqual(room.members[p.welcome.seat].sealedPool.opened)),"private pools");
+            var decks=clients.Select(p=>p.draft.pool.Suggest()).ToArray();
+            var fallback=CommanderDraft.Fallback(set);
+            if(set!="CMM")decks[0]=CommanderDraft.Suggest(host.draft.pool,new[]{fallback,fallback},"WU");
+            var bad=JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(decks[0]));
+            bad.cards.Clear();
+            host.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=bad});
+            yield return Wait(()=>host.error!=null);
+            Check(host.error!=null && !room.members[1].HasAcceptedDeck,"invalid deck accepted");
+            host.error=null;
+            for(int i=0;i<clients.Length;i++)clients[i].Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=decks[i]});
+            yield return Wait(()=>clients.All(p=>p.lobby.players.Count(m=>m.hasDeck)==humans) || clients.Any(p=>p.error!=null));
+            Check(clients.All(p=>p.lobby.players.Count(m=>m.hasDeck)==humans),"register "+Errors());
+            ReportPod(set+" timer, 30 picks, private pools, server registration PASS");
+            for(int seat=humans+1;seat<=seats;seat++) {
+                var ai=room.members[seat];
+                Check(ai.isAi && ai.sealedPool.opened.Length==60 &&
+                    ai.sealedPool.Accepts(ai.sealedPool.Suggest(),out _),"AI pool "+seat);
+            }
+            Table(host,"auto");
+            if(mode=="queue" && humans==1) {
+                service.validationLoopback=service.validationExpireNextStart=true;
+                int revision=host.lobby.pod.revision;
+                try {
+                    Table(host,"ready");
+                    yield return Wait(()=>host.error!=null && host.lobby.pod?.revision>revision,5);
+                    Check(host.error?.Contains("match-capacity")==true && host.tableSnapshots==0 &&
+                        host.sawWaitingCommanderTable && host.lobby.pod?.seat==1 &&
+                        !host.lobby.players[0].ready && host.lobby.players[0].hasDeck && !room.pod.Duels.Any(),
+                        "admission timeout missing or registration lost, error="+host.error);
+                } finally { service.validationLoopback=service.validationExpireNextStart=false; }
+                ReportPod("Capacity timeout delivered, retrying with same draft registration");
+                host.error=null;
+            }
+            if(humans>1) {
+                Table(host,"ready");
+                yield return Wait(()=>host.lobby.players[0].ready);
+                Check(host.lobby.players[0].ready && !room.pod.Duels.Any(),"premature game");
+                Table(host,"unready");
+                yield return Wait(()=>!host.lobby.players[0].ready);
+                Check(!host.lobby.players[0].ready,"cancel ready");
+            }
+            bool Synced4(Probe p)=>p.view?.matchId!=null && p.confirmedMatch==p.view.matchId &&
+                p.view.forge?.players?.Length==4 && p.lobby.tableSeat>0;
+            if(humans==4) {
+                var away=clients[3];
+                var trio=clients.Take(3).ToArray();
+                foreach(var p in trio)Table(p,"ready");
+                yield return Wait(()=>host.lobby.players.Count(m=>m.ready)==3);
+                Check(!room.pod.Duels.Any() && host.lobby.players.Count(m=>m.ready)==3,"waiting for last seat");
+                away.net.Shutdown();
+                yield return Wait(()=>trio.All(Synced4) || trio.Any(p=>p.error!=null),60);
+                Check(trio.All(Synced4) && room.pod.Duels.Single().members[4].isAi,"fourth seat not covered "+Errors());
+                var back=clients[3]=Connect("Draft 4","join",config,away.welcome.reconnectToken,port,roomId:id);
+                yield return Wait(()=>back.lobby!=null || back.error!=null);
+                Check(back.lobby?.pod?.seat==4 && back.lobby.pod.tables.Single().playing && back.view==null &&
+                    !back.welcome.resumingMatch && back.welcome.sealedPool.opened.SequenceEqual(away.draft.pool.opened)
+                    && back.welcome.ownDeck?.format==LimitedDraft.Commander,"rejoined into AI seat "+back.error);
+                Table(back,"ready");
+                foreach(var p in trio)p.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=p.view.matchId,
+                    requestId=1,action=new GameAction{type=GameActionType.Concede,playerId=p.lobby.tableSeat}});
+                yield return Wait(()=>trio.All(p=>p.ended!=null) && back.lobby.pod?.tables.Length==0,45);
+                Check(trio.All(p=>p.ended!=null && !p.ended.aborted) && back.view==null && back.ended==null &&
+                    back.lobby.pod?.history.Length==0 && !room.members[4].ready,"AI result sent to returning player");
+                foreach(var p in trio)p.Send<object>(OnlineProtocol.LeaveReview,null);
+                yield return Wait(()=>trio.All(p=>p.lobby.pod?.history.Length==1));
+                Check(trio.All(p=>p.lobby.pod?.history.Length==1),"return after AI substitution");
+                foreach(var p in trio){p.view=null;p.ended=null;p.confirmedMatch=null;}
+                ReportPod("AI substitution, private rejoin and result isolation PASS");
+            }
+            foreach(var p in clients){ Table(p,"ready");Table(p,"ready"); }
+            yield return Wait(()=>clients.All(Synced4) || clients.Any(p=>p.error!=null || p.ended!=null),80);
+            Check(clients.All(Synced4) && room.pod.Duels.Count()==seats/4,
+                "four-seat sync "+Errors()+" "+string.Join(",",clients.Select(p=>p.ended?.reason??p.lobby.tableSeat.ToString())));
+            for(int i=0;i<humans;i++) {
+                var p=clients[i];
+                Check(p.lobby.tableSeat==i%4+1 && p.lobby.config.commanderDraft &&
+                    p.view.matchId==clients[i/4*4].view.matchId && p.view.forge.players.All(m=>m.life==40),"group "+i);
+            }
+            foreach(var match in clients.Select(p=>p.view.matchId).Distinct())CheckWorker(match);
+            if(endurance) {
+                var play=PlayCommanderToOutcome(host,set);
+                while(play.MoveNext())yield return play.Current;
+            }
+            if(humans==8) {
+                var old=clients[7];
+                Check(old.view.matchId!=host.view.matchId,"shared match");
+                old.net.Shutdown();
+                yield return Wait(()=>!room.members[8].connected);
+                var back=clients[7]=Connect("Draft 8","join",config,old.welcome.reconnectToken,port,roomId:id);
+                yield return Wait(()=>Synced4(back)||back.error!=null,30);
+                Check(Synced4(back) && back.lobby.tableSeat==4 && back.view.matchId==old.view.matchId &&
+                    back.welcome.ownDeck?.format==LimitedDraft.Commander &&
+                    back.welcome.sealedPool.opened.SequenceEqual(old.draft.pool.opened),"battle rejoin "+back.error);
+                ReportPod("8 -> 4+4 concurrent games, reconnect 8 -> 4 PASS");
+            }
+            for(int i=0;!endurance && i<humans;i++) {
+                var p=clients[i];
+                if(p.lobby.tableSeat==4)continue;
+                p.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=p.view.matchId,requestId=humans==4?2:1,
+                    action=new GameAction{type=GameActionType.Concede,playerId=p.lobby.tableSeat}});
+            }
+            yield return Wait(()=>clients.All(p=>p.ended!=null),45);
+            // A table with no human remaining can end before a single AI has won.
+            Check(clients.All(p=>p.ended?.ownDeck?.format==LimitedDraft.Commander && !p.ended.aborted) &&
+                clients.Take(humans/4*4).All(p=>p.ended.winnerSeat==4), "end game "+Errors());
+            foreach(var p in clients)p.Send<object>(OnlineProtocol.LeaveReview,null);
+            yield return Wait(()=>clients.All(p=>p.lobby.pod?.finished==true));
+            for(int i=0;i<humans;i++) {
+                var p=clients[i];
+                Check(p.lobby.pod.seat==i+1 && p.lobby.pod.history.Length==(humans==4 && i<3 ? 2 : 1) &&
+                    p.lobby.pod.history[0].opponents.Length==3 && !p.lobby.players[i].ready &&
+                    room.members[i+1].sealedPool.Accepts(p.ended.ownDeck,out _),"postgame registration "+i);
+                p.net.Shutdown();
+            }
+            yield return Wait(()=>!registry.TryGet(id,out _));
+            Check(!registry.TryGet(id,out _),"empty room");
+            ReportPod(set+" separate results and postgame registrations PASS");
+            if(mode=="queue")break;
+        }
+        ReportPod(endurance ? "PASS commander draft natural outcomes" : mixed ? "PASS 5/6/7 humans in eight draft seats" : "PASS commander draft network");
+    }
+
+    // Send real decisions as the sole connected player. Let all three bots
+    // play out their drafted decks instead of ending the game by concession.
+    IEnumerator PlayCommanderToOutcome(Probe player,string set)
+    {
+        int decisions=0,lands=0,turn=0;
+        long previous=-1;
+        // The 30 picks and registration also count against the client's message window.
+        yield return new WaitForSecondsRealtime(5);
+        var end=Time.realtimeSinceStartupAsDouble+180;
+        while(player.ended==null && Time.realtimeSinceStartupAsDouble<end) {
+            Check(player.error==null && player.rejection==null,"action refused "+player.error+player.rejection);
+            var board=player.view.forge;
+            var r=board.request;
+            if(!board.awaitingInput || r==null || r.requestId==previous) { yield return null; continue; }
+            previous=r.requestId;
+            Check(r.seat==1 && player.view.HasValidHash() && board.players.All(p=>p.seat==1 ||
+                p.hand.Length==0),"private choice or hand");
+            var me=board.players.Single(p=>p.seat==1);
+            int Find(string key)=>Array.FindIndex(r.options,o=>!o.disabled && o.id==key);
+            int choice=Find(r.kind=="InputMulligan"?"keep":"ok");
+            if(board.turnSeat==1 && board.phase=="MAIN1" && r.kind=="InputPassPriority" && turn!=board.turn) {
+                var land=me.hand.FirstOrDefault(c=>c.land && Find("card:"+c.id)>=0);
+                if(land!=null) { turn=board.turn;lands++;choice=Find("card:"+land.id); }
+            }
+            if(choice<0)choice=Array.FindIndex(r.options,o=>!o.disabled && !o.selected &&
+                o.id is not ("cancel" or "back" or "undo"));
+            Check(choice>=0,"no decision "+r.kind+" "+string.Join(",",r.options.Select(o=>o.id)));
+            if(decisions%40==0)ReportPod($"{set} turn={board.turn} life={me.life} {r.kind} decisions={decisions}");
+            player.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=player.view.matchId,requestId=++decisions,
+                action=new GameAction{type=GameActionType.ConfirmChoice,playerId=1,sourceObjectId=r.requestId,optionId=choice}});
+            yield return new WaitForSecondsRealtime(.16f);
+        }
+        Check(player.ended!=null && !player.ended.aborted && lands>0,
+            $"{set} unexpected end after {decisions}, {player.ended?.reason} turn {player.view.forge.turn}");
+        ReportPod($"{set} natural end, turn {player.ended.finalView.forge.turn}, winner {player.ended.winnerSeat}, {decisions} actions, {lands} lands");
+    }
+}
+#endif

@@ -18,7 +18,7 @@ public static class LiveFixUi1014
     static object Field(object o,string name)=>o.GetType().GetField(name,Hidden).GetValue(o);
     static object Call(object o,string name,params object[] args)=>o.GetType().GetMethod(name,Hidden).Invoke(o,args);
     static void Check(bool ok,string label){if(!ok)throw new Exception(label);checks.Add("PASS "+label);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Out+"/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Out+"/"+name+".json"));
     static void Capture(string name){var texture=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(Out+"/"+name+".png",texture.EncodeToPNG());UnityEngine.Object.Destroy(texture);}
     public static void Run(){if(Running||!Application.isPlaying)throw new Exception("Idle Play mode required");checks.Clear();Running=true;new GameObject("LiveFixUiProbe").AddComponent<Host>().StartCoroutine(Guard(Exercise()));}
     static IEnumerator Guard(IEnumerator routine)
@@ -29,7 +29,7 @@ public static class LiveFixUi1014
     static IEnumerator Exercise()
     {
         while(!GamePreferences.Ready)yield return null;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("LiveFixBoard").AddComponent<ForgeBattlefieldController>();ui.enabled=false;ui.GetType().GetField("service",Hidden).SetValue(ui,null);
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("LiveFixBoard").AddComponent<BattlefieldController>();ui.enabled=false;ui.GetType().GetField("service",Hidden).SetValue(ui,null);
         foreach(float scale in new[]{1f,1.3f}){
             GamePreferences.SetScale(scale);var chosen=new List<int>();var color=Read("color-view");ui.Present(color,color.seat,true,i=>chosen.Add(i),null,"");yield return new WaitForSecondsRealtime(.4f);
             var picker=(RectTransform)Field(ui,"cardSelectionOverlay");var menu=(RectTransform)Field(ui,"landChoiceMenu");
@@ -50,7 +50,7 @@ public static class LiveFixUi1014
             chosen.Clear();ui.Present(payment,payment.seat,true,i=>chosen.Add(i),null,"");Check(ui.TryCancelPresentedChoice()&&chosen.SequenceEqual(new[]{Array.FindIndex(payment.request.options,o=>o.id=="cancel")}),"Payment right-click route submits real native cancel "+scale);
             var food=Read("food-view");ui.Present(food,food.seat,false,null,null,"");yield return null;
             var items=(IDictionary)Field(ui,"arenaCards");var roots=items.Values.Cast<object>().Select(x=>(RectTransform)x.GetType().GetField("root").GetValue(x)).ToArray();
-            var foodIds=food.players.SelectMany(p=>p.battlefield??Array.Empty<ForgeCardView>()).Where(c=>c.name=="Food Token").Select(c=>"Card_"+c.id).ToArray();var visible=roots.Where(r=>foodIds.Contains(r.name)).ToArray();
+            var foodIds=food.players.SelectMany(p=>p.battlefield??Array.Empty<DuelCardView>()).Where(c=>c.name=="Food Token").Select(c=>"Card_"+c.id).ToArray();var visible=roots.Where(r=>foodIds.Contains(r.name)).ToArray();
             Check(visible.Length==1&&visible[0].GetComponentsInChildren<Text>().Any(t=>t.text=="×2"),"Actual two food arts render as one group with count two "+scale);
             Check(roots.All(r=>r.GetComponentsInChildren<Text>().All(t=>t.name!="PaymentHint")),"No fee-warning text overlays card art "+scale);
             yield return new WaitForEndOfFrame();if(scale==1)Capture("food-group");
@@ -65,6 +65,6 @@ public static class LiveFixUi1014
             ui.Present(food,food.seat,false,null,null,"");yield return new WaitForSecondsRealtime(.08f);Check(bar.color!=middle,"Repeated phase snapshot does not reset transition "+scale);
         }
     }
-    [Serializable] sealed class CardArray{public ForgeCardView[] cards;}
+    [Serializable] sealed class CardArray{public DuelCardView[] cards;}
 }
 #endif

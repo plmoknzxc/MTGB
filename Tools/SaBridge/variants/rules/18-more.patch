@@ -1,0 +1,303 @@
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -32,6 +32,8 @@
+     pub(crate) fn table_on_entry(&mut self, id: ObjectId) {
+         let p = self.obj(id).controller;
+         match self.obj(id).def.seat.table_rule.as_deref() {
++            Some("ReflectZero") => self.reflect_zero(id,p),
++            Some(rule) if rule.starts_with("Archive|") => self.table_archive(id,p),
+             Some("Beebles") => self.table_make_tokens(id, "u_1_1_beeble", 4),
+             Some("Shoe") => {
+                 let n = match self.mid_ask(Decision::PickNumber {
+@@ -455,6 +457,215 @@
+         }
+     }
+ }
++impl Game {
++    /// Coolness belongs to the player and never participates in counter operations.
++    pub fn coolness_percent(&self, p: PlayerId) -> i32 {
++        self.seat.table.coolness.get(&p).copied().unwrap_or(0)
++    }
++    /// In Commander Sealed only, the unused pool is the player's sideboard.
++    pub fn set_commander_sealed(&mut self, enabled: bool) {
++        self.seat.table.commander_sealed = enabled;
++    }
++    pub fn table_underneath(&self, src: ObjectId) -> &[ObjectId] {
++        self.seat
++            .table
++            .under
++            .get(&src)
++            .map(Vec::as_slice)
++            .unwrap_or(&[])
++    }
++    fn table_stow(&mut self, item: &StackItem) {
++        let p = item.controller;
++        let src = item.source;
++        if !self.is_on_battlefield(src) {
++            return;
++        }
++        let options: Vec<_> = self
++            .player(p)
++            .sideboard
++            .iter()
++            .copied()
++            .filter(|&c| self.obj(c).card.types.has_subtype("Mountain"))
++            .collect();
++        let chosen = match options.as_slice() {
++            [] => return,
++            [c] => *c,
++            _ => match self.mid_ask(Decision::PickCards {
++                player: p,
++                source: Some(src),
++                purpose: Purpose::ChooseCard,
++                options,
++                min: 1,
++                max: 1,
++            }) {
++                Some(Action::PickCards { cards }) => cards[0],
++                _ => return,
++            },
++        };
++        // Stored outside the active game until the linked leave trigger resolves.
++        let Some(c) = self.move_object(chosen, Zone::Gone, Default::default()) else {
++            return;
++        };
++        self.seat.table.under.entry(src).or_default().push(c);
++    }
++    fn table_recover(&mut self, item: &StackItem) {
++        for c in self
++            .seat
++            .table
++            .under
++            .remove(&item.source)
++            .unwrap_or_default()
++        {
++            let fresh = self.move_card_raw(c, Zone::Command);
++            self.move_object(fresh, Zone::Battlefield, Default::default());
++        }
++    }
++    fn table_random_hand(&mut self, p: PlayerId, src: ObjectId) {
++        if self.seat.table.commander_sealed {
++            let count = self.player(p).sideboard.len();
++            if count > 0 {
++                let n = self.rng.below(count as u64) as usize;
++                let c = self.player(p).sideboard[n];
++                self.move_object(c, Zone::Hand, Default::default());
++            }
++        } else {
++            let all = crate::card::ValidExpr::parse("Card").expect("card selector");
++            if let Some(def) = self.random_outside_cards(&all, 1, src, p).pop() {
++                let c = self.create_card(p, def, Zone::Hand);
++                self.obj_mut(c).ext.outsider = true;
++            }
++        }
++    }
++    fn table_archive(&mut self, id: ObjectId, p: PlayerId) {
++        let Some(rule) = self.obj(id).def.seat.table_rule.clone() else {
++            return;
++        };
++        let mut pool: Vec<_> = rule
++            .split('|')
++            .skip(1)
++            .filter(|name| self.outside_card(id, name).is_some())
++            .collect();
++        if pool.is_empty() {
++            return;
++        }
++        self.rng.shuffle(&mut pool);
++        pool.truncate(3);
++        let options = pool.iter().map(|s| Opt::CardName(s.to_string())).collect();
++        let Some(Action::PickOptions { picks }) = self.mid_ask(Decision::PickOptions {
++            player: p,
++            source: Some(id),
++            purpose: Purpose::Conjure,
++            options,
++            min: 1,
++            max: 1,
++        }) else {
++            return;
++        };
++        let name = pool[picks[0]];
++        let Some(def) = self
++            .outside_card(id, &format!("A-{name}"))
++            .or_else(|| self.outside_card(id, name))
++        else {
++            return;
++        };
++        let c = self.create_card(p, def, Zone::Exile);
++        self.obj_mut(c).ext.outsider = true;
++        self.tail.face_down.insert(c, vec![p]);
++        self.track.exiled_with.insert(c, id);
++        self.remember(id, [Target::Object(c)]);
++    }
++    fn reflect_zero(&mut self, src: ObjectId, p: PlayerId) {
++        let ability = Arc::new(
++            crate::card::ability::compile("DB$ Table | Op$ ReflectToken", &Default::default())
++                .expect("reflect token"),
++        );
++        for q in self.apnap() {
++            if self.is_opponent(p, q) && self.mid_yes(q, src) {
++                self.pending_triggers.push(PendingTrigger {
++                    source: src,
++                    controller: p,
++                    ability: ability.clone(),
++                    optional: false,
++                    ctx: TriggerCtx {
++                        player: Some(q),
++                        ..Default::default()
++                    },
++                });
++            }
++        }
++    }
++    fn table_reflect(&mut self, item: &StackItem) {
++        let Some(p) = item.ctx.player else { return };
++        if !self.alive().contains(&p) {
++            return;
++        }
++        let mut token = self.obj(item.source).def.clone();
++        Arc::make_mut(&mut token).seat.table_rule = None;
++        let n = self.token_count(p, &token, 1);
++        let batch = self.begin_token_batch();
++        for _ in 0..n {
++            if self
++                .create_token_copy(p, token.clone(), false, item.source)
++                .is_none()
++            {
++                break;
++            }
++        }
++        self.end_token_batch(batch);
++    }
++    fn table_nissa(&mut self, item: &StackItem) {
++        let n = self.amount(&crate::card::Amount::X, item).max(0) as usize;
++        if n == 0 {
++            return;
++        }
++        let Some(lib) = self.card_library.clone() else {
++            return;
++        };
++        let mut choices = std::collections::BTreeMap::new();
++        for name in &lib.index.pool {
++            let Some(face) = lib.index.faces.get(name) else {
++                continue;
++            };
++            if !(face.types.has_subtype("Nissa") || face.dfc) {
++                continue;
++            }
++            let Some(def) = lib.get(name) else { continue };
++            for d in std::iter::once(&def).chain(&def.faces) {
++                if d.types.has(CardType::Planeswalker) && d.types.has_subtype("Nissa") {
++                    choices.insert(d.name.clone(), d.clone());
++                }
++            }
++        }
++        let mut selected: Vec<_> = choices.into_values().collect();
++        self.rng.shuffle(&mut selected);
++        selected.truncate(n);
++        let batch = self.begin_token_batch();
++        for d in selected {
++            let count = self.token_count(item.controller, &d, 1);
++            for _ in 0..count {
++                self.seat.table.nissa_entry = Some(d.clone());
++                let result = self.create_token_copy(item.controller, d.clone(), false, item.source);
++                self.seat.table.nissa_entry = None;
++                if result.is_none() {
++                    break;
++                }
++            }
++        }
++        self.end_token_batch(batch);
++    }
++    pub(crate) fn nissa_loyalty_bonus(&self, id: ObjectId) -> i32 {
++        i32::from(
++            self.obj(id).token
++                && self
++                    .seat
++                    .table
++                    .nissa_entry
++                    .as_ref()
++                    .is_some_and(|d| Arc::ptr_eq(d, &self.obj(id).def)),
++        )
++    }
++}
++
+ use crate::events::Event;
+ use crate::ids::{ObjectId, PlayerId};
+ use crate::mana::{Color, ManaVia};
+@@ -463,6 +674,10 @@
+ 
+ #[derive(Clone, Debug, Default)]
+ pub(crate) struct TableState {
++    coolness: std::collections::BTreeMap<PlayerId,i32>,
++    under: std::collections::BTreeMap<ObjectId,Vec<ObjectId>>,
++    commander_sealed: bool,
++    nissa_entry: Option<Arc<CardDef>>,
+     midway:Vec<(ObjectId,ObjectId,PlayerId,ObjectId)>,
+     rolls:Vec<StackItem>,
+     ante: Vec<ObjectId>,
+@@ -717,6 +932,16 @@
+                     self.table_exchange(src, c, you, p, Zone::Graveyard);
+                 }
+             }
++            "ReflectToken" => self.table_reflect(item),
++            "CopyNissa" => self.table_nissa(item),
++            "RandomHand" => self.table_random_hand(you,src),
++            "StowMountain" => self.table_stow(item),
++            "Unload" => self.table_recover(item),
++            "GetCooler" => {
++                let old = self.coolness_percent(you);
++                self.seat.table.coolness.insert(you,old.saturating_add(20));
++            }
++            "ResetCoolness" => { self.seat.table.coolness.remove(&you); }
+             "Booster" => self.table_booster(you, src),
+             "RemoveForever" => {
+                 if let Some(Target::Object(c)) = t {
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -908,7 +908,7 @@
+         }
+         "Table" => {
+             let op = p.take("Op").unwrap_or_default();
+-            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll" | "DraftExile" | "DragonRoll" | "Midway" | "CopyRolling") {
++            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll" | "ReflectToken" | "RandomHand" | "CopyNissa" | "StowMountain" | "Unload" | "GetCooler" | "ResetCoolness" | "DraftExile" | "DragonRoll" | "Midway" | "CopyRolling") {
+                 return Err(Unsupported(format!("Table {op}")));
+             }
+             SeatEffect::Table { op, who: who(p, Defined::You)? }
+@@ -1533,6 +1533,7 @@
+     IdentityColors,
+     /// 这个指挥官从命令区施放过几次
+     CommanderCastsThis,
++    Coolness,
+     YourSpeed,
+     /// 你有主动权就是 1
+     Initiative,
+@@ -1576,6 +1577,7 @@
+         ("Count", "TotalCommanderCastFromCommandZone") => SeatCount::CommanderCastsTotal,
+         ("Count", "ColorsColorIdentity") => SeatCount::IdentityColors,
+         ("Count", "CommanderCastFromCommandZone") => SeatCount::CommanderCastsThis,
++        ("Count", "Coolness") => SeatCount::Coolness,
+         ("Count", "YourSpeed") => SeatCount::YourSpeed,
+         ("Count", "Initiative") => SeatCount::Initiative,
+         ("Count", "HighestSpeed") => SeatCount::HighestSpeed,
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -734,6 +734,7 @@
+             CommanderCastsTotal => self.seat.commanders.iter().filter(|(p, _)| *p == you).map(|(_, r)| self.seat.tax.get(r).copied().unwrap_or(0) as i32).sum(),
+             IdentityColors => self.color_identity(you).len() as i32,
+             CommanderCastsThis => self.commander_root(source).and_then(|r| self.seat.tax.get(&r)).copied().unwrap_or(0) as i32,
++            Coolness => self.coolness_percent(you),
+             YourSpeed => self.speed(you) as i32,
+             Initiative => (self.seat.initiative == Some(you)) as i32,
+             HighestSpeed => self.players.iter().map(|p| self.speed(p.id)).max().unwrap_or(0) as i32,
+--- a/src/faces.rs
++++ b/src/faces.rs
+@@ -581,7 +581,7 @@
+     pub(crate) fn form_entered(&mut self, id: ObjectId) {
+         let def = self.obj(id).def.clone();
+         if let Some(n) = def.loyalty.filter(|&n| n > 0) {
+-            self.add_entering_counters(id, CounterKind::loyalty(), n);
++            self.add_entering_counters(id, CounterKind::loyalty(), n + self.nissa_loyalty_bonus(id));
+         }
+         if let Some(n) = def.defense.filter(|&n| n > 0) {
+             self.add_entering_counters(id, defense(), n);

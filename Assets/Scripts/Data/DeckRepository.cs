@@ -234,6 +234,7 @@ public static class DeckRepository
             entries.Add(entry);
         }
 
+        SpiresChoices.Resize(deck, entry, sideboard, actualCount);
         entry.count += actualCount;
         Normalize(deck);
         return actualCount;
@@ -255,6 +256,7 @@ public static class DeckRepository
         var order = sideboard ? deck.sideboardOrder : deck.mainOrder;
         if (count == 1 && order != null && copyIndex >= 0 && copyIndex < order.Count
             && string.Equals(order[copyIndex], DeckCopyOrder.Key(entry), StringComparison.OrdinalIgnoreCase)) order.RemoveAt(copyIndex);
+        SpiresChoices.Resize(deck, entry, sideboard, -Math.Min(count, entry.count));
         entry.count -= count;
         Normalize(deck);
         DeckCompanion.ClearMissing(deck);
@@ -315,14 +317,14 @@ public static class DeckRepository
                 if (string.Equals(card.setCode, setCode, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(card.CollectorNumber, collectorNumber, StringComparison.OrdinalIgnoreCase))
                 {
-                    return card.forgeAmbiguous ? null : card;
+                    return card.printingAmbiguous ? null : card;
                 }
             }
             return null; // An explicit printing must never fall back to another card's local ID.
         }
 
         if (!string.IsNullOrWhiteSpace(setCode) || !string.IsNullOrWhiteSpace(collectorNumber)) return null;
-        return null; // Legacy local IDs cannot identify a Forge printing.
+        return null; // Legacy local IDs cannot identify a printing.
     }
 
     private static bool LooksLikeJson(string content)
@@ -353,6 +355,10 @@ public static class DeckRepository
             string line = lines[i].Trim();
             if (line.Length == 0) continue;
 
+            if (line.StartsWith("#commander-colors ", StringComparison.OrdinalIgnoreCase))
+            { deck.commanderColors = line.Substring("#commander-colors ".Length).Trim().ToUpperInvariant(); continue; }
+            if (line.StartsWith("#spires ", StringComparison.OrdinalIgnoreCase))
+            { deck.crypticSpiresColors = line.Substring(8).Trim().ToUpperInvariant(); continue; }
             if (line.StartsWith("#main-order ", StringComparison.OrdinalIgnoreCase))
             { deck.mainOrder = new List<string>(line.Substring(12).Split(',')); continue; }
             if (line.StartsWith("#sideboard-order ", StringComparison.OrdinalIgnoreCase))
@@ -435,6 +441,10 @@ public static class DeckRepository
 
         int bracket = DeckCommander.EffectiveBracket(deck.format, deck.commanderBracket);
         if (bracket > 0) lines.Add("#bracket " + bracket);
+        if (!string.IsNullOrEmpty(deck.commanderColors) && DeckCommanderColors.Valid(deck, out _))
+            lines.Add("#commander-colors " + deck.commanderColors);
+        if (!string.IsNullOrEmpty(deck.crypticSpiresColors) && SpiresChoices.Valid(deck, out _))
+            lines.Add("#spires " + deck.crypticSpiresColors);
         if (deck.mainOrder != null && deck.mainOrder.Count > 0) lines.Add("#main-order " + string.Join(",", deck.mainOrder));
         if (deck.sideboardOrder != null && deck.sideboardOrder.Count > 0) lines.Add("#sideboard-order " + string.Join(",", deck.sideboardOrder));
         if (deck.commanders != null && deck.commanders.Count > 0)
@@ -635,14 +645,14 @@ public static class DeckRepository
 
     private static bool IsUnlimitedCopies(CardDefinition card)
     {
-        return card != null && card.forgeDeckLimit < 0;
+        return card != null && card.printingDeckLimit < 0;
     }
 
     internal static int CopyLimit(CardDefinition card, string format)
     {
         if (card == null) return DefaultCopyLimit;
         if (IsUnlimitedCopies(card)) return int.MaxValue;
-        return DeckCommander.IsFormat(format) && card.forgeDeckLimit == DefaultCopyLimit ? 1 : card.forgeDeckLimit;
+        return DeckCommander.IsFormat(format) && card.printingDeckLimit == DefaultCopyLimit ? 1 : card.printingDeckLimit;
     }
 
     private static int CountCopies(DeckDefinition deck, CardDefinition card)
@@ -679,7 +689,7 @@ public static class DeckRepository
 
     internal static string GetCopyLimitKey(DeckEntry entry, CardDefinition card)
     {
-        if (card != null && !card.customContent && !card.forgeAmbiguous && !string.IsNullOrWhiteSpace(card.cardName))
+        if (card != null && !card.customContent && !card.printingAmbiguous && !string.IsNullOrWhiteSpace(card.cardName))
             return "name:" + card.cardName.Trim();
         string printing = GetDeckKey(entry, card);
         return string.IsNullOrEmpty(printing) ? string.Empty : "printing:" + printing;
@@ -765,6 +775,7 @@ public static class DeckRepository
         NormalizeEntries(GetEntryList(deck, DeckSection.Commander));
         NormalizeEntries(GetEntryList(deck, false));
         NormalizeEntries(GetEntryList(deck, true));
+        if (SpiresChoices.Total(deck) == 0) deck.crypticSpiresColors = "";
         if (deck.attractions == null) deck.attractions = new List<DeckEntry>();
         if (deck.contraptions == null) deck.contraptions = new List<DeckEntry>();
         NormalizeEntries(deck.attractions);

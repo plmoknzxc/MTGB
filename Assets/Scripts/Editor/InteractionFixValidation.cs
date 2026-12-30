@@ -15,7 +15,7 @@ public static class InteractionFixValidation
     public static string Output;
     sealed class Host:MonoBehaviour {}
     [Serializable] sealed class Meta {public string folder;}
-    static ForgeSeatView ReadView(string path) => (ForgeSeatView)typeof(OnlineMatchSession).Assembly.GetType("ServerSnapshotJson").GetMethod("Deserialize").MakeGenericMethod(typeof(ForgeSeatView)).Invoke(null,new object[]{File.ReadAllText(path)});
+    static DuelSeatView ReadView(string path) => (DuelSeatView)typeof(OnlineMatchSession).Assembly.GetType("ServerSnapshotJson").GetMethod("Deserialize").MakeGenericMethod(typeof(DuelSeatView)).Invoke(null,new object[]{File.ReadAllText(path)});
     public static void Run(string label) {
         if(!Application.isPlaying||Running)throw new Exception("Play required");
         Running=true;Output=".tools/interaction-fixes-1013/ui/"+label+"-"+DateTime.UtcNow.ToString("yyyyMMddTHHmmss");
@@ -30,7 +30,7 @@ public static class InteractionFixValidation
         }
     }
     static IEnumerator Exercise() {
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ValidationBattlefield").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ValidationBattlefield").AddComponent<BattlefieldController>();
         bool prior=ui.enabled;ui.enabled=false;
         GamePreferences.SetLanguage("zh-CN");
         float until=Time.realtimeSinceStartup+25;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;
@@ -44,7 +44,7 @@ public static class InteractionFixValidation
                 var v=ReadView(path);
                 string kind=v.request.kind;
                 bool inspectStack=(scenario=="kappa"||scenario=="pinnacle"||scenario=="bauble")&&v.stackItems.Any(s=>s.kind!="spell");
-                bool inspectMarker=scenario=="bauble"&&v.players.Any(p=>(p.effectMarkers??Array.Empty<ForgeCardView>()).Length>0);
+                bool inspectMarker=scenario=="bauble"&&v.players.Any(p=>(p.effectMarkers??Array.Empty<DuelCardView>()).Length>0);
                 bool inspectSupport=scenario=="bauble"&&v.players.Any(p=>p.battlefield.Any(c=>!c.creature&&!c.land));
                 if(kind!="OrderAbilities"&&kind!="SelectStackTarget"&&kind!="Surveil"&&kind!="InputConfirm"&&!inspectStack&&!inspectMarker&&!inspectSupport)continue;
                 string captureKey=kind+(scenario=="bauble"&&inspectStack?(v.turn>=2?"-delayed":"-activated"):"");

@@ -15,7 +15,7 @@ public static class TapPaymentPresentationValidation
     {
         Check(Application.isPlaying,"Play Mode required");
         Directory.CreateDirectory(Output); File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     private static IEnumerator Guard(IEnumerator routine)
@@ -28,10 +28,10 @@ public static class TapPaymentPresentationValidation
         }
         File.WriteAllText(Output+"/result.txt","PASS: real convoke/improvise/waterbend requests; source and remaining cost decoded; selection/tally/reset and stable card instances; pointer option ID, stale/duplicate guards, disabled viewer; Chinese/English/Japanese titles. Request replay, not a live client-server round trip.");
     }
-    private static IEnumerator Validate(ForgeBattlefieldController ui)
+    private static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string test in new[]{"convoke","convoke-zero","convoke-cancel","improvise","waterbend","convoke-only","improvise-only","waterbend-only"}) {
-            var records=File.ReadLines("Tools/Validation/Reports/TapPayment/"+test+".jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>)
+            var records=File.ReadLines("Tools/Validation/Reports/TapPayment/"+test+".jsonl").Select(JsonUtility.FromJson<DuelWireMessage>)
                 .Where(m=>m.type=="request"&&m.request?.kind=="InputSelectCardsForConvokeOrImprovise").ToArray();
             Check(records.Length>0,"No real payment request: "+test);
             GameObject panel=null,firstTile=null;int calls=0,chosen=-1;
@@ -72,7 +72,7 @@ public static class TapPaymentPresentationValidation
             foreach(string language in new[]{"en-US","ja-JP","zh-CN"}) {
                 GamePreferences.SetLanguage(language);
                 foreach(string test in new[]{"convoke","improvise","waterbend"}) {
-                    var wire=File.ReadLines("Tools/Validation/Reports/TapPayment/"+test+".jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>).First(m=>m.request?.kind=="InputSelectCardsForConvokeOrImprovise");
+                    var wire=File.ReadLines("Tools/Validation/Reports/TapPayment/"+test+".jsonl").Select(JsonUtility.FromJson<DuelWireMessage>).First(m=>m.request?.kind=="InputSelectCardsForConvokeOrImprovise");
                     var view=wire.views[wire.request.seat-1];view.request=wire.request;view.awaitingInput=true;
                     ui.Present(view,view.seat,true,_=>{},null,"");yield return new WaitForSecondsRealtime(.15f);
                     string expected=language=="en-US"?(test=="convoke"?"Convoke":test=="improvise"?"Improvise":"Waterbend"):

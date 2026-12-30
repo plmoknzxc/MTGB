@@ -1,0 +1,58 @@
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -326,6 +326,9 @@
+                     (Decision::PickTargets { purpose: Purpose::TriggerTargets, .. }, Action::PickTargets { targets }) if self.placing.is_some() => self.answer_trigger_targets(targets)?,
+                     (Decision::PickTargets { purpose: Purpose::TargetsForOther, .. }, Action::PickTargets { targets }) => self.fxp_answer_deferred(targets)?,
+                     (Decision::PickTargets { purpose: Purpose::SpellTargets, .. }, Action::PickTargets { targets }) if self.fxp.deferred.is_some() => self.fxp_answer_deferred(targets)?,
++                    (Decision::PickOptions { source: Some(id), purpose: Purpose::ChooseEffect, options, .. }, Action::PickOptions { picks }) if self.loki_board(id) => {
++                        if let crate::decision::Opt::Mode(index) = options[picks[0]] { self.loki_answer(index); }
++                    }
+                     (Decision::PickOptions { purpose: Purpose::ModeForOther, .. }, Action::PickOptions { picks }) => self.fxp_answer_mode(player, picks)?,
+                     (Decision::PickOptions { purpose: Purpose::TriggerOrder, .. }, Action::PickOptions { picks }) => self.answer_trigger_order(player, picks),
+                     (Decision::PickOptions { purpose: Purpose::TriggerMode, options, .. }, Action::PickOptions { picks }) => self.answer_trigger_modes(&options, picks),
+@@ -448,6 +451,7 @@
+                 if !self.pending_triggers.is_empty() {
+                     continue;
+                 }
++                if self.loki().is_some() {self.loki_ready();}
+                 self.settled = true;
+                 return;
+             }
+@@ -467,7 +471,7 @@
+                 self.resolve_top();
+             }
+         } else {
+-            self.priority = Some(self.next_in_turn_order(player));
++            self.priority = Some(self.loki_next(player));
+         }
+     }
+ 
+@@ -557,6 +561,7 @@
+     /// 进入某步骤：做回合动作，然后给优先权或提出问题；两者都没有就由 run() 继续往下走。
+     pub(crate) fn enter_step(&mut self, step: Step) {
+         self.step = step;
++        if self.loki().is_some() {self.loki_new_step();}
+         self.passes = 0;
+         self.priority = None;
+         let active = self.active;
+--- a/src/seat/team.rs
++++ b/src/seat/team.rs
+@@ -83,7 +83,7 @@
+ 
+     /// 先手的那一方第一回合不抓牌（103.8a；双头巨人是先手的整队，103.8b）。
+     pub(crate) fn skips_first_draw(&self, p: PlayerId) -> bool {
+-        if self.turn != 1 {
++        if self.turn != 1 || self.loki().is_some() {
+             return false;
+         }
+         let teams: Vec<u8> = {
+--- a/src/keywords/cast.rs
++++ b/src/keywords/cast.rs
+@@ -596,6 +596,7 @@
+             }
+         }
+         delta += self.kw_cost_delta(player, card, choices);
++        if self.loki_discount(player){delta-=1;}
+         if let Some(id)=self.temur_tap(card){delta-=self.chars(id).power.unwrap_or(0).max(0);}
+         mana = if delta < 0 { mana.reduce_generic((-delta) as u32) } else { ManaCost { generic: mana.generic + delta as u32, ..mana } };
+         self.kw_adjust_mana(card, choices, &mut mana);

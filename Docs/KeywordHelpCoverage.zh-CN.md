@@ -21,11 +21,11 @@
 
 ## 更新与检查
 
-编辑 `Tools/ForgeBridge/KeywordDescriptions.zh-CN.tsv`、`KeywordActions.tsv`、`KeywordAliases.json` 等输入，再运行：
+编辑 `Tools/CardData/KeywordDescriptions.zh-CN.tsv`、`KeywordActions.tsv`、`KeywordAliases.json` 等输入，再运行：
 
 ```powershell
-python -X utf8 Tools/ForgeBridge/Build-KeywordGlossary.py
-python -X utf8 Tools/ForgeBridge/Build-KeywordGlossary.py --check
+python -X utf8 Tools/CardData/Build-KeywordGlossary.py
+python -X utf8 Tools/CardData/Build-KeywordGlossary.py --check
 ```
 
 检查会对照 Forge 枚举和 `KeywordRulesBaseline.json`，遇到缺项、空说明、未展开模板或生成文件过期即失败。升级 CR 时需同步更新该基线；脚本不会在游戏运行时联网读取规则。

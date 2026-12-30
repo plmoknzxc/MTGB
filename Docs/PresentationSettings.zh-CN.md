@@ -14,7 +14,7 @@
 - `MTGB/本地化/重新生成界面翻译表` 更新表；更新后需重新执行 Addressables BuildPlayerContent。
 - GamePreferences 异步载入表、字体及译文。临时 Addressables handle 在跨帧读取期间持有引用，最后释放。
 - PreferenceText 保留原始文字与基准字号，避免来回切换累计放大；不会翻译输入框内容和自定义牌组名。
-- 官方译文复制自当前固定 ForgeRuntime 的 `assets/res/languages/cardnames-zh-CN.txt`、`cardnames-ja-JP.txt`，置于 StreamingAssets/CardTranslations。按英文原名投影名称、类别、规则文字，不写回 CardDefinition。
+- 基础译文位于 `Assets/StreamingAssets/CardTranslations`，按对应语言加载并叠加审校数据。按英文原名投影名称、类别和规则文字，保留基础资料来源说明。
 - Noto Sans CJK SC/JP 字体来自 https://github.com/notofonts/noto-cjk/tree/main/Sans/OTF ，许可见 Assets/Fonts/Noto-OFL.txt。使用按语言切换的动态多图集 TMP 字体。
 
 ## 边界

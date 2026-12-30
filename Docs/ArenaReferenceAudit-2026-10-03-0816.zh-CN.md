@@ -201,13 +201,7 @@
 
 这些夹具直接预置战场后调用实际持续效果、资格条件及状态动作，使用生产 ForgeBridge 导出数据。**它们没有完成这些牌的真实施放、法术力支付、目标选择或 Unity 点击。** 因此单独保存，未把它们冒充“完整效果场景”登记到既有覆盖统计，也没有把旧的 65 个场景或 9 组 Unity 检查重复计入这次 10 项。
 
-可复跑源文件：[Java 夹具](D:/project/MTGB/Docs/References/Arena-2026-10-03-0816/ReferenceStateProbe.java)、[运行脚本](D:/project/MTGB/Docs/References/Arena-2026-10-03-0816/run-probes.py)。命令：
-
-```powershell
-python -X utf8 Docs/References/Arena-2026-10-03-0816/run-probes.py
-```
-
-新运行写到 `D:/project/MTGB/.tools/arena-video-review-2026-10-03/probes/`，本报告归档的哈希和快照不会被脚本自动改写。初次使用旧传纪预期的失败日志也保留在该工作目录。
+旧引擎夹具和驱动已退役。原始源文件可从 Git 修订 `e967aaeda008153adf73bd05524643c10cf921ef` 的本页同名参考目录中查阅。历史快照和脚本摘要见 [参考证据](References/Arena-2026-10-03-0816/state-probes.json) 与 [归档清单](../Tools/Validation/Fixtures/ArchivedDemos.json)。这些记录仅代表原批次。
 
 ### 待补的具体场景
 

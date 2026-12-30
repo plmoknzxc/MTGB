@@ -40,7 +40,7 @@ public static class CardArtSources
     public static bool TryGet(CardDefinition card, out Entry entry)
     {
         entry = null;
-        if(card==null||entries==null||card.forgeAmbiguous)return false;
+        if(card==null||entries==null||card.printingAmbiguous)return false;
         if(entries.TryGetValue(card.PrintingKey,out entry))return entry.name==card.cardName;
         // Forge's ImageUtil explicitly maps the ☇ printing to the reverse of
         // the same collector number. Do not use a different printing/name.

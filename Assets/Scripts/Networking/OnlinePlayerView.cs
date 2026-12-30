@@ -6,7 +6,8 @@ using UnityEngine;
 public sealed class OnlinePlayerViewState
 {
     public string matchId, viewHash;
-    public ForgeSeatView forge;
+    // Protocol v27 and existing frame replays hash the exact wire field name "forge".
+    public DuelSeatView forge;
     public int viewerSeat;
     public long appliedSequence;
     public MatchOutcome outcome;

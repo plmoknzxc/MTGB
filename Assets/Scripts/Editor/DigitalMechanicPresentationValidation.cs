@@ -19,8 +19,8 @@ public static class DigitalMechanicPresentationValidation
         if(running)return;
         Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode first.");
         running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("DigitalMechanicValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("DigitalMechanicValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator steps)
@@ -36,7 +36,7 @@ public static class DigitalMechanicPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: real Conjure/Draft/Seek/perpetual snapshots in zh-CN/en-US/ja-JP; exact native choice IDs and explicit confirmation; three draft objects with full metadata and local art or missing label; duplicate/stale/viewer guards; current modified stats before/after expiry and recast; private hand projection. Four real name-prohibition response snapshots verify AUTO policy and rendered mode-button raycast cycle. Replays do not verify network/timer delivery or every translated rule/art.");
         } finally {running=false;GamePreferences.SetLanguage(original);}
     }
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/DigitalMechanics/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/DigitalMechanics/"+name+".json"));
     static void Click(Button button)
     {
         Check(button!=null&&button.interactable,"Button unavailable");Canvas.ForceUpdateCanvases();
@@ -61,7 +61,7 @@ public static class DigitalMechanicPresentationValidation
         var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);
         Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()!=mode,"Mode button bypasses modal choice blocker");
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             bool changing=GamePreferences.Language!=language;int revision=GamePreferences.Revision;
@@ -128,15 +128,15 @@ public static class DigitalMechanicPresentationValidation
                 var view=Read(test+"-resolved");ui.Present(null,1,false,null,null,"");ui.Present(view,1,true,_=>{},null,"");yield return Rendered();
                 Check(GameObject.Find("CardSelection")==null&&GameObject.Find("CardAbilityChoices")==null,"Completed digital effect leaves choice UI open");
                 var other=OnlineSpectatorView.Create(new OnlinePlayerViewState{forge=view},3).forge;
-                Check(other.players.All(p=>(p.hand??Array.Empty<ForgeCardView>()).Length==0),"Spectator sees digital private cards");
+                Check(other.players.All(p=>(p.hand??Array.Empty<DuelCardView>()).Length==0),"Spectator sees digital private cards");
                 if(test.StartsWith("seek"))yield return Shot(language+"-"+test+"-resolved");
             }
             foreach(string test in new[]{"mage-only","mage-other","needle-only","needle-other"}) {
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/CardNames/"+test+"-response.json"));
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/CardNames/"+test+"-response.json"));
                 bool other=test.EndsWith("other");int ok=Array.FindIndex(view.request.options,o=>o.id=="ok");
                 Check(view.canRespond==other,"Native name prohibition response projection incorrect");
-                Check(ForgeControlPolicy.AutomaticOption(view,2,ForgeControlMode.Auto,false)==(other?-1:ok),"AUTO does not respect native response availability");
-                Check(ForgeControlPolicy.AutomaticOption(view,2,ForgeControlMode.On,false)==-1&&ForgeControlPolicy.AutomaticOption(view,2,ForgeControlMode.Off,false)==ok,"ON/OFF policy incorrect");
+                Check(DuelControlPolicy.AutomaticOption(view,2,DuelControlMode.Auto,false)==(other?-1:ok),"AUTO does not respect native response availability");
+                Check(DuelControlPolicy.AutomaticOption(view,2,DuelControlMode.On,false)==-1&&DuelControlPolicy.AutomaticOption(view,2,DuelControlMode.Off,false)==ok,"ON/OFF policy incorrect");
                 ui.Present(null,2,false,null,null,"");ui.Present(view,2,true,_=>{},null,"");yield return Rendered();
                 var mode=GameObject.Find("PriorityControlMode").GetComponent<Button>();
                 for(int i=0;i<3&&mode.GetComponentInChildren<Text>().text!="AUTO";i++)Click(mode);

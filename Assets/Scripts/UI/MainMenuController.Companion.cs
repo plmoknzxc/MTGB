@@ -41,7 +41,7 @@ public sealed partial class MainMenuController
         var note=PickerRuleText(panel,"CompanionNote",noteText,17,MenuVisualTheme.Stone);
         note.alignment=TMPro.TextAlignmentOptions.MidlineLeft;
         Place(note.rectTransform,new Vector2(0,169),new Vector2(1160,48));
-        if(companionCandidates==null)companionCandidates=cards.Where(c=>!c.forgeAmbiguous && (c.description??"").IndexOf("Companion",System.StringComparison.OrdinalIgnoreCase)>=0).Where(DeckCompanion.IsCompanion).GroupBy(c=>c.cardName).OrderBy(g=>g.Key).Select(g=>g.ToArray()).ToArray();
+        if(companionCandidates==null)companionCandidates=cards.Where(c=>!c.printingAmbiguous && (c.description??"").IndexOf("Companion",System.StringComparison.OrdinalIgnoreCase)>=0).Where(DeckCompanion.IsCompanion).GroupBy(c=>c.cardName).OrderBy(g=>g.Key).Select(g=>g.ToArray()).ToArray();
         var sideKeys=new System.Collections.Generic.HashSet<string>(currentDeck.sideboard.Select(e=>e.PrintingKey));
         var mainKeys=new System.Collections.Generic.HashSet<string>(currentDeck.cards.Select(e=>e.PrintingKey));
         var choices=companionCandidates.Select(g=>g.FirstOrDefault(c=>sideKeys.Contains(c.PrintingKey))??g.FirstOrDefault(c=>mainKeys.Contains(c.PrintingKey))??g[0]).ToArray();

@@ -5,17 +5,24 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-internal sealed class DraftPicker : MonoBehaviour
+internal sealed partial class DraftPicker : MonoBehaviour
 {
     private Func<DraftHand> read;
-    private Action<DraftChoice> submit;
+    internal DraftHand CurrentHand => read?.Invoke();
+    private Action<DraftChoice> submit, previewPick;
     private Action finish;
     private Func<bool> current;
     private Func<bool> partnerConnected;
     private bool pausedForPartner;
     private RectTransform panel, tiles, pager;
     private Text title, progress, status, footerHint, detailHint, pageNumber;
-    private Button confirm, poolToggle, previous, next;
+    private RectTransform clockTrack;
+    private Image clockFill;
+    private Text clockLabel;
+    private double pickEndsAt;
+    private int clockSeconds=-1, clockWidth=-1;
+    private const int TrackWidth=318;
+    private Button confirm, poolToggle, historyToggle, previous, next;
     private DraftHand shown;
     private RectTransform detail;
     private DraftDetailPointer detailPointer;
@@ -24,32 +31,58 @@ internal sealed class DraftPicker : MonoBehaviour
     private ScrollRect detailScroll;
     private DraftCardButton hovered, inspected;
     private float showAt, hideAt;
-    private bool showPool, submitted;
+    private bool showPool, showHistory, submitted;
+    private bool IsOpenDraft => LimitedDraft.IsRochester(shown?.format);
     private enum PackMotion { Still, Incoming, Outgoing }
     private PackMotion motion;
     private CanvasGroup packGroup;
     private float motionTime;
     private int page;
     private string[] catalogKeys;
-    private readonly HashSet<int> selected = new();
+    private readonly List<int> selected = new();
     private readonly Dictionary<int,DraftCardButton> cardButtons = new();
-    private const int PageSize=16;
+    // A timed Commander pick must expose the entire 20-card pack without paging.
+    private int Columns => !showPool && shown?.format==LimitedDraft.Commander && shown.pack.Length>16 ? 10 : 8;
+    private int PageSize => Columns*2;
     private const float DetailHoverDelay = .5f;
 
     internal static void ShowLan(OnlineMatchService service, Action finish, Func<bool> current)
     {
         int partnerSeat=service.LocalSeat==1 ? 2 : 1;
-        Predicate<OnlineLobbyPlayer> connectedPartner=p=>p.seat==partnerSeat && p.connected;
+        Predicate<OnlineLobbyPlayer> partner=p=>p.seat==partnerSeat && (p.connected || service.LocalDraftHand?.timed==true);
         Show(() => service.LocalDraftHand,service.SubmitDraftPick,finish,current,
-            () => service.LobbyState?.players?.Exists(connectedPartner)==true);
+            () => service.LobbyState?.pod?.started==true || service.LobbyState?.players?.Exists(partner)==true,
+            service.PreviewDraftPick);
     }
 
-    internal static void Show(Func<DraftHand> read, Action<DraftChoice> submit, Action finish, Func<bool> current, Func<bool> partnerConnected=null)
+    internal static void Show(Func<DraftHand> read, Action<DraftChoice> submit, Action finish, Func<bool> current,
+        Func<bool> partnerConnected=null, Action<DraftChoice> previewPick=null)
     {
         var ui=Create(partnerConnected != null ? "返回房间" : "放弃轮抓");
         ui.read=read; ui.submit=submit; ui.finish=finish; ui.current=current;
         ui.partnerConnected=partnerConnected;
-        if (read()?.format == LimitedDraft.Omniscience) MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(ui.panel,"玩法规则",344,441,168,() => GiantRulesDialog.Show(ui.panel,LimitedDraft.Omniscience,false)));
+        ui.previewPick=previewPick;
+        string format=read()?.format;
+        if (format == LimitedDraft.Commander || format == LimitedDraft.Omniscience || LimitedDraft.IsRochester(format))
+            MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(ui.panel,"玩法规则",344,441,168,() =>
+                GiantRulesDialog.Show(ui.panel,format,false,ui.shown.draftSeats,ui.shown.packSet)));
+        if (LimitedDraft.IsRochester(format)) {
+            ui.title.resizeTextForBestFit=true;
+            ui.title.resizeTextMinSize=22;
+            ui.title.resizeTextMaxSize=42;
+            ui.progress.rectTransform.sizeDelta=new Vector2(480,80);
+            ui.progress.rectTransform.anchoredPosition=new Vector2(-182,438);
+            ui.progress.resizeTextForBestFit=true;
+            ui.progress.resizeTextMinSize=18;
+            ui.progress.resizeTextMaxSize=23;
+            ui.historyToggle=ReplayWidgets.Button(ui.panel,"全桌记录",158,441,160,()=>{
+                ui.showHistory=!ui.showHistory;
+                ui.showPool=ui.showHistory;
+                ui.page=0;
+                ui.Draw();
+            });
+            MenuVisualTheme.StyleDeckTool(ui.historyToggle);
+        }
         ui.Sync();
     }
 
@@ -58,7 +91,7 @@ internal sealed class DraftPicker : MonoBehaviour
         var db=CardDatabaseRepository.LoadAll();
         var entries=LimitedDraft.LoadCube(pool,db).Select(key => {
             var card=DeckRepository.ResolveCard(SealedPool.Entry(key),db);
-            return (key, name:GamePreferences.CardName(card), english:card.cardName);
+            return (key, name:GamePreferences.CardName(card), card);
         }).OrderBy(entry=>entry.name).ToArray();
         var ui=Create("返回设置");
         ui.title.text=LimitedDraft.CubeInfo(pool).label+" 牌池";
@@ -76,8 +109,10 @@ internal sealed class DraftPicker : MonoBehaviour
         void Filter(string term)
         {
             term=term.Trim();
-            ui.catalogKeys=entries.Where(e=>e.name.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0 ||
-                e.english.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0).Select(e=>e.key).ToArray();
+            var aliases=CardSearchAliases.Resolve(term);
+            ui.catalogKeys=entries.Where(e=>aliases!=null ? !e.card.customContent && aliases.Contains(e.card.cardName) :
+                e.name.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0 ||
+                e.card.cardName.IndexOf(term,StringComparison.OrdinalIgnoreCase)>=0).Select(e=>e.key).ToArray();
             ui.page=0;
             ui.Draw();
         }
@@ -99,7 +134,8 @@ internal sealed class DraftPicker : MonoBehaviour
         ui.progress=ReplayWidgets.Label(ui.panel,"",-115,438,614,80,23);
         ui.progress.color=MenuVisualTheme.ArchivePaper;
         ui.poolToggle=ReplayWidgets.Button(ui.panel,"已抓牌池",566,441,212,()=>{
-            ui.showPool=!ui.showPool; ui.page=0; ui.Draw();
+            ui.showPool=!ui.showPool || ui.showHistory;
+            ui.showHistory=false; ui.page=0; ui.Draw();
         });
         ReplayWidgets.Button(ui.panel,closeLabel,791,441,178,ui.Close);
         foreach (float y in new[]{389f,-382f})
@@ -132,6 +168,7 @@ internal sealed class DraftPicker : MonoBehaviour
         AdvancePackMotion();
         Sync();
         if (!isActiveAndEnabled) return;
+        UpdatePickClock();
         if (hovered != null && hovered != inspected && Time.unscaledTime >= showAt)
             Inspect(hovered);
         if (inspected != null && inspected != hovered && Time.unscaledTime >= hideAt && !detailPointer.IsInside)
@@ -144,7 +181,15 @@ internal sealed class DraftPicker : MonoBehaviour
         var hand=read();
         if(hand==null){Close();return;}
         if(motion==PackMotion.Outgoing)return;
-        if(hand.finished){ Close();finish();return; }
+        // An automatic pick comes back from the host without a local Confirm.
+        if (shown!=null && shown.pickSeconds>0 && shown.id==hand.id && !submitted && !shown.waiting &&
+            !IsOpenDraft && !showPool && !actionsOpen && shown.decidingSeat==0 &&
+            (hand.revision!=shown.revision || hand.waiting || hand.finished)) {
+            submitted=true;
+            BeginPackMotion(PackMotion.Outgoing);
+            return;
+        }
+        if(hand.finished && !LimitedDraft.IsRochester(hand.format)){ Close();finish();return; }
         bool paused=partnerConnected?.Invoke()==false;
         if(hand==shown) {
             if(pausedForPartner!=paused) { pausedForPartner=paused; Controls(); }
@@ -152,17 +197,57 @@ internal sealed class DraftPicker : MonoBehaviour
         }
         pausedForPartner=paused;
         bool newHand=shown==null || shown.id!=hand.id || shown.revision!=hand.revision;
-        if(newHand) { selected.Clear(); page=0; }
+        if (hand.pickSeconds>0) {
+            double deadline=hand.receivedAt+hand.remainingMs/1000d;
+            pickEndsAt=newHand || shown.pickSeconds<=0 ? deadline : Math.Min(pickEndsAt,deadline);
+        }
+        if(newHand) {
+            selected.Clear(); page=extra=watch=actionPage=0; pendingOption=-1;
+            actionsOpen=false;
+            RestorePreview(hand);
+            if (hand.decidingSeat!=0) showPool=false;
+            if (hand.finished) showPool=showHistory=true;
+        }
         shown=hand; submitted=false; Draw();
-        if(newHand && !showPool && !hand.waiting && hand.pack.Length>0)
+        if(newHand && !IsOpenDraft && !showPool && !hand.waiting && hand.pack.Length>0)
             BeginPackMotion(PackMotion.Incoming);
+    }
+    private void RestorePreview(DraftHand hand)
+    {
+        var choice=hand.preferred;
+        if (hand.waiting || hand.finished || choice==null || choice.id!=hand.id || choice.revision!=hand.revision) return;
+        if (hand.decidingSeat!=0) {
+            if (choice.answer>0 && choice.answer<=hand.optionKeys?.Length && choice.answer<=hand.options?.Length) {
+                pendingOption=choice.answer-1;
+                int first=string.IsNullOrEmpty(hand.optionKeys[0]) ? 1 : 0;
+                actionPage=Math.Max(0,pendingOption-first)/OptionRows;
+            }
+            return;
+        }
+        if (hand.informants>0 && choice.watchSeat>0 && choice.watchSeat<=hand.draftSeats) watch=choice.watchSeat;
+        if (choice.slots==null || choice.slots.Length>hand.required+hand.extraPicks) return;
+        foreach (int index in choice.slots)
+            if (index>=0 && index<hand.pack.Length && !selected.Contains(index)) selected.Add(index);
+        extra=Math.Max(0,selected.Count-hand.required);
+    }
+    private DraftChoice Selection() => new DraftChoice {
+        id=shown.id,revision=shown.revision,slots=selected.ToArray(),watchSeat=watch
+    };
+    private void PreviewSelection()
+    {
+        if (shown.pickSeconds<=0 || shown.waiting || submitted || previewPick==null) return;
+        previewPick(shown.decidingSeat==0 ? Selection() : new DraftChoice {
+            id=shown.id, revision=shown.revision, answer=pendingOption+1, slots=Array.Empty<int>()
+        });
     }
     private void Confirm()
     {
-        if(showPool || motion!=PackMotion.Still || submitted || shown.waiting || partnerConnected?.Invoke()==false || selected.Count!=shown.required) return;
+        if(shown.finished){ Close();finish();return; }
+        if(showPool || actionsOpen || shown.decidingSeat!=0 || motion!=PackMotion.Still || submitted || shown.waiting || partnerConnected?.Invoke()==false || selected.Count!=RequiredCount) return;
         submitted=true;
-        BeginPackMotion(PackMotion.Outgoing);
-        submit(new DraftChoice{id=shown.id,revision=shown.revision,slots=selected.ToArray()});
+        if (IsOpenDraft) Controls();
+        else BeginPackMotion(PackMotion.Outgoing);
+        submit(Selection());
     }
     private void BeginPackMotion(PackMotion state)
     {
@@ -205,17 +290,25 @@ internal sealed class DraftPicker : MonoBehaviour
         cardButtons.Clear();
         tiles=ReplayWidgets.Rect(panel,"Cards",0,0,1872,766);
         packGroup=tiles.gameObject.AddComponent<CanvasGroup>();
-        var keys=catalogKeys ?? (showPool ? shown.picked : shown.pack);
+        var keys=catalogKeys ?? (showHistory ? shown.records.Reverse().Select(r=>r.key).ToArray() : showPool ? shown.picked : shown.pack);
         page=Mathf.Clamp(page,0,Math.Max(0,(keys.Length-1)/PageSize));
         if(catalogKeys!=null) {
             status.text=$"{keys.Length} 张";
             progress.text=keys.Length==0 ? "无匹配卡牌" : "";
         } else {
-            title.text=showPool ? "已抓牌池" : SealedPool.Title(shown.format,shown.products,shown.doublePick);
-            progress.text=$"第 {shown.round} 包　·　第 {shown.step} 手　　 "+(shown.round==2?"向右传":"向左传") + (string.IsNullOrEmpty(shown.packSet) ? "" : "\n" + SealedEditionPicker.Caption(shown.packSet));
-            poolToggle.GetComponentInChildren<Text>().text=showPool ? "回到当前包" : "已抓牌池 · "+shown.picked.Length;
+            title.text=showHistory ? "全桌记录" : showPool ? "已抓牌池" : SealedPool.Title(shown.format,shown.products,shown.doublePick);
+            string set=string.IsNullOrEmpty(shown.packSet) ? "" : shown.format==LimitedDraft.Commander
+                ? $"\n{CommanderDraft.SetName(shown.packSet)} · {shown.packSet}" : "\n" + SealedEditionPicker.Caption(shown.packSet);
+            if (IsOpenDraft) {
+                string turn=shown.waiting ? $"等待 {shown.activeSeat} 号位" : "轮到你了";
+                progress.text=shown.finished ? $"{shown.draftSeats} 人桌　·　轮抽结束　·　你是 {shown.viewerSeat} 号位" :
+                    $"{shown.draftSeats} 人桌 · 第 {shown.round} 轮 · 第 {shown.packNumber} 包 · {turn}" + set;
+                historyToggle.GetComponentInChildren<Text>().text=showHistory && !shown.finished ? "回到当前包" : "全桌记录";
+                historyToggle.interactable=!shown.finished || !showHistory;
+            } else progress.text=$"第 {shown.round} 包　·　第 {shown.step} 手　　 "+(shown.round==2?"向右传":"向左传") + set;
+            poolToggle.GetComponentInChildren<Text>().text=showPool && !showHistory && !shown.finished ? "回到当前包" : "已抓牌池 · "+shown.picked.Length;
         }
-        pager.anchoredPosition=new Vector2(showPool ? 692 : 395,-427);
+        pager.anchoredPosition=new Vector2(showPool && shown?.finished!=true ? 692 : 395,-427);
         pager.gameObject.SetActive(keys.Length>PageSize);
         pageNumber.text=$"{page+1} / {Mathf.Max(1,(keys.Length+PageSize-1)/PageSize)}";
         previous.interactable=page>0; next.interactable=(page+1)*PageSize<keys.Length;
@@ -223,19 +316,30 @@ internal sealed class DraftPicker : MonoBehaviour
         detailHint.gameObject.SetActive(catalogKeys==null && keys.Length<=PageSize);
         var db=CardDatabaseRepository.LoadAll();
         int count=Math.Min(PageSize,keys.Length-page*PageSize);
+        int columns=Columns;
+        float scale=8f/columns;
         for(int index=0;index<count;index++){
             int slot=page*PageSize+index;
-            const int columns=8;
-            float x=(index%columns-(columns-1)*.5f)*234;
-            float y=188-(index/columns)*380;
+            float x=(index%columns-(columns-1)*.5f)*234*scale;
+            float y=(188-(index/columns)*380)*scale;
             var card=DeckRepository.ResolveCard(SealedPool.Entry(keys[slot]),db);
             var tile=ReplayWidgets.Panel(tiles,"Card",x,y,228,361,Color.clear);
+            tile.localScale=Vector3.one*scale;
             var frame=ReplayWidgets.Panel(tile,"Edge",0,15,228,318,Color.clear).GetComponent<Image>();
             var inset=ReplayWidgets.Panel(frame.transform,"Inset",0,0,220,310,MenuVisualTheme.Ink);
             var face=ReplayWidgets.Panel(inset,"Art",0,0,218,306,MenuVisualTheme.Ink).GetComponent<Image>();
             face.preserveAspect=true;
             if(CardImageLibrary.TryLoadFullCard(card,out var sprite)){face.sprite=sprite;face.color=Color.white;}
             else MainMenuController.BindTileArt(face,card);
+            if (showHistory) {
+                var record=shown.records[shown.records.Length-1-slot];
+                frame.rectTransform.anchoredPosition=new Vector2(0,-3);
+                frame.rectTransform.localScale=Vector3.one*.89f;
+                var badge=ReplayWidgets.Panel(tile,"Seat",0,158,196,34,MenuVisualTheme.Ink);
+                bool mine=record.seat==shown.viewerSeat;
+                var label=ReplayWidgets.Label(badge,$"第 {record.pack} 包 · {(mine ? "你" : record.seat+" 号位")}",0,0,196,34,19,TextAnchor.MiddleCenter);
+                label.color=mine ? MenuVisualTheme.MainAccent : MenuVisualTheme.Paper;
+            }
             var caption=ReplayWidgets.Label(tile,"",0,-168,228,34,26,TextAnchor.MiddleCenter);
             caption.resizeTextForBestFit=true; caption.resizeTextMinSize=14; caption.resizeTextMaxSize=26;
             MenuTypography.OutlineOnArt(caption);
@@ -254,14 +358,17 @@ internal sealed class DraftPicker : MonoBehaviour
                 if(showPool){Inspect(button);return;}
                 if(shown.waiting||submitted||motion!=PackMotion.Still) return;
                 if(!selected.Remove(slot)){
-                    if(shown.required==1)selected.Clear();
-                    if(selected.Count<shown.required)selected.Add(slot);
+                    if(RequiredCount==1)selected.Clear();
+                    if(selected.Count>=RequiredCount)return;
+                    selected.Add(slot);
                 }
+                PreviewSelection();
                 Controls();
             });
         }
         if(catalogKeys==null) {
-            tiles.gameObject.SetActive(showPool || !(shown.waiting || submitted));
+            tiles.gameObject.SetActive(IsOpenDraft || showPool || !(shown.waiting || submitted));
+            DrawActions();
             Controls();
         }
     }
@@ -287,9 +394,10 @@ internal sealed class DraftPicker : MonoBehaviour
         inspected = button;
         var tile = (RectTransform)button.transform;
         Vector2 center = panel.InverseTransformPoint(tile.TransformPoint(tile.rect.center));
-        float offset = (tile.rect.width + detail.rect.width) / 2;
+        float offset = (tile.rect.width * tile.localScale.x + detail.rect.width) / 2;
         float x = center.x > 0 ? center.x - offset : center.x + offset;
-        float y = Mathf.Clamp(center.y, panel.rect.yMin + detail.rect.height / 2, panel.rect.yMax - detail.rect.height / 2);
+        float lowerBound=clockTrack!=null && clockTrack.gameObject.activeSelf ? -382 : panel.rect.yMin;
+        float y = Mathf.Clamp(center.y, lowerBound + detail.rect.height / 2, panel.rect.yMax - detail.rect.height / 2);
         detail.anchoredPosition = new Vector2(x, y);
         detail.SetAsLastSibling();
         detail.gameObject.SetActive(true);
@@ -314,21 +422,84 @@ internal sealed class DraftPicker : MonoBehaviour
         MenuVisualTheme.StyleRulesDialogFrame(detail);
     }
 
+    private void UpdatePickClock()
+    {
+        bool active=shown!=null && shown.pickSeconds>0 && !shown.finished && !shown.waiting && !submitted && !pausedForPartner;
+        if (clockTrack==null) {
+            if (!active) return;
+            clockTrack=ReplayWidgets.Panel(panel,"PickClock",-722,-451,TrackWidth,8,MenuVisualTheme.Etching);
+            clockTrack.GetComponent<Image>().raycastTarget=false;
+            clockFill=ReplayWidgets.Panel(clockTrack,"TimeLeft",0,0,TrackWidth,8,MenuVisualTheme.MainAccent).GetComponent<Image>();
+            clockFill.raycastTarget=false;
+            clockFill.rectTransform.pivot=clockFill.rectTransform.anchorMin=clockFill.rectTransform.anchorMax=new Vector2(0,.5f);
+            clockLabel=ReplayWidgets.Label(clockTrack,"",114,31,90,44,25,TextAnchor.MiddleRight);
+            clockLabel.resizeTextForBestFit=true; clockLabel.resizeTextMinSize=18; clockLabel.resizeTextMaxSize=25;
+            clockTrack.gameObject.SetActive(false);
+        }
+        if (clockTrack.gameObject.activeSelf!=active) {
+            clockTrack.gameObject.SetActive(active);
+            status.rectTransform.anchoredPosition=active ? new Vector2(-770,-420) : new Vector2(-714,-427);
+            status.rectTransform.sizeDelta=active ? new Vector2(222,44) : new Vector2(334,60);
+            status.resizeTextForBestFit=active;
+            status.resizeTextMinSize=17; status.resizeTextMaxSize=28;
+        }
+        if (!active) return;
+        double left=Math.Max(0,Math.Min(shown.pickSeconds,pickEndsAt-Time.realtimeSinceStartupAsDouble));
+        int seconds=(int)Math.Ceiling(left);
+        if (seconds!=clockSeconds) {
+            clockSeconds=seconds;
+            clockLabel.text=seconds+" 秒";
+            clockFill.color=clockLabel.color=seconds<=5 ? MenuVisualTheme.Warning : MenuVisualTheme.MainAccent;
+        }
+        int width=(int)Math.Ceiling(TrackWidth*left/shown.pickSeconds);
+        if (width!=clockWidth) {
+            clockWidth=width;
+            clockFill.rectTransform.localScale=new Vector3(width/(float)TrackWidth,1,1);
+        }
+    }
+
     private void Controls()
     {
+        UpdatePickClock();
         foreach(var pair in cardButtons) pair.Value.SetChosen(!showPool && selected.Contains(pair.Key));
-        poolToggle.interactable=motion==PackMotion.Still;
+        poolToggle.interactable=motion==PackMotion.Still && (!shown.finished || showHistory);
         if(motion!=PackMotion.Still)previous.interactable=next.interactable=false;
         else {
             previous.interactable=page>0;
-            next.interactable=(page+1)*PageSize<(showPool?shown.picked:shown.pack).Length;
+            next.interactable=(page+1)*PageSize<(showHistory ? shown.records.Length : (showPool?shown.picked:shown.pack).Length);
         }
-        confirm.interactable=motion==PackMotion.Still && !showPool && !pausedForPartner && !shown.waiting && !submitted && selected.Count==shown.required;
+        if (draftActions!=null) draftActions.interactable=motion==PackMotion.Still && !submitted;
+        if (shown.decidingSeat!=0 && !showPool) {
+            confirm.gameObject.SetActive(false);
+            detailHint.gameObject.SetActive(false);
+            status.text=$"你是 {shown.viewerSeat} 号位";
+            footerHint.text=pausedForPartner ? "等待另一位玩家重新连接…" :
+                shown.waiting ? $"等待 {shown.decidingSeat} 号位处理轮抓异能…" : submitted ? "正在确认…" : "请处理轮抓异能";
+            return;
+        }
+        if (IsOpenDraft) {
+            confirm.gameObject.SetActive(shown.finished || !showPool && !shown.waiting);
+            confirm.GetComponentInChildren<Text>(true).text=shown.finished ? "开始组牌" : "确认取牌";
+            confirm.interactable=shown.finished || !actionsOpen && !pausedForPartner && !submitted && !shown.waiting && selected.Count==RequiredCount;
+            status.text=showHistory ? $"全桌已抓 {shown.records.Length} 张" : showPool ? $"已抓 {shown.picked.Length} 张" :
+                shown.waiting ? $"你是 {shown.viewerSeat} 号位" : $"已选  {selected.Count} / {RequiredCount}";
+            footerHint.text=showHistory ? (shown.records.Length==0 ? "还没有人取牌" : "按取牌时间倒序排列") :
+                showPool ? (shown.picked.Length==0 ? "取牌后会显示在这里" : "") :
+                pausedForPartner ? "等待另一位玩家重新连接…" : submitted ? "正在确认…" :
+                shown.waiting ? $"正在选 {shown.required} 张牌" : $"你是 {shown.viewerSeat} 号位　·　本次选 {RequiredCount} 张牌";
+            return;
+        }
+        confirm.interactable=motion==PackMotion.Still && !actionsOpen && !showPool && !pausedForPartner && !shown.waiting && !submitted && selected.Count==RequiredCount;
         confirm.gameObject.SetActive(!showPool);
-        status.text=showPool ? $"已抓 {shown.picked.Length} 张" : $"已选  {selected.Count} / {shown.required}";
+        status.text=showPool ? $"已抓 {shown.picked.Length} 张" : $"已选  {selected.Count} / {RequiredCount}";
         footerHint.text=showPool ? (shown.picked.Length==0 ? "取牌后会显示在这里" : "") :
             pausedForPartner ? "等待另一位玩家重新连接…" :
-            shown.waiting || submitted ? "已确认，等待另一位玩家取牌…" : selected.Count==0 ? $"点选 {shown.required} 张牌" : "";
+            shown.waiting || submitted ? "已确认，等待其他玩家取牌…" :
+            watch>0 ? $"虚幻信使将查看 {watch} 号位的下一张牌" :
+            extra>0 ? $"将放回 {extra} 张齿轮图书管理员" :
+            shown.pickSeconds>0 ? selected.Count==RequiredCount ? "时间到后自动确认" :
+                selected.Count>0 ? "时间到后保留已选牌，由 AI 补齐" : $"点选 {RequiredCount} 张牌，超时由 AI 代选" :
+            selected.Count==0 ? $"点选 {RequiredCount} 张牌" : "";
     }
 }
 

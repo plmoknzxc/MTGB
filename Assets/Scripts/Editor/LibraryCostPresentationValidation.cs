@@ -13,14 +13,14 @@ public static class LibraryCostPresentationValidation
     const string Output=".tools/library-costs-ui",Input="Tools/Validation/Reports/LibraryCosts/";
     static bool running;
     static void Check(bool b,string message){if(!b)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Input+name+".json"));
-    static ForgeSeatView WireView(ForgeWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Input+name+".json"));
+    static DuelSeatView WireView(DuelWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
     public static void Run()
     {
         if(running)return;Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode first.");
         running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("LibraryCostValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("LibraryCostValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -39,7 +39,7 @@ public static class LibraryCostPresentationValidation
         var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Library cost pointer blocked: "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,p,ExecuteEvents.pointerClickHandler);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changed=GamePreferences.Language!=language;GamePreferences.SetLanguage(language);float end=Time.realtimeSinceStartup+8;
@@ -65,7 +65,7 @@ public static class LibraryCostPresentationValidation
                     yield return Shot(language+"-"+test+"-player-confirm");Click(GameObject.Find("SkipCombatButton").GetComponent<Button>());Check(calls==1&&last==ok,"Player choice confirmation cannot submit");
                 }
             }
-            var wire=File.ReadLines(Input+"own.jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>).Where(m=>m.type=="request"&&m.request?.selectionPurpose=="putLibraryCost").ToArray();
+            var wire=File.ReadLines(Input+"own.jsonl").Select(JsonUtility.FromJson<DuelWireMessage>).Where(m=>m.type=="request"&&m.request?.selectionPurpose=="putLibraryCost").ToArray();
             Check(wire.Length==3,"Unexpected native two-card payment requests");GameObject panel=null,cardTile=null;int font=-1;
             ui.Present(null,1,false,null,null,"");
             foreach(var m in wire) {
@@ -89,7 +89,7 @@ public static class LibraryCostPresentationValidation
                 else if(view.request.selectedCount==2){action=GameObject.Find("SelectionAction_"+confirm).GetComponent<Button>();actionIndex=confirm;}
                 Click(action);action.onClick.Invoke();Check(calls==1&&last==actionIndex,"Card cost select/cancel/confirm pointer/index/duplicate");panel=picker;cardTile=tile;
             }
-            var orders=File.ReadLines(Input+"opponent.jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>).Where(m=>m.type=="request"&&m.request?.kind=="OrderCards").ToArray();
+            var orders=File.ReadLines(Input+"opponent.jsonl").Select(JsonUtility.FromJson<DuelWireMessage>).Where(m=>m.type=="request"&&m.request?.kind=="OrderCards").ToArray();
             var orderView=WireView(orders.Last());Check(orderView.seat==2&&orderView.request.playerSeat==2,"Wrong owner ordering seat");int orderCalls=0,orderLast=-1;
             ui.Present(null,2,false,null,null,"");ui.Present(orderView,2,true,i=>{orderCalls++;orderLast=i;},null,"");yield return Rendered();
             var order=GameObject.Find("CardSelection");var text=order.transform.Find("Instruction").GetComponent<Text>();Check(!text.resizeTextForBestFit&&text.preferredHeight<=text.rectTransform.rect.height,"Order instruction clips/shrinks");

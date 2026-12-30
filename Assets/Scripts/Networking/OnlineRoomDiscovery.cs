@@ -11,7 +11,8 @@ using UnityEngine;
 [Serializable] public sealed class OnlineRoomListing
 {
     public string roomId, hostName, format, state;
-    public int PlayerCapacity => twoHeadedGiant || format == "commander" ? 4 : 2;
+    public bool draftPod, draftLocked;
+    public int PlayerCapacity => draftPod ? draftSeats : twoHeadedGiant || format == "commander" ? 4 : 2;
     public int players, bestOf, aiPlayers;
     public bool inMatch, lanHosted, allowCustomContent;
     public int spectators;
@@ -19,7 +20,10 @@ using UnityEngine;
     public int commanderBracket;
     public string[] sealedBoosters;
     public bool noCommanderBanlist, draftDoublePick;
+    public int draftSeats;
     public bool twoHeadedGiant, planechase;
+    public int archenemySeat;
+    public bool vanguard;
         public string commanderEvent;
     public bool useAnte;
     public bool noShuffle;
@@ -32,7 +36,10 @@ using UnityEngine;
         aiPlayers=room.members.Values.Count(m=>m.isAi),
         lanHosted=lanHosted,allowCustomContent=room.config.allowCustomContent,format=room.config.formatId,
         commanderBracket=DeckCommander.EffectiveBracket(room.config.formatId, room.config.commanderBracket),
+        draftSeats=room.config.draftSeats,
+            draftPod=room.config.draftPod,draftLocked=room.pod!=null && room.draft.Started,
         twoHeadedGiant=room.config.twoHeadedGiant, planechase=room.config.planechase,
+        archenemySeat=room.config.localTable?.Archenemy ?? 0, vanguard=SaRoomTable.HasVanguard(room.config.localTable),
         sealedBoosters=room.config.sealedBoosters, draftDoublePick=room.config.draftDoublePick, noCommanderBanlist=room.config.noCommanderBanlist, commanderEvent=room.config.commanderEvent,
         bestOf=room.config.bestOf,inMatch=room.SpectatorOnly,state=room.DirectoryState,
         startingLife=room.config.startingLife,useAnte=room.config.useAnte,noShuffle=room.config.noShuffle,
@@ -107,9 +114,12 @@ public sealed class OnlineRoomDirectoryServer : IDisposable
     readonly UdpClient udp;
     readonly int port;
     readonly HashSet<TcpClient> clients=new HashSet<TcpClient>();
-    public OnlineRoomDirectoryServer(int gamePort)
+    public OnlineRoomDirectoryServer(int gamePort, bool loopbackOnly = false)
     {
-        port=gamePort;tcp=new TcpListener(IPAddress.Any,port);tcp.Start(16);
+        port=gamePort;
+        tcp=new TcpListener(loopbackOnly ? IPAddress.Loopback : IPAddress.Any,port);
+        tcp.Start(16);
+        if(loopbackOnly)return;
         try {
             udp=new UdpClient();udp.Client.SetSocketOption(SocketOptionLevel.Socket,SocketOptionName.ReuseAddress,true);
             udp.Client.Bind(new IPEndPoint(IPAddress.Any,OnlineRoomDiscovery.LanPort));

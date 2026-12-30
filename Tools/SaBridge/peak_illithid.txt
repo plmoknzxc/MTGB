@@ -1,0 +1,13 @@
+Name:Lae'zel, Illithid Thrall
+ManaCost:3 W U
+Types:Legendary Creature Gith Horror Warrior
+PT:3/6
+K:Double Strike
+T:Mode$ ChangesZone | Origin$ Any | Destination$ Battlefield | ValidCard$ Card.Self | Execute$ TrigChoose | TriggerDescription$ When this creature enters or specializes, conjure a duplicate of a random creature card from an opponent's library into your hand. It perpetually gains "You may spend mana as though it were mana of any color to cast this spell."
+T:Mode$ Specializes | ValidCard$ Card.Self | Execute$ TrigChoose | Secondary$ True | TriggerDescription$ When this creature enters or specializes, conjure a duplicate of a random creature card from an opponent's library into your hand. It perpetually gains "You may spend mana as though it were mana of any color to cast this spell."
+SVar:TrigChoose:DB$ ChooseCard | Defined$ You | ChoiceZone$ Library | Choices$ Creature.OppOwn | AtRandom$ True | RememberChosen$ True | SubAbility$ DBConjure
+SVar:DBConjure:DB$ MakeCard | DefinedName$ Remembered | Zone$ Hand | Conjure$ True | RememberMade$ True | SubAbility$ DBEffect
+SVar:DBEffect:DB$ Effect | RememberObjects$ Remembered | StaticAbilities$ STSpend | Duration$ Permanent | SubAbility$ DBCleanup
+SVar:STSpend:Mode$ ManaConvert | ManaConversion$ AnyType->AnyColor | ValidCard$ Card.IsRemembered+YouOwn | ValidSA$ Spell | ValidPlayer$ You | EffectZone$ Command | Description$ You may spend mana as though it were mana of any color to cast this spell.
+SVar:DBCleanup:DB$ Cleanup | ClearRemembered$ True
+Oracle:Double strike\nWhen this creature enters or specializes, conjure a duplicate of a random creature card from an opponent's library into your hand. It perpetually gains "You may spend mana as though it were mana of any color to cast this spell."

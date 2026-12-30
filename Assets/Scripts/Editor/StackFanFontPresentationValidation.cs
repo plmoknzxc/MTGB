@@ -18,14 +18,14 @@ public static class StackFanFontPresentationValidation
     static bool running;
     static readonly List<string> observations=new List<string>();
     static void Check(bool ok,string why){if(!ok)throw new Exception(why);}
-    static ForgeSeatView Read(string file)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(file));
-    static IEnumerable<RectTransform> Windows(ForgeBattlefieldController ui)=>((IEnumerable<RectTransform>)typeof(ForgeBattlefieldController).GetMethod("BattlefieldWindows",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null)).Where(w=>w!=null&&w.gameObject.activeInHierarchy).Distinct();
+    static DuelSeatView Read(string file)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(file));
+    static IEnumerable<RectTransform> Windows(BattlefieldController ui)=>((IEnumerable<RectTransform>)typeof(BattlefieldController).GetMethod("BattlefieldWindows",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(ui,null)).Where(w=>w!=null&&w.gameObject.activeInHierarchy).Distinct();
     sealed class FontSample
     {
         public Text legacy;public TMP_Text tmp;public float size;public UnityEngine.Object font;
         public void Verify(string phase){Check(legacy!=null||tmp!=null,"Label was recreated: "+phase);Check(Mathf.Abs((legacy!=null?legacy.fontSize:tmp.fontSize)-size)<.01f,"Font size changed "+(legacy!=null?legacy.name:tmp.name)+" "+phase+" expected "+size+" got "+(legacy!=null?legacy.fontSize:tmp.fontSize));Check((legacy!=null?(UnityEngine.Object)legacy.font:tmp.font)==font,"Font changed "+phase);}
     }
-    static FontSample[] Capture(ForgeBattlefieldController ui)
+    static FontSample[] Capture(BattlefieldController ui)
     {
         var roots=Windows(ui).Select(w=>(Transform)w).ToList();
         foreach(string name in new[]{"ViewBattlefield","ReturnSelection"}){var b=GameObject.Find("Canvas").transform.Find(name);if(b!=null)roots.Add(b);}
@@ -39,10 +39,10 @@ public static class StackFanFontPresentationValidation
     {
         Check(Application.isPlaying,"Play Mode required");if(running)return;running=true;
         Directory.CreateDirectory(Output);observations.Clear();File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("StackFanFontValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("StackFanFontValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         string language=GamePreferences.Language;float scale=GamePreferences.TextScale;
         var it=Validate(ui);
@@ -51,7 +51,7 @@ public static class StackFanFontPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: first construction, next frame, forced preference scan, 0.6s periodic scan, two View/Return cycles per request; three languages x three scales x fifteen archived choice consumers; legacy/TMP size and font identity retained. Fixed label factory applies requested size immediately. Compact 1/3/7/12 fan preserves full 240x335 cards, ordering, bounded angles, and all card corners inside viewport. Extended counts are display adapters, not new engine effect tests.");
         }finally{File.WriteAllLines(Output+"/font-observations.tsv",observations);running=false;ui.RestoreBattlefieldWindows();GamePreferences.SetScale(scale);GamePreferences.SetLanguage(language);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}){
             GamePreferences.SetLanguage(locale);float until=Time.realtimeSinceStartup+20;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;Check(GamePreferences.Ready,"Locale readiness");
@@ -83,8 +83,8 @@ public static class StackFanFontPresentationValidation
         GamePreferences.SetLanguage("zh-CN");while(!GamePreferences.Ready)yield return null;GamePreferences.SetScale(1.3f);
         var native=Read("Tools/Validation/Reports/StackInteractions/spells-three.json");
         foreach(int count in new[]{1,3,7,12}){
-            var v=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(native));
-            v.stackItems=Enumerable.Range(0,count).Select(i=>{var e=JsonUtility.FromJson<ForgeStackItem>(JsonUtility.ToJson(native.stackItems[i%native.stackItems.Length]));e.id=70000+i;return e;}).ToArray();v.stack=v.stackItems.Select(e=>e.description).ToArray();v.stackCount=count;
+            var v=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(native));
+            v.stackItems=Enumerable.Range(0,count).Select(i=>{var e=JsonUtility.FromJson<DuelStackItem>(JsonUtility.ToJson(native.stackItems[i%native.stackItems.Length]));e.id=70000+i;return e;}).ToArray();v.stack=v.stackItems.Select(e=>e.description).ToArray();v.stackCount=count;
             ui.Present(null,v.seat,false,null,null,"");ui.Present(v,v.seat,false,null,null,"");yield return new WaitForSecondsRealtime(.9f);Canvas.ForceUpdateCanvases();
             var viewport=(RectTransform)GameObject.Find("Canvas").transform.Find("StackColumn/Viewport");var content=viewport.GetComponent<ScrollRect>().content;
             Check(viewport.rect.width<=428.1f,"Fan too wide");Check(content.rect.height<=428.1f,"Fan grows vertically");

@@ -14,10 +14,10 @@ public static class CardSelectionValidation
     public static void Run()
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Run only in Play mode");
-        var runner=new GameObject("CardSelectionValidation").AddComponent<ForgeBattlefieldController>();
+        var runner=new GameObject("CardSelectionValidation").AddComponent<BattlefieldController>();
         UnityEngine.Object.DontDestroyOnLoad(runner.gameObject);runner.StartCoroutine(Guard(runner));
     }
-    static IEnumerator Guard(ForgeBattlefieldController runner)
+    static IEnumerator Guard(BattlefieldController runner)
     {
         var steps=Validate();Exception failure=null;
         while(true){object next=null;bool more=false;try{more=steps.MoveNext();if(more)next=steps.Current;}catch(Exception e){failure=e;}
@@ -28,11 +28,11 @@ public static class CardSelectionValidation
     static void Check(bool value,string message){if(!value)throw new Exception(message);}
     static IEnumerator Validate()
     {
-        yield return SceneManager.LoadSceneAsync(ForgeBattlefieldController.SceneName);
-        var ui=new GameObject("SelectionUiValidation").AddComponent<ForgeBattlefieldController>();
+        yield return SceneManager.LoadSceneAsync(BattlefieldController.SceneName);
+        var ui=new GameObject("SelectionUiValidation").AddComponent<BattlefieldController>();
         foreach(string name in new[]{"surveil","library","hand","graveyard","exile","order","reveal","multi-library-context","explore-grave","fetch-live"})
         {
-            var state=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Folder+"/"+name+(name.EndsWith("context")?".json":"-choice.json")));
+            var state=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Folder+"/"+name+(name.EndsWith("context")?".json":"-choice.json")));
             int submissions=0;
             ui.Present(state,state.request.seat,true,_=>submissions++,()=>{},"交互验证");
             yield return new WaitForSecondsRealtime(.4f);
@@ -67,7 +67,7 @@ public static class CardSelectionValidation
             button.onClick.Invoke();button.onClick.Invoke();Check(submissions==1,"Duplicate choice submitted");
             ui.Present(state,state.request.seat,false,_=>submissions++,()=>{},"等待服务器");yield return null;
             Check(!overlay.GetComponentsInChildren<Button>().Any(b=>(b.name=="Artwork" || b.name.StartsWith("Select_") || b.name.StartsWith("SelectionAction_"))&&b.interactable),"Disconnected input enabled");
-            var hidden=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(state));hidden.awaitingInput=false;hidden.request=null;
+            var hidden=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(state));hidden.awaitingInput=false;hidden.request=null;
             ui.Present(hidden,3-state.request.seat,true,_=>submissions++,()=>{},"等待对手");yield return null;
             Check(!overlay.activeSelf,"Hidden choices linger in opponent view");
         }

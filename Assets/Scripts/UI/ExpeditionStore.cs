@@ -56,7 +56,7 @@ using UnityEngine;
 {
     public string id, commander, preset, status, pending;
     public int node, life, maxLife, gold, wins, losses, removals, rerolls, difficulty, endless, seed;
-    public int lastReachedNode;
+    public int lastReachedNode, rewardPicks;
     public long elapsedMs;
     public ExpeditionDeck deck;
     public ExpeditionCard[] rewardPool;
@@ -193,8 +193,20 @@ internal sealed class ExpeditionStore : IDisposable
         try
         {
             File.WriteAllText(temporary, JsonUtility.ToJson(value));
-            if (File.Exists(path)) File.Replace(temporary, path, null);
-            else File.Move(temporary, path);
+            if (!File.Exists(path)) File.Move(temporary, path);
+            else
+            {
+                // Windows may briefly deny deletion of the old file after a
+                // read. Keep the profile lock and retry only an intact pair.
+                for (int retry = 0; ; retry++)
+                {
+                    try { File.Replace(temporary, path, null); break; }
+                    catch (IOException) when (retry < 4 && File.Exists(temporary) && File.Exists(path))
+                    {
+                        System.Threading.Thread.Sleep(8 << retry);
+                    }
+                }
+            }
         }
         finally
         {

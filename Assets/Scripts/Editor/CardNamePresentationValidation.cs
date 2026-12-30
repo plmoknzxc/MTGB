@@ -18,8 +18,8 @@ public static class CardNamePresentationValidation
         if(running)return;
         if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");File.WriteAllText(Output+"/timing.txt","");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("CardNameValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("CardNameValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -51,7 +51,7 @@ public static class CardNamePresentationValidation
     {
         Canvas.ForceUpdateCanvases();ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForEndOfFrame();
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=language;
@@ -60,7 +60,7 @@ public static class CardNamePresentationValidation
             Check(GamePreferences.Ready&&(!changing||GamePreferences.Revision!=revision),"Locale not loaded");
             Check(GamePreferences.CardFaceName("Shock")== (language=="zh-CN"?"电震":language=="ja-JP"?"ショック":"Shock"),"Known name not translated in current language");
             foreach(string test in new[]{"therapy-hit","therapy-split","therapy-cancel","needle-mana","arbiter"}) {
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/CardNames/"+test+"-name-choice.json"));
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/CardNames/"+test+"-name-choice.json"));
                 int calls=0,last=-1;Action<int> submit=i=>{calls++;last=i;};
                 ui.Present(null,1,false,null,null,"");
                 float start=Time.realtimeSinceStartup;ui.Present(view,1,true,submit,null,"");
@@ -102,8 +102,8 @@ public static class CardNamePresentationValidation
                 yield return Shot(language+"-"+test+"-selected");
                 string localized=GamePreferences.CardFaceName(canonical);Search.text=localized;yield return null;
                 Check(Rows().Any(b=>b.name=="NameOption_"+expected),"Localized filter loses candidate");
-                var dismiss=GameObject.Find("DismissAbilityChoices").GetComponent<ForgeChoiceDismiss>();
-                dismiss.Dismiss();Menu.GetComponent<ForgeChoiceDismiss>().Dismiss();Check(calls==0,"Mandatory naming has invented cancellation");
+                var dismiss=GameObject.Find("DismissAbilityChoices").GetComponent<DuelChoiceDismiss>();
+                dismiss.Dismiss();Menu.GetComponent<DuelChoiceDismiss>().Dismiss();Check(calls==0,"Mandatory naming has invented cancellation");
                 Check(Menu.transform.Find("NameCancel")==null,"Real card Cancel becomes cancellation button");
                 ui.Choose(expected,view.request.requestId-1);Check(calls==0,"Stale ID submitted while actionable");
                 var confirm=Find("NameConfirm");Click(confirm);confirm.onClick.Invoke();
@@ -113,9 +113,9 @@ public static class CardNamePresentationValidation
                 ui.Choose(expected,view.request.requestId);Check(calls==1,"Viewer submitted");
             }
             // Adapter-only optional-name contract: cancellation is supplied by the server.
-            var optional=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/CardNames/therapy-cancel-name-choice.json"));
-            optional.request=new ForgeRequest{requestId=990008,seat=1,kind="dialog",selectionPurpose="cardName",
-                options=new[]{new ForgeOption{id="choice:0",cardName="Cancel",label="Cancel"},new ForgeOption{id="cancel",label="Cancel"}}};
+            var optional=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/CardNames/therapy-cancel-name-choice.json"));
+            optional.request=new DuelRequest{requestId=990008,seat=1,kind="dialog",selectionPurpose="cardName",
+                options=new[]{new DuelOption{id="choice:0",cardName="Cancel",label="Cancel"},new DuelOption{id="cancel",label="Cancel"}}};
             int cancelCalls=0,cancelIndex=-1;ui.Present(null,1,false,null,null,"");ui.Present(optional,1,true,i=>{cancelCalls++;cancelIndex=i;},null,"");yield return null;
             Check(Rows().Length==1,"Optional card Cancel omitted");Click(Find("NameCancel"));Check(cancelCalls==1&&cancelIndex==1,"Native optional cancellation mapped to card name");
         }

@@ -9,7 +9,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Local UI boundary replay, not new Forge rule or live-server coverage.
+// Local UI boundary replay, not new engine rule or live-server coverage.
 public static class BrowsingUiBoundaryValidation
 {
     static readonly BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -95,15 +95,15 @@ public static class BrowsingUiBoundaryValidation
     {
         if (!Application.isPlaying) throw new Exception("Run in battlefield Play mode");
         Directory.CreateDirectory(output);
-        var ui = UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>() ?? new GameObject("BrowseBoundaryUI").AddComponent<ForgeBattlefieldController>();
+        var ui = UnityEngine.Object.FindFirstObjectByType<BattlefieldController>() ?? new GameObject("BrowseBoundaryUI").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Battlefield(ui, output, paymentInput), output));
     }
-    static IEnumerator Battlefield(ForgeBattlefieldController ui, string output, string paymentInput)
+    static IEnumerator Battlefield(BattlefieldController ui, string output, string paymentInput)
     {
         bool enabled = ui.enabled; ui.enabled = false;
         var failures = new List<string>(); var steps = new List<string>(); int sent = 0;
         void Check(bool ok, string why) { steps.Add((ok ? "PASS " : "FAIL ") + why); if (!ok) failures.Add(why); }
-        ForgeSeatView Read(string path) => JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));
+        DuelSeatView Read(string path) => JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));
         try
         {
             while (!GamePreferences.Ready) yield return null;
@@ -117,19 +117,19 @@ public static class BrowsingUiBoundaryValidation
                 Call(ui, "OpenZoneBrowser", local, zone); yield return Frame();
                 var close = Field<RectTransform>(ui, "selectionFooter").Find("CloseReviewCards").GetComponent<Button>();
                 Check(close.interactable, zone + " initially closable during mana payment");
-                var pending = JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(state)); pending.inputPending = true;
+                var pending = JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(state)); pending.inputPending = true;
                 ui.Present(pending, local, false, _ => sent++, null, ""); yield return Frame();
                 Check(close.interactable, zone + " close remains enabled during server acknowledgement");
                 ui.Present(state, local, true, _ => sent++, null, ""); yield return Frame();
                 Check(close.interactable, zone + " same browser refresh restores/retains close");
                 if (zone == "坟场") { ScreenCapture.CaptureScreenshot(output + "/payment-grave-browser.png"); yield return Frame(); }
                 if (close.interactable) { Click(close.gameObject); yield return Frame(); Check(!Field<RectTransform>(ui, "cardSelectionOverlay").gameObject.activeSelf, zone + " actual close ray exits"); }
-                Check(sent == 0 && Field<ForgeSeatView>(ui, "view").request.requestId == state.request.requestId, zone + " browsing never submits or changes payment request");
+                Check(sent == 0 && Field<DuelSeatView>(ui, "view").request.requestId == state.request.requestId, zone + " browsing never submits or changes payment request");
             }
             ui.Present(null, 1, false, null, null, "");
             var choice = Read(".tools/zone-browser-1007/inputs/mixed-grave.json");
             ui.Present(choice, choice.request.seat, true, _ => sent++, null, ""); yield return Frame();
-            var inFlight = JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(choice)); inFlight.inputPending = true;
+            var inFlight = JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(choice)); inFlight.inputPending = true;
             ui.Present(inFlight, choice.request.seat, false, _ => sent++, null, ""); yield return Frame();
             Check(Field<RectTransform>(ui, "cardSelectionOverlay").GetComponentsInChildren<Button>().All(b => !b.interactable), "actual engine picker remains locked in flight");
             Check(!ui.TrySubmitPresentedOption(0, choice.request.requestId) && sent == 0, "in-flight engine choice cannot be submitted again");
@@ -141,16 +141,16 @@ public static class BrowsingUiBoundaryValidation
     {
         if(!Application.isPlaying)throw new Exception("Run in battlefield Play mode");
         Directory.CreateDirectory(output);
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("BrowserControlsBoundary").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("BrowserControlsBoundary").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(BrowserControls(ui,output),output));
     }
-    static IEnumerator BrowserControls(ForgeBattlefieldController ui,string output)
+    static IEnumerator BrowserControls(BattlefieldController ui,string output)
     {
         bool enabled=ui.enabled;ui.enabled=false;int sent=0;var steps=new List<string>();
         void Check(bool ok,string why){steps.Add((ok?"PASS ":"FAIL ")+why);if(!ok)throw new Exception(why);}
         try {
             while(!GamePreferences.Ready)yield return null;
-            var v=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/ui-browsing-boundary-1014/actual-server-payment.json"));
+            var v=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/ui-browsing-boundary-1014/actual-server-payment.json"));
             ui.Present(null,v.seat,false,null,null,"");ui.Present(v,v.seat,true,_=>sent++,null,"");yield return Frame();
             Call(ui,"OpenZoneBrowser",v.seat,"坟场");yield return Frame();
             int cancel=Array.FindIndex(v.request.options,o=>o.id=="cancel");
@@ -159,12 +159,12 @@ public static class BrowsingUiBoundaryValidation
             Check(close.interactable&&sent==1,"ChooseCore locks rule actions and retains browser close");Click(close.gameObject);yield return Frame();
             Check(!Field<RectTransform>(ui,"cardSelectionOverlay").gameObject.activeSelf,"close ray exits locally submitted payment browser");
             ui.Present(v,v.seat,true,_=>sent++,null,"");
-            var card=v.players.SelectMany(p=>p.graveyardCards??Array.Empty<ForgeCardView>()).First();
+            var card=v.players.SelectMany(p=>p.graveyardCards??Array.Empty<DuelCardView>()).First();
             // More than one page is a display adapter, not new game objects.
-            var cards=Enumerable.Range(0,13).Select(i=>{var c=JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(card));c.id=10000+i;return c;}).ToArray();
+            var cards=Enumerable.Range(0,13).Select(i=>{var c=JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(card));c.id=10000+i;return c;}).ToArray();
             Call(ui,"ShowReviewCards","只读分页边界",cards);yield return Frame();
             var panel=Field<RectTransform>(ui,"selectionPanel");Click(panel.Find("CardSelectionScroll/Content/ChoiceCard_10000/Artwork").gameObject);yield return Frame();
-            var pending=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(v));pending.inputPending=true;ui.Present(pending,v.seat,false,_=>sent++,null,"");yield return Frame();
+            var pending=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(v));pending.inputPending=true;ui.Present(pending,v.seat,false,_=>sent++,null,"");yield return Frame();
             var detail=Field<RectTransform>(ui,"endDetail");var detailClose=detail.GetComponentsInChildren<Button>().Single();
             Check(detailClose.interactable,"detail close remains enabled in flight");Click(detailClose.gameObject);yield return Frame();
             Check(detail==null,"detail close ray destroys local window");
@@ -172,7 +172,7 @@ public static class BrowsingUiBoundaryValidation
             panel=Field<RectTransform>(ui,"selectionPanel");Check(Field<int>(ui,"selectionPage")==1,"next page ray changes only local page");
             Check(panel.Find("PreviousPage").GetComponent<Button>().interactable,"previous page remains enabled in flight");Click(panel.Find("PreviousPage").gameObject);yield return Frame();
             Check(Field<int>(ui,"selectionPage")==0&&sent==1,"previous page and detail never submit native input");
-            var picker=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/zone-browser-1007/inputs/mixed-grave.json"));ui.Present(picker,picker.seat,true,_=>sent++,null,"");yield return Frame();
+            var picker=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/zone-browser-1007/inputs/mixed-grave.json"));ui.Present(picker,picker.seat,true,_=>sent++,null,"");yield return Frame();
             Check(!Field<bool>(ui,"cardSelectionReadOnly"),"real picker replaces readonly state");
             picker.inputPending=true;ui.Present(picker,picker.seat,false,_=>sent++,null,"");yield return Frame();
             Check(Field<RectTransform>(ui,"cardSelectionOverlay").GetComponentsInChildren<Button>().All(b=>!b.interactable),"replacement native picker freezes every action");
@@ -182,22 +182,22 @@ public static class BrowsingUiBoundaryValidation
     {
         if (!Application.isPlaying) throw new Exception("Run in fresh battlefield Play mode");
         Directory.CreateDirectory(output);
-        var ui = UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>() ?? new GameObject("StartupLandBoundary").AddComponent<ForgeBattlefieldController>();
+        var ui = UnityEngine.Object.FindFirstObjectByType<BattlefieldController>() ?? new GameObject("StartupLandBoundary").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(StartupAndLand(ui, output), output));
     }
-    static IEnumerator StartupAndLand(ForgeBattlefieldController ui, string output)
+    static IEnumerator StartupAndLand(BattlefieldController ui, string output)
     {
         bool enabled=ui.enabled;ui.enabled=false;string language=GamePreferences.Language;
         var steps=new List<string>();var failures=new List<string>();
         void Check(bool ok,string why){steps.Add((ok?"PASS ":"FAIL ")+why);if(!ok)failures.Add(why);}
         try {
             Call(ui,"Build");var authored=Field<Transform>(ui,"authored");
-            Check(!authored.Find("ForgeChoices").gameObject.activeSelf,"no empty choices panel before opening projection");
+            Check(!authored.Find("DuelChoices").gameObject.activeSelf,"no empty choices panel before opening projection");
             ScreenCapture.CaptureScreenshot(output+"/startup.png");yield return Frame();
             foreach(string locale in new[]{"zh-CN","ja-JP","en-US"}) {
                 GamePreferences.SetLanguage(locale);while(!GamePreferences.Ready)yield return null;
                 foreach(string state in new[]{"unchanged","moon","restored","omen","omen-restored"}) {
-                    var v=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/ui-browsing-boundary-1014/land-native/"+state+"-view.json"));
+                    var v=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/ui-browsing-boundary-1014/land-native/"+state+"-view.json"));
                     ui.Present(v,1,false,null,null,"");yield return Frame();
                     var cards=state is "moon" or "omen"?v.players[0].battlefield.Where(c=>c.name=="Wooded Foothills"):v.players[0].battlefield.Where(c=>c.land);
                     foreach(var card in cards) {

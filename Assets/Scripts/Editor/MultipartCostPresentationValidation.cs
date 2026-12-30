@@ -15,12 +15,11 @@ public static class MultipartCostPresentationValidation
     static bool running;
     static void Check(bool value,string message) { if(!value)throw new Exception(message); }
     static string Folder(string test) {
-        var meta=JsonUtility.FromJson<Meta>(File.ReadAllText(".tools/multipart-cost-1007/native/"+test+"-result.json"));
-        var current=JsonUtility.FromJson<Meta>(File.ReadAllText("ForgeRuntime/runtime.json"));
-        Check(meta.status=="PASS"&&meta.runtimeHash==current.runtimeHash,"Stale native input "+test);
+        var meta=ArchivedViewReports.Read<Meta>(".tools/multipart-cost-1007/native/"+test+"-result.json");
+        Check(meta.status=="PASS"&&!string.IsNullOrEmpty(meta.runtimeHash),"Invalid archived input "+test);
         return meta.folder;
     }
-    static ForgeSeatView Read(string test,string name) => JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Path.Combine(Folder(test),name+".json")));
+    static DuelSeatView Read(string test,string name) => JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Path.Combine(Folder(test),name+".json")));
     static IEnumerator Frame() { yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases(); }
     static void Click(Button button) {
         var rt=(RectTransform)button.transform;
@@ -32,8 +31,8 @@ public static class MultipartCostPresentationValidation
     public static void Run() {
         if(running)return;Check(Application.isPlaying,"Enter battlefield Play Mode");running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("MultipartCostValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("MultipartCostValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator work) {
@@ -46,7 +45,7 @@ public static class MultipartCostPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: current native multipart-cost inputs, zh-CN. Actual sacrifice-picker and payment-dock cancellation rays, exact original indices, stale/duplicate/nonacting guards and restored priority cleanup. Native mandatory-after-life confirm remains available without cancel. Non-card cost-order options and confirmation ray checked separately. Native fixture enables cost-order full-control solely for that engine branch; this is not a frontend full-control toggle or live network test.");
         } finally { running=false; }
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui) {
+    static IEnumerator Validate(BattlefieldController ui) {
         var locale=GamePreferences.Language;var enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();var input=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try {
@@ -74,7 +73,7 @@ public static class MultipartCostPresentationValidation
             File.AppendAllText(Output+"/steps.log","mandatory life -> discard -> sacrifice confirmation PASS\n");
             var folder=Folder("exile-before-mana");
             foreach(string step in new[]{"step-14","step-18"}) {
-                var order=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Path.Combine(folder,step+".json")));int calls=0,last=-1;
+                var order=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Path.Combine(folder,step+".json")));int calls=0,last=-1;
                 ui.Present(null,1,false,null,null,"");ui.Present(order,1,true,i=>{calls++;last=i;},null,"");yield return Frame();
                 string id=step=="step-14"?"select:1":"confirm-cards";int index=Array.FindIndex(order.request.options,o=>o.id==id);Check(index>=0,"Ordering option absent");
                 var b=GameObject.Find("Option_"+index).GetComponent<Button>();

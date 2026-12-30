@@ -1,0 +1,65 @@
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -816,6 +816,8 @@
+ pub(crate) struct TableState {
+     pub(crate) ante_on_deal: bool,
+     pub(crate) preserve_order: bool,
++    pub(crate) physical_shuffle: bool,
++    pub(crate) library_audit: Option<Box<crate::library_audit::Observations>>,
+     cavern: std::collections::BTreeMap<PlayerId,Vec<Vec<Arc<CardDef>>>>,
+     spell_offers: std::collections::BTreeMap<ObjectId, (PlayerId,ObjectId)>,
+     coolness: std::collections::BTreeMap<PlayerId,i32>,
+--- a/src/state.rs
++++ b/src/state.rs
+@@ -803,12 +803,21 @@
+     }
+ 
+     pub fn shuffle_library(&mut self, p: PlayerId) {
+-        if self.seat.table.preserve_order { return; }
++        let audit = self.observe_library(p, false, false, None, None);
++        if self.seat.table.preserve_order {
++            if audit.is_some() { self.observe_library(p, false, false, audit, None); }
++            return;
++        }
+         self.settled = false;
+         self.forget_library(p);
+         let mut lib = std::mem::take(&mut self.player_mut(p).library);
+-        self.rng.shuffle(&mut lib);
++        if self.seat.table.physical_shuffle {
++            self.shuffle_physical(&mut lib);
++        } else {
++            self.rng.shuffle(&mut lib);
++        }
+         self.player_mut(p).library = lib;
++        if audit.is_some() { self.observe_library(p, false, false, audit, None); }
+     }
+ 
+     /// 某牌手操控的战场永久物。
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -882,20 +882,25 @@
+ 
+     /// 不再问挖掘的抓牌（抓牌步骤那一抓已经问过、选了不挖）。
+     pub(crate) fn draw_undredged(&mut self, p: PlayerId) {
++        let audit = self.observe_library(p, true, false, None, None);
+         if self.stx_cant_draw(p) || self.replace_draw(p) {
++            if audit.is_some() { self.observe_library(p, true, false, audit, None); }
+             return;
+         }
+         // 「从牌库底抓牌」（给牌手的关键字）
+         let from_bottom = self.player_has(p, &crate::card::Keyword::DrawFromBottom);
+         let next = if from_bottom { self.player(p).library.first().copied() } else { self.player(p).library.last().copied() };
++        let mut drawn = None;
+         match next {
+             Some(top) => {
+                 if let Some(new_id) = self.move_object(top, Zone::Hand, MoveOpts::default()) {
++                    drawn = Some(new_id);
+                     self.emit(Event::Drew { player: p, card: new_id });
+                 }
+             }
+             None => self.player_mut(p).drew_from_empty = true,
+         }
++        if audit.is_some() { self.observe_library(p, true, from_bottom, audit, drawn); }
+     }
+ 
+     pub(crate) fn add_counters(&mut self, id: ObjectId, kind: CounterKind, n: i32) {

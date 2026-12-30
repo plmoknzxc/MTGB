@@ -25,9 +25,14 @@ public sealed partial class OnlineLobbyPanel
     private Text planarState;
     private Text teamLabel, planarLabel;
     private Button setupGiantRules, setupEventRules;
+    private Button publicDeckButton, browsePlanes;
+    private SaTableSetup publicDecks;
     private static string GiantMode => DeckCompanion.Text("双头巨人","Two-Headed Giant","双頭巨人戦");
     private static string PlanarMode => DeckCompanion.Text("时空竞逐","Planechase","プレインチェイス");
-    private static string TableSuffix(bool teams, bool planes) => (teams?" · "+GiantMode:"")+(planes?" · "+PlanarMode:"");
+    private static string TableSuffix(bool teams, bool planes, int boss, bool vanguard) =>
+        (teams?" · "+GiantMode:"")+(planes?" · "+PlanarMode:"")+
+        (boss > 0 ? " · "+DeckCompanion.Text("魔王","Archenemy","魔王")+" #"+boss : "")+
+        (vanguard ? " · "+DeckCompanion.Text("先锋","Vanguard","ヴァンガード") : "");
     private Text roomEventLabel;
     private bool? fourSeatFormLayout;
     private bool sealedFormLayout;
@@ -130,9 +135,12 @@ public sealed partial class OnlineLobbyPanel
         MenuVisualTheme.StyleDeckTool(setupGiantRules);
         PreferenceText.SetSize(setupGiantRules.GetComponentInChildren<Text>(),16);
         planarLabel=AddText(setup,"PlanechaseLabel","时空竞逐",Vector2.zero,new Vector2(278,26),18,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
-        var browsePlanes = AddButton(planarLabel.transform,"PlanarDeck",PlanarDeckBrowser.EntryLabel,
+        browsePlanes = AddButton(planarLabel.transform,"PlanarDeck",PlanarDeckBrowser.EntryLabel,
             new Vector2(435,0),new Vector2(134,44),browserFont,FieldColor);
-        browsePlanes.onClick.AddListener(() => PlanarDeckBrowser.Show(planarLabel.transform));
+        browsePlanes.onClick.AddListener(() => {
+            if (publicDecks?.HasPlanes == true) EditPublicDecks();
+            else PlanarDeckBrowser.Show(planarLabel.transform);
+        });
         MenuVisualTheme.StyleDeckTool(browsePlanes);
         PreferenceText.SetSize(browsePlanes.GetComponentInChildren<Text>(),16);
         teamDropdown=AddDropdown(setup,"Teams",Vector2.zero,new Vector2(278,50),browserFont,new List<string>{"自由对战",GiantMode});
@@ -157,6 +165,10 @@ public sealed partial class OnlineLobbyPanel
 
         var rules=AddPanel(setup.parent,"RulesCard",new Vector2(348,-28),new Vector2(864,760),PanelColor).transform;
         AddText(rules,"Heading","对局规则",new Vector2(0,323),new Vector2(780,56),30,browserFont,TextAnchor.MiddleLeft,TextColor);
+        publicDeckButton=AddButton(rules,"PublicTableDecks",LocalTablePicker.Title,Vector2.zero,new Vector2(260,48),browserFont,FieldColor);
+        PlaceFromTop((RectTransform)publicDeckButton.transform,260,22,260,48);
+        MenuVisualTheme.StyleDeckTool(publicDeckButton);
+        publicDeckButton.onClick.AddListener(EditPublicDecks);
         var toggles=new[]{customContentToggle,noShuffleToggle,anteToggle,skipDeckCheckToggle};
         for(int i=0;i<toggles.Length;i++)
         {
@@ -168,7 +180,7 @@ public sealed partial class OnlineLobbyPanel
             Place((RectTransform)row.Find("State"),new Vector2(285,20),new Vector2(154,32));
         }
         draftSetup = new DraftSetup(rules,rules.Find("Heading"),true);
-        draftSetup.Changed+=Refresh;
+        draftSetup.Changed+=OnSetupFormatChanged;
         draftSetup.SetVisible(false);
         sealedPacks = new SealedPackPicker(rules, Refresh);
         sealedPacks.Root.gameObject.SetActive(false);
@@ -176,6 +188,29 @@ public sealed partial class OnlineLobbyPanel
         Place((RectTransform)hostButton.transform,new Vector2(203,-315),new Vector2(372,58));
         AddButton(rules,"BackToBrowser","返回房间列表",new Vector2(-203,-315),new Vector2(372,58),browserFont,PanelColor).onClick.AddListener(BrowserBack);
         LayoutCreationForm(false);
+    }
+
+    private void EditPublicDecks()
+    {
+        int seats = SetupCardFormat == "commander" ? 4 : 2;
+        LocalTablePicker.Room((RectTransform)connectionPageGroup.transform,seats,publicDecks,selection => {
+            publicDecks = selection;
+            RefreshFormatRules();
+        });
+    }
+
+    private void RefreshPublicDecks(string format, bool teamed, bool eventSelected)
+    {
+        bool visible = SaRoomTable.Supports(format) && !teamed && !eventSelected;
+        publicDeckButton.gameObject.SetActive(visible);
+        if (!visible || publicDecks != null && publicDecks.seats.Length != (format == "commander" ? 4 : 2))
+            publicDecks = null;
+        publicDeckButton.interactable = cardFormatDropdown.interactable;
+        SetButtonLabel(publicDeckButton,LocalTablePicker.Title + (publicDecks == null ? "" : $" · {publicDecks.Count}"));
+        bool customPlanes = publicDecks?.HasPlanes == true;
+        SetButtonLabel(browsePlanes, customPlanes ? DeckCompanion.Text("编辑牌组","Edit deck","編集") : PlanarDeckBrowser.EntryLabel);
+        planarToggle.interactable = cardFormatDropdown.interactable && !customPlanes;
+        RefreshPlanarSwitch();
     }
 
     private void SetPlanarSwitch(bool enabled)
@@ -186,7 +221,7 @@ public sealed partial class OnlineLobbyPanel
 
     private void RefreshPlanarSwitch()
     {
-        bool enabled = planarToggle.isOn;
+        bool enabled = planarToggle.isOn || publicDecks?.HasPlanes == true;
         planarState.text = enabled ? DeckCompanion.Text("开启","On","オン") : DeckCompanion.Text("关闭","Off","オフ");
         var track = planarToggle.transform.Find("Track").GetComponent<Image>();
         track.color = enabled
@@ -311,26 +346,28 @@ public sealed partial class OnlineLobbyPanel
             MenuTypography.Use(title,MenuTypography.Face.Heading);
             string life=room.startingLife>0?StartingLifeLabel(room.commanderEvent,room.startingLife):DeckCompanion.Text("生命未提供","Life unavailable","ライフ情報なし");
             string format=RoomFormatWithBracket(room.format,room.commanderBracket,room.noCommanderBanlist,room.sealedBoosters,room.draftDoublePick);
-            format+=TableSuffix(room.twoHeadedGiant,room.planechase);
+            if(LimitedDraft.IsRochester(room.format) || room.format==LimitedDraft.Commander) format+=$" · {room.draftSeats} 人桌";
+            format+=TableSuffix(room.twoHeadedGiant,room.planechase,room.archenemySeat,room.vanguard);
             if(!string.IsNullOrEmpty(room.commanderEvent))format+=" · "+EventName(room.commanderEvent);
             string shuffle=room.rulesVersion>=2?ShuffleRuleLabel(room.noShuffle):DeckCompanion.Text("洗切设置未提供","Shuffle setting unavailable","シャッフル設定不明");
             AddText(row.transform,"Rules",life+" · "+format+" · BO"+room.bestOf+" · "+shuffle,new Vector2(-100,13),new Vector2(792,30),16,browserFont,TextAnchor.MiddleLeft,TextColor);
             string diy=DeckCompanion.Text("DIY ","DIY ","DIY ")+PermissionLabel(room.allowCustomContent);
-            string seats=DeckCompanion.Text("玩家 ","Players ","プレイヤー ")+room.players+"/"+room.PlayerCapacity+" · "+DeckCompanion.Text("观战 ","Spectators ","観戦 ")+room.spectators;
+            string seats=room.draftPod ? $"真人 {room.players-room.aiPlayers}/{room.PlayerCapacity}" : DeckCompanion.Text("玩家 ","Players ","プレイヤー ")+room.players+"/"+room.PlayerCapacity+" · "+DeckCompanion.Text("观战 ","Spectators ","観戦 ")+room.spectators;
             if(room.aiPlayers>0)seats+=" · AI "+room.aiPlayers;
             bool limited=SealedPool.Supports(room.format);
-            var permissions=AddText(row.transform,"Permissions",limited ? SealedPool.PackSummary(room.sealedBoosters,room.format)+"　"+seats : diy+AnteRuleSuffix(room.rulesVersion>0 && room.useAnte)+" · "+seats,new Vector2(-100,-20),new Vector2(792,limited ? 40 : 30),15,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
+            var permissions=AddText(row.transform,"Permissions",limited ? SealedPool.PackSummary(room.sealedBoosters,room.format,room.draftSeats)+"　"+seats : diy+AnteRuleSuffix(room.rulesVersion>0 && room.useAnte)+" · "+seats,new Vector2(-100,-20),new Vector2(792,limited ? 40 : 30),15,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
             if(limited) {
                 permissions.horizontalOverflow=HorizontalWrapMode.Wrap;
                 permissions.resizeTextForBestFit=true;
                 permissions.resizeTextMinSize=12;
                 permissions.resizeTextMaxSize=15;
             }
-            string roomState=room.state=="sideboarding"?"局间换备":room.state=="review"?"已结束 · 查看战场":room.inMatch?"对局中":"等待开局";
+            string roomState=room.draftLocked?"轮抓已开始":room.state=="sideboarding"?"局间换备":room.state=="review"?"已结束 · 查看战场":room.inMatch?"对局中":"等待开局";
             var detail=AddText(row.transform,"Detail",room.hostName+" · "+GamePreferences.T(roomState),new Vector2(-100,-53),new Vector2(792,28),14,browserFont,TextAnchor.MiddleLeft,MutedTextColor);detail.supportRichText=false;
             detail.GetComponent<PreferenceText>().Literal=true;
             bool resuming=HasRoomCredential(room);
-            var join=AddButton(row.transform,"Join",resuming?DeckCompanion.Text("返回对局","Rejoin","対戦に戻る"):room.inMatch||room.players>=room.PlayerCapacity?"观战":"加入",new Vector2(420,-16),new Vector2(156,48),browserFont,AccentColor);join.interactable=true;
+            bool locked=room.draftPod && !resuming && (room.draftLocked || room.players>=room.PlayerCapacity);
+            var join=AddButton(row.transform,"Join",locked?"已锁定":resuming?room.draftPod?"返回大厅":DeckCompanion.Text("返回对局","Rejoin","対戦に戻る"):room.inMatch||room.players>=room.PlayerCapacity?"观战":"加入",new Vector2(420,-16),new Vector2(156,48),browserFont,AccentColor);join.interactable=!locked;
             MenuVisualTheme.StyleDeckTool(join,resuming||(!room.inMatch&&room.players<room.PlayerCapacity));
             join.onClick.AddListener(()=>JoinListedRoom(room));
         }
@@ -388,6 +425,7 @@ public sealed partial class OnlineLobbyPanel
         customContentToggle.SetIsOnWithoutNotify(false);
         anteToggle.SetIsOnWithoutNotify(false);
         skipDeckCheckToggle.SetIsOnWithoutNotify(false);
+        publicDecks=null;
         teamDropdown.SetValueWithoutNotify(0);SetPlanarSwitch(false);
         roomBracketDropdown.SetValueWithoutNotify(0);
         roomEventDropdown.SetValueWithoutNotify(0);
@@ -400,6 +438,13 @@ public sealed partial class OnlineLobbyPanel
         if(!ValidatePlayerName())return;
         if(SetupCardFormat == SealedPool.FormatId && !sealedPacks.Complete) { connectionStatusText.text="请选择六个补充包。"; return; }
         if(LimitedDraft.IsDraft(SetupCardFormat) && !draftSetup.Complete) { connectionStatusText.text="请先选好每包的系列。"; return; }
+        if(publicDecks != null && !SaRoomTable.TryDecode(ReadRoomConfig(),out _)) {
+            connectionStatusText.text=DeckCompanion.Text(
+                "变体需 BO1、洗牌、检查牌组并关闭 DIY。魔王需默认生命。",
+                "Use BO1, shuffle, deck checks and no DIY. Archenemy needs default life.",
+                "BO1、シャッフル、デッキ検査、DIYなしが必要。魔王は初期ライフ固定。");
+            return;
+        }
         if(!BrowserPort(out var port))return;
         if(string.IsNullOrWhiteSpace(roomInput.text)){connectionStatusText.text="请输入房间名称。";return;}
         SaveBrowserIdentity();
@@ -412,7 +457,7 @@ public sealed partial class OnlineLobbyPanel
         if(OnlineMatchService.Instance?.IsOnline==true)return;
         if(!ValidatePlayerName())return;
         createChoices.SetActive(false);SaveBrowserIdentity();
-        OnlineMatchService.EnsureInstance().Connect(room.address,(ushort)room.port,nameInput.text,profileInput.text,room.roomId,null,HasRoomCredential(room)?"join":room.inMatch||room.players>=room.PlayerCapacity?"spectate":"join");Refresh();
+        OnlineMatchService.EnsureInstance().Connect(room.address,(ushort)room.port,nameInput.text,profileInput.text,room.roomId,null,room.draftPod||HasRoomCredential(room)?"join":room.inMatch||room.players>=room.PlayerCapacity?"spectate":"join");Refresh();
     }
     private bool HasRoomCredential(OnlineRoomListing room)
         => !string.IsNullOrEmpty(OnlineClientProfileStore.GetReconnectToken(profileInput.text,room.address,(ushort)room.port,room.roomId));

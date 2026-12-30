@@ -15,16 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
-name = "mtg-engine"
-version = "0.1.0"
-source = "git+https://github.com/smallchao/SA-engine?rev=b49fb2d64dd91bc4cef06ae0cfcad0c2cead17a4#b49fb2d64dd91bc4cef06ae0cfcad0c2cead17a4"
-dependencies = [
- "mtg-meter",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "mtg-meter"
 version = "0.1.0"
 source = "git+https://github.com/smallchao/SA-engine?rev=b49fb2d64dd91bc4cef06ae0cfcad0c2cead17a4#b49fb2d64dd91bc4cef06ae0cfcad0c2cead17a4"
@@ -33,7 +23,16 @@ source = "git+https://github.com/smallchao/SA-engine?rev=b49fb2d64dd91bc4cef06ae
 name = "mtgb-sa"
 version = "0.1.0"
 dependencies = [
- "mtg-engine",
+ "mtgb-sa-rules",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "mtgb-sa-rules"
+version = "0.1.0"
+dependencies = [
+ "mtg-meter",
  "serde",
  "serde_json",
 ]

@@ -272,9 +272,9 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
     {
         if(result.matchId!=session?.MatchId)return;
         var player=result.finalView?.forge?.players?.FirstOrDefault(p=>p.seat==1);
-        var surviving=player==null?null:(player.commandCards??Array.Empty<ForgeCardView>())
-            .Concat(player.battlefield??Array.Empty<ForgeCardView>())
-            .Concat((result.finalView.forge.stackItems??Array.Empty<ForgeStackItem>())
+        var surviving=player==null?null:(player.commandCards??Array.Empty<DuelCardView>())
+            .Concat(player.battlefield??Array.Empty<DuelCardView>())
+            .Concat((result.finalView.forge.stackItems??Array.Empty<DuelStackItem>())
                 .Where(item=>item.controllerSeat==1 && item.source!=null).Select(item=>item.source))
             .Select(c=>c.originalName??c.name).ToArray();
         try{
@@ -800,22 +800,32 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
             commanderDivider.anchoredPosition=new Vector2(0,-35);
             commanderDivider.sizeDelta=new Vector2(492,2);
             artwork.rectTransform.sizeDelta=new Vector2(224,310);
-            artwork.rectTransform.anchoredPosition=new Vector2(-128,136);
-            float columnX=sprite!=null?119:0, columnWidth=sprite!=null?246:492;
-            detailTitle.alignment=TextAnchor.LowerLeft;
+            float top=inset.rect.yMax-14;
+            artwork.rectTransform.anchoredPosition=new Vector2(-128,top-155);
+            float columnLeft=sprite!=null?artwork.rectTransform.anchoredPosition.x+artwork.rectTransform.rect.width/2+12:inset.rect.xMin+22;
+            float columnWidth=inset.rect.xMax-16-columnLeft, columnX=columnLeft+columnWidth/2;
+            detailTitle.alignment=TextAnchor.UpperLeft;
             detailTitle.verticalOverflow=VerticalWrapMode.Truncate;
-            float typeHeight=PlaceDetailType(columnX,174,columnWidth,true);
-            detailTitle.rectTransform.sizeDelta=new Vector2(columnWidth,111-typeHeight);
-            detailTitle.rectTransform.anchoredPosition=new Vector2(columnX,180+typeHeight+(111-typeHeight)/2);
+            detailTitle.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,columnWidth);
+            float titleHeight=Mathf.Ceil(detailTitle.preferredHeight);
+            detailTitle.rectTransform.sizeDelta=new Vector2(columnWidth,titleHeight);
+            detailTitle.rectTransform.anchoredPosition=new Vector2(columnX,top-titleHeight/2);
+            float typeTop=top-titleHeight-6;
+            float typeHeight=PlaceDetailType(columnX,typeTop,columnWidth);
             string[] sections=(row?.detail??"").Split(new[]{"\n\n"},2,StringSplitOptions.None);
             summaryCaption.text=row?.disabled==true?"解锁条件":"卡组主题";
-            summaryCaption.rectTransform.anchoredPosition=new Vector2(columnX,152);
-            summaryCaption.rectTransform.sizeDelta=new Vector2(columnWidth,32);
+            float captionTop=typeTop-typeHeight-10;
+            summaryCaption.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,columnWidth);
+            float captionHeight=Mathf.Ceil(summaryCaption.preferredHeight);
+            summaryCaption.rectTransform.sizeDelta=new Vector2(columnWidth,captionHeight);
+            summaryCaption.rectTransform.anchoredPosition=new Vector2(columnX,captionTop-captionHeight/2);
             var summaryRect=(RectTransform)commanderScroll.transform;
-            summaryRect.anchoredPosition=new Vector2(columnX,54);
-            summaryRect.sizeDelta=new Vector2(columnWidth,158);
+            float summaryTop=captionTop-captionHeight-4;
+            float summaryHeight=Mathf.Max(1,summaryTop-(commanderDivider.anchoredPosition.y+10));
+            summaryRect.anchoredPosition=new Vector2(columnX,summaryTop-summaryHeight/2);
+            summaryRect.sizeDelta=new Vector2(columnWidth,summaryHeight);
             commanderNotes.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,columnWidth-22);
-            Fit(commanderNotes,sections[0],158);
+            Fit(commanderNotes,sections[0],Mathf.CeilToInt(summaryHeight));
             commanderScroll.StopMovement();
             commanderScroll.verticalNormalizedPosition=1;
             string rules=sections.Length==2?sections[1]:"";
@@ -891,14 +901,14 @@ internal sealed partial class RogueCampaignPanel : MonoBehaviour
         detailScroll.verticalNormalizedPosition=1;
     }
 
-    private float PlaceDetailType(float x,float edge,float width,bool fromBottom=false)
+    private float PlaceDetailType(float x,float edge,float width)
     {
         if(!detailType.gameObject.activeSelf)return 0;
         var rect=detailType.rectTransform;
         rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,width);
         float height=Mathf.Clamp(Mathf.Ceil(detailType.preferredHeight),24,72);
         rect.sizeDelta=new Vector2(width,height);
-        rect.anchoredPosition=new Vector2(x,edge+(fromBottom?height:-height)/2);
+        rect.anchoredPosition=new Vector2(x,edge-height/2);
         return height;
     }
 

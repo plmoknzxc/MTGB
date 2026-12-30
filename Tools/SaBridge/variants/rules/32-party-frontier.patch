@@ -1,0 +1,45 @@
+--- a/src/casting/actions.rs
++++ b/src/casting/actions.rs
+@@ -930,6 +930,9 @@
+             _ => None,
+         }));
+         out.extend(self.form_activations(source));
++        if self.frontier_board(source) {
++            if let Some(slot)=out.get_mut(4).and_then(|a|a.ability.slots.first_mut()) {slot.max=self.bounty(4) as u32;}
++        }
+         out
+     }
+ 
+@@ -973,6 +976,14 @@
+     /// `f` 返回 true 就不再往下试（只问「有没有一种行」的：找到就停，不把几千种挑法全校验一遍）。
+     fn each_activation_try(&self, player: PlayerId, source: ObjectId, index: usize, act: &Activated, mut f: impl FnMut(Choices, Result<Activated, EngineError>) -> bool) {
+         // 先宣告（crate::casting::announce）：每组宣告值在写好它的局面上各列一遍
++        // An empty target list is always admissible for the saloon. List
++        // the action once and validate each interactive subset on submission.
++        if self.frontier_board(source) && index==4 {
++            let c=Choices { targets:vec![vec![]], ..Choices::default() };
++            let r=self.check_activate(player,source,index,&c);
++            f(c,r);
++            return;
++        }
+         let kinds = self.activation_announce(act);
+         let sets = if kinds.is_empty() { vec![vec![]] } else { self.announce_sets(player, source, &kinds, &Choices::default()) };
+         for set in sets {
+@@ -1076,6 +1087,9 @@
+ 
+     pub(crate) fn check_activate(&self, player: PlayerId, source: ObjectId, index: usize, choices: &Choices) -> Result<Activated, EngineError> {
+         let act = self.activated_of(source).into_iter().nth(index).ok_or_else(|| err("没有这条异能"))?;
++        if self.frontier_board(source) && !self.frontier_allowed(player,index) {
++            return Err(err("当前不能抢劫或移去赏金"));
++        }
+         // 先宣告（crate::casting::announce）：宣告值写进局面后再算费用、目标数
+         let kinds = self.activation_announce(&act);
+         self.announce_ok(player, &kinds, &choices.announced, choices)?;
+@@ -1258,6 +1272,7 @@
+             ctx: TriggerCtx { serial, more: Some(Box::new(crate::state::CtxMore { ability_index: Some(index), announced, modes: choices.modes.clone(), ..Default::default() })), ..TriggerCtx::default() },
+             optional: false,
+         });
++        if self.frontier_board(source) { self.rob_location(player,index); }
+         if act.ability.modes.is_some() {
+             self.flow3_note_modes(source, &choices.modes);
+         }

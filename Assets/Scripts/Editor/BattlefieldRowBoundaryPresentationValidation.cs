@@ -14,14 +14,14 @@ public static class BattlefieldRowBoundaryPresentationValidation
     public const string Output=".tools/battlefield-row-boundary-1005";
     static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
     static IEnumerator Frame(){Canvas.ForceUpdateCanvases();yield return new WaitForSecondsRealtime(.15f);yield return new WaitForEndOfFrame();}
-    public static void Run(){Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("RowValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));}
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    public static void Run(){Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("RowValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));}
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var test=Validate(ui);string locale=GamePreferences.Language;
         try{while(true){object next;try{if(!test.MoveNext())break;next=test.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt","PASS: zh/en/ja six dense regions, complete card/quantity/shield bounds at start/end/intermediate scroll positions; hidden fragments reject rays; every representative reachable and raycastable; 575 engine IDs per side retained; repeated snapshots retain scroll; normal layout restores visibility. Static scene layout captured separately. Display adapters only.");}
         finally{GamePreferences.SetLanguage(locale);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             GamePreferences.SetLanguage(locale);while(!GamePreferences.Ready)yield return null;
@@ -29,14 +29,14 @@ public static class BattlefieldRowBoundaryPresentationValidation
             var stack=packet.stackItems;var stackText=packet.stack;int stackCount=packet.stackCount;
             // The stack itself occupies the right edge. Test dense-card input
             // with it absent; restore it for the combined display screenshots.
-            packet.stackItems=Array.Empty<ForgeStackItem>();packet.stack=Array.Empty<string>();packet.stackCount=0;
+            packet.stackItems=Array.Empty<DuelStackItem>();packet.stack=Array.Empty<string>();packet.stackCount=0;
             ui.Present(packet,1,true,_=>{},null,"");yield return new WaitForSecondsRealtime(1);
             var canvas=GameObject.Find("Canvas").transform;
             // Keep the user's physical mouse from opening a different card's
             // inspector during the independent scroll/raycast probes.
-            var pointers=canvas.GetComponentsInChildren<ForgeBattlefieldCardPointer>().Where(p=>p.enabled).ToArray();
+            var pointers=canvas.GetComponentsInChildren<BattlefieldCardPointer>().Where(p=>p.enabled).ToArray();
             foreach(var pointer in pointers){pointer.ResetHover();pointer.enabled=false;}
-            var revision=typeof(ForgeBattlefieldController).GetField("inspectHoverRevision",BindingFlags.Instance|BindingFlags.NonPublic);revision.SetValue(ui,(int)revision.GetValue(ui)+1);canvas.Find("InspectPanel").gameObject.SetActive(false);
+            var revision=typeof(BattlefieldController).GetField("inspectHoverRevision",BindingFlags.Instance|BindingFlags.NonPublic);revision.SetValue(ui,(int)revision.GetValue(ui)+1);canvas.Find("InspectPanel").gameObject.SetActive(false);
             var scrolls=canvas.GetComponentsInChildren<ScrollRect>().Where(s=>s.name.StartsWith("Dense_")).ToArray();Check(scrolls.Length==6,"six regions");
             foreach(var scroll in scrolls) {
                 foreach(float position in new[]{1f,.77f,.41f,0f}) {
@@ -58,7 +58,7 @@ public static class BattlefieldRowBoundaryPresentationValidation
                     scroll.verticalNormalizedPosition=1-Mathf.Clamp01((-card.anchoredPosition.y-scroll.viewport.rect.height*.5f)/travel);yield return Frame();
                     Check(card.GetComponent<CanvasGroup>().alpha==1,"unreachable representative "+card.name+" in "+scroll.name+" norm="+scroll.verticalNormalizedPosition+" pos="+card.anchoredPosition+" viewport="+scroll.viewport.rect);
                     var eventData=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,card.TransformPoint(card.rect.center))};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(eventData,hits);
-                    Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<ForgeBattlefieldCardPointer>()?.transform==card,"blocked representative "+card.name+" by "+(hits.Count>0?hits[0].gameObject.name:"no hit"));
+                    Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<BattlefieldCardPointer>()?.transform==card,"blocked representative "+card.name+" by "+(hits.Count>0?hits[0].gameObject.name:"no hit"));
                 }
             }
             foreach(var scroll in scrolls)scroll.verticalNormalizedPosition=.41f;
@@ -70,13 +70,13 @@ public static class BattlefieldRowBoundaryPresentationValidation
             yield return Frame();yield return Capture(ui,Output+"/"+locale+"-start.png");
             foreach(var pointer in pointers)if(pointer!=null)pointer.enabled=true;
             DuelLayoutPresentationValidation.Preview(false);yield return Frame();Check(scrolls.All(s=>!s.gameObject.activeSelf),"normal viewport cleanup");
-            foreach(var pointer in canvas.GetComponentsInChildren<ForgeBattlefieldCardPointer>())if(pointer.transform.parent.name=="ForgePermanents")Check(pointer.GetComponent<CanvasGroup>().alpha>0&&pointer.GetComponent<CanvasGroup>().blocksRaycasts,"normal card retained culled state");
+            foreach(var pointer in canvas.GetComponentsInChildren<BattlefieldCardPointer>())if(pointer.transform.parent.name=="DuelPermanents")Check(pointer.GetComponent<CanvasGroup>().alpha>0&&pointer.GetComponent<CanvasGroup>().blocksRaycasts,"normal card retained culled state");
         }
     }
-    static IEnumerator Capture(ForgeBattlefieldController ui,string path)
+    static IEnumerator Capture(BattlefieldController ui,string path)
     {
-        var pointers=UnityEngine.Object.FindObjectsByType<ForgeBattlefieldCardPointer>(FindObjectsSortMode.None).Where(p=>p.enabled).ToArray();foreach(var pointer in pointers)pointer.enabled=false;
-        var field=typeof(ForgeBattlefieldController).GetField("inspectHoverRevision",BindingFlags.Instance|BindingFlags.NonPublic);field.SetValue(ui,(int)field.GetValue(ui)+1);GameObject.Find("Canvas").transform.Find("InspectPanel").gameObject.SetActive(false);
+        var pointers=UnityEngine.Object.FindObjectsByType<BattlefieldCardPointer>(FindObjectsSortMode.None).Where(p=>p.enabled).ToArray();foreach(var pointer in pointers)pointer.enabled=false;
+        var field=typeof(BattlefieldController).GetField("inspectHoverRevision",BindingFlags.Instance|BindingFlags.NonPublic);field.SetValue(ui,(int)field.GetValue(ui)+1);GameObject.Find("Canvas").transform.Find("InspectPanel").gameObject.SetActive(false);
         ScreenCapture.CaptureScreenshot(path);yield return new WaitForEndOfFrame();yield return null;foreach(var pointer in pointers)pointer.enabled=true;
     }
 }

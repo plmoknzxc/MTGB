@@ -16,7 +16,7 @@ public static class XSpellPresentationValidation
     static bool running;
     static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.6f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
-    public static void Run(){if(running)return;Check(Application.isPlaying,"Requires Play Mode");running=true;Directory.CreateDirectory(Output);var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("XSpellReview").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));}
+    public static void Run(){if(running)return;Check(Application.isPlaying,"Requires Play Mode");running=true;Directory.CreateDirectory(Output);var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("XSpellReview").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));}
     public static void RunPrintedPolish()
     {
         if(running)return;
@@ -24,7 +24,7 @@ public static class XSpellPresentationValidation
         selectedPaths=new[]{".tools/x-stack-insert-1005/native/increase-stack.json",".tools/x-stack-insert-1005/native/xx-increase-stack.json",".tools/x-stack-comparison-1005/wrath-x3.json"};
         Run();
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         string locale=GamePreferences.Language;
         // Isolate replay events from the physical pointer moving over other cards.
@@ -33,7 +33,7 @@ public static class XSpellPresentationValidation
         try {while(true){object next;try{if(!it.MoveNext())break;next=it.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt",selectedPaths!=null?"PASS: printed X polish only; Song, double-X Ballista and Wrath; zh/en/ja/return-zh stack, hover, read-only list; Only lower rules repainted; printed X/XX mana untouched, no cost controls, rules top below complete type bar; full localized rules retained and scroll reaches bottom. Existing native evidence reused; no new engine/network checks.":"PASS: current native X cost snapshots (normal/reduce/increase, double-X reduce/increase/zero, counterspell tax) plus historical Omen/Wrath/Stomp/Soul Tether; zh/en/ja main cases, zh double-X/tax/non-X; stack/hover/read-only crowded list; preserved printed face and rules pixels, blue X note and separate numeric casting-cost sprites; localized secondary faces, one cost control, no overlay on battlefield hover. Crowded copies are layout adapters; native resolution verified separately, no network proof.");}
         finally{running=false;selectedPaths=null;Output=".tools/x-stack-insert-1005/ui-final";GamePreferences.SetLanguage(locale);for(int i=0;i<modules.Length;i++)if(modules[i]!=null)modules[i].enabled=states[i];}
     }
-    static void Face(Transform parent,ForgeStackItem entry,string locale)
+    static void Face(Transform parent,DuelStackItem entry,string locale)
     {
         bool printed=entry.source.stateName is not ("Secondary" or "PreparedSpell")&&(entry.chosenModes?.Length??0)==0&&(entry.castingChoices?.Length??0)==0;
         var face=parent.Find(printed?"ResolvedManaCost":entry.source.stateName is "Secondary" or "PreparedSpell"?"PreparedSpellFace":"ChosenSpellFace");Check(face!=null&&face.gameObject.activeSelf,"Missing face "+entry.source.name);
@@ -82,37 +82,37 @@ public static class XSpellPresentationValidation
             Check(locale=="en-US"||!face.Find("Type").GetComponent<Text>().text.Contains("Sorcery"),"English secondary type");
         }
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         var flags=BindingFlags.NonPublic|BindingFlags.Instance;
         foreach(string path in selectedPaths??new[]{".tools/x-stack-comparison-1005/omen-x4.json",".tools/x-stack-comparison-1005/wrath-x3.json",".tools/x-stack-unified-1005/cast-adventure-stack.json",".tools/x-stack-unified-1005/prepare-stack.json"}.Concat(Directory.GetFiles(".tools/x-stack-insert-1005/native","*-stack.json")).ToArray()) {
-            var v=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));var entry=v.stackItems.First(e=>e.kind=="spell");
+            var v=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));var entry=v.stackItems.First(e=>e.kind=="spell");
             ui.Present(null,v.seat,false,null,null,"");
             foreach(string locale in selectedPaths==null&&(path.Contains("xx-")||path.Contains("counter-tax")||!entry.hasXValue)?new[]{"zh-CN"}:new[]{"zh-CN","en-US","ja-JP","zh-CN"}) {
                 GamePreferences.SetLanguage(locale);float until=Time.realtimeSinceStartup+15;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;Check(GamePreferences.Ready,"Locale not ready");
                 ui.Present(v,v.seat,false,null,null,"");yield return Frame();var stack=GameObject.Find("StackCard_0");Face(stack.transform,entry,locale);
                 ScreenCapture.CaptureScreenshot(Output+"/"+locale+"-"+entry.source.name.Replace(' ','-')+(entry.hasXValue?"-X"+entry.xValue:"")+"-"+Path.GetFileNameWithoutExtension(path)+".png");yield return new WaitForEndOfFrame();
                 if(selectedPaths!=null)CaptureCard(stack.GetComponent<RectTransform>(),Output+"/"+locale+"-"+entry.source.name.Replace(' ','-')+"-card.png");
-                stack.GetComponent<ForgeBattlefieldCardPointer>().ResetHover();ExecuteEvents.Execute(stack,new PointerEventData(EventSystem.current),ExecuteEvents.pointerEnterHandler);yield return Frame();
+                stack.GetComponent<BattlefieldCardPointer>().ResetHover();ExecuteEvents.Execute(stack,new PointerEventData(EventSystem.current),ExecuteEvents.pointerEnterHandler);yield return Frame();
                 var inspect=GameObject.Find("InspectPanel");Face(inspect.transform.Find("Art"),entry,locale);
                 if(entry.source.name=="Exude Toxin")Check(inspect.transform.Find("Name").GetComponent<Text>().text==GamePreferences.CardFaceName(entry.source.name),"Hover source creature name");
                 ExecuteEvents.Execute(stack,new PointerEventData(EventSystem.current),ExecuteEvents.pointerExitHandler);yield return Frame();
                 if(entry.source.stateName is not ("Secondary" or "PreparedSpell")) {
                     var land=v.players.First().battlefield.FirstOrDefault(c=>c.land);
                     if(land!=null) {
-                        typeof(ForgeBattlefieldController).GetMethod("InspectIntegrated",flags).Invoke(ui,new object[]{land});yield return Frame();
+                        typeof(BattlefieldController).GetMethod("InspectIntegrated",flags).Invoke(ui,new object[]{land});yield return Frame();
                         Check(inspect.transform.Find("Art/ResolvedManaCost")?.gameObject.activeSelf!=true,"X cost leaked into battlefield hover");
                         inspect.SetActive(false);
                     }
                 }
             }
             // Copies are explicitly layout-only; native fees/results are checked separately.
-            var crowded=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(v));crowded.stackItems=Enumerable.Range(0,3).Select(i=>{var e=JsonUtility.FromJson<ForgeStackItem>(JsonUtility.ToJson(entry));e.id+=i*10000;return e;}).ToArray();
+            var crowded=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(v));crowded.stackItems=Enumerable.Range(0,3).Select(i=>{var e=JsonUtility.FromJson<DuelStackItem>(JsonUtility.ToJson(entry));e.id+=i*10000;return e;}).ToArray();
             ui.Present(crowded,v.seat,false,null,null,"");yield return Frame();
             GameObject.Find("ViewStack").GetComponent<Button>().onClick.Invoke();yield return Frame();
             var list=GameObject.Find("StackList");Check(list!=null,"Missing list");
             foreach(var e in crowded.stackItems){var tile=list.GetComponentsInChildren<Transform>().First(t=>t.name=="Entry_"+e.id).Find("Card");Face(tile,e,"zh-CN");Check(tile.GetComponent<Button>().onClick.GetPersistentEventCount()==0&&!tile.GetComponent<Button>().interactable,"Browse selectable");}
-            typeof(ForgeBattlefieldController).GetMethod("CloseStackList",flags).Invoke(ui,null);yield return Frame();
+            typeof(BattlefieldController).GetMethod("CloseStackList",flags).Invoke(ui,null);yield return Frame();
         }
     }
     static void CaptureCard(RectTransform card,string path)

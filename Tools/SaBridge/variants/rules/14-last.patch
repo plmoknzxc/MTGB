@@ -1,0 +1,12 @@
+--- a/src/sba.rs
++++ b/src/sba.rs
+@@ -44,6 +44,9 @@
+             .map(|p| p.id)
+             .collect();
+ 
++        // CR 704.5b only looks back to the previous check, including a
++        // check at which losing this way was prevented.
++        for p in &mut self.players { p.drew_from_empty = false; }
+         let mut to_graveyard: Vec<ObjectId> = Vec::new(); // 704.5f 防御力 0、704.5m 灵气
+         let mut to_destroy: Vec<ObjectId> = Vec::new(); // 704.5g 致命伤害、704.5h 死触
+         let mut unattach: Vec<ObjectId> = Vec::new(); // 704.5n 装备不合法

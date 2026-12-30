@@ -12,14 +12,14 @@ public static class PermissionLifecyclePresentationValidation
     public static void Run()
     {
         if(!Application.isPlaying)throw new Exception("Play mode required");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("PermissionValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("PermissionValidation").AddComponent<BattlefieldController>();
         bool previous=ui.enabled;ui.enabled=false;string language=GamePreferences.Language;
         var modules=UnityEngine.Object.FindObjectsByType<UnityEngine.EventSystems.BaseInputModule>(FindObjectsSortMode.None);
         var enabled=modules.Select(m=>m.enabled).ToArray();foreach(var m in modules)m.enabled=false;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");File.WriteAllText(Output+"/steps.log","");
         void Check(bool condition,string message){if(!condition)throw new Exception(message);}
         void Pass(string message)=>File.AppendAllText(Output+"/steps.log",message+" PASS\n");
-        ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/permission-lifecycle-1007/inputs/"+name+".json"));
+        DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/permission-lifecycle-1007/inputs/"+name+".json"));
         IEnumerator Frame(){yield return new WaitForSecondsRealtime(.5f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
         void Click(GameObject root) {
             Check(root!=null,"Missing click root");var rect=(RectTransform)root.transform;
@@ -37,12 +37,12 @@ public static class PermissionLifecyclePresentationValidation
                 ui.Present(own,1,true,i=>sent=i,null,"");yield return Frame();
                 var tile=GameObject.Find("Card_"+card.id);Check(tile!=null,"Known exile is absent from casting shelf");
                 var image=tile.transform.Find("Visual/Border/Face").GetComponent<UnityEngine.UI.Image>();
-                var catalog=(Dictionary<string,CardDefinition>)typeof(ForgeBattlefieldController).GetField("catalog",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(ui);
+                var catalog=(Dictionary<string,CardDefinition>)typeof(BattlefieldController).GetField("catalog",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(ui);
                 Check(catalog.TryGetValue(card.knownFacePrintingKey,out var definition),"Known print absent from catalog");
                 Check(CardImageLibrary.TryLoadFullCard(definition,out var expected)&&image.sprite==expected,"Known exile shows wrong localized face");
                 Check(card.faceDown&&card.name=="Face-down card","UI mutated actual zone card");
                 UnityEngine.EventSystems.ExecuteEvents.Execute(tile,new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current),UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);yield return Frame();
-                var casting=((ForgeCardView[])typeof(ForgeBattlefieldController).GetMethod("AvailableExileCards",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(ui,null)).Single(c=>c.id==card.id);
+                var casting=((DuelCardView[])typeof(BattlefieldController).GetMethod("AvailableExileCards",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(ui,null)).Single(c=>c.id==card.id);
                 Check(casting.name=="Air Elemental"&&casting.power==4&&casting.toughness==4,"Known casting preview uses facedown 2/2");
                 Check(image.sprite==expected&&tile.transform.Find("Visual").localScale.x>1.2f,"Known hand hover loses art or lift");
                 Pass(lang+" private localized casting artwork and hover; preview original stats; native zone object unchanged");

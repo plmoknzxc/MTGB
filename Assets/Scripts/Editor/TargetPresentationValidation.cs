@@ -10,22 +10,22 @@ public static class TargetPresentationValidation
 {
     public static void Run()
     {
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         ui.StartCoroutine(Check(ui));
     }
-    private static IEnumerator Check(ForgeBattlefieldController ui)
+    private static IEnumerator Check(BattlefieldController ui)
     {
         const string folder="Tools/Validation/Reports/TargetPresentation";
         Directory.CreateDirectory(folder);File.WriteAllText(folder+"/result.txt","RUNNING");
         var catalog=CardDatabaseRepository.LoadAll();
-        ForgeCardView Card(string name,int id)=>new ForgeCardView{id=id,name=name,printingKey=catalog.First(c=>c.cardName==name && !c.forgeAmbiguous).PrintingKey,creature=name=="Hill Giant",power=3,toughness=3};
+        DuelCardView Card(string name,int id)=>new DuelCardView{id=id,name=name,printingKey=catalog.First(c=>c.cardName==name && !c.printingAmbiguous).PrintingKey,creature=name=="Hill Giant",power=3,toughness=3};
         var bolt=Card("Lightning Bolt",1);var creature=Card("Hill Giant",2);int calls=0;
-        var state=new ForgeSeatView{seat=1,awaitingInput=true,turn=3,turnSeat=1,phase="MAIN1",request=new ForgeRequest{requestId=810,seat=1,kind="InputPassPriority",options=new[]{new ForgeOption{id="card:1",label="Lightning Bolt"}}},players=new[]{
-            new ForgePlayerView{seat=1,life=20,hand=new[]{bolt},battlefield=Array.Empty<ForgeCardView>()},
-            new ForgePlayerView{seat=2,life=20,targetId=22,hand=Array.Empty<ForgeCardView>(),battlefield=new[]{creature}}}};
+        var state=new DuelSeatView{seat=1,awaitingInput=true,turn=3,turnSeat=1,phase="MAIN1",request=new DuelRequest{requestId=810,seat=1,kind="InputPassPriority",options=new[]{new DuelOption{id="card:1",label="Lightning Bolt"}}},players=new[]{
+            new DuelPlayerView{seat=1,life=20,hand=new[]{bolt},battlefield=Array.Empty<DuelCardView>()},
+            new DuelPlayerView{seat=2,life=20,targetId=22,hand=Array.Empty<DuelCardView>(),battlefield=new[]{creature}}}};
         ui.Present(state,1,true,_=>calls++,null,"目标呈现测试");ui.Choose(0,810);
-        state.players[0].hand=Array.Empty<ForgeCardView>();
-        state.request=new ForgeRequest{requestId=811,seat=1,kind="InputSelectTargets",options=new[]{new ForgeOption{id="card:2",label="Hill Giant"},new ForgeOption{id="player:22",label="Player 2"},new ForgeOption{id="cancel",label="Cancel"}}};
+        state.players[0].hand=Array.Empty<DuelCardView>();
+        state.request=new DuelRequest{requestId=811,seat=1,kind="InputSelectTargets",options=new[]{new DuelOption{id="card:2",label="Hill Giant"},new DuelOption{id="player:22",label="Player 2"},new DuelOption{id="cancel",label="Cancel"}}};
         ui.Present(state,1,true,_=>calls++,null,"目标呈现测试");
         yield return new WaitForSecondsRealtime(.5f);
         CardImageLibrary.TryLoadFullCard(catalog.First(c=>c.PrintingKey==bolt.printingKey),out var expectedArt);
@@ -35,7 +35,7 @@ public static class TargetPresentationValidation
         var target=GameObject.Find("Card_2").transform;
         Vector2 point=RectTransformUtility.WorldToScreenPoint(null,target.position);
         ui.UpdateTargetingAt(point);Canvas.ForceUpdateCanvases();
-        var arrow=GameObject.Find("TargetArrow").GetComponent<ForgeTargetArrow>();
+        var arrow=GameObject.Find("TargetArrow").GetComponent<DuelTargetArrow>();
         yield return new WaitForEndOfFrame();
         ScreenCapture.CaptureScreenshot(folder+"/creature-target.png");
         yield return new WaitForSecondsRealtime(.2f);

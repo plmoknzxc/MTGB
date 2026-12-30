@@ -8,7 +8,7 @@ internal sealed class SealedEditionPicker : MonoBehaviour
     private const int PageSize = 8;
     private static readonly Lazy<SetBrowserPanel.Entry[]> Editions = new(() => {
         var catalog = SetBrowserPanel.Entries.ToDictionary(e => e.code, StringComparer.OrdinalIgnoreCase);
-        return SealedPool.Editions.Select(e => {
+        return SealedPool.DraftEditions.Select(e => {
             catalog.TryGetValue(e.code, out var info);
             return new SetBrowserPanel.Entry { code=e.code, name=e.file, zh=e.name, ja=info?.ja, date=info?.date };
         }).OrderByDescending(e => e.date, StringComparer.Ordinal).ThenBy(e => e.code, StringComparer.Ordinal).ToArray();
@@ -36,7 +36,7 @@ internal sealed class SealedEditionPicker : MonoBehaviour
         var canvas = ReplayWidgets.Canvas("SealedEditionPicker", 20000);
         canvas.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
         var picker = canvas.gameObject.AddComponent<SealedEditionPicker>();
-        picker.available = allowed == null ? Editions.Value : Editions.Value.Where(e => allowed(e.code)).ToArray();
+        picker.available = Editions.Value.Where(e => allowed?.Invoke(e.code) ?? !SealedPool.IsConspiracy(e.code)).ToArray();
         picker.owner = owner;
         picker.selected = selected;
         picker.choose = choose;

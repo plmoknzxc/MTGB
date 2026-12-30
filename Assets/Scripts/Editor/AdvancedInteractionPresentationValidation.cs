@@ -6,24 +6,24 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Replays authenticated snapshots from the real Forge acceptance tests through the actual UI.
+// Replays authenticated snapshots from the real engine acceptance tests through the actual UI.
 public static class AdvancedInteractionPresentationValidation
 {
     const string Output=".tools/advanced-interactions";
     static void Check(bool condition,string message){if(!condition)throw new Exception(message);}
-    static ForgeSeatView Read(string relative)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/"+relative+".json"));
+    static DuelSeatView Read(string relative)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/"+relative+".json"));
     public static void Run()
     {
         Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode first.");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("AdvancedPresentationValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("AdvancedPresentationValidation").AddComponent<BattlefieldController>();
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/presentation-result.txt","RUNNING");
         ui.StartCoroutine(Validate(ui));
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         int submitted=-1,calls=0;
-        Action<ForgeSeatView> show=v=>ui.Present(v,v.seat,true,i=>{submitted=i;calls++;},null,"");
+        Action<DuelSeatView> show=v=>ui.Present(v,v.seat,true,i=>{submitted=i;calls++;},null,"");
         var damage=Read("AdvancedInteractions/damage-assign");show(damage);
         yield return new WaitForSecondsRealtime(.5f);
         var panel=GameObject.Find("DamageAllocation");Check(panel!=null,"Allocation UI missing.");
@@ -37,7 +37,7 @@ public static class AdvancedInteractionPresentationValidation
         Check(GameObject.Find("DamageAllocation")==panel&&recipient!=null,"Allocation redraw replaced the current controls.");
 
         var blocking=Read("AdvancedInteractions/damage-blocking");show(blocking);yield return new WaitForSecondsRealtime(.4f);
-        Check(GameObject.Find("ForgeChoices")==null,"Generic choice panel covers blocking.");
+        Check(GameObject.Find("DuelChoices")==null,"Generic choice panel covers blocking.");
         var block=blocking.request.options.First(o=>o.id.StartsWith("block:")&&!o.selected);
         GameObject.Find("Card_"+block.defenderId).GetComponent<Button>().onClick.Invoke();yield return null;
         Check(GameObject.Find("BlockHint")!=null,"Blocker selection lacks destination hint.");

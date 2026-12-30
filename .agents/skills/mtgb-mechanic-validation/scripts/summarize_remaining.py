@@ -1,4 +1,4 @@
-"""Summarize bounded planning work; never run games or change validation PASS states."""
+"""Inspect current SA registrations. Use --historical for the archived work plan only."""
 import argparse
 import collections
 import csv
@@ -6,6 +6,9 @@ import datetime
 import hashlib
 import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 
 SKILL = Path(__file__).resolve().parents[1]
 DEFAULT_ROOT = SKILL.parents[2]
@@ -140,9 +143,14 @@ def load_concrete_work(root, plan, execution):
     exclusion_ref = work.get('schedulingPolicy', {}).get('outsideGoalReference')
     if exclusion_ref:
         exclusion_path = root / exclusion_ref['path']
-        if hashlib.sha256(exclusion_path.read_bytes()).hexdigest() != exclusion_ref['sha256']:
+        # This tracked JSON may be checked out with CRLF on Windows.
+        # Only normalize explicitly marked planning references, never evidence files.
+        raw = exclusion_path.read_bytes()
+        if exclusion_ref.get('lineEndings') == 'LF':
+            raw = raw.replace(b'\r\n', b'\n')
+        if hashlib.sha256(raw).hexdigest() != exclusion_ref['sha256']:
             raise ValueError('Current goal exclusion registry changed')
-        exclusions = read_json(exclusion_path)
+        exclusions = json.loads(raw.decode('utf-8-sig'))
         groups = exclusions.get('excludedGroups', [])
         group_ids = [x['id'] for x in groups]
         if (exclusions.get('status') != 'EXCLUDED_FROM_CURRENT_GOAL_BY_USER_NOT_VERIFIED'
@@ -164,7 +172,7 @@ def verified_progress(root, manifest, plan):
             raise ValueError('Progress baseline changed: ' + proof['path'])
     old_jobs = {j['id'] for j in read_json(root / ledger['baselineEngine'])['jobs']}
     old_ui = {j['id'] for j in read_json(root / ledger['baselineUnity'])['jobs']}
-    ui_job_map = {j['id']: j for j in read_json(root / 'Tools/ForgeBridge/PresentationFamilies.json')['uiJobs']}
+    ui_job_map = {j['id']: j for j in read_json(root / 'Tools/Validation/Fixtures/ArchivedMechanismPlan.json')['uiJobs']}
     ui_jobs = set(ui_job_map)
     case_map = {(j['id'], c['arg']): c for j in manifest['jobs'] for c in j['cases'] if 'arg' in c}
     seen = set()
@@ -342,8 +350,8 @@ def summarize(root):
     coverage = read_json(report / 'coverage.json')
     families = read_json(report / 'families.json')
     contract = read_json(report / 'interaction-contract.json')
-    config = read_json(root / 'Tools/ForgeBridge/PresentationFamilies.json')
-    manifest = read_json(root / 'Tools/ForgeBridge/MechanicCoverage.json')
+    manifest = read_json(root / 'Tools/Validation/Fixtures/ArchivedMechanismPlan.json')
+    config = manifest
     plan = load_plan()
     execution = validate_execution_plan(read_json(SKILL / 'references/execution-plan.json'), plan)
     progress = verified_progress(root, manifest, plan)
@@ -603,19 +611,47 @@ def markdown(payload):
     return '\n'.join(lines)
 
 
+def current_summary(root):
+    # Keep the last real run and its status intact, even when the inventory fails.
+    script = root / 'Tools/SaBridge/MechanicCoverage.py'
+    with tempfile.TemporaryDirectory(prefix='mtgb-inventory-') as folder:
+        subprocess.run([sys.executable, '-B', '-X', 'utf8', str(script), '--output', folder],
+                       cwd=root, check=True, stdout=subprocess.DEVNULL)
+        plan = read_json(Path(folder) / 'coverage.json')
+    if plan['result'] != 'inventory':
+        raise ValueError('Expected a fresh SA inventory')
+    return {
+        'migration': read_json(SKILL / 'references/sa-status.json'),
+        'inventory': {key: plan[key] for key in (
+            'protocol', 'engine', 'sha256', 'printings', 'ordinary', 'names',
+            'profiles', 'groups', 'modes', 'suites', 'result')},
+        'note': '仅盘点已登记的印刷、牌名、配置和专项。本次未运行对局或 Unity，无法从数量推算剩余缺陷。',
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
     parser.add_argument('--output-dir', type=Path, help='Write all generated artifacts here for isolated checks')
-    parser.add_argument('--check', action='store_true', help='Validate and print summary without writing')
+    parser.add_argument('--check', action='store_true', help='Print only, even with --output-dir')
+    parser.add_argument('--historical', action='store_true', help='Reconstruct the archived pre-SA plan')
     args = parser.parse_args()
+    if not args.historical:
+        summary = current_summary(args.root.resolve())
+        body = json.dumps(summary, ensure_ascii=False, indent=2)
+        if args.output_dir and not args.check:
+            args.output_dir.mkdir(parents=True, exist_ok=True)
+            (args.output_dir / 'sa-inventory.json').write_text(body + '\n', encoding='utf-8')
+        print(body)
+        return 0
     payload, entries = summarize(args.root.resolve())
-    if not args.check:
-        destination = args.output_dir or args.root / REPORT_PATH
+    print('历史机制报告，仅用于核对旧批次。当前覆盖请运行 Tools/SaBridge/MechanicCoverage.py。')
+    if args.output_dir and not args.check:
+        destination = args.output_dir
         destination.mkdir(parents=True, exist_ok=True)
         (destination / 'remaining-plan.json').write_text(
             json.dumps(payload, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-        doc = destination / 'MechanicValidationRemaining.zh-CN.md' if args.output_dir else args.root / 'Docs/MechanicValidationRemaining.zh-CN.md'
+        doc = destination / 'MechanicValidationRemaining.zh-CN.md'
         doc.write_text(markdown(payload), encoding='utf-8')
         with (destination / 'remaining-inventory.csv').open('w', encoding='utf-8-sig', newline='') as stream:
             writer = csv.writer(stream)

@@ -1,3 +1,5 @@
+> 历史记录。下文的旧引擎夹具和驱动已退役。原脚本的 Git 修订和展示证据摘要见 `Tools/Validation/Fixtures/ArchivedDemos.json`。
+
 # 复制场景堆叠：隐藏效果正文，保留施放信息
 
 ## 旧数据与悬停详情修正

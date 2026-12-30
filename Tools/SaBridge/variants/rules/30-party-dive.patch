@@ -1,0 +1,20 @@
+--- a/src/combat/mod.rs
++++ b/src/combat/mod.rs
+@@ -325,6 +325,7 @@
+     }
+ 
+     pub fn can_block(&self, blocker: ObjectId, attacker: ObjectId) -> bool {
++        if self.diving(attacker) { return false; }
+         let a = self.chars(attacker);
+         let b = self.chars(blocker);
+         if a.has(&Keyword::Flying) && !b.has(&Keyword::Flying) && !b.has(&Keyword::Reach) && !self.stx_block_as_if_reach(blocker, attacker) {
+--- a/src/keywords/turn.rs
++++ b/src/keywords/turn.rs
+@@ -191,6 +191,7 @@
+         if !lost {
+             self.sunburst_entering(id);
+             self.devour_granted_entering(id);
++            if self.nauctis_enabled() { self.marine_entered(id); }
+         }
+         self.alt_entering(id);
+         // A keyword granted by spent mana must be visible to entry choices.

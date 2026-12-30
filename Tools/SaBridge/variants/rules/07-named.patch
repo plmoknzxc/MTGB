@@ -1,0 +1,30 @@
+--- a/src/card/effects/params.rs
++++ b/src/card/effects/params.rs
+@@ -481,7 +481,7 @@
+     /// 里面带着的衍生物脚本。
+     pub fn token_scripts(&self) -> Vec<String> {
+         match self {
+-            FxpEffect::CopyNamed { script, .. } => vec![script.clone()],
++            FxpEffect::CopyNamed { script, .. } if script != "@card:ChosenName" => vec![script.clone()],
+             _ => vec![],
+         }
+     }
+--- a/src/effects/params.rs
++++ b/src/effects/params.rs
+@@ -220,7 +220,15 @@
+             FxpEffect::MustBlock(m) => self.fxp_must_block(m, item, answer),
+             FxpEffect::Act(_) => Ok(NodeResult::Done),
+             FxpEffect::CopyNamed { script, amount, controller, tapped, attach_to } => {
+-                let Some(def) = self.token_def(src, script) else { return Ok(NodeResult::Done) };
++                // Gallery of Legends names the creature during resolution. Fetch its
++                // actual definition before replacement effects and ETB triggers run.
++                let copied = if script == "@card:ChosenName" {
++                    let selected = self.memory(src).and_then(|m| m.named.last().cloned());
++                    selected.and_then(|name| self.outside_card(src, &name))
++                } else {
++                    self.token_def(src, script)
++                };
++                let Some(def) = copied else { return Ok(NodeResult::Done) };
+                 let n = self.amount(amount, item);
+                 self.copy_tokens_of(&[def], n, controller.as_ref(), *tapped, attach_to.as_ref(), item);
+                 Ok(NodeResult::Done)

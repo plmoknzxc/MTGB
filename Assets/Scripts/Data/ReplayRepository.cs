@@ -10,7 +10,7 @@ using Newtonsoft.Json;
 [Serializable] public sealed class ReplayFrame
 {
     public double time;
-    public ForgeSeatView[] views;
+    public DuelSeatView[] views;
 }
 
 [Serializable] public sealed class MatchReplay
@@ -22,10 +22,9 @@ using Newtonsoft.Json;
     public double previewDuration = -1;
     public List<ReplayFrame> frames = new List<ReplayFrame>();
     internal ReplaySeekCache cache;
-    internal string commandFile;
-    public int FrameCount=>cache?.Count??frames.Count;
+    public int FrameCount=>cache?.Count??frames?.Count??0;
     public double TimeAt(int i)=>cache?.Time(i)??frames[i].time;
-    internal int RestartAt(int i,int seat)=>cache?.RestartAt(i)??frames[i].views[seat-1].restartRevision;
+    internal int RestartAt(int i,int seat)=>cache?.RestartAt(i,seat)??frames[i].views[seat-1].restartRevision;
     public ReplayFrame Frame(int i)=>cache?.Get(i)??frames[i];
     public double Duration=>FrameCount==0?Math.Max(0,previewDuration):TimeAt(FrameCount-1);
     public void ReleaseCache(){cache?.Dispose();cache=null;}
@@ -34,11 +33,17 @@ using Newtonsoft.Json;
 public static partial class ReplayRepository
 {
     public const string Extension = ".mtgbr";
-    // Only v1 archives store an entire JSON snapshot timeline in one gzip stream.
     public const int MaxFileBytes = 64 * 1024 * 1024;
     private const int MaxJsonBytes = 256 * 1024 * 1024;
+    // Larger games are consumed one frame at a time. Keep the wire/file cap unchanged.
+    internal const int MaxStreamedBytes = 1024 * 1024 * 1024;
     private static readonly byte[] Magic = Encoding.ASCII.GetBytes("MTGBR1\n");
+#if UNITY_EDITOR
+    internal static string ValidationDirectory;
+    public static string Root => ValidationDirectory ?? Path.Combine(PrintingKeyUtility.ApplicationRoot, "Replays");
+#else
     public static string Root => Path.Combine(PrintingKeyUtility.ApplicationRoot, "Replays");
+#endif
     public static string VideoRoot => Path.Combine(Root, "Videos");
     public static event Action Changed;
 
@@ -67,7 +72,6 @@ public static partial class ReplayRepository
     }
     public static string Save(MatchReplay replay, string name = null, string directory = null)
     {
-        if(replay.commandFile!=null)return SaveFile(replay.commandFile,name??DefaultName(replay),directory??Root,true);
         return SaveBytes(Encode(replay), name ?? DefaultName(replay), directory ?? Root);
     }
     internal static void NotifyChanged()=>Changed?.Invoke();
@@ -102,47 +106,89 @@ public static partial class ReplayRepository
     internal static MatchReplay Load(string path,System.Threading.CancellationToken cancel,Action<int> progress=null)
     {
         using var input=ReplayPayload.OpenRead(path);
-        if(ForgeReplayLog.IsCommand(input)){
-            var game=ForgeReplayEngine.Play(input,ForgeReplayEngine.RuntimeRoot,cancel,progress);
-            game.commandFile=path;return game;
-        }
+        cancel.ThrowIfCancellationRequested();
+        ReadMagic(input);
         if (input.Length > MaxFileBytes) throw new InvalidDataException("录像文件过大。");
-        using var reader=new BinaryReader(input);return Decode(reader.ReadBytes((int)input.Length));
+        return ReadArchive(input,cancel,input.Length > 128 * 1024);
     }
+
+    private static MatchReplay ReadArchive(Stream input, System.Threading.CancellationToken cancel, bool useCache)
+    {
+        using var gzip = new GZipStream(input, CompressionMode.Decompress);
+        using var jsonLimit = new ReplayLimitStream(gzip, useCache ? MaxStreamedBytes : MaxJsonBytes);
+        using var reader = new StreamReader(jsonLimit, Encoding.UTF8, true, 32768, true);
+        // For long games, deserialize one frame at a time into the seek cache.
+        var cache = useCache ? new ReplaySeekCache(cancel) : null;
+        try
+        {
+            var replay = ServerSnapshotJson.ReadFrom<MatchReplay>(reader,cache);
+            cancel.ThrowIfCancellationRequested();
+            if (replay == null) throw new InvalidDataException("录像内容不完整。");
+            replay.cache = cache;
+            Validate(replay);
+            return replay;
+        }
+        catch { cache?.Dispose(); throw; }
+    }
+
+    private static readonly byte[] Commands = Encoding.ASCII.GetBytes("MTGBC1\n");
+    private static void ReadMagic(Stream input)
+    {
+        bool snapshots=true,commands=true;
+        for(int i=0;i<Magic.Length;i++)
+        {
+            int value = input.ReadByte();
+            snapshots &= value==Magic[i];
+            commands &= value==Commands[i];
+        }
+        if(commands) throw new InvalidDataException("此版本不支持旧版操作录像，请用旧版客户端播放。");
+        if(!snapshots) throw new InvalidDataException("这不是 MTGB 录像文件。");
+    }
+
+    private static MemoryStream OpenPayload(byte[] bytes)
+    {
+        if(bytes==null || bytes.Length<Magic.Length || bytes.Length>MaxFileBytes)
+            throw new InvalidDataException("无效的 MTGB 录像。");
+        var input = new MemoryStream(bytes,false);
+        try { ReadMagic(input); return input; }
+        catch { input.Dispose(); throw; }
+    }
+
     public static byte[] Encode(MatchReplay replay)
     {
-        if(replay?.commandFile!=null){
-            using var original=ReplayPayload.OpenRead(replay.commandFile);
-            using var reader=new BinaryReader(original);
-            return reader.ReadBytes(checked((int)original.Length));
-        }
         Validate(replay);
         replay.previewDuration=replay.Duration;
         using var output = new MemoryStream();
         output.Write(Magic, 0, Magic.Length);
         using(var compressedLimit=new ReplayLimitStream(output,MaxFileBytes-Magic.Length))
         using (var gzip = new GZipStream(compressedLimit, System.IO.Compression.CompressionLevel.Fastest, true))
-        using(var jsonLimit=new ReplayLimitStream(gzip,MaxJsonBytes))
-        using(var writer=new StreamWriter(jsonLimit,new UTF8Encoding(false),32768,true))ServerSnapshotJson.WriteTo(writer,replay);
+        using(var jsonLimit=new ReplayLimitStream(gzip,replay.cache!=null ? MaxStreamedBytes : MaxJsonBytes))
+        using(var writer=new StreamWriter(jsonLimit,new UTF8Encoding(false),32768,true))ServerSnapshotJson.WriteTo(writer,replay,replay.cache);
         if (output.Length > MaxFileBytes) throw new InvalidDataException("录像文件过大。");
         return output.ToArray();
     }
     internal static byte[] EncodeRecording(MatchReplay metadata,string framesPath,int frameCount)
     {
+        using var output = new MemoryStream();
+        WriteRecording(output, metadata, framesPath, frameCount);
+        return output.ToArray();
+    }
+
+    internal static void WriteRecording(Stream output, MatchReplay metadata, string framesPath, int frameCount)
+    {
         if(metadata==null||metadata.version!=1||string.IsNullOrWhiteSpace(metadata.matchId)
             ||!DateTime.TryParse(metadata.startedUtc,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out _)
             ||metadata.players==null||metadata.players.Length is not (2 or 4)||metadata.winnerSeat<0||metadata.winnerSeat>metadata.players.Length
             ||frameCount<1||frameCount>100000)throw new InvalidDataException("录像缺失内容或版本不受支持。");
-        using var output = new MemoryStream();
         output.Write(Magic,0,Magic.Length);
         using(var compressedLimit=new ReplayLimitStream(output,MaxFileBytes-Magic.Length))
         using(var gzip=new GZipStream(compressedLimit,System.IO.Compression.CompressionLevel.Fastest,true))
-        using(var jsonLimit=new ReplayLimitStream(gzip,MaxJsonBytes))
+        using(var jsonLimit=new ReplayLimitStream(gzip,MaxStreamedBytes))
         using(var text=new StreamWriter(jsonLimit,new UTF8Encoding(false),32768,true))
         using(var writer=new JsonTextWriter(text){CloseOutput=false})
         using(var input=File.OpenRead(framesPath))
         using(var framesZip=new GZipStream(input,CompressionMode.Decompress))
-        using(var framesLimit=new ReplayLimitStream(framesZip,MaxJsonBytes))
+        using(var framesLimit=new ReplayLimitStream(framesZip,MaxStreamedBytes))
         using(var frames=new StreamReader(framesLimit,Encoding.UTF8,true,32768))
         {
             var header=Newtonsoft.Json.Linq.JObject.Parse(ServerSnapshotJson.Serialize(metadata));
@@ -154,43 +200,26 @@ public static partial class ReplayRepository
             if(read!=frameCount)throw new InvalidDataException("录像临时文件不完整。");
             writer.WriteEndArray();writer.WriteEndObject();
         }
-        return output.ToArray();
     }
     public static MatchReplay Decode(byte[] bytes)
     {
-        if(bytes!=null){using var command=new MemoryStream(bytes);if(ForgeReplayLog.IsCommand(command)){
-            var game=ForgeReplayEngine.Play(command,ForgeReplayEngine.RuntimeRoot,System.Threading.CancellationToken.None);
-            try{for(int i=0;i<game.cache.Count;i++)game.frames.Add(game.cache.Get(i));}finally{game.ReleaseCache();}
-            return game;
-        }}
-        if (bytes == null || bytes.Length < Magic.Length || bytes.Length > MaxFileBytes)
-            throw new InvalidDataException("无效的 MTGB 录像。");
-        for (int i = 0; i < Magic.Length; i++)
-            if (bytes[i] != Magic[i]) throw new InvalidDataException("这不是 MTGB 录像文件。");
-        using var input = new MemoryStream(bytes, Magic.Length, bytes.Length - Magic.Length);
-        using var gzip = new GZipStream(input, CompressionMode.Decompress);
-        using var jsonLimit=new ReplayLimitStream(gzip,MaxJsonBytes);
-        using var reader=new StreamReader(jsonLimit,Encoding.UTF8,true,32768,true);
-        var replay = ServerSnapshotJson.ReadFrom<MatchReplay>(reader);
-        Validate(replay);
-        return replay;
+        using var input=OpenPayload(bytes);
+        // The gzip trailer is only a hint. Both paths independently enforce their byte bounds.
+        bool large = bytes.Length >= Magic.Length + 18 && BitConverter.ToUInt32(bytes,bytes.Length-4)>MaxJsonBytes;
+        return ReadArchive(input,default,large);
     }
     // Network saving needs the header/timeline, not hundreds of full card views.
     // Preserve the original compressed bytes; playback still uses full Decode.
     internal static MatchReplay ReadReceivedSummary(byte[] bytes)
     {
-        if(bytes!=null){
-            using var command=new MemoryStream(bytes);
-            if(ForgeReplayLog.IsCommand(command)){
-                using var headerReader=new BinaryReader(command);var header=ForgeReplayLog.ReadHeader(headerReader);
-                ForgeReplayLog.ValidateBody(command,header);return header.game;
-            }
-        }
-        if(bytes==null||bytes.Length<Magic.Length||bytes.Length>MaxFileBytes)throw new InvalidDataException("无效的 MTGB 录像。");
-        for(int i=0;i<Magic.Length;i++)if(bytes[i]!=Magic[i])throw new InvalidDataException("这不是 MTGB 录像文件。");
-        using var input=new MemoryStream(bytes,Magic.Length,bytes.Length-Magic.Length);
+        using var input=OpenPayload(bytes);
+        return ReadTimeline(input);
+    }
+
+    private static MatchReplay ReadTimeline(Stream input)
+    {
         using var gzip=new GZipStream(input,CompressionMode.Decompress);
-        using var bounded=new ReplayLimitStream(gzip,MaxJsonBytes);
+        using var bounded=new ReplayLimitStream(gzip,MaxStreamedBytes);
         using var text=new StreamReader(bounded,Encoding.UTF8,true,32768,true);
         using var reader=new JsonTextReader(text){MaxDepth=64,DateParseHandling=DateParseHandling.None};
         if(!reader.Read()||reader.TokenType!=JsonToken.StartObject)throw new InvalidDataException("录像结构无效。");
@@ -214,13 +243,13 @@ public static partial class ReplayRepository
                             if(field=="time")frame.time=Convert.ToDouble(reader.Value,CultureInfo.InvariantCulture);
                             else if(field=="views"){
                                 if(reader.TokenType!=JsonToken.StartArray)throw new InvalidDataException("录像玩家视图无效。");
-                                var views=new List<ForgeSeatView>();
+                                var views=new List<DuelSeatView>();
                                 while(reader.Read()&&reader.TokenType!=JsonToken.EndArray){
                                     if(views.Count>=4||reader.TokenType!=JsonToken.StartObject)throw new InvalidDataException("录像玩家视图无效。");
-                                    var view=new ForgeSeatView();
+                                    var view=new DuelSeatView();
                                     ReadSummaryFields(reader,key=>{
                                         if(key=="seat")view.seat=Convert.ToInt32(reader.Value,CultureInfo.InvariantCulture);
-                                        else if(key=="players"&&reader.TokenType==JsonToken.StartArray){view.players=Array.Empty<ForgePlayerView>();reader.Skip();}
+                                        else if(key=="players"&&reader.TokenType==JsonToken.StartArray){view.players=Array.Empty<DuelPlayerView>();reader.Skip();}
                                         else reader.Skip();
                                     });
                                     views.Add(view);
@@ -269,30 +298,37 @@ public static partial class ReplayRepository
             throw new InvalidDataException("录像头部无效。");
     }
     internal static MatchReplay Summary(string path){
-        using var input=ReplayPayload.OpenRead(path);using var reader=new BinaryReader(input);
-        if(ForgeReplayLog.IsCommand(input)){var header=ForgeReplayLog.ReadHeader(reader);ForgeReplayLog.ValidateBody(input,header);return header.game;}
-        if(input.Length>MaxFileBytes)throw new InvalidDataException("旧格式录像过大。");
-        return ReadReceivedSummary(reader.ReadBytes((int)input.Length));
+        using var input=ReplayPayload.OpenRead(path);
+        ReadMagic(input);
+        if(input.Length>MaxFileBytes)throw new InvalidDataException("录像文件过大。");
+        return ReadTimeline(input);
     }
     public static void Validate(MatchReplay replay)
     {
-        if(replay?.cache!=null){ValidateHeader(replay);if(replay.FrameCount<1)throw new InvalidDataException("录像没有画面。");return;}
-        if (replay == null || replay.version != 1 || string.IsNullOrWhiteSpace(replay.matchId)
-            || !DateTime.TryParse(replay.startedUtc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out _)
-            || replay.players == null || replay.players.Length is not (2 or 4) || replay.frames == null
-            || replay.frames.Count == 0 || replay.frames.Count > 100000 || replay.winnerSeat < 0 || replay.winnerSeat > replay.players.Length)
-            throw new InvalidDataException("录像缺失内容或版本不受支持。");
+        ValidateHeader(replay);
+        if (replay.FrameCount is < 1 or > 100000)
+            throw new InvalidDataException("录像没有画面或超过帧数上限。");
+        if (replay.cache != null)
+        {
+            if (replay.players.Length!=replay.cache.Seats) throw new InvalidDataException("录像席位不匹配。");
+            return;
+        }
         double previous = -1;
         foreach (var frame in replay.frames)
         {
-            if (frame == null || double.IsNaN(frame.time) || double.IsInfinity(frame.time) || frame.time < previous
-                || frame.time < 0 || frame.time > 86400 || frame.views == null || frame.views.Length != replay.players.Length)
-                throw new InvalidDataException("录像时间轴无效。");
-            for (int i = 0; i < frame.views.Length; i++)
-                if (frame.views[i]?.seat != i + 1 || frame.views[i].players == null)
-                    throw new InvalidDataException("录像玩家视图无效。");
-            previous = frame.time;
+            ValidateFrame(frame,previous,replay.players.Length);
+            previous=frame.time;
         }
+    }
+
+    internal static void ValidateFrame(ReplayFrame frame,double previous,int seats)
+    {
+        if (frame==null || !ValidTime(frame.time) || frame.time<previous || frame.time>86400 ||
+            seats is not (2 or 4) || frame.views?.Length!=seats)
+            throw new InvalidDataException("录像时间轴无效。");
+        for (int i=0;i<seats;i++)
+            if(frame.views[i]?.seat!=i+1 || frame.views[i].players==null)
+                throw new InvalidDataException("录像玩家视图无效。");
     }
     public static int FrameAt(MatchReplay replay, double seconds)
     {

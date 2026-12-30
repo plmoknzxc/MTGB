@@ -14,13 +14,13 @@ public static class RandomPresentationValidation
     const string Input="Tools/Validation/Reports/RandomMechanics/";
     static bool running;
     static void Check(bool value,string message){if(!value)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Input+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Input+name+".json"));
     public static void Run()
     {
         if(running)return;if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("RandomValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("RandomValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -47,7 +47,7 @@ public static class RandomPresentationValidation
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
     static IEnumerator Shot(string name){yield return new WaitForSecondsRealtime(.35f);yield return Rendered();ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForEndOfFrame();}
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=language;
@@ -67,7 +67,7 @@ public static class RandomPresentationValidation
                     if(option.label=="Increase"||option.label=="Decrease")Check(text.text==(language=="zh-CN"?(option.label=="Increase"?"增加":"减少"):language=="ja-JP"?(option.label=="Increase"?"増加":"減少"):option.label),"Increment option wrong language");
                 }
                 ui.Choose(0,view.request.requestId-1);Check(calls==0,"Stale random choice accepted while actionable");
-                var dismiss=GameObject.Find("DismissAbilityChoices").GetComponent<ForgeChoiceDismiss>();
+                var dismiss=GameObject.Find("DismissAbilityChoices").GetComponent<DuelChoiceDismiss>();
                 dismiss.Dismiss();Check(calls==0,"Outside dismissal silently chose a binary outcome");
                 yield return Shot(language+"-"+name);
                 int expected=name.Contains("toughness")||name.StartsWith("coin-win")||name.StartsWith("xeno-dec")||name.StartsWith("night-dec")?1:0;

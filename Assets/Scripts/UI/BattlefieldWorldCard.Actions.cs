@@ -27,7 +27,7 @@ public sealed partial class BattlefieldWorldCard
         actionHintSurface.SetPropertyBlock(properties);
     }
 
-    void BindActionHint(ForgeCardView value,bool inHand,BattlefieldWorldActionHint hint)
+    void BindActionHint(DuelCardView value,bool inHand,BattlefieldWorldActionHint hint)
     {
         // Reused card meshes must drop the previous request's action first.
         ClearActionHint();

@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 
 // Reads complete dated format snapshots (card pool plus banned/restricted cards).
-// Most are packaged with Forge; community/Commander snapshots live in StreamingAssets.
+// Base lists are in Construction.zip; community/Commander snapshots live in StreamingAssets.
 public sealed class DeckFormatLegality
 {
     public static readonly string[] Keys = { "standard", "pioneer", "modern", "premodern", "legacy", "vintage", "pauper", "commander", "duelcommander", "brawl", "historic", "timeless", "none" };
@@ -28,8 +28,6 @@ public sealed class DeckFormatLegality
     {
         var legality = new DeckFormatLegality();
         if (format == "none") return legality;
-        legality.searchDates = new Dictionary<string, string> { [format] = Latest(format) };
-        if (format == "duelcommander") legality.searchDates["vintage"] = Latest("vintage");
         legality.PrepareForValidation(format, catalog);
         return legality;
     }
@@ -38,29 +36,22 @@ public sealed class DeckFormatLegality
     public void PrepareForValidation(string format, IReadOnlyList<CardDefinition> catalog)
     {
         if (format == "none") return;
-        string key = Key(format, Current);
+        string key = Key(format, Current, refresh: true);
         if (!snapshots.TryGetValue(key, out var rule)) snapshots[key] = rule = Parse(ResolvePath(format, Current));
         bool needsEditions = rule.Sets.Count > 0;
         if (format == "duelcommander")
         {
-            string paperKey = Key("vintage", Current);
+            string paperKey = Key("vintage", Current, refresh: true);
             if (!snapshots.TryGetValue(paperKey, out var paper)) snapshots[paperKey] = paper = Parse(ResolvePath("vintage", Current));
             needsEditions |= paper.HasSets;
         }
-        if (needsEditions && (!ReferenceEquals(indexedCatalog, catalog) || indexedCatalogCount != catalog.Count))
+        if (needsEditions && (editions == null || !editions.Matches(catalog)))
         {
-            nameSets.Clear();
-            foreach (var card in catalog)
-            {
-                if (card == null || string.IsNullOrWhiteSpace(card.cardName)) continue;
-                string set = string.IsNullOrWhiteSpace(card.forgeSet) ? card.setCode : card.forgeSet;
-                if (string.IsNullOrWhiteSpace(set)) continue;
-                if (!nameSets.TryGetValue(card.cardName, out var sets)) nameSets[card.cardName] = sets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                sets.Add(set);
-            }
-            indexedCatalog = catalog; indexedCatalogCount = catalog.Count;
+            var index = new EditionIndex(catalog);
+            for (int i = 0; i < catalog.Count; i++) index.Add(i);
+            editions = index;
         }
-        if (rule.CommonOnly && commonDates == null) commonDates = ReadCommonDates(Path.Combine(ForgeCardCatalog.Root, "assets", "res", "editions"));
+        if (rule.CommonOnly && commonDates == null) commonDates = ReadCommonDates("editions");
     }
 
     sealed class Snapshot
@@ -76,16 +67,56 @@ public sealed class DeckFormatLegality
     }
 
     readonly Dictionary<string, Snapshot> snapshots = new Dictionary<string, Snapshot>(StringComparer.OrdinalIgnoreCase);
-    Dictionary<string, string> searchDates;
-    readonly Dictionary<string, HashSet<string>> nameSets = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+    readonly Dictionary<string, string> currentKeys = new Dictionary<string, string>(StringComparer.Ordinal);
     Dictionary<string, DateTime> commonDates;
-    IReadOnlyList<CardDefinition> indexedCatalog;
-    int indexedCatalogCount = -1;
+    EditionIndex editions;
+
+    // One link per printing instead of a separate hash set for every card name.
+    // Heads are one-based so a missing name and the end of a chain are both zero.
+    sealed class EditionIndex
+    {
+        readonly Dictionary<string, int> heads = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        readonly IReadOnlyList<CardDefinition> catalog;
+        readonly (string set, int previous)[] links;
+
+        public EditionIndex(IReadOnlyList<CardDefinition> cards)
+        {
+            catalog = cards;
+            links = new (string, int)[cards.Count];
+        }
+
+        public bool Matches(IReadOnlyList<CardDefinition> cards) =>
+            ReferenceEquals(catalog, cards) && links.Length == cards.Count;
+
+        public void Add(int i)
+        {
+            var card = catalog[i];
+            if (card == null || string.IsNullOrWhiteSpace(card.cardName)) return;
+            string set = string.IsNullOrWhiteSpace(card.printingSet) ? card.setCode : card.printingSet;
+            if (string.IsNullOrWhiteSpace(set)) return;
+            heads.TryGetValue(card.cardName, out int previous);
+            links[i] = (set, previous);
+            heads[card.cardName] = i + 1;
+        }
+
+        public bool Overlaps(string name, HashSet<string> allowed)
+        {
+            heads.TryGetValue(name, out int head);
+            while (head != 0)
+            {
+                var link = links[head - 1];
+                if (allowed.Contains(link.set)) return true;
+                head = link.previous;
+            }
+            return false;
+        }
+    }
+
     public bool Loading { get; private set; }
     public string Error { get; private set; }
     public event Action Changed;
 
-    static string Root => Path.Combine(ForgeCardCatalog.Root, "assets", "res", "formats");
+    const string Root = "formats";
     static string LocalRoot => Path.Combine(Application.streamingAssetsPath, "DeckFormats");
 
     public static List<string> Dates(string format)
@@ -93,8 +124,7 @@ public sealed class DeckFormatLegality
         var dates = new HashSet<string>(StringComparer.Ordinal);
         void ReadDates(string folder)
         {
-            if (!Directory.Exists(folder)) return;
-            foreach (string file in Directory.EnumerateFiles(folder, "*.txt"))
+            foreach (string file in CardDataFiles.Files(folder))
             {
                 string date = Path.GetFileNameWithoutExtension(file);
                 if (DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
@@ -134,12 +164,12 @@ public sealed class DeckFormatLegality
         {
             // Duel Commander is a paper format. Alchemy printings may have different rules
             // even when a card of the same name also has a paper printing.
-            if (IsAlchemySet(card.setCode) || IsAlchemySet(card.forgeSet)) return "not_legal";
+            if (IsAlchemySet(card.setCode) || IsAlchemySet(card.printingSet)) return "not_legal";
             string paper = Get(card, "vintage", Current);
             if (paper == "not_legal" || paper == "banned" || paper == "unknown") return "not_legal";
         }
         if (rule.Additional.Contains(name)) return "legal";
-        if (rule.HasSets && (!nameSets.TryGetValue(name, out var editions) || !editions.Overlaps(rule.Sets)))
+        if (rule.HasSets && (editions == null || !editions.Overlaps(name, rule.Sets)))
             return "not_legal";
         if (rule.CommonOnly)
         {
@@ -166,51 +196,41 @@ public sealed class DeckFormatLegality
         {
             if (format == "none" || banlist == NoBanlist && DeckCommander.IsFormat(format)) yield break;
             if (catalog == null) { Error = "卡牌目录尚未加载。"; yield break; }
-            if (!ReferenceEquals(indexedCatalog, catalog) || indexedCatalogCount != catalog.Count)
+            if (editions == null || !editions.Matches(catalog))
             {
-                nameSets.Clear();
+                var index = new EditionIndex(catalog);
                 for (int i = 0; i < catalog.Count; i++)
                 {
-                    CardDefinition card = catalog[i];
-                    if (card != null && !string.IsNullOrWhiteSpace(card.cardName))
-                    {
-                        string set = string.IsNullOrWhiteSpace(card.forgeSet) ? card.setCode : card.forgeSet;
-                        if (!string.IsNullOrWhiteSpace(set))
-                        {
-                            if (!nameSets.TryGetValue(card.cardName, out var sets))
-                                nameSets[card.cardName] = sets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                            sets.Add(set);
-                        }
-                    }
-                    if (i % 4000 == 3999) yield return null;
+                    index.Add(i);
+                    if (i % 4000 != 3999) continue;
+                    yield return null;
+                    if (!index.Matches(catalog)) { Error = "卡牌目录已更新，请重新选择赛制。"; yield break; }
                 }
-                indexedCatalogCount = catalog.Count;
-                indexedCatalog = catalog;
+                editions = index;
             }
-            string key = Key(format, banlist);
+            string key = Key(format, banlist, refresh: true);
             if (!snapshots.TryGetValue(key, out var rule))
             {
                 string path = ResolvePath(format, banlist);
-                if (!File.Exists(path)) { Error = "没有这个赛制日期的规则文件。"; yield break; }
+                if (!CardDataFiles.Exists(path)) { Error = "没有这个赛制日期的规则文件。"; yield break; }
                 rule = Parse(path);
                 snapshots[key] = rule;
             }
             if (format == "duelcommander")
             {
-                string paperKey = Key("vintage", Current);
+                string paperKey = Key("vintage", Current, refresh: true);
                 if (!snapshots.ContainsKey(paperKey))
                 {
                     string path = ResolvePath("vintage", Current);
-                    if (!File.Exists(path)) { Error = "无法读取法禁的纸牌用牌范围。"; yield break; }
+                    if (!CardDataFiles.Exists(path)) { Error = "无法读取法禁的纸牌用牌范围。"; yield break; }
                     snapshots[paperKey] = Parse(path);
                 }
             }
             if (rule.CommonOnly && commonDates == null)
             {
-                string editions = Path.Combine(ForgeCardCatalog.Root, "assets", "res", "editions");
-                var job = Task.Run(() => ReadCommonDates(editions));
+                var job = Task.Run(() => ReadCommonDates("editions"));
                 while (!job.IsCompleted) yield return null;
-                if (job.IsFaulted) { Error = "无法读取 Forge 的稀有度资料。"; yield break; }
+                if (job.IsFaulted) { Error = "无法读取卡牌的稀有度资料。"; yield break; }
                 commonDates = job.Result;
             }
         }
@@ -221,11 +241,12 @@ public sealed class DeckFormatLegality
         }
     }
 
-    string Key(string format, string banlist)
+    // Refresh the current date once per preparation, not for each printing in a deck.
+    string Key(string format, string banlist, bool refresh = false)
     {
-        if (banlist == NoBanlist || banlist == Current)
-            banlist = searchDates != null && searchDates.TryGetValue(format, out var date) ? date : Latest(format);
-        return format + "/" + banlist;
+        if (banlist != NoBanlist && banlist != Current) return format + "/" + banlist;
+        if (!refresh && currentKeys.TryGetValue(format, out string key)) return key;
+        return currentKeys[format] = format + "/" + Latest(format);
     }
 
     static string Folder(string format)
@@ -262,7 +283,7 @@ public sealed class DeckFormatLegality
         var rule = new Snapshot();
         if (DateTime.TryParseExact(Path.GetFileNameWithoutExtension(path), "yyyy-MM-dd",
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var fileDate)) rule.Effective = fileDate;
-        foreach (string original in File.ReadLines(path))
+        foreach (string original in CardDataFiles.ReadLines(path))
         {
             int separator = original.IndexOf(':');
             if (separator < 0) continue;
@@ -302,12 +323,11 @@ public sealed class DeckFormatLegality
     static Dictionary<string, DateTime> ReadCommonDates(string folder)
     {
         var result = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-        if (!Directory.Exists(folder)) return result;
-        foreach (string path in Directory.GetFiles(folder, "*.txt"))
+        foreach (string path in CardDataFiles.Files(folder))
         {
             DateTime date = DateTime.MaxValue;
             bool cardSection = false;
-            foreach (string line in File.ReadLines(path))
+            foreach (string line in CardDataFiles.ReadLines(path))
             {
                 if (line.StartsWith("Date=", StringComparison.OrdinalIgnoreCase))
                 {

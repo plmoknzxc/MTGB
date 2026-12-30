@@ -13,14 +13,14 @@ public static class ReplacementPresentationValidation
     const string Output=".tools/replacements-ui",Input="Tools/Validation/Reports/Replacements/";
     static bool running;
     static void Check(bool b,string message){if(!b)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Input+name+".json"));
-    static ForgeSeatView View(ForgeWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Input+name+".json"));
+    static DuelSeatView View(DuelWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
     public static void Run()
     {
         if(running)return;Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode first.");
         running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("ReplacementValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("ReplacementValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -39,14 +39,14 @@ public static class ReplacementPresentationValidation
         var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Replacement pointer blocked: "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,p,ExecuteEvents.pointerClickHandler);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changed=GamePreferences.Language!=language;GamePreferences.SetLanguage(language);float end=Time.realtimeSinceStartup+8;
             while((!GamePreferences.Ready||changed&&revision==GamePreferences.Revision)&&Time.realtimeSinceStartup<end)yield return null;
             Check(GamePreferences.Ready&&(!changed||revision!=GamePreferences.Revision),"Language not ready");
             foreach(string test in new[]{"counter-double-first","counter-scales-first","counter-other-player","counter-seat-two","counter-single-choice","counter-repeat","token-manufactor","zone-rest-first"}) {
-                var wire=File.ReadLines(Input+test+".jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>).Where(m=>m.type=="request"&&m.request?.selectionPurpose=="replacementOrder").ToArray();
+                var wire=File.ReadLines(Input+test+".jsonl").Select(JsonUtility.FromJson<DuelWireMessage>).Where(m=>m.type=="request"&&m.request?.selectionPurpose=="replacementOrder").ToArray();
                 Check(wire.Length>0,"No native replacement requests: "+test);
                 ui.Present(null,1,false,null,null,"");GameObject panel=null;var tiles=new Dictionary<int,GameObject>();int titleSize=-1;int step=0;
                 foreach(var m in wire) {
@@ -59,7 +59,7 @@ public static class ReplacementPresentationValidation
                     Check(title.text==(language=="zh-CN"?"排列替代效果":language=="ja-JP"?"置換効果の順序":"Order replacement effects"),"Wrong replacement title/locale");
                     Check(!title.resizeTextForBestFit&&!direction.resizeTextForBestFit&&title.preferredHeight<=title.rectTransform.rect.height&&direction.preferredHeight<=direction.rectTransform.rect.height,"Replacement title/instruction clips or shrinks");
                     if(titleSize>=0)Check(titleSize==title.fontSize,"Replacement title font changes");titleSize=title.fontSize;
-                    var options=r.options.Where(o=>o.id.StartsWith("order:")).ToArray();var entries=(r.orderedAbilities??Array.Empty<ForgeStackItem>()).Concat(options.Select(o=>o.ability)).ToArray();
+                    var options=r.options.Where(o=>o.id.StartsWith("order:")).ToArray();var entries=(r.orderedAbilities??Array.Empty<DuelStackItem>()).Concat(options.Select(o=>o.ability)).ToArray();
                     Check(entries.All(e=>e!=null&&e.kind=="replacement"&&e.source?.id>0)&&entries.Select(e=>e.id).Distinct().Count()==entries.Length,"Source/effect identity lost");
                     foreach(var e in entries) {
                         var tile=GameObject.Find("OrderedAbility_"+e.id);Check(tile!=null,"Replacement tile absent");
@@ -70,7 +70,7 @@ public static class ReplacementPresentationValidation
                         var renderedBody=body.GetComponentInChildren<TMPro.TextMeshProUGUI>();
                         Check(renderedBody!=null&&renderedBody.text==CardSymbolText.Format(body.text)&&!renderedBody.enableAutoSizing&&scroll.content==body.rectTransform&&scroll.vertical&&body.rectTransform.rect.height+1>=renderedBody.GetPreferredValues(renderedBody.text,body.rectTransform.rect.width,10000).y,"Rendered effect body truncated instead of scrollable");
                         if(language!="en-US")Check(!body.text.StartsWith("If ",StringComparison.Ordinal),"Known unchanged replacement paragraph not translated: "+e.source.name);
-                        int at=Array.FindIndex(r.orderedAbilities??Array.Empty<ForgeStackItem>(),x=>x.id==e.id);string expected=at>=0?(at+1).ToString():"";
+                        int at=Array.FindIndex(r.orderedAbilities??Array.Empty<DuelStackItem>(),x=>x.id==e.id);string expected=at>=0?(at+1).ToString():"";
                         Check(tile.transform.Find("Order").GetComponent<Text>().text==expected,"Order badge mismatch");
                     }
                     var confirm=overlay.transform.Find("ConfirmOrder").GetComponent<Button>();var reset=overlay.transform.Find("ResetOrder").GetComponent<Button>();

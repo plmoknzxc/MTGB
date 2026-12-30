@@ -7,7 +7,6 @@ public sealed class BattlefieldScrollChevron : MaskableGraphic
     public int direction = 1;
     public bool SmoothEdges;
     MenuThemeStyle laneTheme;
-    bool canPage;
     // Local coordinates for a right-facing tab. Mirror the complete silhouette for Previous.
     static readonly Vector2[] LacquerTab = {
         new(-14,7),new(-10,12),new(2,12),new(15,1),new(15,-1),new(2,-12),new(-10,-12),new(-14,-7)
@@ -17,10 +16,11 @@ public sealed class BattlefieldScrollChevron : MaskableGraphic
     };
     static readonly Vector2[] Arrowhead = { new(-2,7),new(9,0),new(-2,-7),new(.25f,0) };
 
-    internal void SetLaneState(MenuThemeStyle theme,bool available)
+    internal void SetLaneTheme(MenuThemeStyle theme)
     {
-        if(laneTheme==theme && canPage==available)return;
-        laneTheme=theme;canPage=available;SetVerticesDirty();
+        if(laneTheme==theme)return;
+        laneTheme=theme;
+        SetVerticesDirty();
     }
 
     protected override void OnPopulateMesh(VertexHelper mesh)
@@ -42,13 +42,6 @@ public sealed class BattlefieldScrollChevron : MaskableGraphic
         Vector2 Point(float x,float y)=>center+new Vector2(direction*x,y);
         void Stroke(Vector2 a,Vector2 b,float radius,Color tint)=>
             BattlefieldUiStroke.Line(mesh,Point(a.x,a.y),Point(b.x,b.y),radius,tint,fringe);
-        if(!canPage){
-            Color end=Color.Lerp(laneTheme.ControlEdge,laneTheme.SectionFill,.36f);
-            Stroke(new(-4,6),new(2,0),1,end);
-            Stroke(new(2,0),new(-4,-6),1,end);
-            return;
-        }
-
         var shape=tide?LacquerTab:MetalTab;
         Color baseColor=Color.Lerp(laneTheme.Recess,tide?laneTheme.ActionFill:laneTheme.Slate,.65f);
         Color lip=Color.Lerp(baseColor,accent,.26f);

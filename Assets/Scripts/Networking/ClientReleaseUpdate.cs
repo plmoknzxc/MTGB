@@ -290,11 +290,25 @@ internal sealed partial class ClientReleaseUpdate
         ValidatePayload(payload,expected);
     }
 
+    internal static readonly string[] BattleFiles = {
+        "MTGB_Data/StreamingAssets/SaRuntime/mtgb-sa.exe",
+        "MTGB_Data/StreamingAssets/SaRuntime/printings.tsv",
+        "MTGB_Data/StreamingAssets/SaRuntime/SA-LICENSE.txt",
+        "MTGB_Data/StreamingAssets/SaRuntime/SA-NOTICE.txt",
+        "MTGB_Data/StreamingAssets/SaRuntime/Rust-Licenses.txt",
+        "MTGB_Data/StreamingAssets/CardData/catalog.mtgbcache",
+        "MTGB_Data/StreamingAssets/CardData/Construction.zip",
+        "MTGB_Data/StreamingAssets/CardData/data.json",
+        "MTGB_Data/StreamingAssets/DeckEditorRules.json",
+        "MTGB_Data/StreamingAssets/CardFlavor.jsonl",
+        "MTGB_Data/StreamingAssets/SealedBoosters.json",
+    };
+
     static void ValidatePayload(string payload,Version expected)
     {
         foreach(string required in new[]{"MTGB.exe","UnityPlayer.dll","MTGB_Data/globalgamemanagers","MTGB_Data/Managed/Assembly-CSharp.dll",
                 "MTGB_Data/StreamingAssets/InstallClientUpdate.ps1","MTGB_Data/StreamingAssets/"+FileList,
-                "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll","ForgeRuntime/runtime.json","ForgeRuntime/jre/bin/java.exe"}){
+                "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll"}.Concat(BattleFiles)){
             if(!File.Exists(Path.Combine(payload,required)))throw new InvalidDataException("更新包缺少程序文件："+required);
         }
         if(File.ReadAllText(Path.Combine(payload,"MTGB_Data","mtgb-version.txt")).Trim()!=expected.ToString())

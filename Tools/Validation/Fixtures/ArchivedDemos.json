@@ -1,0 +1,26 @@
+{
+  "scope": "Historical design and state evidence only. No SA gameplay assertions.",
+  "revision": "e967aaeda008153adf73bd05524643c10cf921ef",
+  "retiredSources": {
+    "Docs/References/Arena-2026-10-03-0816/ReferenceStateProbe.java": "7c83a0217c08ea3ec29e1d828a227ca935c45b6805baf02d7e3d030cc4e8bd59",
+    "Docs/References/Arena-2026-10-03-0816/run-probes.py": "e23c53c8da70f420c9ac529de393e0bbbbfb2eeede54036a763b13168f0f1f9c",
+    "design-demos/battlefield-redesign-2026-10-24/HandDockSourcesFixture.java": "1b6aae35d2eef1b4ed81d9196c84dc78e8153633650213e885fb15dd9eaa8557",
+    "design-demos/battlefield-redesign-2026-10-24/LandPresentationFixture.java": "9b2a3641cdaaf369d36d8e0de4ba6f72c503be52015bbfb3794d6a8500400899",
+    "design-demos/battlefield-redesign-2026-10-24/validate-hand-dock-sources-native.py": "557e645511b26bc6a07ca361fde9657d26ed651e0ad6df9f0c1b7016818a4687",
+    "design-demos/battlefield-redesign-2026-10-24/validate-public-graveyard.py": "06cbb9d01613c62d916eae6ed96297cffd353362c6f779a7301af32353ec3b7f",
+    "design-demos/battlefield-redesign-2026-10-24/validate-redesign-lands-native.py": "0ef33aaf15191a7d8045b8ff929514c2cadd443f8bea89f201b4fc3b316f79d5",
+    "design-demos/battlefield-redesign-2026-10-24/validate-stack-payment-native.py": "bb8b85fe6e6a71001f51f81c3c8d7e06f84fe4b701f421a353e16da09ccf72cb",
+    "design-demos/battlefield-redesign-2026-10-24/validate-strict-source-native.py": "e046fe62ae4bc97a7b0dcf3e02731cd3d366dc62459dec4af63211362554abb4",
+    "design-demos/battlefield-redesign-2026-10-24/validate-wish-sideboard-native.py": "2424d91b0c6de5c79a81b611c294419d908dc79b8e8785d861678e967b4cdcb2"
+  },
+  "evidenceSha256Lf": {
+    "Docs/References/Arena-2026-10-03-0816/state-probes.json": "8dc6d903d63dc2c2469449202928daa602337b15f5c347e9a504b56d366043cf",
+    "design-demos/battlefield-redesign-2026-10-24/native-full-seat.json": "34107e7de30ac8db04ead32ba3ed933296ea35ffeb6705b2c0e138ac1010d9ef",
+    "design-demos/battlefield-redesign-2026-10-24/hand-strict-source-validation.json": "5f7a4936ed21e0927cec000891bf8f542f3693536aaf9d80f39f5d78eb41b965",
+    "design-demos/battlefield-redesign-2026-10-24/stack-selective-payment.json": "0540214b3d661dd9958dd538bf5eeb5401523959b1d2b51728a5c7b28e231ccf",
+    "design-demos/battlefield-redesign-2026-10-24/wish-sideboard-ui.json": "7b949f621033ba8970f7cff8d41fa99c00fbd888c82e8b944a144437f9f00f48",
+    "design-demos/battlefield-redesign-2026-10-24/sideboard-native-ui.json": "a28b24eb1b5d1214fce89e9bb1d6a34026e7395c40ef56a0a4a8d272a99cb9d4",
+    "design-demos/battlefield-redesign-2026-10-24/hand-dock-single-row-round2-native-input.json": "86090d5ad58ba343688a91bd508d4ead4185a51bbf26ba088f110bc8075b506f",
+    "design-demos/battlefield-redesign-2026-10-24/land-stacks-ui.json": "8eb3a3fbd323ed98e58dfa241a9f4b6b97fa6b07e95efbcfca131e57af802616"
+  }
+}

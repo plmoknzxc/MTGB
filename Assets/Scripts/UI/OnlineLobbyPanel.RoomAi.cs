@@ -269,7 +269,9 @@ public sealed partial class OnlineLobbyPanel
         if (!showOpening) return;
 
         var config=lobby.config;
-        openingLabel.text=config.commanderEvent==OnlineRoomConfig.Loki ? DeckCompanion.Text("洛基（先手）","Loki (first)","ロキ（先攻）")
+        bool boss = PublicRoomSetup(config)?.Archenemy > 0;
+        openingLabel.text=boss ? DeckCompanion.Text("魔王（先手）","Archenemy first","魔王（先攻）")
+            : config.commanderEvent==OnlineRoomConfig.Loki ? DeckCompanion.Text("洛基（先手）","Loki (first)","ロキ（先攻）")
             : DeckCompanion.Text("首局先手","First to play","初戦の先攻");
         var choices=new List<string>{DeckCompanion.Text("随机","Random","ランダム")};
         if (config.twoHeadedGiant)
@@ -288,7 +290,7 @@ public sealed partial class OnlineLobbyPanel
             openingPicker.AddOptions(choices);
         }
         openingPicker.SetValueWithoutNotify(config.twoHeadedGiant ? OnlineRoomConfig.GiantTeam(config.firstPlayerSeat) : config.firstPlayerSeat);
-        openingPicker.interactable=host && !service.IsInMatch && service.EndReview==null && lobby.series?.betweenGames!=true && lobby.playDrawChooserSeat==0;
+        openingPicker.interactable=!boss && host && !service.IsInMatch && service.EndReview==null && lobby.series?.betweenGames!=true && lobby.playDrawChooserSeat==0;
     }
 
     private float LayoutRoomOptions(float top)

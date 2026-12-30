@@ -47,15 +47,45 @@ public sealed partial class MainMenuController
         bool legal=DeckEditorRules.CanCommand(card,currentDeck.format);
         bool partner=existing.Length==1&&DeckEditorRules.CanPartner(existing[0],card);
         if(!legal||existing.Length>0&&!partner){SetStatus(DeckCompanion.Text("这张牌不能担任当前主将或共同主将。","This card cannot be this deck's commander or partner.","このデッキの統率者、または共闘の組み合わせとして使えません。"));return;}
-        if(!DeckCommander.Select(currentDeck,card,new[]{card.PrintingKey},existing.Length>0,partner?new[]{card.PrintingKey}:Array.Empty<string>(),fromMain))return;
-        MarkDeckDirty();RefreshDeckGrids();RefreshSelectedCardInfo();
-        SetStatus(DeckCompanion.Text("已放入统帅区并指定为主将。","Placed in the command zone and designated as commander.","統率領域へ移し、統率者に指定しました。"));
+        var deck=currentDeck;
+        void Designate(char color)
+        {
+            if(currentDeck!=deck||!DeckCommander.Select(deck,card,new[]{card.PrintingKey},existing.Length>0,partner?new[]{card.PrintingKey}:Array.Empty<string>(),fromMain,color))return;
+            MarkDeckDirty();RefreshDeckGrids();RefreshSelectedCardInfo();
+            SetStatus(DeckCompanion.Text("已放入统帅区并指定为主将。","Placed in the command zone and designated as commander.","統率領域へ移し、統率者に指定しました。"));
+        }
+        string name=DeckCommanderColors.Name(card.PrintingKey);
+        if(name!=null)SpiresDialog.ShowCommander(transform,name,'-',Designate);
+        else Designate('-');
+    }
+    bool ChooseMissingCommanderColor(Action resume)
+    {
+        int index=DeckCommanderColors.Missing(currentDeck);
+        if(index<0)return false;
+        ChooseCommanderColor(index,resume);
+        return true;
+    }
+    void ChooseCommanderColor(int index,Action resume=null)
+    {
+        var deck=currentDeck;
+        var entry=deck.commanders[index];
+        var color=DeckCommanderColors.Get(deck,index);
+        CloseQuantityControls();
+        HidePreview();
+        SpiresDialog.ShowCommander(transform,DeckCommanderColors.Name(entry.PrintingKey),color,chosen=>{
+            if(deck!=currentDeck||deck.commanders.IndexOf(entry)!=index)return;
+            if(chosen!=color){
+                DeckCommanderColors.Set(deck,index,chosen);
+                MarkDeckDirty();RefreshDeckGrids();RefreshSelectedCardInfo();
+            }
+            resume?.Invoke();
+        });
     }
     void MoveCommanderOut(CardDefinition card,bool toMain)
     {
         var entry=currentDeck?.commanders?.FirstOrDefault(e=>e.PrintingKey==card?.PrintingKey);
         if(entry==null)return;
-        if(toMain)DeckCommander.MoveToMain(currentDeck,entry);else currentDeck.commanders.Remove(entry);
+        if(toMain)DeckCommander.MoveToMain(currentDeck,entry);else DeckCommanderColors.Detach(currentDeck,entry);
         MarkDeckDirty();RefreshDeckGrids();RefreshSelectedCardInfo();
     }
     void RefreshCommanderEntry()
@@ -106,6 +136,22 @@ public sealed partial class MainMenuController
         bg.color=tile.Zone==MainMenuCardTileZone.Commander?MenuVisualTheme.LitSlate:MenuVisualTheme.ArchivePanel;
         bg.rectTransform.anchorMin=Vector2.zero;bg.rectTransform.anchorMax=new Vector2(1,0);
         bg.rectTransform.offsetMin=new Vector2(4,4);bg.rectTransform.offsetMax=new Vector2(-53,30);bg.raycastTarget=false;
+        var choose=bg.GetComponent<Button>();
+        if(choose!=null){choose.onClick.RemoveAllListeners();choose.enabled=false;}
+        if(tile.Zone==MainMenuCardTileZone.Commander&&DeckCommanderColors.Name(tile.Card.PrintingKey)!=null){
+            string key=tile.Card.PrintingKey;
+            int index=currentDeck.commanders.FindIndex(e=>string.Equals(e.PrintingKey,key,StringComparison.OrdinalIgnoreCase));
+            if(index>=0){
+                char color=DeckCommanderColors.Get(currentDeck,index);
+                role=color=='-'?"主将选色":"主将 · "+SpiresDialog.ColorLabel(color)+" ▾";
+                bg.rectTransform.offsetMax=new Vector2(-4,32);
+                bg.raycastTarget=true;
+                if(choose==null)choose=bg.gameObject.AddComponent<Button>();
+                choose.enabled=true;
+                choose.targetGraphic=bg;
+                choose.onClick.AddListener(()=>ChooseCommanderColor(index));
+            }
+        }
         var text=bg.GetComponentInChildren<Text>()??AddText(bg.transform,"DeckRole",role,16,Color.white,TextAnchor.MiddleCenter);
         MenuTypography.Use(text,MenuTypography.Face.Control);
         text.text=role;Stretch(text.rectTransform,0,0,0,0);text.raycastTarget=false;

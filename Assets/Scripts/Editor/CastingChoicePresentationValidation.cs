@@ -11,9 +11,9 @@ public static class CastingChoicePresentationValidation
 {
     const string Output=".tools/casting-choices";
     static void Check(bool value,string message){if(!value)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/CastingChoices/"+name+".json"));
-    public static void Run(){Check(Application.isPlaying,"Enter test scene Play Mode first");var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("CastingChoiceValidation").AddComponent<ForgeBattlefieldController>();Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");ui.StartCoroutine(Validate(ui));}
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/CastingChoices/"+name+".json"));
+    public static void Run(){Check(Application.isPlaying,"Enter test scene Play Mode first");var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("CastingChoiceValidation").AddComponent<BattlefieldController>();Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");ui.StartCoroutine(Validate(ui));}
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string test in new[]{"cast-adventure","cast-mdfc-front","cast-mdfc-back","cast-omen"}) {
             var view=Read(test+"-menu");int selected=-1;ui.Present(view,1,true,i=>selected=i,null,"");yield return new WaitForSecondsRealtime(.4f);

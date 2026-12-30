@@ -13,10 +13,10 @@ public static class DamageDrawPresentationValidation
     const string Output=".tools/damage-draw-ui",Input="Tools/Validation/Reports/DamageDraw/";
     static bool running;
     static void Check(bool b,string s){if(!b)throw new Exception(s);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Input+name+".json"));
-    static ForgeWireMessage[] Wire(string test,Func<ForgeRequest,bool> filter)=>File.ReadLines(Input+test+".jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>).Where(m=>m.type=="request"&&filter(m.request)).ToArray();
-    static ForgeSeatView View(ForgeWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
-    public static void Run(){if(running)return;Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode.");running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("DamageDrawValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));}
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Input+name+".json"));
+    static DuelWireMessage[] Wire(string test,Func<DuelRequest,bool> filter)=>File.ReadLines(Input+test+".jsonl").Select(JsonUtility.FromJson<DuelWireMessage>).Where(m=>m.type=="request"&&filter(m.request)).ToArray();
+    static DuelSeatView View(DuelWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
+    public static void Run(){if(running)return;Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode.");running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("DamageDrawValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));}
     static IEnumerator Guard(IEnumerator iterator)
     {
         string language=GamePreferences.Language;
@@ -26,7 +26,7 @@ public static class DamageDrawPresentationValidation
     static IEnumerator Rendered(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
     static IEnumerator Shot(string name){yield return new WaitForSecondsRealtime(.2f);yield return Rendered();ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForEndOfFrame();}
     static void Click(Button b){var p=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,b.transform.TransformPoint(((RectTransform)b.transform).rect.center)),button=PointerEventData.InputButton.Left};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==b,"Pointer blocked: "+b.name);ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,p,ExecuteEvents.pointerClickHandler);}
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}){
             int revision=GamePreferences.Revision;bool changed=GamePreferences.Language!=language;GamePreferences.SetLanguage(language);float end=Time.realtimeSinceStartup+8;while((!GamePreferences.Ready||changed&&revision==GamePreferences.Revision)&&Time.realtimeSinceStartup<end)yield return null;Check(GamePreferences.Ready&&(!changed||revision!=GamePreferences.Revision),"Locale not ready");
@@ -58,8 +58,8 @@ public static class DamageDrawPresentationValidation
                 var wire=Wire(test,r=>r.selectionPurpose=="replacementOrder");Check(wire.Length>0,"Native order missing");ui.Present(null,1,false,null,null,"");GameObject panel=null;var tiles=new Dictionary<int,GameObject>();int font=-1;
                 for(int step=0;step<wire.Length;step++){
                     var v=View(wire[step]);var r=v.request;int calls=0,last=-1;ui.Present(v,v.seat,true,i=>{calls++;last=i;},null,"");yield return Rendered();var p=GameObject.Find("AbilityOrder");if(panel!=null)Check(p==panel,"Ordering panel rebuilt");panel=p;var title=p.transform.Find("Title").GetComponent<Text>();Check(!title.resizeTextForBestFit&&title.preferredHeight<=title.rectTransform.rect.height,"Order header clips/shrinks");if(font>=0)Check(font==title.fontSize,"Selection changes order font");font=title.fontSize;
-                    var choices=r.options.Where(o=>o.id.StartsWith("order:")).ToArray();var entries=(r.orderedAbilities??Array.Empty<ForgeStackItem>()).Concat(choices.Select(o=>o.ability)).ToArray();
-                    foreach(var e in entries){var t=GameObject.Find("OrderedAbility_"+e.id);Check(t!=null&&e.source.id>0,"Order source/effect identity missing");if(tiles.TryGetValue(e.id,out var old))Check(t==old,"Order tile rebuilt");tiles[e.id]=t;int at=Array.FindIndex(r.orderedAbilities??Array.Empty<ForgeStackItem>(),x=>x.id==e.id);Check(t.transform.Find("Order").GetComponent<Text>().text==(at<0?"":(at+1).ToString()),"Order number wrong");}
+                    var choices=r.options.Where(o=>o.id.StartsWith("order:")).ToArray();var entries=(r.orderedAbilities??Array.Empty<DuelStackItem>()).Concat(choices.Select(o=>o.ability)).ToArray();
+                    foreach(var e in entries){var t=GameObject.Find("OrderedAbility_"+e.id);Check(t!=null&&e.source.id>0,"Order source/effect identity missing");if(tiles.TryGetValue(e.id,out var old))Check(t==old,"Order tile rebuilt");tiles[e.id]=t;int at=Array.FindIndex(r.orderedAbilities??Array.Empty<DuelStackItem>(),x=>x.id==e.id);Check(t.transform.Find("Order").GetComponent<Text>().text==(at<0?"":(at+1).ToString()),"Order number wrong");}
                     int index=choices.Length==0?Array.FindIndex(r.options,o=>o.id=="confirm-order"):Array.FindIndex(r.options,o=>o.ability?.id==wire[step+1].request.orderedAbilities.Last().id);var b=choices.Length==0?p.transform.Find("ConfirmOrder").GetComponent<Button>():GameObject.Find("OrderedAbility_"+r.options[index].ability.id).GetComponent<Button>();
                     if(step==0||test=="damage-add-first"&&choices.Length==0)yield return Shot(language+"-"+test+"-order-"+step);Click(b);Check(calls==1&&last==index,"Order pointer does not map to native next selection");
                 }

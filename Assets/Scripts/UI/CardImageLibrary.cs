@@ -251,7 +251,7 @@ public static partial class CardImageLibrary
             foreach (var feature in card.features)
                 if (feature != null && feature.faceIndex > 0 && !faces.Contains(feature.faceIndex))
                     faces.Add(feature.faceIndex);
-        if (!faces.Contains(1) && (card.forgeSplitType is "Modal" or "Transform" or "Meld" || HasBackFace(card)))
+        if (!faces.Contains(1) && (card.printingSplitType is "Modal" or "Transform" or "Meld" || HasBackFace(card)))
             faces.Add(1);
         faces.Sort();
     }

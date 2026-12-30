@@ -1,0 +1,614 @@
+{
+  "Accelerated Mutation": [
+    "cd8f42240794b01bb99929dfca2209567d5d261680b37c7e7a667685f167a60e",
+    [
+      "qty:highest.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "All That Glitters": [
+    "20d85ad504b04234fa73b5e072793eb449c5aa4d1e1537e675225e831833988a",
+    [
+      "qty:glitter.base:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Ancestral Mask": [
+    "ba7f2c2dff298da67dabd05794dc38ad01ef3713ace87973b3ae9503da148759",
+    [
+      "qty:otherEnchants.Times2:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Ardent Electromancer": [
+    "d9060f2f2e9184788b851a04e5fd6520ff7b5260b99a3f7483636ca46fcff693",
+    [
+      "qty:party.base:enter.mana.R"
+    ]
+  ],
+  "Armored Ascension": [
+    "a02a07c637493e19ae06d210e819d32df9e90c948f525472b50a9ab40b8e7024",
+    [
+      "qty:own.Plains.base:aura.attach.body.X.X.Flying"
+    ]
+  ],
+  "Aspect of Hydra": [
+    "14fd2a631d9e1cea92f0fb3a8df548c83bb5ef33e8b148cdde271cef30f84d82",
+    [
+      "qty:devotion.G.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Blanchwood Armor": [
+    "88241fb0ce0925964e54d5301f5149db1dc0c8d2533db314194372ddbc78c051",
+    [
+      "qty:own.Forest.base:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Blight-Breath Catoblepas": [
+    "373c567df85084fa10521fab181e1619d77c69244b0b40c037b45029e101df3b",
+    [
+      "qty:devotion.B.base:enter.pump.foe.-X.-X.none"
+    ]
+  ],
+  "Bloodcurdling Scream": [
+    "3a12a7806395d911c2a531736ca000e2dbc1cd0a73979041ddaa133fa324e294",
+    [
+      "qty:paid.base:cast.pump.body.+X.0.none"
+    ]
+  ],
+  "Bravado": [
+    "0ff0ff6d685490988ef82fa47d633727112297cf14c83b94a91e6c0a0fbf05b3",
+    [
+      "qty:exceptHost.base:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Chaotic Backlash": [
+    "a46e7fb3d7b5dc9f4bb50351b647764463c8c48ead94fbe1a9387b055a127284",
+    [
+      "qty:theirAzorius.Times2:cast.DealDamage.player"
+    ]
+  ],
+  "Claws of Valakut": [
+    "50be97dd51b51474716115c57901ed28db1b3c348e8270b1c58852599cdd566a",
+    [
+      "qty:own.Mountain.base:aura.attach.body.X.0.FirstStrike"
+    ]
+  ],
+  "Compound Fracture": [
+    "5c5cdaebfc6cb00688248b3f30d5a24e0be6209a499be01f394c43ffe5263ab4",
+    [
+      "qty:mineCopies.Plus1:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Cosmic Epiphany": [
+    "e6e6d7abc39980ae167736e7f9fbc72712df7afbb15a081e1024e10b02d873c3",
+    [
+      "qty:spells.base:cast.Draw.self"
+    ]
+  ],
+  "Cryptic Serpent": [
+    "e93abcec00eeae48728ada77ead29471ebb786d605f3ed11fc1ca3f5a0c527b5",
+    [
+      "qty:spells.base:static.discount"
+    ]
+  ],
+  "Crystalline Armor": [
+    "d2d739840b5457da8f2f4759ebecf8c3d5bf6253d5bee4a55d6616c5ec370b89",
+    [
+      "qty:own.Land.base:aura.attach.body.X.X.Trample"
+    ]
+  ],
+  "Cyclops Electromancer": [
+    "c421217417b4ad2f3cf11992974dba6a724f8a8397506014fe9ced534b4ebdc1",
+    [
+      "qty:spells.base:enter.DealDamage.foe"
+    ]
+  ],
+  "Daybreak Chimera": [
+    "6c648196328a19b05922adbf7e8672ef2af88e9e62b5420469af1d7e110bfc80",
+    [
+      "qty:devotion.W.base:static.discount"
+    ]
+  ],
+  "Death Grasp": [
+    "284fb9114b934a72548756cb4c270c93ba465a8ea4c6eacd8437c30da3f71532",
+    [
+      "qty:paid.base:cast.DealDamage.any.gain"
+    ]
+  ],
+  "Death Wind": [
+    "11ebd9ad436b482b64086eceeab271cc8fcb0463a0aad7c7d8f234661ecd70c1",
+    [
+      "qty:paid.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Death's Approach": [
+    "7d6eee2b13c4ded33080928e2ad9447869d095500621bfa337952c8c0072cb35",
+    [
+      "qty:yard.Creature.base:aura.attach.body.-X.-X.none"
+    ]
+  ],
+  "Drana's Silencer": [
+    "cbd20572e5829dbf23805bcc44e0025ed1eea3db778885a0b85a499675eb000d",
+    [
+      "qty:party.base:enter.pump.foe.-X.-X.none"
+    ]
+  ],
+  "Dreadwaters": [
+    "e96c0446a62e49b12ccac2ce4f01ee84f265000dacaa006b598ec5617b14cad7",
+    [
+      "qty:own.Land.base:cast.mill.player"
+    ]
+  ],
+  "Emeria Captain": [
+    "4c5c2c28007333addbf4456aaae98a90773fdb85bf2eb1425a6eff41bbe36223",
+    [
+      "qty:party.base:enter.counter.self"
+    ]
+  ],
+  "Empyrial Armor": [
+    "6e3cce42e2fd58f4acf83bbaf272f4cd175dd37f458230ba9b9d055e5c1387b7",
+    [
+      "qty:hand.base:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Enigma Drake": [
+    "f55cbbe46de078418fde1e7f47cb9a0ac79a1e8b35a1ef5f4cb95af7482ff9b5",
+    [
+      "qty:spells.base:static.set.X.0"
+    ]
+  ],
+  "Enrage": [
+    "bcbf28c8347768ebc9a7be6e56e2b827f0138f7fdc4a3c393ccbd4730b11159a",
+    [
+      "qty:paid.base:cast.pump.body.+X.0.none"
+    ]
+  ],
+  "Ethereal Armor": [
+    "82058f682c35a4b7e2ddb71bad8cb29b802ce12f3c6233b68c9280174155a3ee",
+    [
+      "qty:myEnchants.base:aura.attach.body.X.X.FirstStrike"
+    ]
+  ],
+  "Exoskeletal Armor": [
+    "86568b69719391b47064e3279113219f3e197cfe854c79ef1300e3142796afc1",
+    [
+      "qty:yards.Creature.base:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Exotic Curse": [
+    "ec21806eaaa5f83759bcf0d91b73e8973f47a718585b0a252a7966eed7c633f6",
+    [
+      "qty:domain.negative:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Explosive Prodigy": [
+    "4a4ceb29d18aac071be75e818b7fb95cd51eb6ad8017d9d87b4bd0568b7c4b07",
+    [
+      "qty:colors.base:enter.DealDamage.foe"
+    ]
+  ],
+  "Fanatic of Mogis": [
+    "47ea6de9e5984f49c986316e04fbc679e49658379e4d5079934a5f1c4dbc0af8",
+    [
+      "qty:devotion.R.base:enter.DealDamage.other"
+    ]
+  ],
+  "Flourishing Hunter": [
+    "5e23434f21c6b76b925e0be542a6f98891970b5b67925409eba28377d8b50320",
+    [
+      "qty:toughest.base:enter.GainLife.self"
+    ]
+  ],
+  "Frantic Confrontation": [
+    "dda5a08cf9db8a61b751a34134e2638af447ad60f1c26e6d2a0e9e8d983d8a6d",
+    [
+      "qty:paid.base:cast.pump.ally.+X.0.FirstStrike+Trample"
+    ]
+  ],
+  "Gatekeeper Gargoyle": [
+    "9e73c35b5a67c89a1ed5fd67840faf2c29d21d939aafc98bf489cec8001025f0",
+    [
+      "qty:own.Gate.base:static.counter.self"
+    ]
+  ],
+  "Gerrard's Wisdom": [
+    "8ee62d2fe4135cbedc7077bbf9e66184666bc9eaaa5721242400e1f1fd355075",
+    [
+      "qty:hand.Times2:cast.GainLife.self"
+    ]
+  ],
+  "Golden Ratio": [
+    "a35976cf027d22806b446d6b00355725c54a524c4b9db5c74f38712a1f2a59b4",
+    [
+      "qty:powerKinds.base:cast.Draw.self"
+    ]
+  ],
+  "Golgari Raiders": [
+    "65eb41f1219f452fbe3be124e43a3a93027977a110ce3d9c355791b320d4a9cc",
+    [
+      "qty:yard.Creature.base:static.counter.self"
+    ]
+  ],
+  "Granite Grip": [
+    "ffb5db8834e97f462b94b0783d9aff36d696bb2941aa626c7023563ff8a3a1f6",
+    [
+      "qty:own.Mountain.base:aura.attach.body.X.0.none"
+    ]
+  ],
+  "Groundswell": [
+    "edf2c3841871a02eba273784213c6a20a13ecb6b379a8fe55cc9e369cf36733f",
+    [
+      "qty:landfall.pump.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Harsh Sustenance": [
+    "c78ee73cca7288436e8d12208a138b9cf69181c21482bb94b9027130ce012c75",
+    [
+      "qty:own.Creature.base:cast.DealDamage.any.gain"
+    ]
+  ],
+  "Howl from Beyond": [
+    "6f30f0e7dafd5944c21c7cc0258052e4b42fa3ea25a82b9194bcc93819aa8192",
+    [
+      "qty:paid.base:cast.pump.body.+X.0.none"
+    ]
+  ],
+  "Invincible Hymn": [
+    "714417317d988363380370f4e0daf598da12420ec8121899aa053c0a5aa6340a",
+    [
+      "qty:library.base:cast.setLife.self"
+    ]
+  ],
+  "Ire of Kaminari": [
+    "6a94d422e6032fc288bfa70e4a2983b471870ce38ddb94b8f3a196314a8f4102",
+    [
+      "qty:arcane.base:cast.DealDamage.any"
+    ]
+  ],
+  "Jovial Evil": [
+    "d36b818c2825557f587d73563973c004c99d555b614b5ab345693f619f87dee0",
+    [
+      "qty:theirWhite.Times2:cast.DealDamage.enemy"
+    ]
+  ],
+  "Kagemaro's Clutch": [
+    "8706e10685c0adf0ae456e4302b2eb3237c51564a9608337c4c3ef4ce24f493b",
+    [
+      "qty:hand.base:aura.attach.body.-X.-X.none"
+    ]
+  ],
+  "Life Burst": [
+    "08e12e41666b3f1150ec2ba1c3f37551cec86502c9b9c3bef0a3a2172fe23788",
+    [
+      "qty:copies.plusFour:cast.GainLife.player"
+    ]
+  ],
+  "Lucid Dreams": [
+    "27cd9a8811823865cd2b8386fc16cba056430f82a4a86551fbc7d5e1c550a5a0",
+    [
+      "qty:types.base:cast.Draw.self"
+    ]
+  ],
+  "Lunar Frenzy": [
+    "90f04e70ae035c0884fe22f62d65aea20c16a78ac474f3857ff87f67e44d7ec7",
+    [
+      "qty:paid.base:cast.pump.ally.+X.0.FirstStrike+Trample"
+    ]
+  ],
+  "Lunar Insight": [
+    "e70bb28ab0818bf6caf5324b2369be429d600562c384fd32912a4c93555d5fdf",
+    [
+      "qty:values.base:cast.Draw.self"
+    ]
+  ],
+  "Marshmist Titan": [
+    "f05c7f51896bcc783206371ca5bfd3b9a4f325e90d9b4ff76189a40ebedd59b1",
+    [
+      "qty:devotion.B.base:static.discount"
+    ]
+  ],
+  "Might Beyond Reason": [
+    "4a1ad95bca92f4809e9fc9c43d8f4333d0aa24c9ac4a89a953ae515d757ce603",
+    [
+      "qty:delirium.base:cast.counter.body"
+    ]
+  ],
+  "Minions' Murmurs": [
+    "346040f4b3c5c5c0cb9d385dc189e4ff14c06618d962fe02882d8c35bbfe3629",
+    [
+      "qty:own.Creature.base:cast.Draw.self.lose"
+    ]
+  ],
+  "Moodmark Painter": [
+    "9134ad9ff1ed8465bd6a41f85a1dbd9daca4a710ffa9ac1ccbd4a51dac89221e",
+    [
+      "qty:yard.Creature.base:enter.pump.body.+X.0.Menace"
+    ]
+  ],
+  "Muscle Burst": [
+    "ec373343a4113f8169094f7dba83b967b26d33455fc5714bc94238b1534fabc4",
+    [
+      "qty:copies.Plus3:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Nylea's Disciple": [
+    "f4f23e7009330bc685a62d0109c11a26fa843341e9c066b30e52f32acd6f9fed",
+    [
+      "qty:devotion.G.base:enter.GainLife.self"
+    ]
+  ],
+  "Nylea's Huntmaster": [
+    "d625351870f04befc61e0902da2960c7618d38f0481c5a44623dc96df28e478e",
+    [
+      "qty:devotion.G.base:enter.pump.ally.+X.0.none"
+    ]
+  ],
+  "One with the Machine": [
+    "a0c0eadd0f8fa28bf3438ba84335d5ff54ac5fe213622a3cc54505dfbd1a5c31",
+    [
+      "qty:highArtifact.base:cast.Draw.self"
+    ]
+  ],
+  "Outrage Shaman": [
+    "4919e9789eb2a3c002429ef67b600ab8db56b1236d6ea8c1918b724b4f9c71d7",
+    [
+      "qty:devotion.R.base:enter.DealDamage.body"
+    ]
+  ],
+  "Painful Truths": [
+    "7632422723d39b45a72fb5455984e68708983240c368469ea787297377b1e33a",
+    [
+      "qty:converge.base:cast.Draw.self.lose"
+    ]
+  ],
+  "Pedal to the Metal": [
+    "e7698ec04a7ced5486477543d5e6d8f6a3bdb5db15d62398cca48e3d216ee147",
+    [
+      "qty:paid.base:cast.pump.body.+X.0.FirstStrike"
+    ]
+  ],
+  "Presence of the Wise": [
+    "8268708d97630a74618f5abd4594ecb5bcdd3e17fb05f5ca8ec649692424c543",
+    [
+      "qty:hand.Times2:cast.GainLife.self"
+    ]
+  ],
+  "Psychic Drain": [
+    "559a0412358f24816e8b4f47e65742db6a2aecaf3b7cb8b6c3c0e2166a9967c1",
+    [
+      "qty:paid.base:cast.mill.player.gain"
+    ]
+  ],
+  "Pygmy Kavu": [
+    "1259ab5cc836fc72b585406a53f87248ce044c2739d4b5d9e16b67299de5f61a",
+    [
+      "qty:theirBlack.base:enter.Draw.self"
+    ]
+  ],
+  "Quag Sickness": [
+    "455d065c92181aee2de6ae33a245df2100af0e4b3cad3ff094e63f8588dd04fc",
+    [
+      "qty:own.Swamp.base:aura.attach.body.-X.-X.none"
+    ]
+  ],
+  "Radiant Flames": [
+    "148afffd7a702b02f64e7693ca5cca0a4854bb774ea0f6a7001f47af85be1028",
+    [
+      "qty:converge.base:cast.sweep"
+    ]
+  ],
+  "Rancorous Archaic": [
+    "a4337538f5061572e2cf31ccf01b0dba0b167d37fc4d10afab13007029076499",
+    [
+      "qty:converge.base:static.counter.self"
+    ]
+  ],
+  "Regal Force": [
+    "fa367bf4de5643dd0dac1a2b6db6c0b64b8f6e426e00a353f87c4ac2a6705f31",
+    [
+      "qty:myGreen.base:enter.Draw.self"
+    ]
+  ],
+  "Rest for the Weary": [
+    "05bbdb9631a1c114c3981250a9a2b50fbf892254f0df2a1c700d3c98034c58c9",
+    [
+      "qty:landfall.gain.base:cast.GainLife.player"
+    ]
+  ],
+  "Reverent Hunter": [
+    "b27b814820b7b14c2aca7617177ce1dee3fb70035a50114ce20c19fc0063175c",
+    [
+      "qty:devotion.G.base:enter.counter.self"
+    ]
+  ],
+  "Rhizome Lurcher": [
+    "c4f6c1c41c9dc2b63b04eb6e65f27295dc78ff2bde11d380d78e9a112cace59e",
+    [
+      "qty:yard.Creature.base:static.counter.self"
+    ]
+  ],
+  "Rite of Flame": [
+    "f36cf33c471c292e25691372d0a66b165eab2ba2a5f1edfeb290f1ce89bb79a1",
+    [
+      "qty:copies.Plus2:cast.mana.R"
+    ]
+  ],
+  "Rush of Knowledge": [
+    "8919c223296535df33c6f6688d6d7ee859716cd37451672f620cccd0ce5e1753",
+    [
+      "qty:highest.base:cast.Draw.self"
+    ]
+  ],
+  "Sanguimancy": [
+    "8dcdbbe35ce1f8baee2d537c60f14e4910c947315017b225165c19287e20885c",
+    [
+      "qty:devotion.B.base:cast.Draw.self.lose"
+    ]
+  ],
+  "Setessan Petitioner": [
+    "7bbe785482e118622db2dabb42c1d2ff1d6067fc379bd80489fda54a1b7f9e0d",
+    [
+      "qty:devotion.G.base:enter.GainLife.self"
+    ]
+  ],
+  "Shinestriker": [
+    "353f7beb77c449e23a93267680677c48ef955e4d1f8c62332b0f43177dfdd94a",
+    [
+      "qty:colors.base:enter.Draw.self"
+    ]
+  ],
+  "Skyreaping": [
+    "9dca1252e9697b8c756f2efcef645550942cd422b565aa1c51a179258dfadb2f",
+    [
+      "qty:devotion.G.base:cast.flyers"
+    ]
+  ],
+  "Slaying Fire": [
+    "6a64447a57c50083b8b18790ec1b3dacb07fb19973c64b2308a5b01f040231ac",
+    [
+      "qty:adamant.base:cast.DealDamage.any"
+    ]
+  ],
+  "Space-Time Anomaly": [
+    "ea4ec3f2c325c7da8f65c397f9ccd9600de61543b177960a2a44ecdca4de6e19",
+    [
+      "qty:life.base:cast.mill.player"
+    ]
+  ],
+  "Spellheart Chimera": [
+    "dc4c45a1050e73790918803100bf17fe3860ad3b250ceec359f2af67d5f58a6b",
+    [
+      "qty:spells.base:static.set.X.0"
+    ]
+  ],
+  "Sphinx's Revelation": [
+    "db95dbcd89f6d5f9d26d6f91ec1ce99818f711ba32d841d70a11de7f742636fd",
+    [
+      "qty:paid.base:cast.GainLife.self.draw"
+    ]
+  ],
+  "Spontaneous Mutation": [
+    "f76ed948b2a1d6fe92a995cacb2a33cb2dd1c5a26b01f1a26209f82f1577d290",
+    [
+      "qty:yard.Card.base:aura.attach.body.-X.0.none"
+    ]
+  ],
+  "Springmantle Cleric": [
+    "96d3e2603a19e0706294c5331497b7e4ff3c89371439d2294ef075a2ad9da7de",
+    [
+      "qty:converge.base:static.counter.self"
+    ]
+  ],
+  "Stag Beetle": [
+    "7cf1cb808fabda93a17d9961eadc310d874e82f785c5019f95629ea3875a0ddf",
+    [
+      "qty:otherBodies.base:static.counter.self"
+    ]
+  ],
+  "Stream of Life": [
+    "50f5623e78c4af1ea3391237fa1739088bb369db455e55f7600de9528688e20d",
+    [
+      "qty:paid.base:cast.GainLife.player"
+    ]
+  ],
+  "Strength of Solidarity": [
+    "ab4bf7f4f537f6b320ceaeda91ab762fefe0e5d24d5a93766c907be80df6b410",
+    [
+      "qty:party.base:cast.counter.ally"
+    ]
+  ],
+  "Strength of Unity": [
+    "22bd368dbbe5cc1b03dd996cb87b435e18b8750e940410822fc8a182e8f40b83",
+    [
+      "qty:domain.base:aura.attach.body.X.X.none"
+    ]
+  ],
+  "Sudden Insight": [
+    "d0160770a6fb2271ec365b05c3bf160e94f5cfed62ddf8f38f89325ca6cae170",
+    [
+      "qty:yardValues.base:cast.Draw.self"
+    ]
+  ],
+  "Swallowing Plague": [
+    "3f398efe365671bc949fb6494269e6b579b343df2f4b1e8238f2a2bbfe84fecb",
+    [
+      "qty:paid.base:cast.DealDamage.body.gain"
+    ]
+  ],
+  "Tendrils of Corruption": [
+    "f26c993bd803c50b74198de276b289fdea743dea715225400dda36ac73125442",
+    [
+      "qty:own.Swamp.base:cast.DealDamage.body.gain"
+    ]
+  ],
+  "Torrent of Fire": [
+    "42163f064f6ce5f711bb6d0e97cd108024f5c4482ef895cb460e724e22d892d4",
+    [
+      "qty:highest.base:cast.DealDamage.any"
+    ]
+  ],
+  "Tragic Fall": [
+    "ea71271380cc8730f2bc8498eec1bcb75520471849f4fe008a4d07805b0db3f1",
+    [
+      "qty:hellbent.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Traverse Eternity": [
+    "d7e39d1cf497c498d4bfc787773a6f5d785cd7d2b0ccba2044bc8cead22e3f7b",
+    [
+      "qty:highArtifact.base:cast.Draw.self"
+    ]
+  ],
+  "Triumphant Chomp": [
+    "332f249b9135ede95f3b34087c6d2da13a3fc5f50deef35789b2a6865884cf8c",
+    [
+      "qty:dinosaur.base:cast.DealDamage.body"
+    ]
+  ],
+  "Tyvar's Stand": [
+    "bb5f536039fa22baba62c586fddfd0188e4780e7ea6e8c0459db42d201aef843",
+    [
+      "qty:paid.base:cast.pump.ally.+X.+X.Hexproof+Indestructible"
+    ]
+  ],
+  "Undergrowth Scavenger": [
+    "83f9e20e3d090f26a779f4120f954a634acafaaf251e71524ea36d4855a921ce",
+    [
+      "qty:yards.Creature.base:static.counter.self"
+    ]
+  ],
+  "Untamed Might": [
+    "efe2e639c19557ce9522e3bfb6d21b85bf1060969ea1c7d12464c89b67472e41",
+    [
+      "qty:paid.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Vitalizing Cascade": [
+    "993625fdc7e77c1c4dbf18c42ce990c1614ee298d3b5d6dd27fe2d1dc57ddf44",
+    [
+      "qty:paid.Plus3:cast.GainLife.self"
+    ]
+  ],
+  "Warfire Javelineer": [
+    "813a1bf421c86864f6ef26d96765301e7a3f5e7f7c55c3267a90fb9d833fedc6",
+    [
+      "qty:spells.base:enter.DealDamage.foe"
+    ]
+  ],
+  "Weight of Spires": [
+    "f21354a7b8c7d14588ff7dac4fa12ea970ef9a57ea359304cdce1a9336200573",
+    [
+      "qty:nonbasic.base:cast.DealDamage.body"
+    ]
+  ],
+  "Woodland Wanderer": [
+    "7b90a6d68056fe1c9fca034ac41fbca15b26c99692e0dbce3cac0503e1f6f06a",
+    [
+      "qty:converge.base:static.counter.self"
+    ]
+  ],
+  "Wreath of Geists": [
+    "420230dd108b9e922f09cbf30c148139569c2b897d6c10c6e38cc3e88e465e25",
+    [
+      "qty:yard.Creature.base:aura.attach.body.X.X.none"
+    ]
+  ]
+}

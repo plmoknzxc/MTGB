@@ -54,12 +54,14 @@ internal enum ExpeditionRosterTool { Workshop, Records, Codex }
 internal sealed partial class ExpeditionFlow
 {
     private static ExpeditionCatalog sharedCatalog;
+    internal static ExpeditionCatalog LoadCatalog(string path)
+        => sharedCatalog ??= JsonUtility.FromJson<ExpeditionCatalog>(File.ReadAllText(path));
     private static readonly string[] Basics = { "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes" };
     internal static bool IsBasicLand(string name) => Array.IndexOf(Basics, name) >= 0;
     private readonly ExpeditionStore store;
     private readonly ExpeditionCatalog catalog;
     private readonly HashSet<string> creatureTypes;
-    private readonly ExpeditionProgress progress;
+    private ExpeditionProgress progress;
     private readonly Dictionary<string, ExpeditionTrait> traits = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> scripts = new(StringComparer.OrdinalIgnoreCase);
     private static ILookup<string, CardDefinition> definitions;
@@ -80,7 +82,7 @@ internal sealed partial class ExpeditionFlow
     public ExpeditionFlow(ExpeditionStore store, string catalogFile)
     {
         this.store = store;
-        catalog = sharedCatalog ??= JsonUtility.FromJson<ExpeditionCatalog>(File.ReadAllText(catalogFile));
+        catalog = LoadCatalog(catalogFile);
         creatureTypes = new HashSet<string>(catalog.creatureTypes ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         foreach (var entry in catalog.traits)
         {
@@ -122,50 +124,115 @@ internal sealed partial class ExpeditionFlow
         else Route();
     }
 
-    public void FinishBattle(string id, int winner, int life, bool aborted, string[] survivors)
+    [Serializable]
+    private sealed class Settlement
     {
-        if (Battle?.id != id) return;
-        if (aborted)
-        {
-            Battle = null;
-            return;
-        }
-        UpdateUnlocks();
-        if (survivors != null)
-        {
-            var remaining = new HashSet<string>(survivors, StringComparer.Ordinal);
-            Run.carry.RemoveAll(card => !remaining.Contains(card.name));
-        }
-        foreach (var trait in Battle.usedTraits ?? Array.Empty<string>()) ConsumeTrait(trait);
-        if (winner != 1)
-        {
-            Run.losses++;
-            if (Run.traits.FirstOrDefault(t => GetTrait(t)?.key == "CONTINUUM_ENGINE") is { } engine)
-            {
-                Run.life = Math.Min(Run.maxLife, Math.Max(5, AetherValue(engine)));
-                ConsumeTrait(engine, once: true);
-                Save();
-            }
-            else End("败北");
-            Battle = null;
-            return;
-        }
-        var node = Run.route[Run.node];
-        Run.wins++;
-        Run.life = Math.Max(1, Math.Min(life, Run.maxLife));
-        Run.gold += node.kind == "ELITE" ? 30 : node.kind == "BOSS" ? 40 : 20;
-        progress.echoes += node.kind == "BOSS" ? 3 : node.kind == "ELITE" ? 2 : 1;
-        foreach (var trait in Run.traits.ToArray())
-        {
-            if (GetTrait(trait)?.key == "RESTORATION_CHAMBER") Heal(AetherValue(trait));
-            if (GetTrait(trait)?.key == "RELIC_OF_REGENERATION") Heal(5);
-        }
-        Run.pending = "reward";
-        Run.offered = RewardOffers(5 + node.rerolls);
-        Save();
-        Battle = null;
+        public string id, state;
+        public int gold, echoes, life, picks;
+        public int[] spent, removed, keep, offers;
     }
 
+    // Local command only. Pass values, never paths, scripts or the profile itself.
+    // The same worker selected by the match service must answer before we touch the save.
+    private static Settlement RequestSettlement(object input)
+    {
+        using var worker = new Process { StartInfo = new ProcessStartInfo
+        {
+            FileName = OnlineMatchService.SaWorkerPath, Arguments = "--expedition-result",
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            UseShellExecute = false, CreateNoWindow = true
+        }};
+        Utf8ProcessIO.Configure(worker.StartInfo);
+        var bytes = worker.StartInfo.StandardInputEncoding.GetBytes(Newtonsoft.Json.JsonConvert.SerializeObject(input));
+        if (!worker.Start()) throw new IOException("无法启动远征结算程序。");
+        try
+        {
+            var output = worker.StandardOutput.ReadToEndAsync();
+            var error = worker.StandardError.ReadToEndAsync();
+            using (var stdin = worker.StandardInput.BaseStream)
+            {
+                if (!stdin.WriteAsync(bytes, 0, bytes.Length).Wait(5000))
+                    throw new TimeoutException("提交远征结果超时。");
+            }
+            if (!worker.WaitForExit(10000)) throw new TimeoutException("远征结算超时。");
+            if (worker.ExitCode != 0) throw new InvalidDataException("远征结算失败 " + error.GetAwaiter().GetResult());
+            return JsonUtility.FromJson<Settlement>(output.GetAwaiter().GetResult());
+        }
+        finally
+        {
+            if (!worker.HasExited) worker.Kill();
+        }
+    }
+
+    private Settlement Calculate(string id, int winner, int life, string[] survivors, int rerolls,
+        bool offersOnly, out List<ExpeditionCard> offers)
+    {
+        var eligible = winner == 1 ? RewardCandidates() : Array.Empty<ExpeditionCard>();
+        var random = Random(5 + rerolls);
+        var used = Battle?.usedTraits ?? Array.Empty<string>();
+        var result = RequestSettlement(new
+        {
+            id, winner, life, maxLife = Run.maxLife, node = Run.route[Run.node].kind ?? "",
+            traits = Run.traits.Select(key => new
+            {
+                key = GetTrait(key)?.key ?? key,
+                value = AetherValue(key),
+                charges = Run.traitCharges.FirstOrDefault(c => c.key == key)?.count,
+                used = used.Contains(key)
+            }).ToArray(),
+            carry = Run.carry.Select(c => c.name).ToArray(), survivors,
+            draws = eligible.Select(_ => random.Next()).ToArray(),
+            mythic = EquippedValue("tolarian_archive") > 0 ? eligible.Select(IsMythic).ToArray() : new bool[eligible.Length], offersOnly
+        });
+        static bool Valid(int[] indices, int length) =>
+            indices != null && indices.All(i => i >= 0 && i < length) && indices.Distinct().Count() == indices.Length;
+        if (result == null || result.id != id || (winner == 1 ? result.state != "reward" :
+                result.state != "lost" && result.state != "revived") ||
+            !Valid(result.removed, Run.traits.Count) || !Valid(result.spent, Run.traits.Count) ||
+            !Valid(result.keep, Run.carry.Count) || !Valid(result.offers, eligible.Length) ||
+            result.gold < 0 || result.echoes < 0 ||
+            (!offersOnly && result.state != "lost" && (result.life < 1 || result.life > Run.maxLife)) ||
+            (winner == 1 && (result.picks < 1 || result.picks > Math.Max(1, result.offers.Length))))
+            throw new InvalidDataException("远征结算结果无效，已保留原存档。");
+        offers = result.offers.Select(i => eligible[i]).ToList();
+        return result;
+    }
+
+    public void FinishBattle(string id, int winner, int life, bool aborted, string[] survivors)
+    {
+        if (Battle == null || Battle.id != id) return;
+        if (aborted) { Battle = null; return; }
+        var result = Calculate(id, winner, life, survivors, Run.route[Run.node].rerolls, false, out var offers);
+        // A failed write leaves the original run available for the same battle ID.
+        var original = JsonUtility.ToJson(progress);
+        try
+        {
+            UpdateUnlocks();
+            Run.gold = checked(Run.gold + result.gold);
+            progress.echoes = checked(progress.echoes + result.echoes);
+            Run.carry = result.keep.Select(i => Run.carry[i]).ToList();
+            foreach (int i in result.spent) Run.traitCharges.First(c => c.key == Run.traits[i]).count--;
+            foreach (int i in result.removed.OrderByDescending(i => i)) Run.traits.RemoveAt(i);
+            if (result.state == "reward")
+            {
+                Run.wins++;
+                Run.life = result.life;
+                Run.pending = "reward";
+                Run.offered = offers;
+                Run.rewardPicks = result.picks;
+                RecordRewardOffers(offers);
+                Save();
+            }
+            else
+            {
+                Run.losses++;
+                if (result.state == "revived") { Run.life = result.life; Save(); }
+                else End("败北");
+            }
+            Battle = null;
+        }
+        catch { progress = JsonUtility.FromJson<ExpeditionProgress>(original); throw; }
+    }
     private void Show(string title, string body, IEnumerable<RogueRow> rows, Action<int> select,
         string layout = null, int min = 1, RogueMapNode[] map = null, string reroll = null, Action onReroll = null,
         int max = 1, Action<int[]> multiSelect = null)
@@ -388,7 +455,7 @@ internal sealed partial class ExpeditionFlow
                 id = Guid.NewGuid().ToString("N"), commander = Name(Run.commander), opponent = Name(node.guardian),
                 plane = Run.traits.Any(t => t == "custom:void" || GetTrait(t)?.key == "VOID") ? null : node.plane, ownDeck = Run.deck, enemyDeck = encounter.deck, ownLife = Run.life,
                 enemyLife = EnemyLife(node), seed = Random(index).Next(1, int.MaxValue),
-                carry = Run.carry.Select(c => new ExpeditionCard { name = c.name, edition = c.edition, art = c.art,
+                carry = Run.carry.Select(c => new ExpeditionCard { name = c.name, edition = c.edition, art = c.art, collector = c.collector,
                     count = c.count, script = scripts.TryGetValue(c.name, out var script) ? script : null }).ToArray(),
                 traits = effects.Select(effect => effect.file).Distinct().ToArray(),
                 usedTraits = effects.Where(effect => effect.used != null).Select(effect => effect.used).Distinct().ToArray(),
@@ -435,21 +502,25 @@ internal sealed partial class ExpeditionFlow
         Route();
     }
 
-    private List<ExpeditionCard> RewardOffers(int salt) =>
-        Offers(salt, 3 + Math.Min(1, EquippedValue("memory_cache")));
-
     private void Reward()
     {
         if (RecordRewardOffers(Run.offered)) Save();
         var rows = Run.offered.Select(card => CardRow(card, Control("reward", Key(card)))).ToArray();
         var node = Run.route[Run.node];
-        int picks = Math.Min(Math.Max(1, rows.Length), 1 + EquippedValue("memory_cache"));
+        // Saves made before native settlement did not record the pick limit.
+        int picks = Run.rewardPicks > 0 ? Math.Min(Math.Max(1, rows.Length), Run.rewardPicks)
+            : Math.Min(Math.Max(1, rows.Length), 1 + EquippedValue("memory_cache"));
         Show("远征奖励", $"最多选择 {picks} 张牌加入主牌组", rows, null, "cardRewards", 0,
             reroll: rows.Length > 0 ? CardRerollLabel(node) : null,
             onReroll: () =>
             {
-                if (rows.Length == 0 || !PayCardReroll(node)) return;
-                Run.offered = RewardOffers(5 + ++node.rerolls);
+                if (rows.Length == 0 || CardRerollLabel(node) == null) return;
+                var next = Calculate(Run.id, 1, Run.life, null, node.rerolls + 1, true, out var offers);
+                if (!PayCardReroll(node)) return;
+                node.rerolls++;
+                Run.offered = offers;
+                Run.rewardPicks = next.picks;
+                RecordRewardOffers(offers);
                 Save(); Reward();
             }, max: picks, multiSelect: picksSelected =>
             {
@@ -725,22 +796,29 @@ internal sealed partial class ExpeditionFlow
         _ => null
     };
 
-    private List<ExpeditionCard> Offers(int salt, int size)
+    private ExpeditionCard[] RewardCandidates()
     {
         var pool = Run.rewardPool;
         if (pool == null || pool.Length == 0)
             pool = catalog.commanders.FirstOrDefault(x => x.id == Run.preset || x.name == Run.commander)?.rewards;
-        if (pool == null || pool.Length == 0) return new List<ExpeditionCard>();
-        var random = Random(salt);
+        if (pool == null || pool.Length == 0) return Array.Empty<ExpeditionCard>();
         var registered = new HashSet<string>(Run.deck.sections.SelectMany(section => section.cards).Select(c => c.name),
             StringComparer.OrdinalIgnoreCase);
-        var available = pool.Where(card => !registered.Contains(card.name)).GroupBy(c => c.name, StringComparer.OrdinalIgnoreCase)
-            .Select(x => x.First()).OrderBy(_ => random.Next()).ToArray();
+        return pool.Where(card => !registered.Contains(card.name)).GroupBy(c => c.name, StringComparer.OrdinalIgnoreCase)
+            .Select(x => x.First()).ToArray();
+    }
+
+    private static bool IsMythic(ExpeditionCard card) => string.Equals(card.rarity ??
+        CardSearchMetadata.Get(Definition(card.name))?.rarity, "mythic", StringComparison.OrdinalIgnoreCase);
+
+    private List<ExpeditionCard> Offers(int salt, int size)
+    {
+        var random = Random(salt);
+        var available = RewardCandidates().OrderBy(_ => random.Next()).ToArray();
         var outCards = available.Take(size).ToList();
         int bonus = EquippedValue("tolarian_archive");
         if (bonus > 0)
-            outCards.AddRange(available.Skip(size).Where(card => string.Equals(card.rarity ??
-                CardSearchMetadata.Get(Definition(card.name))?.rarity, "mythic", StringComparison.OrdinalIgnoreCase)).Take(bonus));
+            outCards.AddRange(available.Skip(size).Where(IsMythic).Take(bonus));
         RecordRewardOffers(outCards);
         return outCards;
     }
@@ -806,12 +884,6 @@ internal sealed partial class ExpeditionFlow
 
     private int TraitRank(string key) => Run.traitRanks.FirstOrDefault(x => x.key == key)?.count
         ?? Math.Max(progress.Rank(key), progress.Rank(GetTrait(key)?.id ?? key));
-
-    private void ConsumeTrait(string key, bool once = false)
-    {
-        var charge = Run.traitCharges.FirstOrDefault(x => x.key == key);
-        if (charge == null || once || (charge.count > 0 && --charge.count == 0)) Run.traits.Remove(key);
-    }
 
     private IEnumerable<(string id, string file, string used)> BattleTraits(ExpeditionNode node)
     {
@@ -898,7 +970,7 @@ internal sealed partial class ExpeditionFlow
             var exact = !string.IsNullOrEmpty(collector)
                 ? matches.FirstOrDefault(card => card.PrintingKey == edition + "/" + collector)
                 : null;
-            return exact ?? matches.FirstOrDefault(card => card.forgeSet == edition && (art <= 0 || card.forgeArtIndex == art))
+            return exact ?? matches.FirstOrDefault(card => card.printingSet == edition && (art <= 0 || card.printingArtIndex == art))
                 ?? matches.FirstOrDefault();
         }
         return matches.FirstOrDefault();

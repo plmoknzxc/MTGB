@@ -21,7 +21,7 @@ public static class MeldCardArt
         out CardDefinition primary,out CardDefinition partner)
     {
         primary=partner=null;
-        if(card?.forgeSplitType!="Meld")return false;
+        if(card?.printingSplitType!="Meld")return false;
         // Preserve the selected physical part even if several alternate arts share a partner.
         foreach(var e in Entries().OrderByDescending(e=>e.key==card.PrintingKey||e.partnerKey==card.PrintingKey)
             .ThenByDescending(e=>e.key.StartsWith(card.setCode+"/",StringComparison.OrdinalIgnoreCase))){
@@ -35,7 +35,7 @@ public static class MeldCardArt
         return false;
     }
 
-    public static bool TryLoad(ForgeCardView card,out Sprite sprite)
+    public static bool TryLoad(DuelCardView card,out Sprite sprite)
     {
         sprite=null;
         if(card==null||card.faceDown||card.stateName!="Meld")return false;
@@ -46,6 +46,6 @@ public static class MeldCardArt
     {
         sprite=null;
         var back=card?.features?.FirstOrDefault(f=>f.faceIndex==1&&f.role==CardFeatureRole.Primary);
-        return back!=null&&TryLoad(new ForgeCardView{printingKey=card.PrintingKey,stateName="Meld",name=back.cardName},out sprite);
+        return back!=null&&TryLoad(new DuelCardView{printingKey=card.PrintingKey,stateName="Meld",name=back.cardName},out sprite);
     }
 }

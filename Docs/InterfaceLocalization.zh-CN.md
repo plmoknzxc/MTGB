@@ -6,7 +6,7 @@
 
 - `GamePreferences.T`：静态界面和带参数的界面提示。参数保持原样，避免把玩家自行填写的牌组名称当成术语翻译。
 - `GamePreferences.NativeText`：只处理对外展示的原生文本；翻译完整格式和公开卡名参数，保留数字、重复参数及法术力花括号。
-- `ForgeBattlefieldController.NativeDisplayText`：在接收者已经可见的对象中匹配准确卡名和编号，复用现有卡牌规则翻译，再翻译选择指示。不查询背面隐藏对象的印刷规则。
+- `BattlefieldController.NativeDisplayText`：在接收者已经可见的对象中匹配准确卡名和编号，复用现有卡牌规则翻译，再翻译选择指示。不查询背面隐藏对象的印刷规则。
 - `PreferenceText`：统一 uGUI Text 与 TMP 的字体、字号和语言刷新。保存原始字号，不重复乘缩放；输入框和 Literal 用户名称保持原文。
 
 `Interface.tsv` 和 `RuntimeInterface.tsv` 保存本项目的词句。`ForgeInterface.tsv` 从当前固定 Forge 版本的语言资料导入，三者生成同一个 Unity Interface 表；不另建运行时语言开关。旧式 IMGUI 提示也使用此入口与语言字体。

@@ -11,6 +11,7 @@ public sealed class BattlefieldHorizontalScroll : ScrollRect
     public bool smoothIcons;
     internal MenuThemeStyle DecisionTheme;
     internal MenuThemeStyle LaneTheme;
+    internal MenuThemeStyle ManaTheme;
     public bool wheelControlsBoard;
     public bool alignNavigationToVisibleCards;
     public float navigationLeftCardGap=4;
@@ -93,13 +94,22 @@ public sealed class BattlefieldHorizontalScroll : ScrollRect
             colors.normalColor=new Color(.89f,.89f,.89f);
             colors.highlightedColor=colors.selectedColor=Color.white;
             colors.pressedColor=new Color(.73f,.73f,.73f);
-            colors.disabledColor=Color.white;
+            colors.disabledColor=new Color(.62f,.62f,.62f,.55f);
+        }else if(ManaTheme!=null){
+            image.sprite=IntegratedUiUtility.RoundedRect(32,40,6);
+            image.color=Color.white;
+            // Keep the full hit area. Only directions that can scroll get a keycap.
+            colors.normalColor=Color.Lerp(ManaTheme.MainAccent,ManaTheme.ArchivePaper,.20f);
+            colors.selectedColor=colors.normalColor;
+            colors.highlightedColor=Color.Lerp(colors.normalColor,Color.white,.52f);
+            colors.pressedColor=Color.Lerp(colors.normalColor,ManaTheme.Recess,.23f);
+            colors.disabledColor=Color.clear;
         }else{
             image.sprite=IntegratedUiUtility.RoundedRect(32,40,10);image.color=new Color(.07f,.15f,.19f,.96f);
             var outline=root.AddComponent<Outline>();outline.effectDistance=new Vector2(1,-1);outline.effectColor=new Color(.4f,.69f,.8f,.8f);
             colors.highlightedColor=new Color(1.4f,1.4f,1.4f);colors.disabledColor=new Color(.5f,.5f,.5f,.65f);
         }
-        colors.fadeDuration=.10f;button.colors=colors;
+        colors.fadeDuration=ManaTheme!=null?0:.10f;button.colors=colors;
         if(DecisionTheme!=null)MenuVisualTheme.StyleArchiveControl(button);
         return button;
     }
@@ -116,8 +126,14 @@ public sealed class BattlefieldHorizontalScroll : ScrollRect
         if(alignNavigationToVisibleCards)AlignNavigationToVisibleCards();
         float offset=settling?target:-content.anchoredPosition.x;previous.interactable=offset>.1f;next.interactable=offset<Travel-.1f;
         if(LaneTheme!=null){
-            previousGlyph.SetLaneState(LaneTheme,previous.interactable);
-            nextGlyph.SetLaneState(LaneTheme,next.interactable);
+            previousGlyph.SetLaneTheme(LaneTheme);
+            nextGlyph.SetLaneTheme(LaneTheme);
+            return;
+        }
+        if(ManaTheme!=null){
+            Color ink=new Color32(21,24,31,255),muted=new Color32(126,131,144,145);
+            previousGlyph.color=previous.interactable?ink:muted;
+            nextGlyph.color=next.interactable?ink:muted;
             return;
         }
         Color arrow=DecisionTheme!=null?(Color)DecisionTheme.ArchivePaper:new Color(.8f,.93f,.98f);

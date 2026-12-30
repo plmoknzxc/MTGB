@@ -10,7 +10,7 @@ public sealed partial class OnlineLobbyPanel
     private List<DeckEntry> SideboardDisplayEntries=>selectedDeck?.format=="duelcommander"?selectedDeck.commanders:selectedDeck?.sideboard;
     private void OnSetupFormatChanged()
     {
-        if (DeckCommander.IsFormat(SetupCardFormat) || teamDropdown.value==1) {
+        if (DeckCommander.IsFormat(SetupCardFormat) || SetupCardFormat==LimitedDraft.Commander || teamDropdown.value==1) {
             if (lifeInput.interactable) freeStartingLife = lifeInput.text;
         } else if (!lifeInput.interactable) {
             lifeInput.SetTextWithoutNotify(freeStartingLife);
@@ -78,18 +78,18 @@ public sealed partial class OnlineLobbyPanel
         roomBracketLabel.gameObject.SetActive(showBracket);
         roomBracketDropdown.gameObject.SetActive(showBracket);
         teamDropdown.interactable=cardFormatDropdown.interactable && canTeam;
-        planarToggle.interactable=cardFormatDropdown.interactable;
-        RefreshPlanarSwitch();
-        roomSetupHeading.text = showBracket || teamed
+        RefreshPublicDecks(format,teamed,eventSelected);
+        roomSetupHeading.text = drafting ? "建立轮抓大厅" : showBracket || teamed
             ? DeckCompanion.Text("建立四人房间","Create a four-player room","4人部屋を作成")
             : DeckCompanion.Text("建立双人房间","Create a two-player room","2人部屋を作成");
         bool command=DeckCommander.IsFormat(format),editable=cardFormatDropdown.interactable;
-        if(command)lifeInput.SetTextWithoutNotify(format=="commander"?"40":format=="brawl"?"25":"20");
+        if(command || format==LimitedDraft.Commander)lifeInput.SetTextWithoutNotify(format is "commander" or LimitedDraft.Commander?"40":format=="brawl"?"25":"20");
         if(showBracket && EventKeys[roomEventDropdown.value]==OnlineRoomConfig.Loki)lifeInput.SetTextWithoutNotify("60");
         if(teamed)lifeInput.SetTextWithoutNotify(OnlineRoomConfig.GiantStartingLife(format).ToString());
-        lifeInput.interactable=editable&&!command&&!teamed;
-        if(teamed || format is "commander" or "brawl")formatDropdown.SetValueWithoutNotify(0);
-        formatDropdown.interactable=editable&&!teamed&&format!="brawl"&&format!="commander";
+        lifeInput.interactable=editable&&!command&&!teamed&&format!=LimitedDraft.Commander;
+        bool singleGame=teamed || format is "commander" or "brawl" or LimitedDraft.Commander;
+        if(singleGame)formatDropdown.SetValueWithoutNotify(0);
+        formatDropdown.interactable=editable&&!singleGame;
         FixedRoomRule.Refresh(lifeInput);
         FixedRoomRule.Refresh(formatDropdown);
         FixedRoomRule.Refresh(teamDropdown);
@@ -107,17 +107,31 @@ public sealed partial class OnlineLobbyPanel
         if(this==null||deck!=selectedDeck||SideboardEditingLocked||OnlineMatchService.Instance?.IsSpectator==true||OnlineMatchService.Instance?.LobbyState?.series?.betweenGames!=true)return;
         var database=CardDatabaseRepository.LoadAll();
         var source=toCommand?deck.cards:deck.commanders;
-        var destination=toCommand?deck.commanders:deck.cards;
         entry=source.Find(e=>SamePrinting(e,entry));if(entry==null)return;
         var card=DeckRepository.ResolveCard(entry,database);
         if(toCommand&&(!DeckEditorRules.CanCommand(card,"duelcommander")||deck.commanders.Count>=2
             ||deck.commanders.Count==1&&!DeckEditorRules.CanPartner(DeckRepository.ResolveCard(deck.commanders[0],database),card))){
             sideboardStatusText.text=DeckCompanion.Text("请先将旧主将移回主牌，再放入新主将；两位主将必须能合法共同担任。","Return the old commander to the deck before replacing it. Two commanders must form a legal pair.","旧統率者をメインへ戻してから変更してください。2枚は適正な組み合わせが必要です。");return;
         }
-        var existing=destination.Find(e=>SamePrinting(e,entry));
-        if(existing==null){existing=CloneEntry(entry);existing.count=0;destination.Add(existing);}
-        existing.count++;entry.count--;if(entry.count==0)source.Remove(entry);
-        deckRejection = null;
-        DeckCopyOrder.Synchronize(deck);RefreshDeckSummary();RefreshSideboardControls(OnlineMatchService.Instance?.LobbyState?.series);
+        void Move(char color)
+        {
+            if(deck!=selectedDeck||SideboardEditingLocked||OnlineMatchService.Instance?.IsSpectator==true||
+               OnlineMatchService.Instance?.LobbyState?.series?.betweenGames!=true||!source.Contains(entry))return;
+            if(toCommand){
+                var promoted=CloneEntry(entry);
+                promoted.count=1;
+                deck.commanders.Add(promoted);
+                if(--entry.count==0)source.Remove(entry);
+                DeckCommanderColors.Set(deck,deck.commanders.Count-1,color);
+            }else if(DeckCommanderColors.Detach(deck,entry)){
+                var existing=deck.cards.Find(e=>SamePrinting(e,entry));
+                if(existing==null)deck.cards.Add(CloneEntry(entry));else existing.count+=entry.count;
+            }
+            deckRejection = null;
+            DeckCopyOrder.Synchronize(deck);RefreshDeckSummary();RefreshSideboardControls(OnlineMatchService.Instance?.LobbyState?.series);
+        }
+        string name=toCommand?DeckCommanderColors.Name(entry.PrintingKey):null;
+        if(name!=null)SpiresDialog.ShowCommander(transform,name,'-',Move);
+        else Move('-');
     }
 }

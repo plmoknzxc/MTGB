@@ -9,9 +9,15 @@ public sealed class OnlineRoomConfig
     public static bool AllowsGiant(string format) => format != "duelcommander" && format != "brawl" && !SealedPool.Supports(format);
     public static int GiantStartingLife(string format) => format == "commander" ? 60 : 30;
     public bool twoHeadedGiant, planechase;
+    // Public printing keys only. The host reconstructs the setup from the allowlist.
+    public string publicTable;
+    [NonSerialized] internal SaTableSetup localTable;
     public bool skipDeckCheck;
     public bool UnrestrictedGiant => twoHeadedGiant && formatId == "none";
-    public int PlayerCapacity => twoHeadedGiant || formatId == "commander" ? 4 : 2;
+    public bool draftPod;
+    // Set only on a battle created from four validated draft pools.
+    public bool commanderDraft;
+    public int PlayerCapacity => draftPod ? draftSeats : twoHeadedGiant || formatId == "commander" ? 4 : 2;
     public static int GiantTeam(int seat) => seat is 1 or 2 ? 1 : seat is 3 or 4 ? 2 : 0;
     public static string GiantLabel(int seat) => GiantTeam(seat)==1
         ? DeckCompanion.Text("甲队","Team A","チームA") : DeckCompanion.Text("乙队","Team B","チームB");
@@ -21,6 +27,7 @@ public sealed class OnlineRoomConfig
     public string formatId = "none";
     public string[] sealedBoosters;
     public bool draftDoublePick;
+    public int draftSeats = LimitedDraft.MinSeats;
     public int commanderBracket;
     public bool noCommanderBanlist;
     public string commanderEvent;
@@ -34,12 +41,15 @@ public sealed class OnlineRoomConfig
     public const string Loki = "god-of-mischief";
     public static string EventFor(string format, string id) =>
         format == "commander" && (id == Arkenstone || id == Loki || id == Nauctis || IsSeriesParty(id) || IsQuestParty(id)) ? id : "";
-    public static string WinnerLabel(ForgeSeatView view, int seat, string playerName) =>
+    public static string WinnerLabel(DuelSeatView view, int seat, string playerName) =>
+        view?.archenemySeat > 0 && seat > 0 ? ArchenemyRole(view,seat) :
         view?.twoHeadedGiant == true && seat > 0 ? GiantLabel(seat) :
         seat <= 0 || view?.commanderEvent != Loki || view.lokiSeat < 1 ? playerName :
         seat == view.lokiSeat ? DeckCompanion.Text("洛基","Loki","ロキ") : DeckCompanion.Text("英雄阵营","The Heroes","ヒーローチーム");
-    public static bool SeatWon(ForgeSeatView view, int winner, int seat) =>
-        winner > 0 && seat > 0 && (winner == seat || (view?.twoHeadedGiant == true && GiantTeam(winner) != 0 && GiantTeam(winner)==GiantTeam(seat)) || (view?.commanderEvent == Loki &&
+    public static string ArchenemyRole(DuelSeatView view, int seat) =>
+        seat == view.archenemySeat ? DeckCompanion.Text("魔王","Archenemy","魔王") : DeckCompanion.Text("英雄","Heroes","勇者");
+    public static bool SeatWon(DuelSeatView view, int winner, int seat) =>
+        winner > 0 && seat > 0 && (winner == seat || Array.IndexOf(view?.winnerSeats ?? Array.Empty<int>(),seat)>=0 || (view?.twoHeadedGiant == true && GiantTeam(winner) != 0 && GiantTeam(winner)==GiantTeam(seat)) || (view?.commanderEvent == Loki &&
             view.lokiSeat > 0 && seat <= 4 && winner <= 4 && winner != view.lokiSeat && seat != view.lokiSeat));
     public int minimumMainDeckSize = 60;
     public int maximumSideboardSize = 15;
@@ -120,6 +130,9 @@ public sealed class OnlineSeriesState
 
 public sealed class OnlineRoomMember
 {
+    internal OnlineRoomMember origin;
+    internal OnlineRoomState table;
+    internal int podRevision, historyPage;
     public SealedPool sealedPool;
     public string aiDeckFingerprint;
     public bool isAi;
@@ -140,6 +153,7 @@ public sealed class OnlineRoomMember
     public bool connected;
     public bool ready;
     public bool sceneReady;
+    internal bool syncConfirmationPending;
     public bool reviewing;
     public bool restoring;
     public double disconnectedAt;
@@ -166,6 +180,9 @@ public sealed class OnlineRoomState : IDisposable
     public OnlineSeriesState series = new OnlineSeriesState();
     public readonly Dictionary<int, OnlineRoomMember> members = new Dictionary<int, OnlineRoomMember>();
     internal LimitedDraft draft;
+    internal DraftPickClock draftClock;
+    internal DraftPod pod;
+    internal OnlineRoomState draftParent;
     public OnlineMatchSession match;
     public bool RetainsPlayers => match != null || series?.betweenGames == true && !series.finished;
     public bool KeepsSealedSeat(OnlineRoomMember player) =>
@@ -190,6 +207,7 @@ public sealed class OnlineRoomState : IDisposable
 
     public void Dispose()
     {
+        pod?.Dispose();
         match?.Dispose();
         match = null;
         publicReview=null;

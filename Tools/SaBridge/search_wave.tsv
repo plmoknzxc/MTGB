@@ -1,0 +1,85 @@
+name	sha256	mode	filter	count	zone	tapped	optional	cost	text
+Shared Roots	f80daccbd1e2877e411c6713eb8ac179c77ccb252734e463e3648d4cd80ba02b	spell	basic	1	Battlefield	1	0		从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Skyshroud Claim	186c7b8270b704b536c6019c7a86736eae7d7accd3c2f73e3ddccf71d97b4aab	spell	forest	2	Battlefield	0	0		从你牌库中搜寻至多两张树林牌，将它们放进战场，然后洗牌。
+Amrou Scout	b09cabf2b13e9b9134d126c9619865bcf66ae07736d98e30d101b15975b2bfb5	activate	rebel3	1	Battlefield	0	0	4 T	{4}，{T}：从你的牌库中搜寻一张法术力值等于或小于3的反抗军永久物牌，将之放进战场，然后洗牌。
+Armillary Sphere	42117b5f05d1a088802f692b3fca7c36711676ba940e00832973a2b258af1a23	activate	basic	2	Hand	0	0	2 T Sac<1/CARDNAME>	{2}，{T}，牺牲此神器：从你的牌库中搜寻至多两张基本地牌，展示这些牌，将它们置于你手上，然后洗牌。
+Battalion Foot Soldier	f6ba7f8acfcde1fd765bcb695fd41fc637a666740e8cabc03fb106591976bc33	entry	named	250	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻任意数量名称为步兵大队的牌，展示这些牌，将它们置于你手上，然后洗牌。
+Braidwood Sextant	c0570bb9a51793e3bd5454617527ae18149eb8eefa6298629fe7feda43f1dfd3	activate	basic	1	Hand	0	0	2 T Sac<1/CARDNAME>	{2}，{T}，牺牲此神器：从你牌库中搜寻一张基本地牌，展示该牌，将它置于你手上，然后洗牌。
+Burnished Hart	e6c3b6508f41c2663b78871b5b1c0b244bc4e06d5490152e5dfff6851d2db642	activate	basic	2	Battlefield	1	0	3 Sac<1/CARDNAME>	{3}，牺牲此生物：从你牌库中搜寻至多两张基本地牌，将它们横置放进战场，然后洗牌。
+Captain Sisay	42b1bf2e416b5219d9ec8b688228dfea11c976c39be434614900268872fe7395	activate	legend	1	Hand	0	0	T	{T}：从你牌库中搜寻一张传奇牌，展示该牌，将它置于你手上，然后洗牌。
+Cateran Brute	f1cd2f88cc0cad11392f2be642031d7fd0118d4023df8e2a0769bce5f806c54f	activate	merc2	1	Battlefield	0	0	2 T	{2}，{T}：从你的牌库中搜寻一张法术力值等于或小于2的佣兵永久物牌，将之放进战场，然后洗牌。
+Cateran Enforcer	379e7c0c8c04cc1bc43e60bd45c5e5694028640fe60fd8e49d0249f7d3a52d1f	activate	merc4	1	Battlefield	0	0	4 T	{4}，{T}：从你的牌库中搜寻一张法术力值等于或小于4的佣兵永久物牌，将之放进战场，然后洗牌。
+Cateran Kidnappers	dcd48a04845afddfb10b2707bf92268668277745e5c95f8bf5c8785ef7b18ad5	activate	merc3	1	Battlefield	0	0	3 T	{3}，{T}：从你的牌库中搜寻一张法术力值等于或小于3的佣兵永久物牌，将之放进战场，然后洗牌。
+Cateran Persuader	bf54e4401d148dad70fdd49554a8cb21d2a51f21ab2a295eb49834f178e643f4	activate	merc1	1	Battlefield	0	0	1 T	{1}，{T}：从你的牌库中搜寻一张法术力值等于或小于1的佣兵永久物牌，将之放进战场，然后洗牌。
+Cateran Summons	ec555593e5c9b4ae4c98cc2b6d919b0a982a02052c124de4a98e13dde2bd0cbc	spell	merc	1	Hand	0	0		从你牌库中搜寻一张佣兵牌，展示该牌，将它置于你手上，然后洗牌。
+Changeling Wayfinder	97f540e4682ecf7e1709ed83b0b63f040dd492d23abd60237d637539c5413990	entry	basic	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张基本地牌，展示该牌，将它置于你手上，然后洗牌。
+Circuitous Route	be8681a16ca2285b155970bda1a2946976639d0cb9808ad237aaad04c311bec1	spell	gate	2	Battlefield	1	0		从你牌库中搜寻至多两张基本地牌和／或门牌，将它们横置放进战场，然后洗牌。
+Daru Cavalier	b6cf149b29d742c7ab4f68d2ab28244820287faa25a13fc4815b4d958caa403b	entry	named	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张名称为靼鲁武士的牌，展示该牌，将它置于你手上，然后洗牌。
+Dawntreader Elk	ed170c2defa9ef9eb89a8b33677c5e08a85d8c0918261674c62bbd573bfbf0a1	activate	basic	1	Battlefield	1	0	G Sac<1/CARDNAME>	{G}，牺牲此生物：从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Deadeye Quartermaster	f83d005bf13fc6b8997abd4cf4ad91a101b543195974b3f6b980c54d8d000779	entry	equipment	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张武具或载具牌，展示该牌，将它置于你手上，然后洗牌。
+Defiant Falcon	a506e6f83559f05966691a5a67c84637c45438b9d2a61bef1b654de11fb3e86a	activate	rebel3	1	Battlefield	0	0	4 T	{4}，{T}：从你的牌库中搜寻一张法术力值等于或小于3的反抗军永久物牌，将之放进战场，然后洗牌。
+Embodiment of Spring	33c5dc4b82a5259653c84ab8e19dc6feadd8b4337213247b1b862649ca869ca1	activate	basic	1	Battlefield	1	0	1 G T Sac<1/CARDNAME>	{1}{G}，{T}，牺牲此生物：从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Environmental Scientist	f6c3a832b6afbef31da871aa71f840eb68c8aa28fb926c751013a1f5a079f8cd	entry	basic	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张基本地牌，展示该牌，将它置于你手上，然后洗牌。
+Expedition Map	337eba353f576a43896e95ae7d7dc9debbdd6eb753f6f676c7386f72983f27ea	activate	land	1	Hand	0	0	2 T Sac<1/CARDNAME>	{2}，{T}，牺牲此神器：从你牌库中搜寻一张地牌，展示该牌，将它置于你手上，然后洗牌。
+Farhaven Elf	874599408d938cafa1582d8ecbd487734354daef6f97b2654bd0beb89a79a674	entry	basic	1	Battlefield	1	1		当此生物进场时，你可以从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Font of Fertility	be6d8f41191906043592ac18f86d40e6b5a501b7beba629e44104b9a33467c4b	activate	basic	1	Battlefield	1	0	1 G Sac<1/CARDNAME>	{1}{G}，牺牲此结界：从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Frontier Guide	f83015088d1d47bd246c8f66d622d811dbbc1acab2c5825d28bbb5e9624ef1eb	activate	basic	1	Battlefield	1	0	3 G T	{3}{G}，{T}：从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Gaea's Bounty	14a791d550ec7f718abb8e18c40d8325372b173cdc826a7a98f0634646a94357	spell	forest	2	Hand	0	0		从你牌库中搜寻至多两张树林牌，展示这些牌，将它们置于你手上，然后洗牌。
+Gatecreeper Vine	409468f2fbe6254cce94b5600a6f5a03d0e9d02611858755a250c17be38dac0a	entry	gate	1	Hand	0	1		当此生物进场时，你可以从你的牌库中搜寻一张基本地牌或门牌，展示该牌，将它置于你手上，然后洗牌。
+Gathering Throng	8ca8213572daabd3fdac0662546b2edf711f4ebe39a49c5cfcc83fa294a01526	entry	named	250	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻任意数量名称为集群民众的牌，展示这些牌，将它们置于你手上，然后洗牌。
+Howling Wolf	453a65adef1016baed00670adccfd4c95c9339b039ef23edc985f38ef11fb625	entry	named	3	Hand	0	1		当此生物进场时，你可以从你的牌库中搜寻至多三张名称为嚎叫野狼的牌，展示这些牌，将它们置于你手上，然后洗牌。
+Ignite the Beacon	2fff9092e02ee3e2b5d6506525e9dcc460a0cf965951d51cc122eabf80ddf157	spell	walker	2	Hand	0	0		从你的牌库中搜寻至多两张鹏洛客牌，展示这些牌，将它们置于你手上，然后洗牌。
+Johnny, Combo Player	7527bce77c0ce8e318420c26a7dfc14a96278e7b8005b9c09b1ff0bf467f340d	activate	any	1	Hand	0	0	4	{4}：从你牌库中搜寻一张牌，将该牌置于你手上，然后洗牌。
+Journeyer's Kite	2fb6fd770ba601c7dcdd2e0e4c54535b09b6a7b0efa19cd7d7e687cfac82af24	activate	basic	1	Hand	0	0	3 T	{3}，{T}：从你牌库中搜寻一张基本地牌，展示该牌，将它置于你手上，然后洗牌。
+Kor Cartographer	36e93a7b7cfe80deb2c9a759106b18927bc4374280cfc13224417c3eefeb5afa	entry	plains	1	Battlefield	1	1		当此生物进场时，你可以从你牌库中搜寻一张平原牌，将之横置放进战场，然后洗牌。
+Legion Conquistador	121e19557277e40e4056dbbee9c19f4fbf7c2ad67bbbfa1dd0c864b924026e6a	entry	named	250	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻任意数量名称为军团征服者的牌，展示这些牌，将它们置于你手上，然后洗牌。
+Map the Frontier	fb08c1e2f41d5f14ecf4e6915d2ae758675483caa7f1dabf8251e39bc1a7baaf	spell	desert	2	Battlefield	1	0		从你牌库中搜寻至多两张基本地牌和／或沙漠牌，将它们横置放进战场，然后洗牌。
+Merchant Scroll	e7a310d00b01487e2cd6c1831718c730fd593980c7946c6082aa4d65664710b8	spell	blue	1	Hand	0	0		从你的牌库中搜寻一张蓝色瞬间牌，展示该牌，将它置于你手上，然后洗牌。
+Micromancer	d0ccf763d4aefa4d61f2a0c8de29fa4d2a2ebb9e88a9ed9a368628a2679daef2	entry	one	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张法术力值为1的瞬间或法术牌，展示该牌，将它置于你手上，然后洗牌。
+Moggcatcher	00f3ddef5388bcde5329af4dbf4fdaecf4958d310b26ea1585fb305f7027836b	activate	goblin	1	Battlefield	0	0	3 T	{3}，{T}：从你牌库中搜寻一张鬼怪永久物牌，将之放进战场，然后洗牌。
+Natural Connection	efcdea9aaf5ff1ab1cca3ea13fb48c845cb09a3f556b6ea81d4acded70d98fe5	spell	basic	1	Battlefield	1	0		从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Nesting Wurm	295249c6c43956751cd42de5b1dc5c9553028464706b8941e3c8db79b4d8b83f	entry	named	3	Hand	0	1		当此生物进场时，你可以从你的牌库中搜寻至多三张名称为筑巢亚龙的牌，展示这些牌，将它们置于你手上，然后洗牌。
+Neverwinter Dryad	fc2c5af55188b536899ee46049fdcff67f6a621b1d5b105eb8f5b0efb221a41a	activate	basicForest	1	Battlefield	1	0	2 Sac<1/CARDNAME>	{2}，牺牲此生物：从你的牌库中搜寻一张基本的树林牌，将之横置放进战场，然后洗牌。
+Oashra Cultivator	98cf95758f0acb5e4969eefb7a9c1219ac33c218e7f4f095a44566f471bb6457	activate	basic	1	Battlefield	1	0	2 G T Sac<1/CARDNAME>	{2}{G}，{T}，牺牲此生物：从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Ondu Giant	ee8c37484ecfe85c1c34ec5cad86e5e280c8cafc2612fcd6cbadd888db9ded05	entry	basic	1	Battlefield	1	1		当此生物进场时，你可以从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Open the Gates	1f6487c38f13851843a48ffceeebe3b2f203cd53a401331e38daa7a4123157a1	spell	gate	1	Hand	0	0		从你牌库中搜寻一张基本地牌或门牌，展示该牌，将它置于你手上，然后洗牌。
+Planar Bridge	723aa3f4cd49e07176145f514465474f2e0cafece56b7b18cd364b6f354cfc3f	activate	permanent	1	Battlefield	0	0	8 T	{8}，{T}：从你牌库中搜寻一张永久物牌，将之放进战场，然后洗牌。
+Planar Portal	0bf3cd37b61025ec2a26f4b190117a8402d49861980113085fcae836b9c6f0d4	activate	any	1	Hand	0	0	6 T	{6}，{T}：从你牌库中搜寻一张牌，将该牌置于你手上，然后洗牌。
+Plasmancer	e79607c78801c36b6597aa1370a00b91aca4c475ab464adee55d322612037a4e	entry	swamp	1	Hand	0	0		王朝参谋～当此生物进场时，从你牌库中搜寻一张基本的沼泽牌，展示该牌，将它置于你手上，然后洗牌。
+Plea for Guidance	3e682f4a597a68953e068a7fc285a31b5806249300260ba11f05ade457086de6	spell	enchant	2	Hand	0	0		从你的牌库中搜寻至多两张结界牌，展示这些牌，将它们置于你手上，然后洗牌。
+Quandrix Cultivator	077e9fa0c942bf31bf2835c20751f4fac58ac6067f2335dd550179b99a46ce56	entry	simic	1	Battlefield	0	1		当此生物进场时，你可以从你的牌库中搜寻一张基本的树林或海岛牌，将之放进战场，然后洗牌。
+Quirion Trailblazer	d856fec6b97b4ec63e902b5f439f0e7636833f9ddd5f3fbf6d0b490d53b75b18	entry	basic	1	Battlefield	1	1		当此生物进场时，你可以从你牌库中搜寻一张基本地牌，将该牌横置放进战场，然后洗牌。
+Ramosian Captain	22d00a8bcb6bb28ac0680e3731bf07f2adc20115d132f2273753e6896a10d6cd	activate	rebel4	1	Battlefield	0	0	5 T	{5}，{T}：从你的牌库中搜寻一张法术力值等于或小于4的反抗军永久物牌，将之放进战场，然后洗牌。
+Ramosian Commander	f6708c25e4e760e31a9513080ce7ae7c3ddff683cb62b1aff5173bffbf965cf2	activate	rebel5	1	Battlefield	0	0	6 T	{6}，{T}：从你的牌库中搜寻一张法术力值等于或小于5的反抗军永久物牌，将之放进战场，然后洗牌。
+Ramosian Lieutenant	72c2f4c1546a68e36f00d2fbd6a4b87132ecebfe6682ec5deef930ddced4e4d8	activate	rebel3	1	Battlefield	0	0	4 T	{4}，{T}：从你的牌库中搜寻一张法术力值等于或小于3的反抗军永久物牌，将之放进战场，然后洗牌。
+Ramosian Sergeant	504f3dc92362944e7b9a45620b84818ecfb2aed7f0b1d0df8e96f09b20c1e5d2	activate	rebel2	1	Battlefield	0	0	3 T	{3}，{T}：从你的牌库中搜寻一张法术力值等于或小于2的反抗军永久物牌，将之放进战场，然后洗牌。
+Ramosian Sky Marshal	3f4a4f7696ca4f5f495372e9e9587f0a6f5c3c60402581567844d1cf2938a8f7	activate	rebel6	1	Battlefield	0	0	7 T	{7}，{T}：从你的牌库中搜寻一张法术力值等于或小于6的反抗军永久物牌，将之放进战场，然后洗牌。
+Ranger of Eos	1ab18cf327d8519ef10765e857980f7342bb22e195f4fd748f4df8612f12337b	entry	small	2	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻至多两张法术力值等于或小于1的生物牌，展示这些牌，将它们置于你手上，然后洗牌。
+Ranger's Path	4fd577bbdf7ba44ee7e740f8a2975e524a531dd3b109c2f9be5545ecc39a5ce1	spell	forest	2	Battlefield	1	0		从你牌库中搜寻至多两张树林牌，将它们横置放进战场，然后洗牌。
+Rathi Intimidator	c4ffaa52c54d03c200f34b6b9d54c58f87d510faa005d93973161d41b804a952	activate	merc2	1	Battlefield	0	0	2 T	{2}，{T}：从你的牌库中搜寻一张法术力值等于或小于2的佣兵永久物牌，将之放进战场，然后洗牌。
+Reshape the Earth	60fc9d90419225dd387a6137be3ca23cb5a44702a36c2b6adcf46c1ca0d1d8bd	spell	land	10	Battlefield	1	0		从你牌库中搜寻至多十张地牌，将它们横置放进战场，然后洗牌。
+Rune-Scarred Demon	6046c2f26668be7a72aef5731e3f747bd6f95e99e3df0fc8f8f14cc91343e2f9	entry	any	1	Hand	0	0		当此生物进场时，从你牌库中搜寻一张牌，将它置于你手上，然后洗牌。
+Safewright Quest	5aaf8baec678a7735fa0f6181c3fb90c585c20aec5465fd5bd3144cc588d18ef	spell	selesnya	1	Hand	0	0		从你牌库中搜寻一张树林或平原牌，展示该牌，将它置于你手上，然后洗牌。
+Sakura-Tribe Elder	a3998e5b91f8ea43af908de80a611b358c6337c9a9a5bd4945115d4facb73694	activate	basic	1	Battlefield	1	0	Sac<1/CARDNAME>	牺牲此生物：从你牌库中搜寻一张基本地牌，将该牌横置放进战场，然后洗牌。
+Sarkhan's Triumph	1f45e1b5b5006e509ad24b3d9a452eb8c434c8a3320273122243f72f53d9430a	spell	dragon	1	Hand	0	0		从你牌库中搜寻一张龙生物牌，展示该牌，将它置于你手上，然后洗牌。
+Scampering Surveyor	e0aaae71845bfdbe48c46f11029d73b8a12949db24fdee1805d1a34ce1a759c4	entry	cave	1	Battlefield	1	0		当此生物进场时，从你牌库中搜寻一张基本地牌或洞窟牌，将之横置放进战场，然后洗牌。
+Screaming Seahawk	f44f40f22cfc41d6a2f8911bf09f9d24dd157b8c8e8764a5d834b15f6d85f8f1	entry	named	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张名称为尖鸣海鹰的牌，展示该牌，将它置于你手上，然后洗牌。
+Seahunter	1a5528a1130719e083a0e16e9830c444b79788541b0648dd4eb3e4e4dc69356e	activate	merfolk	1	Battlefield	0	0	3 T	{3}，{T}：从你牌库中搜寻一张人鱼永久物牌，将之放进战场，然后洗牌。
+Seek the Horizon	57ba1938fd0927877bf9af955c144b73c4bf50d7c3e5d632e369ece8cff72ad6	spell	basic	3	Hand	0	0		从你的牌库中搜寻至多三张基本地牌，展示这些牌，将它们置于你手上，然后洗牌。
+Self-Assembler	36c5668af90e8040d898f8dfe8f5bddabb6510e62d038ddb2249e3c1ba53306b	entry	worker	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张组装工人生物牌，展示该牌，将它置于你手上，然后洗牌。
+Shrine Steward	bd6b302df37684b532d15da7b3f71ecdcc8198d5dc7906eb4be93893c5a10ef5	entry	aura	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张灵气或祭祠牌，展示该牌，将它置于你手上，然后洗牌。
+Silkwing Scout	7d76a87e4abe94ec53e5c8f048cf7bfe4650cdc9637b381a85c0692bb1b2b34e	activate	basic	1	Battlefield	1	0	G Sac<1/CARDNAME>	{G}，牺牲此生物：从你牌库中搜寻一张基本地牌，将该牌横置放进战场，然后洗牌。
+Silverglade Elemental	ba2891c1d82e73ccc5fcc38803bf708e7c65dd9503f7522212fe5ac31fb30185	entry	forest	1	Battlefield	0	1		当此生物进场时，你可以从你牌库中搜寻一张树林牌，将该牌放进战场，然后洗牌。
+Skyshroud Poacher	c202a01467710da2adb5b9c2f7fe723d441541621681636b083de045bdfd1a5c	activate	elf	1	Battlefield	0	0	3 T	{3}，{T}：从你的牌库中搜寻一张妖精永久物牌，将之放进战场，然后洗牌。
+Skyshroud Sentinel	f22168a7b57d853ecf6a66aa98e9f68a57031aa2f2cf2dbae431e59658601178	entry	named	3	Hand	0	1		当此生物进场时，你可以从你的牌库中搜寻至多三张名称为天帷哨兵的牌，展示这些牌，将它们置于你手上，然后洗牌。
+Spellseeker	90994f9da2dc0cae6f349cb9687e01bd3f75dbd182796e5c793dbb35af0499fd	entry	cheap	1	Hand	0	1		当此生物进场时，你可以从你牌库中搜寻一张法术力值等于或小于2的瞬间或法术牌，展示该牌，将它置于你手上，然后洗牌。
+Sphinx Summoner	f93e03672bfa498b982761c93e46f7ffa77ca447914fd6235b8e491dde780fc8	entry	myr	1	Hand	0	1		当此生物进场时，你可以从你的牌库中搜寻一张神器生物牌，展示该牌，将它置于你手上，然后洗牌。
+Spoils of Victory	deb56081710c70f1714a740d59fe1aa30a11b6d27f3b843181e3b183b91b67be	spell	typed	1	Battlefield	0	0		从你的牌库中搜寻一张平原，海岛，沼泽，山脉或树林牌，并将该牌放进战场。然后洗牌。
+Squadron Hawk	319277663e090b2b1a9b53250e58a9541ed26d04b95fa895a9fd6c97add1c04c	entry	named	3	Hand	0	1		当此生物进场时，你可以从你的牌库中搜寻至多三张名称为鹰中队的牌，展示这些牌，将它们置于你手上，然后洗牌。
+Traveler's Amulet	1b039075eb3b07d6fd13881cc234f1880eb8b7cb1151dae8f8b364f88ad6b46b	activate	basic	1	Hand	0	0	1 Sac<1/CARDNAME>	{1}，牺牲此神器：从你牌库中搜寻一张基本地牌，展示该牌，将它置于你手上，然后洗牌。
+Wanderer's Twig	11d7fed30b1feb8f7b6ae154ec269126f9d21987180efc120ddf63582a8184a0	activate	basic	1	Hand	0	0	1 Sac<1/CARDNAME>	{1}，牺牲此神器：从你牌库中搜寻一张基本地牌，展示该牌，将它置于你手上，然后洗牌。
+Wayfarer's Bauble	7a2caa6477b38b2121f48bf6406601691b03585c06b7e235435c6892b87343fb	activate	basic	1	Battlefield	1	0	2 T Sac<1/CARDNAME>	{2}，{T}，牺牲此神器：从你牌库中搜寻一张基本地牌，将该牌横置放进战场，然后洗牌。
+Wild Wanderer	c762b24fd5c0404ef9b3c05f09f46e2ea4f9d055eed0b3b84ba74945b9f7bb8a	entry	basic	1	Battlefield	1	1		当此生物进场时，你可以从你牌库中搜寻一张基本地牌，将之横置放进战场，然后洗牌。
+Wild-Field Scarecrow	ba7d4ee1ad21c6bc1a175666fb2bd9f2c2d7629fbeecae590e52e0004ec7312c	activate	basic	2	Hand	0	0	2 Sac<1/CARDNAME>	{2}，牺牲此生物：从你的牌库中搜寻至多两张基本地牌，展示这些牌，将它们置于你手上，然后洗牌。
+Wood Elves	6c31b42eed231352c8dd3cec79bd04d32e2d164e4384d899ed349ee3bbe326b8	entry	forest	1	Battlefield	0	0		当此生物进场时，从你牌库中搜寻一张树林牌，将该牌放进战场，然后洗牌。
+Woodland Bellower	1f305937dca48135332d885f9309a06919567848c58dbb39afc6c014386d0a76	entry	green	1	Battlefield	0	1		当此生物进场时，你可以从你的牌库中搜寻一张法术力值等于或小于3且非传奇的绿色生物牌，将之放进战场，然后洗牌。

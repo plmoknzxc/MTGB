@@ -19,10 +19,10 @@
 `Assets/StreamingAssets/CardSearch.jsonl` 是独立的派生搜索资料，不改动规则卡库。由现有本地 Scryfall bulk cache 和 Forge 卡牌目录精确匹配印刷编号及名称生成：
 
 ```powershell
-python Tools/ForgeBridge/Export-SearchMetadata.py
+python Tools/CardData/Export-SearchMetadata.py
 ```
 
-输入为 `.tools/card-images/default-cards.jsonl.gz` 和 `ForgeRuntime/catalog.jsonl`，脚本在本地生成索引。当前卡库有 97,784 个印次，其中 97,080 个有精确匹配的搜索资料。其余印次仍可从卡库浏览或通过外层文字搜索找到。官方印次在高级筛选中按所勾平台匹配，缺少平台资料时会被排除。DIY 卡使用独立来源。
+输入为 `.tools/card-images/default-cards.jsonl.gz` 和 `Tools/SaBridge/data/printing-faces.zip`。按印刷身份生成索引，以本次导出的匹配统计为准。筛选平台时会排除缺少对应平台资料的印次。
 
 资料仅在首次打开高级搜索时后台读取，不增加启动阶段的解析。文字和费用判断在一次查询内按卡名/费用缓存，印刷版专属条件仍逐版本判断。
 

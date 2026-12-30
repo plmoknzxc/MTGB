@@ -13,8 +13,9 @@ UMask=0077
 WorkingDirectory=/opt/mtgb/current
 Environment=HOME=/var/lib/mtgb
 Environment=XDG_CONFIG_HOME=/var/lib/mtgb/.config
-Environment="JAVA_TOOL_OPTIONS=-Xms32m -Xmx384m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1"
-ExecStart=/opt/mtgb/current/MTGBServer -batchmode -nographics -mtgb-server -port 2323 -max-matches 1 -logFile -
+ExecStartPre=/usr/bin/test -x /opt/mtgb/current/MTGBServer_Data/StreamingAssets/SaRuntime/mtgb-sa
+ExecStartPre=/usr/bin/test -x /opt/mtgb/current/MTGBServer_Data/StreamingAssets/SaRuntime/mtgb-sa-relay
+ExecStart=/opt/mtgb/current/MTGBServer -batchmode -nographics -mtgb-server -port 2323 -max-matches auto -sa-shared -logFile -
 Restart=on-failure
 RestartSec=10
 TimeoutStopSec=30

@@ -9,14 +9,14 @@ using UnityEngine.UI;
 using UnityEngine.EventSystems;
 
 // Archived native decisions plus explicit display-only density fixtures.
-// This suite adds no new Forge card-effect coverage.
+// This suite adds no new engine card-effect coverage.
 public static class DuelLayoutPresentationValidation
 {
     const string Output=".tools/battlefield-layout-1005/ui";
     static bool running;
     static void Check(bool value,string message){if(!value)throw new Exception(message);}
-    static ForgeSeatView Read(string path)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/"+path+".json"));
-    static ForgeCardView Copy(ForgeCardView card,int id,int owner){var copy=JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(card));copy.id=id;copy.ownerSeat=owner;return copy;}
+    static DuelSeatView Read(string path)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/"+path+".json"));
+    static DuelCardView Copy(DuelCardView card,int id,int owner){var copy=JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(card));copy.id=id;copy.ownerSeat=owner;return copy;}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.6f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
     static Rect Bounds(RectTransform r){var c=new Vector3[4];r.GetWorldCorners(c);return Rect.MinMaxRect(c.Min(v=>v.x),c.Min(v=>v.y),c.Max(v=>v.x),c.Max(v=>v.y));}
     static void Click(Button button)
@@ -27,14 +27,14 @@ public static class DuelLayoutPresentationValidation
         Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Pointer blocked: "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
-    static ForgeCardView Card(string name,int id,int owner,bool land=false,bool creature=false,bool walker=false,bool battle=false)
+    static DuelCardView Card(string name,int id,int owner,bool land=false,bool creature=false,bool walker=false,bool battle=false)
     {
-        var definition=CardDatabaseRepository.LoadAll().First(c=>c.cardName==name&&!c.forgeAmbiguous);
+        var definition=CardDatabaseRepository.LoadAll().First(c=>c.cardName==name&&!c.printingAmbiguous);
         int colors=(int)definition.GetColors();
-        return new ForgeCardView{id=id,ownerSeat=owner,name=name,printingKey=definition.PrintingKey,manaCost=definition.manaCost,
+        return new DuelCardView{id=id,ownerSeat=owner,name=name,printingKey=definition.PrintingKey,manaCost=definition.manaCost,
             hasColorBaseline=true,originalColors=colors,currentColors=colors,zone="Battlefield",land=land,creature=creature,planeswalker=walker,battle=battle,power=2,toughness=2,loyalty=4,defense=4};
     }
-    public static ForgeSeatView DensityFixture(bool dense)
+    public static DuelSeatView DensityFixture(bool dense)
     {
         var view=Read("ModeChoices/choose-one-stack");
         var ring=Read("CommonMechanics/ring-tempt-5").players[0].effectMarkers.First();
@@ -45,7 +45,7 @@ public static class DuelLayoutPresentationValidation
         var gift=Read("CastChoiceFamilies/gift-base-resolved-seat1").players.SelectMany(p=>p.effectMarkers).First(c=>c.markerKind=="delayed");
         foreach(var player in view.players) {
             int next=30000+player.seat*1000;
-            var field=new List<ForgeCardView>();
+            var field=new List<DuelCardView>();
             foreach(string name in new[]{"Grizzly Bears","Raging Goblin","Goblin Piker"})field.Add(Card(name,next++,player.seat,creature:true));
             foreach(string name in (dense?new[]{"Sol Ring","Arcane Signet","Mind Stone","Lightning Greaves","Skullclamp"}:new[]{"Sol Ring"}))field.Add(Card(name,next++,player.seat));
             foreach(string name in (dense?new[]{"Rhystic Study","Smothering Tithe","Doubling Season","Ghostly Prison","Sylvan Library"}:new[]{"Ghostly Prison"}))field.Add(Card(name,next++,player.seat));
@@ -53,28 +53,28 @@ public static class DuelLayoutPresentationValidation
             field.Add(Card("Invasion of Zendikar",next++,player.seat,battle:true));
             foreach(string name in new[]{"Mountain","Island","Forest"})field.Add(Card(name,next++,player.seat,land:true));
             player.battlefield=field.ToArray();player.manaPool=player.seat==view.seat?new[]{0,2,0,1,0,1}:new[]{1,0,0,0,2,0};
-            player.counters=new[]{new ForgeCardCounter{kind="ENERGY",count=4,label="能量"},new ForgeCardCounter{kind="POISON",count=2,label="中毒"}};
+            player.counters=new[]{new DuelCardCounter{kind="ENERGY",count=4,label="能量"},new DuelCardCounter{kind="POISON",count=2,label="中毒"}};
             player.emblems=Enumerable.Range(0,dense?4:1).Select(_=>Copy(emblem,next++,player.seat)).ToArray();
-            var markers=new List<ForgeCardView>{Copy(ring,next++,player.seat),Copy(blessing,next++,player.seat),Copy(dungeon,next++,player.seat)};
+            var markers=new List<DuelCardView>{Copy(ring,next++,player.seat),Copy(blessing,next++,player.seat),Copy(dungeon,next++,player.seat)};
             foreach(int i in Enumerable.Range(0,dense?3:1))markers.Add(Copy(i%2==0?rebound:gift,next++,player.seat));
             player.effectMarkers=markers.ToArray();
         }
-        view.globalEffects=new[]{new ForgeCardView{id=-2000001,name="Day",helperArtName="Day",effectMarker=true,markerKind="game",zone="Command"}};
-        if(dense){var top=view.stackItems[0];view.stackItems=Enumerable.Range(0,7).Select(i=>{var item=JsonUtility.FromJson<ForgeStackItem>(JsonUtility.ToJson(top));item.id=80000+i;item.controllerSeat=i%2+1;return item;}).ToArray();view.stackCount=7;view.stack=view.stackItems.Select(c=>c.description).ToArray();}
+        view.globalEffects=new[]{new DuelCardView{id=-2000001,name="Day",helperArtName="Day",effectMarker=true,markerKind="game",zone="Command"}};
+        if(dense){var top=view.stackItems[0];view.stackItems=Enumerable.Range(0,7).Select(i=>{var item=JsonUtility.FromJson<DuelStackItem>(JsonUtility.ToJson(top));item.id=80000+i;item.controllerSeat=i%2+1;return item;}).ToArray();view.stackCount=7;view.stack=view.stackItems.Select(c=>c.description).ToArray();}
         return view;
     }
     public static void Preview(bool dense)
     {
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("DuelLayoutPreview").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("DuelLayoutPreview").AddComponent<BattlefieldController>();
         var v=DensityFixture(dense);ui.Present(v,v.seat,true,_=>{},null,"");
     }
     public static void Run()
     {
         Check(Application.isPlaying,"Play Mode required");if(running)return;running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("DuelLayoutValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("DuelLayoutValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         string original=GamePreferences.Language;
         var iterator=Validate(ui);
@@ -83,7 +83,7 @@ public static class DuelLayoutPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: native player selection exact-index raycasts in both seats; zh/en/ja fixed phase/AUTO fonts and view/return persistence; density adapters cover 3 creatures, 5 distinct artifacts, 5 enchantments, 5 planeswalkers, 1 battle and 3 lands per player, both pools, state/emblem independent paging and object retention. UI-only evidence, not new effect or network validation.");
         } finally {running=false;GamePreferences.SetLanguage(original);ui.RestoreBattlefieldWindows();}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             GamePreferences.SetLanguage(language);float until=Time.realtimeSinceStartup+20;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;

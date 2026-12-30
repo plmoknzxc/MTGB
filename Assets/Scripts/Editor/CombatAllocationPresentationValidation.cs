@@ -14,10 +14,10 @@ public static class CombatAllocationPresentationValidation
     static bool running;
     static readonly string[] Cases={"trample-reset-release","trample-overassign","trample-save-blocker","trample-seat-two","damaged-blocker","deathtouch-trample","deathtouch","first-strike","double-strike-blocked","double-strike-open","menace","block-multiple","as-unblocked-accept","as-unblocked-decline","planeswalker","many-blockers"};
     static void Check(bool b,string s){if(!b)throw new Exception(s);}
-    static ForgeSeatView Read(string file)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Input+file+".json"));
-    static ForgeWireMessage[] Wire(string name,Func<ForgeRequest,bool> filter)=>File.ReadLines(Input+name+".jsonl").Select(JsonUtility.FromJson<ForgeWireMessage>).Where(m=>m.type=="request"&&filter(m.request)).ToArray();
-    static ForgeSeatView View(ForgeWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
-    public static void Run(){if(running)return;Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode.");running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("CombatAllocationValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));}
+    static DuelSeatView Read(string file)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Input+file+".json"));
+    static DuelWireMessage[] Wire(string name,Func<DuelRequest,bool> filter)=>File.ReadLines(Input+name+".jsonl").Select(JsonUtility.FromJson<DuelWireMessage>).Where(m=>m.type=="request"&&filter(m.request)).ToArray();
+    static DuelSeatView View(DuelWireMessage m){var v=m.views[m.request.seat-1];v.request=m.request;v.awaitingInput=true;return v;}
+    public static void Run(){if(running)return;Check(Application.isPlaying,"Enter IntegratedBattlefield Play Mode.");running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("CombatAllocationValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));}
     static IEnumerator Guard(IEnumerator test)
     {
         string language=GamePreferences.Language;
@@ -27,7 +27,7 @@ public static class CombatAllocationPresentationValidation
     static IEnumerator Rendered(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
     static IEnumerator Shot(string name){yield return new WaitForSecondsRealtime(.15f);yield return Rendered();ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForEndOfFrame();}
     static void Click(Button b){var pointer=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,b.transform.TransformPoint(((RectTransform)b.transform).rect.center)),button=PointerEventData.InputButton.Left};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);Check(hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==b,"Pointer blocked: "+b.name);ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);}
-    static string NextAction(ForgeRequest r,ForgeRequest next)
+    static string NextAction(DuelRequest r,DuelRequest next)
     {
         if(next==null||r.contextId!=next.contextId)return "confirm-amount";
         if(next.selectedCount==0&&r.selectedCount>0)return "reset-amount";
@@ -36,7 +36,7 @@ public static class CombatAllocationPresentationValidation
         throw new Exception("No native assignment transition");
     }
     static Button Action(GameObject panel,string id)=>id.StartsWith("amount-")?panel.GetComponentsInChildren<RectTransform>().First(t=>t.name=="Recipient_"+id.Split(':')[1]).Find(id.StartsWith("amount-add:")?"Plus":"Minus").GetComponent<Button>():panel.transform.Find(id=="reset-amount"?"Reset":"Confirm").GetComponent<Button>();
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}){
             int revision=GamePreferences.Revision;bool changed=GamePreferences.Language!=language;GamePreferences.SetLanguage(language);float end=Time.realtimeSinceStartup+8;while((!GamePreferences.Ready||changed&&revision==GamePreferences.Revision)&&Time.realtimeSinceStartup<end)yield return null;Check(GamePreferences.Ready&&(!changed||revision!=GamePreferences.Revision),"Locale not ready");

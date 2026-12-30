@@ -1,3 +1,5 @@
+> 历史记录。下文的旧引擎夹具和驱动已退役。原脚本的 Git 修订和展示证据摘要见 `Tools/Validation/Fixtures/ArchivedDemos.json`。
+
 # 对战界面副本：Unity 实际接入
 
 2026-10-26 缩略异能正文按新缩略尺寸提高自适应字号：短句放大，长文保留字号下限并滚动；181项三语三档字号检查通过，旧配置隔离。见 [本批记录](CompactAbilityText.2026-10-26.zh-CN.md)，截图 compact-ability-autosize.png；未发布。

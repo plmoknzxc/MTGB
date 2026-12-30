@@ -68,7 +68,7 @@ public static class ClientSnapshotReadValidation
         const BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;
         var serviceType=typeof(OnlineMatchService);
         var apply=serviceType.GetMethod("ApplyPlayerView",hidden);
-        var current=serviceType.GetField("<ForgeView>k__BackingField",hidden);
+        var current=serviceType.GetField("<DuelView>k__BackingField",hidden);
         for(int seat=1;seat<=2;seat++)
         {
             var service=(OnlineMatchService)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(serviceType);

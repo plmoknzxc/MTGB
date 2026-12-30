@@ -19,8 +19,8 @@ public static class PilePresentationValidation
     {
         if(running)return;if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         running=true;Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("PileValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("PileValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator)
@@ -46,7 +46,7 @@ public static class PilePresentationValidation
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
     static IEnumerator Shot(string name){ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForEndOfFrame();}
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool changing=GamePreferences.Language!=language;
@@ -54,7 +54,7 @@ public static class PilePresentationValidation
             while((!GamePreferences.Ready||changing&&GamePreferences.Revision==revision)&&Time.realtimeSinceStartup<deadline)yield return null;
             Check(GamePreferences.Ready&&(!changing||GamePreferences.Revision!=revision),"Locale not ready");
             foreach(string test in new[]{"fof-left","fof-empty","fof-all","fof-seat2","favor-hidden","parley-right","portal-left","portal-right","portal-empty"}) {
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-choice.json"));
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-choice.json"));
                 int calls=0,last=-1;Action<int> submit=index=>{calls++;last=index;};
                 ui.Present(null,view.seat,false,null,null,"");ui.Present(view,view.seat,true,submit,null,"");yield return Rendered();
                 Check(Menu!=null,"Missing two-pile menu");
@@ -94,11 +94,11 @@ public static class PilePresentationValidation
                 var confirm=Find("PileConfirm");Click(confirm);confirm.onClick.Invoke();Check(calls==1&&last==expected,"Wrong native pile index or duplicate submission");
                 ui.Present(view,view.seat,false,submit,null,"");yield return Rendered();
                 Check(Menu.GetComponentsInChildren<Button>().Where(b=>!b.name.StartsWith("PileCard_")).All(b=>!b.interactable),"Viewer can select a pile");ui.Choose(expected,view.request.requestId);Check(calls==1,"Viewer submitted");
-                var resolved=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-resolved.json"));
+                var resolved=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-resolved.json"));
                 ui.Present(resolved,resolved.seat,true,submit,null,"");yield return Rendered();Check(Menu==null,"Completed pile picker remained visible");
             }
             foreach(string test in new[]{"portal-left","portal-right"}) {
-                var search=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-search.json"));
+                var search=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-search.json"));
                 int calls=0,last=-1;Action<int> submit=index=>{calls++;last=index;};
                 ui.Present(null,1,false,null,null,"");ui.Present(search,1,true,submit,null,"");yield return Rendered();
                 var overlay=GameObject.Find("CardSelectionOverlay");
@@ -107,17 +107,17 @@ public static class PilePresentationValidation
                 int expected=Array.FindIndex(search.request.options,o=>o.id==options[0].id);
                 var tile=overlay.GetComponentsInChildren<Transform>().First(t=>t.name=="ChoiceCard_"+options[0].card.id);
                 var choose=tile.Find("Artwork").GetComponent<Button>();Click(choose);Check(calls==1&&last==expected,"Portal search card index mismatch");yield return Shot(language+"-"+test+"-search");
-                var selected=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-search-selected.json"));
+                var selected=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/"+test+"-search-selected.json"));
                 ui.Present(selected,1,true,submit,null,"");yield return Rendered();
                 int confirm=Array.FindIndex(selected.request.options,o=>o.id=="ok");
-                int automatic=(int)typeof(ForgeBattlefieldController).GetMethod("CompletedSingleCardOption",
+                int automatic=(int)typeof(BattlefieldController).GetMethod("CompletedSingleCardOption",
                     System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static).Invoke(null,new object[]{selected.request});
                 Check(confirm>=0&&automatic==confirm&&!overlay.gameObject.activeInHierarchy,"Completed Portal search should use the native automatic confirmation");
             }
             // Large-pile layout stress remains a separate synthetic adapter case.
-            var sample=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/fof-left-choice.json"));
+            var sample=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Piles/fof-left-choice.json"));
             sample.request.requestId=980101;
-            var original=sample.request.piles[0].cards[0];sample.request.piles[0].cards=Enumerable.Range(0,20).Select(i=>{var card=JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(original));card.id=900000+i;return card;}).ToArray();sample.request.piles[0].cardCount=20;
+            var original=sample.request.piles[0].cards[0];sample.request.piles[0].cards=Enumerable.Range(0,20).Select(i=>{var card=JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(original));card.id=900000+i;return card;}).ToArray();sample.request.piles[0].cardCount=20;
             ui.Present(null,1,false,null,null,"");ui.Present(sample,1,true,null,null,"");yield return Rendered();
             var scroll=Menu.transform.Find("Pile_1/PileScroll").GetComponent<ScrollRect>();
             Check(scroll.content.rect.height>scroll.viewport.rect.height,"Large pile does not scroll");float before=scroll.content.anchoredPosition.y;scroll.verticalNormalizedPosition=0;Canvas.ForceUpdateCanvases();Check(scroll.content.anchoredPosition.y>before,"Pile cannot scroll to its end");yield return Shot(language+"-synthetic-scroll-bottom");

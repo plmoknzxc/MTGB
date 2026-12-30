@@ -13,7 +13,7 @@ public static class FooterChoiceCapture1014 {
  sealed class Host:MonoBehaviour{}
  static List<string> checks=new(); public static bool Running;
  static object Get(object o,string f)=>o.GetType().GetField(f,Hidden).GetValue(o);
- static ForgeSeatView Read(string n)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(In+"/"+n+".json"));
+ static DuelSeatView Read(string n)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(In+"/"+n+".json"));
  static void Check(bool ok,string text){if(!ok)throw new Exception(text);checks.Add("PASS "+text);}
  public static void Run(){Directory.CreateDirectory(Out);checks.Clear();Running=true;new GameObject("FooterChoiceProbe").AddComponent<Host>().StartCoroutine(Guard(Exercise()));}
  static IEnumerator Guard(IEnumerator e){float scale=GamePreferences.TextScale;while(true){bool more;object next;try{more=e.MoveNext();next=more?e.Current:null;}catch(Exception ex){checks.Add("FAIL "+ex);more=false;next=null;}if(!more)break;yield return next;}GamePreferences.SetScale(scale);File.WriteAllLines(Out+"/result.txt",checks);Running=false;}
@@ -21,7 +21,7 @@ public static class FooterChoiceCapture1014 {
  static void Capture(string n,RectTransform panel=null){var tex=ScreenCapture.CaptureScreenshotAsTexture();int x=0,y=0,w=tex.width,h=Mathf.FloorToInt(tex.height*.83f);if(panel!=null){var c=new Vector3[4];panel.GetWorldCorners(c);var a=RectTransformUtility.WorldToScreenPoint(null,c[0]);var b=RectTransformUtility.WorldToScreenPoint(null,c[2]);x=Mathf.Max(0,(int)a.x-24);y=Mathf.Max(0,(int)a.y-24);w=Mathf.Min(tex.width-x,Mathf.CeilToInt(b.x)-x+24);h=Mathf.Min(tex.height-y,Mathf.CeilToInt(b.y)-y+24);}var crop=new Texture2D(w,h,TextureFormat.RGBA32,false);crop.SetPixels(tex.GetPixels(x,y,w,h));crop.Apply();File.WriteAllBytes(Out+"/"+n+".png",crop.EncodeToPNG());UnityEngine.Object.Destroy(crop);UnityEngine.Object.Destroy(tex);}
  static IEnumerator Exercise(){
   while(!GamePreferences.Ready)yield return null;
-  var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("FooterCaptureBoard").AddComponent<ForgeBattlefieldController>();ui.enabled=false;
+  var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("FooterCaptureBoard").AddComponent<BattlefieldController>();ui.enabled=false;
   foreach(float scale in new[]{1f,1.3f})foreach(string kind in new[]{"Surveil","Scry"}){
    GamePreferences.SetScale(scale);var v=Read("surveil");v.request.kind=kind;v.request.requestId+=10000+(scale>1?100:0)+(kind=="Scry"?10:0);int selected=-1;ui.Present(v,v.seat,true,i=>selected=i,null,"");yield return new WaitForSecondsRealtime(.8f);Canvas.ForceUpdateCanvases();
    foreach(var t in UnityEngine.Object.FindObjectsByType<Text>(FindObjectsSortMode.None))if(t.text.Contains("请从联机大厅")||t.text=="返回主菜单")t.transform.parent.gameObject.SetActive(false);

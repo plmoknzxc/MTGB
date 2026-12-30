@@ -7,11 +7,11 @@
   ],
   "rows": 2210,
   "sources": {
-    ".tools\\forge-proof\\upstream\\forge-gui\\res\\languages\\en-US.properties": "b2c1ace62291dac64f8d8b337555b3eac6049f2fddf634c180e50d8226c5a2f9",
-    ".tools\\forge-proof\\upstream\\forge-gui\\res\\languages\\zh-CN.properties": "0608e48527aa22c23d5634cb396192c4be121b73c3e363b65a4b48f854186051",
-    ".tools\\forge-proof\\upstream\\forge-gui\\res\\languages\\ja-JP.properties": "f6bd81c62e66126a0cb82b98edf11279fd1680c3f6b4b75a2be0191da2ede4f6"
+    "ThirdParty/CardData/Interface/en-US.properties": "431699309afb19382edfe4ffc82f0a98c8dc9d8f94ea7b2fe6a3d07c703b652b",
+    "ThirdParty/CardData/Interface/zh-CN.properties": "9f299303b86b5b04963b9ee33acc491aa26dc8865412ab936298e3dfc07b9fa6",
+    "ThirdParty/CardData/Interface/ja-JP.properties": "359ecda3363a83c8f29d4fdf6edf380793b0cc1dda9e6921940dcdd051290187"
   },
-  "outputSha256": "5d4ef3ce4c1b6c00fb030cf6b714422c935b2c9e6d80c570522fafd59f56fdc0",
+  "outputSha256": "3c25e3a8a5abd1309afde856659d03cc7fa1d91939ef865fef66c58c86b2ec7d",
   "origins": [
     {
       "keys": [

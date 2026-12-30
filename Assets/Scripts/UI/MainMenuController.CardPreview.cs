@@ -282,7 +282,11 @@ public sealed partial class MainMenuController
 
     private void LateUpdate()
     {
-        if (previewFlipAnimation != null && !IsDeckBuilderVisible()) CancelPreviewFlip();
+        if (!IsDeckBuilderVisible())
+        {
+            if (previewFlipAnimation != null) CancelPreviewFlip();
+            return;
+        }
         UpdateDeckCollapseLayout();
         RefreshPreviewLayout();
     }

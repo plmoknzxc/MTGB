@@ -1,0 +1,9 @@
+{
+  "goal": "移除 Forge 对局运行时，由 SA 结算并保留 MTGB 的界面与交互",
+  "status": "complete",
+  "scope": ["本地 AI", "局域网房主", "独立服务器"],
+  "evidence": "Docs/SaRoomValidation.zh-CN.md",
+  "inventory": "Tools/SaBridge/MechanicCoverage.py",
+  "historicalOnly": ["remaining-work.json", "verified-progress.json", "plan-provenance.json", "execution-plan.json"],
+  "limits": "迁移完成只指运行时切换。历史资料来源与兼容字段保留。每次改动仍需验证受影响的规则和交互。"
+}

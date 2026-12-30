@@ -28,7 +28,7 @@ public static class DeckAuxiliary
 
     public static bool Add(DeckDefinition deck, CardDefinition card, IReadOnlyList<CardDefinition> cards)
     {
-        if (deck == null || !IsAuxiliary(card) || card.forgeAmbiguous || ContainsName(deck, card, cards)) return false;
+        if (deck == null || !IsAuxiliary(card) || card.printingAmbiguous || ContainsName(deck, card, cards)) return false;
         var entry = new DeckEntry { setCode = card.setCode, collectorNumber = card.CollectorNumber, cardId = card.cardID, count = 1 };
         if (!ReferenceEquals(DeckRepository.ResolveCard(entry, cards), card)) return false;
         Entries(deck, IsAttraction(card)).Add(entry);

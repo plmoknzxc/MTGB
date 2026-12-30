@@ -1,0 +1,23 @@
+--- a/src/casting/actions.rs
++++ b/src/casting/actions.rs
+@@ -602,6 +602,20 @@
+     pub(crate) fn cast_forbidden(&self, player: PlayerId, card: ObjectId) -> bool {
+         // 「不能施放不是从手里施放的咒语」（Drannith Magistrate）按这次从哪个区施放判
+         let _casting = crate::track::CastingGuard::enter(card, player, self.obj(card).zone);
++        // 205.4e applies to the chosen spell face, even outside the hand.
++        // Check only on announcement. Losing the permanent later is legal.
++        let spell = &self.chars(card).types;
++        if spell.has_supertype(crate::card::Supertype::Legendary)
++            && (spell.has(CardType::Sorcery) || spell.has(CardType::Instant))
++            && !self.battlefield.iter().any(|&id| {
++                let types = &self.chars(id).types;
++                self.obj(id).controller == player && !self.is_phased_out(id)
++                    && types.has_supertype(crate::card::Supertype::Legendary)
++                    && (types.has(CardType::Creature) || types.has(CardType::Planeswalker))
++            })
++        {
++            return true;
++        }
+         if self.epic_forbids(player) || self.partner_cast_locked(card) || self.stx_own_cant_cast(player, card) || self.stx_cant_cast(player, card) {
+             return true;
+         }

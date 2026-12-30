@@ -89,8 +89,6 @@ public sealed class DeckImageDropTarget : MonoBehaviour
     [StructLayout(LayoutKind.Sequential)] struct Bounds { public int left,top,right,bottom; }
     [StructLayout(LayoutKind.Sequential)] struct Message { public IntPtr hwnd; public uint id; public IntPtr handle; }
 
-    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd,out uint process);
-    [DllImport("user32.dll",CharSet=CharSet.Unicode,ExactSpelling=true)] static extern IntPtr FindWindowExW(IntPtr parent,IntPtr after,string windowClass,string title);
     [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr hwnd,int index);
     [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr hwnd,out Bounds bounds);
     [DllImport("user32.dll")] static extern IntPtr SetWindowsHookExW(int id,HookCallback callback,IntPtr module,uint thread);
@@ -103,17 +101,8 @@ public sealed class DeckImageDropTarget : MonoBehaviour
 
     void OnEnable()
     {
-        using var process=System.Diagnostics.Process.GetCurrentProcess();
-        uint thread;
-        var candidate=IntPtr.Zero;
-        do
-        {
-            candidate=FindWindowExW(IntPtr.Zero,candidate,"UnityWndClass",null);
-            if(candidate==IntPtr.Zero)return;
-            thread=GetWindowThreadProcessId(candidate,out uint owner);
-            if(owner==(uint)process.Id)break;
-        } while(true);
-        window=candidate;
+        window=WindowsPlayerWindow.Find(out uint thread);
+        if(window==IntPtr.Zero)return;
         hook=SetWindowsHookExW(GetMessageHook,Callback,IntPtr.Zero,thread);
         if(hook==IntPtr.Zero)return;
         previouslyAccepted=(GetWindowLongW(window,ExtendedStyle)&AcceptFilesStyle)!=0;

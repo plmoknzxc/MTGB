@@ -15,7 +15,7 @@ public static class ChosenTypeCostPresentationValidation
     public static string Output{get;private set;}
     static int checks;
     static void Check(bool value,string why){if(!value)throw new Exception(why);checks++;}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Output+"/inputs/"+name+".json"));
     static IEnumerator Frame(){yield return new WaitForEndOfFrame();yield return null;Canvas.ForceUpdateCanvases();}
     static Button Named(string name)=>GameObject.Find(name)?.GetComponent<Button>()??throw new Exception("Missing "+name);
     static void Ray(Button button){
@@ -34,7 +34,7 @@ public static class ChosenTypeCostPresentationValidation
         Check(hits.Count>0&&hits[0].gameObject.name=="DismissAbilityChoices","Actual outside backdrop ray");
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,e,ExecuteEvents.pointerClickHandler);
     }
-    static void Gate(ForgeSeatView v,bool enabled){
+    static void Gate(DuelSeatView v,bool enabled){
         Check(v.request.minCount==2&&v.request.maxCount==2,"Native exact-two bounds");
         int ok=Array.FindIndex(v.request.options,o=>o.id=="ok");var button=ok<0?null:GameObject.Find("SelectionAction_"+ok)?.GetComponent<Button>();
         Check(enabled?button!=null&&button.interactable:button==null||!button.interactable,"Exact-two confirmation gate count="+v.request.selectedCount);
@@ -45,8 +45,8 @@ public static class ChosenTypeCostPresentationValidation
         Output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");Directory.CreateDirectory(Output+"/sources");
         File.WriteAllText(Base+"/ui-current.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
         foreach(var p in Directory.GetFiles(Base+"/ui-inputs"))File.Copy(p,Output+"/inputs/"+Path.GetFileName(p));
-        foreach(var p in new[]{"Assets/Scripts/Editor/ChosenTypeCostPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.LandChoices.cs","Assets/Scripts/UI/ForgeBattlefieldController.CreatureTypes.cs","Assets/Scripts/UI/ForgeBattlefieldController.CardSelection.cs","Assets/Scripts/UI/ForgeChoiceDismiss.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ChosenTypeValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
+        foreach(var p in new[]{"Assets/Scripts/Editor/ChosenTypeCostPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.LandChoices.cs","Assets/Scripts/UI/BattlefieldController.CreatureTypes.cs","Assets/Scripts/UI/BattlefieldController.CardSelection.cs","Assets/Scripts/UI/DuelChoiceDismiss.cs"})File.Copy(p,Output+"/sources/"+Path.GetFileName(p));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ChosenTypeValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator work){
         var tasks=new Stack<IEnumerator>();tasks.Push(work);
@@ -54,7 +54,7 @@ public static class ChosenTypeCostPresentationValidation
             File.WriteAllText(Output+"/result.txt","PASS: "+checks+" checks; actual cancellable chosen-type cost and mandatory Cavern requests, search/exact index/outside ray cancel/guards; actual ordinary Behold2 mixed Hand/Battlefield identities, 0/1/2 confirmation gates, reset/cancel/retry and cleanup. Rules separately verified; prior localization/network contracts retained.");}
         finally{while(tasks.Count>0)(tasks.Pop() as IDisposable)?.Dispose();Running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         string original=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.currentInputModule;bool moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{

@@ -1,0 +1,437 @@
+{
+ "Anchor to the Aether": [
+  "ff845111e7e5ac2225dd9b47af3f34e96fadec43964bf20a9efdb013862f18be",
+  [
+   "sp:x:foetop,scry1"
+  ]
+ ],
+ "Artisan's Sorrow": [
+  "1a21cabec89d39d0cbb12cdfdce12f7b8809b26a717444efb428e4edc999db87",
+  [
+   "sp:m:destroy,scry2"
+  ]
+ ],
+ "Attentive Sunscribe": [
+  "7070448b8a858a2ca31f3c14423496b03d0bf99e3540a657786b2705178341ed",
+  [
+   "attack:s:scry1"
+  ]
+ ],
+ "Battlewise Hoplite": [
+  "83b25ae44b4a1c10ae292cb751de986127df871154ea43d4547994a7495d12ed",
+  [
+   "targeted:s:add1,scry1"
+  ]
+ ],
+ "Battlewise Valor": [
+  "eeea0cfdf9e55078d3b8db61af469d3e585c49591fa0766f4647a120aa27c8e3",
+  [
+   "sp:f:p2/2,scry1"
+  ]
+ ],
+ "Bolt of Keranos": [
+  "fd8e11243a9513cde0648703a218c0dda0839adc3d81a1548465feeacb7e3641",
+  [
+   "sp:b:loseB3,scry1"
+  ]
+ ],
+ "Bronze Walrus": [
+  "86d13e6c2da0d9f147ea4a10ef78edee00c379832ceb65b235f973944c354bc5",
+  [
+   "e:s:scry2",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Burning Prophet": [
+  "cfad7a6a40b8d151ae0c05fb2c75cac240a18e76be678419226f7c0fdd91594a",
+  [
+   "artspell:s:p1/0,scry1"
+  ]
+ ],
+ "Chain to Memory": [
+  "52209e464fc9f287cace54d29e0cf50a72bacb76ae47fd14235e37c79babdedf",
+  [
+   "sp:f:p-4/0,scry2"
+  ]
+ ],
+ "Chorus of the Tides": [
+  "b42271eb53fce8810ca34f92437dec4dc7a2825ebe85acee6ecadeb0b96cf17d",
+  [
+   "targeted:s:scry1"
+  ]
+ ],
+ "Coming In Hot": [
+  "7df72ec2ac97a1923bdd446954f76c56095c6e1e0097ac1e79490f8ec3905bac",
+  [
+   "sp:f:p1/0,FirstStrike,scry1"
+  ]
+ ],
+ "Compassionate Healer": [
+  "3bb7e4d104542aac3723de01d84f2697f8df5b59d6b6c54876204d1383d7e621",
+  [
+   "attack:s:life1,scry1"
+  ]
+ ],
+ "Contraband Kingpin": [
+  "c4bd63bcc7cd85f8739b04afe2b207e591a0871948cbd96cfec702614f58a39f",
+  [
+   "art:s:scry1"
+  ]
+ ],
+ "Cruel Finality": [
+  "ed7fd582dce3eec4c0ff115808e0f08296dee1aa472b7f9d9e28f8262cbee416",
+  [
+   "sp:f:p-2/-2,scry1"
+  ]
+ ],
+ "Daring Escape": [
+  "6324262ea7a8f81b7a016e6635dc506c2b9e54093aa738781388ba152859452f",
+  [
+   "sp:f:p1/0,FirstStrike,scry1"
+  ]
+ ],
+ "Dream Beavers": [
+  "eaba4b2082f51d7f81f9f66f51babe4341fb66296356a1f4b95cc3a3b4f815b6",
+  [
+   "e:s:loseB1,life1,scry1"
+  ]
+ ],
+ "Drown in Sorrow": [
+  "6e8220eda8d0ae03f3a9d1ce48e0a043bddb7282841f7f8b43a97f6e1902cf18",
+  [
+   "sp:s:shrinkall,scry1"
+  ]
+ ],
+ "Expose to Daylight": [
+  "6f6820838251a21e31efd912856c9a45fd21f9baec5edc819d6b2333f84ebec0",
+  [
+   "sp:m:destroy,scry1"
+  ]
+ ],
+ "Fateful End": [
+  "4eeabeb598eb5d7e762f85de3e01348f743b05bc974c1089fb5f9a80188165bd",
+  [
+   "sp:b:loseB3,scry1"
+  ]
+ ],
+ "Ferocious Charge": [
+  "232c1ea520bcfff8a4bc42107def6f3c0150a2166dbf18fba8e29f644915ce7c",
+  [
+   "sp:f:p4/4,scry2"
+  ]
+ ],
+ "Fill with Fright": [
+  "dc1504b3741272c12f0f19f61594ee3de3b49656ab801099920ff053f5095186",
+  [
+   "sp:b:dropB2,scry2"
+  ]
+ ],
+ "Freeze in Place": [
+  "21463a127bb89b1d65b7a671e32add10355ea99ef694d5261fe3e2a6d1817b31",
+  [
+   "sp:x:tap,stun3,scry2"
+  ]
+ ],
+ "Furious Bellow": [
+  "d17849fce247a4fa2fc9e3558d7e7ce7ad0f5c482aad7672f88caad091fbce15",
+  [
+   "sp:f:p3/0,FirstStrike,scry1"
+  ]
+ ],
+ "Geist of the Archives": [
+  "b078c4028231408df8bb16bf729804aec0c7ac01e5b7057ec0c8b5ef04dc0fb0",
+  [
+   "upkeep:s:scry1"
+  ]
+ ],
+ "Get the Point": [
+  "629dc8327d72945cde8f73a7d6b724c77a6ac66155ccb58a0d57a6c0a41015f0",
+  [
+   "sp:x:destroy,scry1"
+  ]
+ ],
+ "Gift of Strands": [
+  "534b92f7679546a85697b0c5fec0994fff0107baab0a4eafe3201eac0b984fc8",
+  [
+   "aura:s:stat3/3,scry2"
+  ]
+ ],
+ "Greedy Freebooter": [
+  "93ad4b8d83711169d742c34dca19cd88f8ed7e4609ac23e939acb61d86094312",
+  [
+   "d:s:scry1,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Guiding Bolt": [
+  "6fbd6ae3f1df4429a9d7f8d48cc2750c65c0deded1e94b94b527862bfb9c0219",
+  [
+   "sp:x:destroy,large,scry2"
+  ]
+ ],
+ "Hag of Twisted Visions": [
+  "79e05bae2e1892713d644bf7479d1f2d9cd117e32d6d3d2202857b191ed4e2b7",
+  [
+   "upkeep:s:scry2"
+  ]
+ ],
+ "Hamato Guardian Stance": [
+  "570fbbefb1359ee0bd57e1ce167eed05368bfd59debca7a3218b6eb78b5f5db7",
+  [
+   "sp:f:p1/3,Flying,scry1"
+  ]
+ ],
+ "Hithlain Knots": [
+  "f5f615e4c0e3ae0d73f36f1d2dc1c47b318c21de2ca3967c1f061b5ba60ffd97",
+  [
+   "sp:x:tap,scry1,afterdraw1"
+  ]
+ ],
+ "Holy Cow": [
+  "1c298472dca08d97e6a53bdbd709c0d7a6ad40f775ebeb2c22ecf7304f72b0b1",
+  [
+   "e:s:life2,scry1"
+  ]
+ ],
+ "Inordinate Rage": [
+  "e0636e80b7829f501af14f3c56f5fffb98b8e7a80769da291aa85372ca1ed1ae",
+  [
+   "sp:f:p3/2,scry1"
+  ]
+ ],
+ "Iron-Fist Pulverizer": [
+  "ac226307b1a26672def3aaa285cafe226ca98d2897c7f3c7601afa256feeb2ed",
+  [
+   "twice:b:loseB2,scry1"
+  ]
+ ],
+ "Jaya's Firenado": [
+  "8fbb19a7e44ec4191f77972ce20d8ae13ff980668f5b71468508cf720919e1bd",
+  [
+   "sp:x:dmg5,scry1"
+  ]
+ ],
+ "Jaya's Greeting": [
+  "ec04f036e5e30708c78ac0f666ba985ee33fee5f03694e65a6ad1e4539fdfdf1",
+  [
+   "sp:x:dmg3,scry1"
+  ]
+ ],
+ "Kindled Heroism": [
+  "71ad8b557f06aebeeac7fa2791b996f42114b09cfb49d3218c3f24e7da3b55b9",
+  [
+   "sp:f:p1/0,FirstStrike,scry1"
+  ]
+ ],
+ "Lightning Javelin": [
+  "3e31fcdf055fe4b0a3b134908987f77d92fe30cd65caf157fbf8dd5d66bedb38",
+  [
+   "sp:b:loseB3,scry1"
+  ]
+ ],
+ "Lose Hope": [
+  "96fbd15f0aa98b5a6bc178c0c481cf11d5f0d9cd53f938213c1c13f16c6813f5",
+  [
+   "sp:f:p-1/-1,scry2"
+  ]
+ ],
+ "Lost in a Labyrinth": [
+  "907a6e06a67dd69811e5b865dc087c85fe63d65605be7c205db2b738dc9a2b2c",
+  [
+   "sp:f:p-3/0,scry1"
+  ]
+ ],
+ "Lothlórien Lookout": [
+  "d046c8b4f8faa83c61336e1fa338883ae0818a5d9ae5b6765972602b84069840",
+  [
+   "attack:s:scry1"
+  ]
+ ],
+ "Magma Jet": [
+  "ff288c5e18af42f3a310a64592091f086f53e9691b295664ac24f23c57ee7a94",
+  [
+   "sp:b:loseB2,scry2"
+  ]
+ ],
+ "Mana Geode": [
+  "0658d3eebf905f83b469b9c86359347683fb9ce261d128e4a5d64ced476afbb2",
+  [
+   "e:s:scry1",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Merfolk Coralsmith": [
+  "4f031f32914a7f7e99761d81cc4df606841d7bf250d7121c26f0f18894124657",
+  [
+   "a:s:p1/-1",
+   "d:s:scry2"
+  ]
+ ],
+ "Moonfolk Puzzlemaker": [
+  "41bea987cde33b99a2e2ca96a9af0aa837e512b7759b908b68084df366cc3683",
+  [
+   "attack:s:scry1"
+  ]
+ ],
+ "Overwhelmed Apprentice": [
+  "9e426ba9fa8a7cc4559104671cdb37ded911762b4182449b76a1dc99737482de",
+  [
+   "e:s:millB2,scry2"
+  ]
+ ],
+ "Phyrexian Vivisector": [
+  "698e6b5918f661a8a5496c6fc85434d8739a6f097d72a4b4ee65a1c1e1f741f4",
+  [
+   "dead:s:scry1",
+   "d:s:scry1"
+  ]
+ ],
+ "Poised Practitioner": [
+  "b46ca8b91e173e6b5d4976e42e7479f15e37709679860f128d1050d2ebc92085",
+  [
+   "twice:s:add1,scry1"
+  ]
+ ],
+ "Portent of Betrayal": [
+  "722d8c1b564368e959fc8c35a7daedb5ad75d4c85770fa4fd0c35b3a826c60cc",
+  [
+   "sp:x:steal,scry1"
+  ]
+ ],
+ "Prescient Chimera": [
+  "3f0cfb978cb3d3b265ab526bd55e0ce3f8774ebc4ce41f60a80abab06f158863",
+  [
+   "instant:s:scry1"
+  ]
+ ],
+ "Reaper of the Wilds": [
+  "15819e5a4eca02436bce7d88c9177ba3152eada78879e4dcadf167c270d58a93",
+  [
+   "dead:s:scry1",
+   "enemydead:s:scry1",
+   "a:s:Deathtouch",
+   "a:s:Hexproof"
+  ]
+ ],
+ "Rubble Reading": [
+  "2f1f06b5b2e269276c9bf329aef1cf8dac897e72b69eab933fbc274d1f715708",
+  [
+   "sp:l:destroy,scry2"
+  ]
+ ],
+ "Samut's Sprint": [
+  "dd7e1fb3fc421ed14cffece3d0e5955cc20542ae56aa719c5fe8b274c5373ddc",
+  [
+   "sp:f:p2/1,Haste,scry1"
+  ]
+ ],
+ "Select for Inspection": [
+  "e609cd146494a456220df2d9809c923005a3b72f45366cc3140c09c4afce8e24",
+  [
+   "sp:x:bounce,tappedonly,scry1"
+  ]
+ ],
+ "Serum Visionary": [
+  "b92fa15be2dd5a4e058515a257c4fd3fde6a6adf6afc08759097b76284ee6d84",
+  [
+   "e:s:draw1,scry2"
+  ]
+ ],
+ "Serum Visions": [
+  "4a11651e5daef2c2fc1a8ce90d73bb4e9830ec0c7018517e7dd09f7201498f22",
+  [
+   "sp:s:draw1,scry2"
+  ]
+ ],
+ "Sheltering Light": [
+  "584fc6c5574c186c1c044c0b3f9c1656d264565bf6ade09d1977c956aad2ea45",
+  [
+   "sp:f:Indestructible,scry1"
+  ]
+ ],
+ "Sigiled Skink": [
+  "23e037fac82775c0eca139caea041614eb3abd83942825d795f750063da3a820",
+  [
+   "attack:s:scry1"
+  ]
+ ],
+ "Spark Jolt": [
+  "149d17b4e35e2d2004f09f45c7e81d99da8b63e72fba16d13718fbbd50d9f077",
+  [
+   "sp:b:loseB1,scry1"
+  ]
+ ],
+ "Spined Megalodon": [
+  "cc776a5bba38d7bea3831f972c694442cd10f04d090344c5647ab1c013b5eec9",
+  [
+   "attack:s:scry1"
+  ]
+ ],
+ "Stand Firm": [
+  "455468fe129fedfffb042b5232c631f82016018e09875d0e62ed33842511c6cf",
+  [
+   "sp:f:p1/1,scry2"
+  ]
+ ],
+ "Storm Strike": [
+  "0d633cb1b50bc8d56ac087ac7f852e6af0d07cb9285fd88f5e828a5701156b06",
+  [
+   "sp:f:p1/0,FirstStrike,scry1"
+  ]
+ ],
+ "Tel-Jilad Justice": [
+  "a3eda448a9d7236cd3b1510fc01436f69629fed58a5d98683f8fed7b8fd83274",
+  [
+   "sp:m:destroy,scry2"
+  ]
+ ],
+ "Tenth District Legionnaire": [
+  "c6f8aca74a8f6ec9ba16606043f7345d0624772abd6d5ba4010813368e664ab8",
+  [
+   "targeted:s:add1,scry1"
+  ]
+ ],
+ "Titan's Strength": [
+  "5a490148db5921e6b9f8062b3f9815b4ffb74a58e88cdf223132334a8b1d84c2",
+  [
+   "sp:f:p3/1,scry1"
+  ]
+ ],
+ "Vanquish the Foul": [
+  "49828d66a294b23afeadb8ff8bb0c550756b52ee6b2ffdd143f9b7509e2ba70e",
+  [
+   "sp:x:destroy,large,scry1"
+  ]
+ ],
+ "Voyage's End": [
+  "0ddc40a0396a085ce55b2b296f61483c0f9246a7046ebc3c062d3b31ab496ae0",
+  [
+   "sp:x:bounce,scry1"
+  ]
+ ],
+ "Wakandan Tusker": [
+  "bae3043643c3986ecf01b8467aba67158d6161c0332c212a0df6802e36d1bb9b",
+  [
+   "attack:s:life1,scry1"
+  ]
+ ],
+ "Warteye Witch": [
+  "c418438ecd4e54b76aca2833096b5c8959c92ea222acfec3c9d790ea8877ba6b",
+  [
+   "dead:s:scry1",
+   "d:s:scry1"
+  ]
+ ],
+ "Windrider Patrol": [
+  "296821242459921c0c2cad3767e68a5afc2cdf38f94b294457d03a9b7679418d",
+  [
+   "hit:s:scry2"
+  ]
+ ],
+ "Zhalfirin Void": [
+  "ca2a8b96a1d0acdaf3ef58bd2f2206d4ba4667e2f70f269ff0dba44b358ccc6a",
+  [
+   "land:s:scry1",
+   "mana:s:C"
+  ]
+ ]
+}

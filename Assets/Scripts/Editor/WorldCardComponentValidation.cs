@@ -10,7 +10,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // A bounded scene/presentation check. The sample and its 7/7 variant are visual
-// fixtures, not evidence that a Forge spell or ability resolved.
+// fixtures, not evidence that a engine spell or ability resolved.
 public static class WorldCardComponentValidation
 {
     const string Output = ".tools/world-components-1105";
@@ -31,18 +31,18 @@ public static class WorldCardComponentValidation
         if (running) throw new InvalidOperationException("Component validation is already running.");
         if (!Application.isPlaying || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "IntegratedBattlefield")
             throw new InvalidOperationException("Requires IntegratedBattlefield in Play mode.");
-        var ui = UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui = UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         if (ui == null) throw new InvalidOperationException("No battlefield controller.");
         Directory.CreateDirectory(Output);
         results.Clear();
         results.Add("RUN " + DateTime.UtcNow.ToString("O"));
-        results.Add("SCOPE component reuse, local printing/crop identity and Unity screen presentation only; no Forge effect claim.");
+        results.Add("SCOPE component reuse, local printing/crop identity and Unity screen presentation only; no rules effect claim.");
         File.WriteAllLines(Output + "/component-validation.txt", results);
         running = true;
         ui.StartCoroutine(Guard(ui));
     }
 
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var input = EventSystem.current != null ? EventSystem.current.GetComponent<StandaloneInputModule>() : null;
         bool inputWasEnabled = input != null && input.enabled;
@@ -86,9 +86,9 @@ public static class WorldCardComponentValidation
     static BattlefieldCardPart Part(BattlefieldWorldCard card, string binding) => Parts(card).Single(p => p.Binding == binding);
     static TextMeshPro Label(BattlefieldWorldCard card, string binding) => Part(card, binding).GetComponent<TextMeshPro>();
     static MeshRenderer Surface(BattlefieldWorldCard card, string binding) => Part(card, binding).GetComponent<MeshRenderer>();
-    static ForgeCardView Copy(ForgeCardView value) => JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(value));
+    static DuelCardView Copy(DuelCardView value) => JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(value));
 
-    static void Bind(BattlefieldWorldCard card, ForgeCardView value, Sprite art, int slot)
+    static void Bind(BattlefieldWorldCard card, DuelCardView value, Sprite art, int slot)
     {
         card.Bind(value, art, false, 1, slot, new Color(.26f, .31f, .32f), value.manaCost, null,
             value.faceDown ? "" : value.summoningSick ? "Zzz" : "");
@@ -134,7 +134,7 @@ public static class WorldCardComponentValidation
 
     static bool HasChinese(string text) => !string.IsNullOrEmpty(text) && text.Any(c => c >= '\u3400' && c <= '\u9fff');
 
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         var table = UnityEngine.Object.FindFirstObjectByType<BattlefieldWorldTable>();
         Check(table != null && table.cardPrefab != null && table.artLayouts != null && table.compactBattlefieldCards,
@@ -145,7 +145,7 @@ public static class WorldCardComponentValidation
         Vector3 cameraPosition = camera.transform.position;
         Quaternion cameraRotation = camera.transform.rotation;
         float cameraFov = camera.fieldOfView;
-        var sample = JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Fixture));
+        var sample = JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Fixture));
         ui.Present(sample, sample.seat, false, null, null, "");
         yield return Settle();
         var cards = UnityEngine.Object.FindObjectsByType<BattlefieldWorldCard>(FindObjectsSortMode.None);
@@ -156,7 +156,7 @@ public static class WorldCardComponentValidation
         Check(cards.All(c => c.GetComponentsInChildren<BoxCollider>(true).Length == 1 && c.GetComponent<BoxCollider>() != null),
             "Every fixture card has one root BoxCollider.");
         foreach (var card in cards) {
-            if (card.Anchor != null && card.Anchor.TryGetComponent<ForgeBattlefieldCardPointer>(out var pointer)) pointer.ResetHover();
+            if (card.Anchor != null && card.Anchor.TryGetComponent<BattlefieldCardPointer>(out var pointer)) pointer.ResetHover();
         }
         Check(cards.All(c => c.GetComponentInParent<Canvas>() == null && c.GetComponentsInChildren<Canvas>(true).Length == 0
             && c.GetComponentsInChildren<Graphic>(true).All(g => g is TextMeshPro && g.GetComponent<MeshRenderer>() != null)),
@@ -195,7 +195,7 @@ public static class WorldCardComponentValidation
             && Surface(second, "Printed face").transform.localScale == artScale && identity.Matches(second),
             "Fixture stats change 3/3 to 7/7 without replacing art, surface geometry or part instances.");
 
-        var concealed = new ForgeCardView { id = secondValue.id, ownerSeat = secondValue.ownerSeat, zone = "Battlefield", faceDown = true };
+        var concealed = new DuelCardView { id = secondValue.id, ownerSeat = secondValue.ownerSeat, zone = "Battlefield", faceDown = true };
         Bind(second, concealed, null, 1);
         Check(second.Concealed && Label(second, "Unavailable art").text == "?" && !Label(second, "Unavailable art").enableAutoSizing
             && Label(second, "Unavailable art").alignment == TextAlignmentOptions.Center
@@ -229,7 +229,7 @@ public static class WorldCardComponentValidation
             && Mathf.Approximately(camera.fieldOfView, cameraFov) && !camera.orthographic,
             "Perspective camera position, inclination and field of view remain unchanged throughout validation.");
         yield return Capture("variant.png");
-        results.Add("COMPLETE Unity component/printing/fixture checks; showcase left visible. Forge rules, clicks and full-card pool coverage were not tested.");
+        results.Add("COMPLETE Unity component/printing/fixture checks; showcase left visible. Game rules, clicks and full-card pool coverage were not tested.");
     }
 
     static IEnumerator Capture(string name)

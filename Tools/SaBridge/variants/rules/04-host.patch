@@ -1,0 +1,11 @@
+--- a/src/seat/augment.rs
++++ b/src/seat/augment.rs
+@@ -16,6 +16,8 @@
+ /// - 宿主的进场触发效果（ETB）改接到拼装牌的新触发条件（或起动式异能费用）上。
+ fn build_augmented_def(host: &CardDef, aug: &CardDef) -> Arc<CardDef> {
+     let mut d = host.clone();
++    // An augmented permanent no longer has the host supertype.
++    d.types.subtypes.retain(|t| t != "Host");
+     d.name = format!("{} {}", aug.name, host.name);
+     for col in &aug.colors {
+         if !d.colors.contains(col) {

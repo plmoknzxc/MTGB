@@ -34,7 +34,7 @@ public static class DeckExchangeValidation
             {var result=codec.Import(bad);Check(!result.Success && result.Deck==null && result.Errors.Count>0,"Partial/bad import accepted: "+bad);}
             var sb=codec.Import("4x Shock\nSB: 2 Mountain");Check(sb.Success && sb.Deck.cards[0].count==4 && sb.Deck.sideboard[0].count==2,"SB prefix lost");
             var duplicate=codec.Import("#main\n2 10E/232\n3 10E/232");Check(duplicate.Success && duplicate.Deck.cards.Count==1 && duplicate.Deck.cards[0].count==5,"Copies silently capped");
-            mountain.forgeSet="TE";
+            mountain.printingSet="TE";
             foreach(string text in new[]{"2 Mountain <borderless anime confetti foil> [TE] (F)\nSB: 1 Shock <prerelease> [10E] (F)","Deck\n2 Mountain <halo foil> (10E) 376 (F)\nSideboard\n1 Shock (10E) 232 *F*","2 Mountain <extended art> (F)\nSB: 1 Shock <showcase>"})
             {
                 var decorated=codec.Import(text);
@@ -45,7 +45,7 @@ public static class DeckExchangeValidation
             var legacySets=new DeckTextExchange(new[]{
                 new CardDefinition{cardName="Claws of Gix",setCode="USG",collectorNumber=290},
                 new CardDefinition{cardName="Cursed Totem",setCode="MIR",collectorNumber=299},
-                new CardDefinition{cardName="Galvanic Blast",setCode="PLST",forgeSet="PLST",collectorNumberText="DDU-45"}});
+                new CardDefinition{cardName="Galvanic Blast",setCode="PLST",printingSet="PLST",collectorNumberText="DDU-45"}});
             Check(legacySets.Import("1 Claws of Gix [UZ] (F)\n2 Cursed Totem [MI] (F)\n2 Galvanic Blast [MB1]").Success,"Legacy/Mystery Booster set representation failed");
             var alchemy=new DeckTextExchange(new[]{
                 new CardDefinition{cardName="Key to the Archive",setCode="YMID",collectorNumber=59},

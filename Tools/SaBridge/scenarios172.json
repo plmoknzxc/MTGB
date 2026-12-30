@@ -1,0 +1,519 @@
+{
+ "Annihilate": [
+  "c928fb06af9cd3ff32306bf17640ab4456e12f1c91a102ccea64c83a48bc8b27",
+  [
+   "sp:x:destroy,draw1"
+  ]
+ ],
+ "Arbor Armament": [
+  "d08f68119c110e3a5c739e470ffe884daf2cbf30007e06c2f659be1b1ddbd68c",
+  [
+   "sp:f:add1,Reach"
+  ]
+ ],
+ "Ashen Rider": [
+  "66bc974c2678d78d607de64785626fdd3eea1472beb3f8519c854f0bb7dc6738",
+  [
+   "e:x:exile",
+   "d:x:exile"
+  ]
+ ],
+ "Bad Deal": [
+  "a22d8a9b065b8c3dd13ed503e2b653df7f46a1671aad8ab2a76841a829bcc344",
+  [
+   "sp:s:draw2,dropB2,lose2,loseB2"
+  ]
+ ],
+ "Bard the Bowman": [
+  "2bcd2dac19834534713746e320480d5a1075e849cf54b199ee0181e1e451d9cb",
+  [
+   "second:f:add1,Lifelink"
+  ]
+ ],
+ "Battlefield Promotion": [
+  "0aa1bda84be049d87d32722b2831ec1f320ce09c340f0b4aa8086c63d42911d5",
+  [
+   "sp:f:add1,FirstStrike,life2"
+  ]
+ ],
+ "Bewildering Blizzard": [
+  "10ae887cddae82f50ee6796ef91635c5585a83495a9ec9d26d73db2f31c5e3f3",
+  [
+   "sp:s:foes-3/0,draw3"
+  ]
+ ],
+ "Blinding Spray": [
+  "262b5addd13446db1f53effd31a1569e8a4be5d7a6894b84e7bdc50fbbb9908e",
+  [
+   "sp:s:foes-4/0,draw1"
+  ]
+ ],
+ "Blistercoil Weird": [
+  "8cdb580464a0098d512a91af92bf6dd4dfdb00a38a2ac2ea04762b71b11d348b",
+  [
+   "instant:s:p1/1,untap"
+  ]
+ ],
+ "Blisterspit Gremlin": [
+  "6a1369a658d8bded05f3774fdea7c59c71498b0ef39c7bc247fb5f736e2dbc34",
+  [
+   "a:s:loseB1",
+   "instant:s:untap"
+  ]
+ ],
+ "Bloodsky Berserker": [
+  "a45531a49cac35705c3ff5013f71a18cbe9878df35436c4dab8f50dd005bdf71",
+  [
+   "twice:s:add2,Menace"
+  ]
+ ],
+ "Blue Marvel, Adam Brashear": [
+  "c0da3de8d685aaef20f377730da1e8911b415e60d1ad783a7bcc08348c4c66a7",
+  [
+   "second:s:add1"
+  ]
+ ],
+ "Broadside Barrage": [
+  "3e45e1a7029470744fae8324edafbe7a304f812e8ad47934aa753915381bca3f",
+  [
+   "sp:x:dmg5,draw1,drop1"
+  ]
+ ],
+ "Burning Inquiry": [
+  "d186995238d18c67a01019452b085e7dc7a39facd0b50cdb0391ead9002a4819",
+  [
+   "sp:s:draw3,drop3,drawB3,dropB3"
+  ]
+ ],
+ "Canyon Jerboa": [
+  "4065df923498cec4dc18a8190d6afe814b9f174e7986285beb70d62e26612dfc",
+  [
+   "l:s:team1/1"
+  ]
+ ],
+ "Cast Away Doubt": [
+  "d079487fc0baa01300413e00ef550cceeaa852ff23b132fd6bb4ba4766c71a7a",
+  [
+   "sp:s:draw2,lose2,loseB2"
+  ]
+ ],
+ "Consecrated Sphinx": [
+  "e27d09d839811940e5b0a6778adf5f4d368a4d2ece46c2c2c34ef29d1121d1f9",
+  [
+   "otherdraw:s:draw2"
+  ]
+ ],
+ "Consign to the Pit": [
+  "9b1736582e10da550b5543b2c890f9ebf250ea15aff5bc5475b614ddcd256639",
+  [
+   "sp:x:destroy,loseB2"
+  ]
+ ],
+ "Control of the Court": [
+  "8d7bc9805e49d736fe4ee544615b3ab26db1800b77dbcf687dd0418e73d62833",
+  [
+   "sp:s:draw4,drop3"
+  ]
+ ],
+ "Cori Mountain Stalwart": [
+  "9a2026b1431cf1fa23bb9f7c0d38feddd41f8b8acae3ee761db58e76747ab11f",
+  [
+   "twice:s:loseB2,life2"
+  ]
+ ],
+ "Crash Through": [
+  "321d9aa032058b1b918ceb8dbf17c509a31f237dde63d58ed3592af307b21f97",
+  [
+   "sp:s:teamTrample,draw1"
+  ]
+ ],
+ "Davriel's Shadowfugue": [
+  "33086fc468d3a6acc23002df619ef7405fbbd1e698614a02f076bd507b23caa0",
+  [
+   "sp:b:dropB2,loseB2"
+  ]
+ ],
+ "Defibrillating Current": [
+  "5d49aa1f6fd767b6bd0f08e920cc834f53a313e69cdeab923e2ccc7b57fd81b3",
+  [
+   "sp:x:dmg4,life2"
+  ]
+ ],
+ "Destructive Revelry": [
+  "947521c3e715ab63251a8a6383989e700970be9670f43b90b284017ac9151b1d",
+  [
+   "sp:m:destroy,loseB2"
+  ]
+ ],
+ "Dross Harvester": [
+  "02e81f5cf02bda3f653f5a99148293abd49728f1da578e022daa5913bffd1baf",
+  [
+   "end:s:lose4",
+   "dead:s:life2",
+   "enemydead:s:life2",
+   "d:s:life2"
+  ]
+ ],
+ "Eutropia the Twice-Favored": [
+  "1f35198db682f2b2ab707df239ff9911e65edb9a90eceddba80c4e99dd180be8",
+  [
+   "ench:f:add1,Flying"
+  ]
+ ],
+ "Foggy Nelson, On Retainer": [
+  "df78f7af09ffec65aadf5b28f63c5269622085ede98937336ef2a06962343bec",
+  [
+   "e:f:add1,Hexproof"
+  ]
+ ],
+ "Fretwork Colony": [
+  "260cbcc49530d23fa8db2a7b4244f6ee20f0ea40e0d175c1b36c22e2f518e298",
+  [
+   "upkeep:s:add1,lose1"
+  ]
+ ],
+ "Goblin Lore": [
+  "a58b33c355e238e03f4041113e643aff80761512024c74cb9e8ae4866617c66a",
+  [
+   "sp:s:draw4,drop3"
+  ]
+ ],
+ "Goldnight Commander": [
+  "89c2f68a726e9e3a6debcc3842d09863f61288215e3a99d4aee1f0d7b0bd532d",
+  [
+   "ally:s:team1/1"
+  ]
+ ],
+ "Granger Guildmage": [
+  "f31442995c91602aba87c4d0892bc07460638ddad869a21416f0533f00b19cac",
+  [
+   "a:b:loseB1,lose1",
+   "a:f:FirstStrike"
+  ]
+ ],
+ "Hearthborn Battler": [
+  "04918418e762dfbebb50d1b7ec2baae251da4b72f1b72c65d0d585e072d98f5a",
+  [
+   "twice:b:loseB2"
+  ]
+ ],
+ "Heartwood Shard": [
+  "6955f72501d9fc0c1baeddf6bcf145d408d192893cbc8930b1d5499b8844956e",
+  [
+   "a:f:Trample",
+   "a:f:Trample"
+  ]
+ ],
+ "Icatian Infantry": [
+  "4b216247c23d1da5edeb0295492fdf194d1fdf33216dabcd5bd4241543aa42a5",
+  [
+   "a:s:FirstStrike",
+   "a:s:Banding"
+  ]
+ ],
+ "Infernal Pet": [
+  "3f97d10f09d4871677b1edd27593995a840531bbd44a3f12c246d42aebea836c",
+  [
+   "twice:s:add1,Flying"
+  ]
+ ],
+ "Irencrag Pyromancer": [
+  "65e7896aeca13630c39deb4629b8c122cd58b3f2976ab0495c26981d1d5b7a8f",
+  [
+   "second:b:loseB3"
+  ]
+ ],
+ "Jeskai Sage": [
+  "7dabd4f45a23bc847fb9c6a584aee1bf704137456f26ad492f4e7ead7b442330",
+  [
+   "d:s:draw1"
+  ]
+ ],
+ "Kiss of the Amesha": [
+  "29bdcbdb7b33ccbfd3db0104576846e728d0fd36ec0534c25fbd77de5eb44188",
+  [
+   "sp:b:lifeB7,drawB2"
+  ]
+ ],
+ "Kjeldoran Knight": [
+  "00ed3aae15e7ee202ca6c2a6e4f4582d7f1f89266d57d75c968e4e71bcf02687",
+  [
+   "a:s:p1/0",
+   "a:s:p0/2"
+  ]
+ ],
+ "Kraum, Violent Cacophony": [
+  "98fad981d669253b87d1a40e4dce863eea1d290329c6f231b315ea59097e26e4",
+  [
+   "twice:s:add1,draw1"
+  ]
+ ],
+ "Lakeshore Apothecary": [
+  "a39e50645609866e57e9342d57205ac55608d9919440b41284a8522d9f8c2b52",
+  [
+   "second:s:add1"
+  ]
+ ],
+ "Last Caress": [
+  "d09be7afeccde11079919ed43ff4dff12ba8db1f215d257dff6aafa38313bfba",
+  [
+   "sp:b:loseB1,life1,draw1"
+  ]
+ ],
+ "Leonin Lightscribe": [
+  "8869779a0524a4f5d1161077866dc866feffb8efdae6b4fc51532005e4398b1d",
+  [
+   "instant:s:team1/1"
+  ]
+ ],
+ "Lionheart Glimmer": [
+  "0d915750467be1a503e961e99daa2a534900e3c5cfaa8a1f8954442d66a17f8a",
+  [
+   "attack:s:team1/1"
+  ]
+ ],
+ "Machine Man, Model X-51": [
+  "afde30fda2f483643e75f6c4d11b821f16528b97b915bab6d76da0cc11b6ae40",
+  [
+   "instant:s:add1,Flying"
+  ]
+ ],
+ "Mental Agony": [
+  "eb961ed5c81c9d44639246c989af43b389f8f214864fabd19dd45cea788c6904",
+  [
+   "sp:b:dropB2,loseB2"
+  ]
+ ],
+ "Mental Note": [
+  "794fdbbc64235d2acb2e27bf3d8d3a30f960133b7e76eeee525e9497d411e681",
+  [
+   "sp:s:mill2,draw1"
+  ]
+ ],
+ "Midnight Guard": [
+  "0d529e4e2a9db3d9db500815dabe0bc3f5739084955b57334e20f8658009711c",
+  [
+   "ally:s:untap",
+   "enemy:s:untap"
+  ]
+ ],
+ "Midnight Reaper": [
+  "9fb02fb3afa7251df27ca336a3e23386cc1b0400e30db30839576f6cf23bdf8a",
+  [
+   "dead:s:lose1,draw1"
+  ]
+ ],
+ "Mindculling": [
+  "bd70340b4c124931579431b56b4ad18db62898261b0c5fa7f171bc1d576208fb",
+  [
+   "sp:b:draw2,dropB2"
+  ]
+ ],
+ "Mirran Spy": [
+  "d9916fc62ebdfee32b3a94c9bfedbf93c3ffe9934408972cef1a81b03d8b2cd1",
+  [
+   "artspell:f:untap"
+  ]
+ ],
+ "Morphling": [
+  "ff05ce47acaa7760b9fc4381e7e44adf900cbd1b4d7bb247d9d041e289626802",
+  [
+   "a:s:untap",
+   "a:s:Flying",
+   "a:s:Shroud",
+   "a:s:p1/-1",
+   "a:s:p-1/1"
+  ]
+ ],
+ "Necropede": [
+  "5ca2a9ec6e87253be8eb44d162e165e7f7fa8b77ccbc340a09667d0988087fa0",
+  [
+   "d:x:minus1"
+  ]
+ ],
+ "Oracle's Restoration": [
+  "4d79356d2b502a0c1b2d392b2cb83d4836b569293147c036c1a75d92f58edb09",
+  [
+   "sp:f:p1/1,draw1,life1"
+  ]
+ ],
+ "Orcish Cannonade": [
+  "3a261e84b6fe6422fa9aaee8337d7741df7882eb9ea1dfab794d318ef54eefe2",
+  [
+   "sp:b:loseB2,lose3,draw1"
+  ]
+ ],
+ "Painsmith": [
+  "4356344dc16141e4a06eef5411fddfc3f5b67f9d668921725294c471106cec50",
+  [
+   "artspell:f:p2/0,Deathtouch"
+  ]
+ ],
+ "Prying Eyes": [
+  "65c44ad73b359ff3569d21411bce4b0899d967b216ec7b64c6e5d810e780f583",
+  [
+   "sp:s:draw4,drop2"
+  ]
+ ],
+ "Rakshasa's Secret": [
+  "c657bbdd1dc16388ec5260901c0c09052ae674955b531620701e081a89662e0f",
+  [
+   "sp:b:dropB2,mill2"
+  ]
+ ],
+ "Romantic Rendezvous": [
+  "af392eb936b8a4a428cd78df40706b14f31aa4dfe2eea2276a51ad5e26ff88f5",
+  [
+   "sp:s:drop1,draw2"
+  ]
+ ],
+ "Sanguinary Priest": [
+  "9e6c62ae64ccfd15e7e85241abc57ec12a5dc3d68db135b19ce3f5f8584a3921",
+  [
+   "dead:b:loseB1,life1"
+  ]
+ ],
+ "Separatist Voidmage": [
+  "b15ffc5784b9803c030b17e56af8bdb9c888fa1379ab8eef7cb09e0626e16953",
+  [
+   "e:x:bounce"
+  ]
+ ],
+ "Setessan Champion": [
+  "a68436543d2710ce2528f0ba2d621aed601a3fb4bff7e227ef4500a4c1791eb3",
+  [
+   "ench:s:add1,draw1"
+  ]
+ ],
+ "Shadow Rift": [
+  "2f6952710d41b8231109622e98b0db2931fc300a700451c998d8ef58ecb0d0cb",
+  [
+   "sp:f:Shadow,draw1"
+  ]
+ ],
+ "Skull Rend": [
+  "7a8c05ef3bd7bac884bbfa6f1eeb22699fe0b0c56ec08284c76f647e771e06d7",
+  [
+   "sp:s:loseB2,dropB2"
+  ]
+ ],
+ "Smash to Smithereens": [
+  "bc4f39e6687005b5af9d93011d9b1665533532b6865f65cd73a16bf0ba4a6985",
+  [
+   "sp:m:destroy,loseB3"
+  ]
+ ],
+ "Stupor": [
+  "c01bb35d84622de839b7ff9dd3f8c5dcfe480fa44d5eaf06aefb89bf336a7d28",
+  [
+   "sp:b:dropB2"
+  ]
+ ],
+ "Sunscape Master": [
+  "bf2f87dce8145802d8da20c693c00a882d8252f341d58c5c5593e9e986c2a943",
+  [
+   "a:s:team2/2",
+   "a:x:bounce"
+  ]
+ ],
+ "Sunstar Lightsmith": [
+  "486a1a5e385879027f5ce5b54069e6dc8e6893969264f394f9ca54cf3376ad92",
+  [
+   "twice:s:add1,draw1"
+  ]
+ ],
+ "Suture Priest": [
+  "5acf792ba9c33a531062586989f2c0ea748af863d6c79421351d69255f3fe808",
+  [
+   "ally:s:life1",
+   "enemy:s:loseB1"
+  ]
+ ],
+ "Thalakos Seer": [
+  "0e9ada5db301c1a7f14355476c60796f60107a5b56254a4c3441c0041c6ac593",
+  [
+   "d:s:draw1"
+  ]
+ ],
+ "Thassa's Bounty": [
+  "6f30da470a3f1c6cd69600b5fa8712a821282e04521b08c13ec983530e498d5e",
+  [
+   "sp:b:draw3,millB3"
+  ]
+ ],
+ "Thunderscape Master": [
+  "a603e95036957821c8991b39b9407e939523393e4ea269945a12d41ae903d7f5",
+  [
+   "a:b:loseB2,life2",
+   "a:s:team2/2"
+  ]
+ ],
+ "Tidespout Tyrant": [
+  "a5935573b047b55309da49967edf383a35fc13b8d100dfb023af58e20891f0e5",
+  [
+   "instant:x:bounce"
+  ]
+ ],
+ "Tidus, Blitzball Star": [
+  "aa3e6afb9b2cb3bf60c75fd4392ec0c69fa068f2fcd79dde6cd9989f362ae8d8",
+  [
+   "art:s:add1",
+   "attack:x:tap"
+  ]
+ ],
+ "Timid Drake": [
+  "b76f041b2da3d2d28cbb6454a3e6036301f77ae3ff2023567b5a65cabd198c2f",
+  [
+   "ally:s:bounce",
+   "enemy:s:bounce"
+  ]
+ ],
+ "Treeshaker Chimera": [
+  "e10ecf841413de4aea1ebb836ae7ff76013c4aee619a82d4d6d02c1ed13e583c",
+  [
+   "d:s:draw3"
+  ]
+ ],
+ "Uncomfortable Chill": [
+  "070b56cd2aaa8a6d61324fee4364078c4d4b41332ee51e592b05aee57e90fa1e",
+  [
+   "sp:s:foes-2/0,draw1"
+  ]
+ ],
+ "Unleash Shell": [
+  "5e3e754eff6edbf48ef0776d6d0d6b0651a52cb17d2d4aaf538a5a052c80c1ae",
+  [
+   "sp:x:dmg5,loseB2"
+  ]
+ ],
+ "Urza's Guilt": [
+  "0e618913df1120960ea4f1259f1e5c8e9748dd9b32cbedf3a2104da2c8893cb8",
+  [
+   "sp:s:draw2,drawB2,drop3,dropB3,lose4,loseB4"
+  ]
+ ],
+ "Valor in Akros": [
+  "db08cf8667c46c497d9d4d2ec833a071515c439b829c13f5945eb9a92bbe6c53",
+  [
+   "ally:s:team1/1"
+  ]
+ ],
+ "Vicious Rumors": [
+  "d65ca52e068ba1d18b333e26cf44a4904e069d49e28602609c8c2fe1cf41bae2",
+  [
+   "sp:s:loseB1,dropB1,millB1,life1"
+  ]
+ ],
+ "Weight of Memory": [
+  "80f511d1437c32dbb4908888cda45f342b1883c01d70b8eb00ebcd4b1a29312a",
+  [
+   "sp:b:draw3,millB3"
+  ]
+ ],
+ "Winds of Rebuke": [
+  "127ea119d8b66756eac71d11f69577b489765fadd861db70f9d81c56a422b305",
+  [
+   "sp:x:bounce,mill2,millB2"
+  ]
+ ]
+}

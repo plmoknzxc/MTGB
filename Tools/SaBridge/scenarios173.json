@@ -1,0 +1,1406 @@
+{
+ "Abraded Bluffs": [
+  "d5d898c3108083647aa5b55559a0c7b3ae4f22d870668154aca42f2957173b66",
+  [
+   "land:b:loseB1",
+   "mana:s:RW"
+  ]
+ ],
+ "Adventurer's Inn": [
+  "17e0e7f19645f63513df145f0948af5dba2e6d8c54259662dc92aa784b939e95",
+  [
+   "land:s:life2",
+   "mana:s:C"
+  ]
+ ],
+ "Alchemax Slayer-Bots": [
+  "55b6cecd8c6357119f30a660da4b0e54997dace15b48114a6cb699d47d15edeb",
+  [
+   "e:x:tap,stun1"
+  ]
+ ],
+ "Ancestors' Aid": [
+  "69a1e5901f75e0cadf0b46d516553e18304f83605c25d26a881a471da957c1c6",
+  [
+   "sp:f:p2/0,FirstStrike,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Angelic Gift": [
+  "97f6fccd98b6f045a08a75c7e3814eebc15cdbe5816122531c866e6259cf2cec",
+  [
+   "aura:f:giveFlying,draw1"
+  ]
+ ],
+ "Armor of Faith": [
+  "b0a559491ab764e33d5f4922e38d0914876781bdc0a51a70ba56973445cc804c",
+  [
+   "a:f:stat1/1,p0/1"
+  ]
+ ],
+ "Aspect of Manticore": [
+  "a10d45fa2c811da075910157e256f3640382f7dc57a39c3e94edc229c9e795c9",
+  [
+   "aura:f:stat2/0,FirstStrike"
+  ]
+ ],
+ "Aspect of Mongoose": [
+  "22fb98c5080ae1c0f62d0ab5f24415b19fed16c07cd300fcde733df903e796ae",
+  [
+   "lost:f:giveShroud,return"
+  ]
+ ],
+ "Audacity": [
+  "16f2cde4aa3494eeb22011ea0a954fe3e39e74bab1392cd0664947f764dda027",
+  [
+   "lost:f:stat2/0,giveTrample,draw1"
+  ]
+ ],
+ "Bake into a Pie": [
+  "324fcf0d0cfddebe8a01c6108e05b76dc75487f71975be3e19b96ffa14732562",
+  [
+   "sp:x:destroy,tk1.c_a_food_sac"
+  ]
+ ],
+ "Bastion of Remembrance": [
+  "a03d6d300eff858b6c26473497a357e1184a6967465525528a48cab1f20df82d",
+  [
+   "e:s:tk1.w_1_1_human_soldier",
+   "dead:s:loseB1,life1"
+  ]
+ ],
+ "Belligerent Guest": [
+  "4561ec9fe4a10a6196adfcd58f1fe54ecbc13edfb34003bc27f7e8939f6b8f20",
+  [
+   "hit:s:tk1.c_a_blood_draw"
+  ]
+ ],
+ "Bonds of Quicksilver": [
+  "5f1baff9a5f998c588a70894d71cad0d9dd09d3e840c500e09fcf34c8b212c86",
+  [
+   "static:f:lock"
+  ]
+ ],
+ "Brandywine Farmer": [
+  "c5e87c44c7e67fa6fd9a98fc003440be2a2e88ea79250fc6dd8290f2139dfe20",
+  [
+   "e:s:tk1.c_a_food_sac",
+   "d:s:tk1.c_a_food_sac"
+  ]
+ ],
+ "Brilliant Halo": [
+  "7002701ec363bfaf1f13692af025ba3ba056d5e32126925a0a773f722a0a0818",
+  [
+   "lost:f:stat1/2,return"
+  ]
+ ],
+ "Bristling Backwoods": [
+  "32ee7b13e5a0cea580c596fdf809975cf4654662c1197d801f2627d67bc7fa62",
+  [
+   "land:b:loseB1",
+   "mana:s:RG"
+  ]
+ ],
+ "Burden of Guilt": [
+  "9f11f5dba1e12e6eca07da40086e9ce7658a635e9f523664d5f40119696089d0",
+  [
+   "a:f:taphost"
+  ]
+ ],
+ "Burning-Tree Emissary": [
+  "cb17957e7228443c3e16430364de01886691c6a7d25bf45508252ac1c18b7423",
+  [
+   "e:s:poolRG"
+  ]
+ ],
+ "Capashen Standard": [
+  "9c54fd7315575f494669eeb781a2b3cda206bc549e7564d2a2877981e11a1425",
+  [
+   "a:f:stat1/1,draw1"
+  ]
+ ],
+ "Capture Sphere": [
+  "6ef23ea5ea2ba4511ac825c42126460089e247538c6007177d6905ff9cd9ce28",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Carnival of Souls": [
+  "db327824c21bc17b30f3415793638d5aa9ed7b7be5f3c88271a590bef36adb1c",
+  [
+   "ally:s:poolB,lose1",
+   "enemy:s:poolB,lose1"
+  ]
+ ],
+ "Castaway's Despair": [
+  "fa612e530c3ca87960d321630fe648c3a83aca15a9cf772f6c1255ae47b0f05c",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Cathodion": [
+  "afb84305e14bebe11d4136eb1a1e503d29ca3aa44e5348a4c673f4cddf7c5d16",
+  [
+   "d:s:poolCCC"
+  ]
+ ],
+ "Centaur Nurturer": [
+  "d2f46275ebd10889c36cd2d3cfa2250e333fdd76608270d0c0170cb0b00a0253",
+  [
+   "e:s:life3",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Charmed Sleep": [
+  "9b63b0ee107f8d0618a5716921d06643248fb040f7c98192182b24872952b767",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Chosen by Heliod": [
+  "5c52101f421a42a22a0924b6774e018a3a9f020519cc1c9302b4c1d257dbe9d9",
+  [
+   "aura:f:stat0/2,draw1"
+  ]
+ ],
+ "City Pigeon": [
+  "6cd4fe5a8377e4ecc5cc63693df574bd7fa5e8fe5e9cfd073c4dd00112b47495",
+  [
+   "d:s:tk1.c_a_food_sac"
+  ]
+ ],
+ "Clachan Festival": [
+  "7fd2ab1f004241c5cf3eb4ab5ef9fdfe042c2b16ce5c3c8b202c59cc8777ad96",
+  [
+   "e:s:tk2.gw_1_1_kithkin",
+   "a:s:tk1.gw_1_1_kithkin"
+  ]
+ ],
+ "Containment Protocol": [
+  "d4e5a3170923eac351ab6a16d0c4fdbe9921c6a537e221a183083de8049af189",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Contract Killing": [
+  "b54a084fa4cad457d9c221a14ea40e1e65fba90a65957721db77178ffd51aa74",
+  [
+   "sp:x:destroy,tk2.c_a_treasure_sac"
+  ]
+ ],
+ "Conviction": [
+  "7cd6749472872b493ab7b18bafcc1d867564a732f3a144c87f28bb6ed3f04a03",
+  [
+   "a:f:stat1/3,return"
+  ]
+ ],
+ "Corpsehatch": [
+  "cc6a6d0e0cdf804b73cbee44178862830c1b71c089260da45d33bba0a727b145",
+  [
+   "sp:x:destroy,tk2.c_0_1_eldrazi_spawn_sac"
+  ]
+ ],
+ "Corrupted Conscience": [
+  "82d204da3607a0a2bd5a03f22c3a4494b71ad802592eee7d860933fbb703f949",
+  [
+   "static:x:control,giveInfect"
+  ]
+ ],
+ "Crack Open": [
+  "135559169b8e8bf47918bffd96889da79c9b46410a1be9aa2e4498866154d03f",
+  [
+   "sp:m:destroy,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Creosote Heath": [
+  "0308b2606592525fd886523d5ae08afd3ac681ccba850814841aca30ccec035b",
+  [
+   "land:b:loseB1",
+   "mana:s:GW"
+  ]
+ ],
+ "Crown of Flames": [
+  "a84f04383e2f4038193e02bf02204a362703505eaaaadcde31133675514666cb",
+  [
+   "a:f:p1/0",
+   "a:f:return"
+  ]
+ ],
+ "Cruel Witness": [
+  "1a17c2295976721bf6d910236a4d8b631748d73f4cd8d3094bd4c23560feae7a",
+  [
+   "instant:s:surveil1"
+  ]
+ ],
+ "Davvol, Evincar of Rath": [
+  "a98952614c387ec5ad8b95010d9bc01b1530ca8b6895abb688be3ca31a3c8d8f",
+  [
+   "ally:s:poolB,lose1"
+  ]
+ ],
+ "Dawnhart Rejuvenator": [
+  "c86890c7358bfa13942f4c1022f737afeeef7ff3aa34d42bf02a3b5c21788d04",
+  [
+   "e:s:life3",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Dehydration": [
+  "43f8e7ededdad11b75ce02b723a36f8fed24f7b414b5d12973095ee474a40b4d",
+  [
+   "static:f:lock"
+  ]
+ ],
+ "Deliberate": [
+  "abb6ab451cc105324b9e92abd0f126347bbe52b59c1aa3bab8e5a7c6cceda996",
+  [
+   "sp:s:scry2,draw1"
+  ]
+ ],
+ "Demon's Due": [
+  "1098f1f804dd2aacea3b91e4e3c571ab5efc7e06fa9fc50a1af73d794be5c89e",
+  [
+   "sp:s:scry2,draw2,lose2"
+  ]
+ ],
+ "Depths of Desire": [
+  "b2f020c6e67b86ba6f5c11c6681069af5ce5fdbcfba085bbf14d2cc3ccc6792b",
+  [
+   "sp:x:bounce,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Desolate Lighthouse": [
+  "391553c74e3693e51a54e9a79d8f65e3a7e61a03d9de1b9a0bd181c969aa1408",
+  [
+   "a:s:draw1,drop1",
+   "mana:s:C"
+  ]
+ ],
+ "Doomwake Giant": [
+  "625969c4410ba0c0496bb6297a717387b1c4ebf9485e45806f6e867441485845",
+  [
+   "e:s:foes-1/-1",
+   "ench:s:foes-1/-1"
+  ]
+ ],
+ "Dori, Bearer of Friends": [
+  "9d0dc4197eb9ea326ef8b559c4013ff5757f3f56b50f513fef1891cebbdeb30c",
+  [
+   "e:s:tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Dr. Pulaski, Cynical Clinician": [
+  "4376dad23f90a171388f98fd3b19fe840aabe2758dfe01105dfaf2cb3103dc34",
+  [
+   "second:s:life4"
+  ]
+ ],
+ "Dragon Egg": [
+  "5d602e71ab6e0a69ee58ac9abd36985ee4d4b9dd734937decc0004686d2e26fd",
+  [
+   "d:s:tk1.r_2_2_dragon_flying_firebreathing"
+  ]
+ ],
+ "Dragonlair Spider": [
+  "12ccef9d9065e6d6c91e0854d32add82763616d55b42f50a03cce21af5292910",
+  [
+   "opponent:s:tk1.g_1_1_insect"
+  ]
+ ],
+ "Dunes of the Dead": [
+  "9fa44829754875d3048e76b1b2f3088da20b592869c013d59d3d6f1fced530dc",
+  [
+   "d:s:tk1.b_2_2_zombie",
+   "mana:s:C"
+  ]
+ ],
+ "Duskmantle, House of Shadow": [
+  "b33d6c2527c9e2b97f56fc392dcfa398a5a71b4ab6756d1832f80e5f21255e2f",
+  [
+   "a:b:millB1",
+   "mana:s:C"
+  ]
+ ],
+ "Eager Trufflesnout": [
+  "b07675683fd7868718046e8543f15b9381b42ac3c29fdb635ad58fb11fb812bc",
+  [
+   "hit:s:tk1.c_a_food_sac"
+  ]
+ ],
+ "Edge Rover": [
+  "483c4d8775592a6b44640f90fe17ee7ca838270ad29b84239b4572c42e4774f9",
+  [
+   "d:s:tk1.c_a_lander_search.both"
+  ]
+ ],
+ "Elves of Deep Shadow": [
+  "86cd435d749e18fda8b5b2d3acc25e8ca76a57f4f7262685a721b695affbd2bf",
+  [
+   "mana:s:B,lose1"
+  ]
+ ],
+ "Emeria Angel": [
+  "c0a7915b18c88f6a8373852f9ef57aafa77ba7831983a0d826a99431fd6eccbb",
+  [
+   "l:s:tk1.w_1_1_bird_flying"
+  ]
+ ],
+ "Eroded Canyon": [
+  "7c4c88e7220eb62c86b49cad5cd7d42c4589be16b82f106a0116bf6aecfa108f",
+  [
+   "land:b:loseB1",
+   "mana:s:UR"
+  ]
+ ],
+ "Essence Feed": [
+  "71013da1ad9a754a4afa15e501ee24333fa1f5e5d65196f7e15200256cbdc69f",
+  [
+   "sp:b:loseB3,life3,tk3.c_0_1_eldrazi_spawn_sac"
+  ]
+ ],
+ "Eternity Snare": [
+  "096e85e79a3965d556dbc29802d6a08bd640316d3d009f701adf241ceb0f605b",
+  [
+   "aura:f:lock,draw1"
+  ]
+ ],
+ "Excavation Explosion": [
+  "3700c892e5e74b85e17fef03328e82d862eed7903e32bf9ff9f70becc6459b76",
+  [
+   "sp:b:loseB3,tk1.c_a_powerstone_mana.tap"
+  ]
+ ],
+ "Eyeblight Cullers": [
+  "be64b2f3267affbae87b74230bebef63d599cdf438e302c8f8c5c39e0e798e25",
+  [
+   "d:s:tk3.g_1_1_elf_warrior,mill3"
+  ]
+ ],
+ "Fae Flight": [
+  "368ec1f1d9f33c5ee86c060a0a382d74c4327b5b2f7e1b253d371db46b0187ec",
+  [
+   "aura:f:stat1/0,giveFlying,Hexproof"
+  ]
+ ],
+ "Faerie Formation": [
+  "5d71fcf60c4bbe203bd39640dad60d7f18a8aff303e3ff6145102c164402421d",
+  [
+   "a:s:tk1.u_1_1_faerie_flying,draw1"
+  ]
+ ],
+ "Falcon Abomination": [
+  "80e48f612bc9fd43acf91fbe8e0941b775312cbb3232fd38df9ad0e02baca30d",
+  [
+   "e:s:tk1.b_2_2_zombie_decayed"
+  ]
+ ],
+ "Falkenrath Celebrants": [
+  "2da040401f11e9037eda4871c2d58b31d787dee5f798ef643a321e69811809b9",
+  [
+   "e:s:tk2.c_a_blood_draw"
+  ]
+ ],
+ "Fallaji Excavation": [
+  "d9cbd27c268dc8a8ad1125f38e659d0033d600043fddc50205aeafc0398aca60",
+  [
+   "sp:s:life3,tk3.c_a_powerstone_mana.tap"
+  ]
+ ],
+ "Feather of Flight": [
+  "18c1148f30f6b76be44305ee0abb3f7ecacd07c348a1103fde8eec1ed3d302fe",
+  [
+   "aura:f:stat1/0,giveFlying,draw1"
+  ]
+ ],
+ "Featherbrained Filcher": [
+  "72e43726f7833411c7bebea29c101add3bfe6849b2363361651f5ec400108ff5",
+  [
+   "d:s:tk1.c_a_food_sac"
+  ]
+ ],
+ "Festering Gulch": [
+  "e251b03ed0c1bd94fe0e0cbb8f79efd3facf3bf0be1fd514923dff1eecce0a42",
+  [
+   "land:b:loseB1",
+   "mana:s:BG"
+  ]
+ ],
+ "Fiery Mantle": [
+  "71e606b5908d5892f3e501e6c7663189637608902ce553c341f94415813d6f00",
+  [
+   "lost:f:return",
+   "a:f:p1/0"
+  ]
+ ],
+ "Fire-Rim Form": [
+  "ec1e239d9ea1f83f67d3b35633ae4215a318d4c1089875ccc160ef16e0748556",
+  [
+   "aura:f:stat2/0,FirstStrike"
+  ]
+ ],
+ "Fists of Ironwood": [
+  "3f19ea1be0ca4ec92948053a4ceb100a03d78f3fb4c2e82387fcba326a14c1d0",
+  [
+   "aura:f:giveTrample,tk2.g_1_1_saproling"
+  ]
+ ],
+ "Flamekin Gildweaver": [
+  "1a9173ea3f754a997670b5a6e73356eca7cae065ada600df0d1bc6def1a6694b",
+  [
+   "e:s:tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Flick a Coin": [
+  "1190661b5963577b67e6eba2919257b1c82e007c421d1f7759e809f393f0377e",
+  [
+   "sp:b:loseB1,draw1,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Flight of Fancy": [
+  "ab71308518503eac27706680893dcd897c7dffa4b08052eae4dba93e7ee3693c",
+  [
+   "aura:f:giveFlying,draw2"
+  ]
+ ],
+ "Forlorn Flats": [
+  "63bb9015d020c17cc8acff0bdea461f3437e171c4debdeaec24c420aa5bfcc94",
+  [
+   "land:b:loseB1",
+   "mana:s:WB"
+  ]
+ ],
+ "Fractal Mascot": [
+  "1c1619e369da5900ce24c20e4b5417e4162b9da4c0a8271fecf7150597f44a5a",
+  [
+   "e:x:tap,stun1"
+  ]
+ ],
+ "Frog Butler": [
+  "9ce07bb94132e5d12fb97c08ecbea3b597e01adc6e6d2a2f11291b28649625c9",
+  [
+   "a:s:Reach",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Frog Tongue": [
+  "d0ef73a9f984c85f1868eba18b085f0d7a33ef889a55147aa6f4d46fa44b2e1c",
+  [
+   "aura:f:giveReach,draw1"
+  ]
+ ],
+ "Fungal Infection": [
+  "0fa6dee336cf0200417b138ea67fccbdc152f3eb2ed0d7de40a1fa4d90eb5ac3",
+  [
+   "sp:x:p-1/-1,tk1.g_1_1_saproling"
+  ]
+ ],
+ "Future Flight": [
+  "e9fbfb497d3e9d28e2afaf59c890a0df9f8cf96caf75c19dde9bb37477e84649",
+  [
+   "aura:f:stat2/0,giveFlying,draw2"
+  ]
+ ],
+ "Galvanic Arc": [
+  "ab975c3068b336feed9e3f381cddfeef834b2d26d581578eaf6e5f96b7af992e",
+  [
+   "aura:b:giveFirstStrike,loseB3"
+  ]
+ ],
+ "Gelectrode": [
+  "6715aa7b7b98f9be79139b1fcd2ee500d395944349b9b11c8bb41e4a2e41c38e",
+  [
+   "a:b:loseB1",
+   "instant:s:untap"
+  ]
+ ],
+ "Ghitu Firebreathing": [
+  "cceb7d04d31ca8a065f3f378f206695bf74fdab8b7bc852f3b8dc508e15c6f03",
+  [
+   "a:f:p1/0",
+   "a:f:return"
+  ]
+ ],
+ "Gilded Scuttler": [
+  "f9035b721e5b5bca832e45f809728a991d84bc04c4a1a53a245ff7e6b9d4d184",
+  [
+   "e:x:tap,stun1"
+  ]
+ ],
+ "Glaring Aegis": [
+  "8b71cb39a79d62eb406484b6ce5066d63e7c3ec7c2bcfc97b5843049141d1ae1",
+  [
+   "aura:x:stat1/3,tap"
+  ]
+ ],
+ "Glimmer of Genius": [
+  "be0763a4e1702794367ff4875e589f50c7bb0ff0d970833db9bba8723b8b3794",
+  [
+   "sp:s:scry2,draw2,energy2"
+  ]
+ ],
+ "Gods' Eye, Gate to the Reikai": [
+  "eef253790a8713a4e3e581daf3f642429646c6ce481b3c1e8e4c3efd54a92def",
+  [
+   "d:s:tk1.c_1_1_spirit",
+   "mana:s:C"
+  ]
+ ],
+ "Grappling Kraken": [
+  "c3b3be76714ba75989612d617394d59d0ab50064cbe2f9fc6ea6eb37206a2748",
+  [
+   "l:x:tap,stun1"
+  ]
+ ],
+ "Heart Warden": [
+  "ed5018c6c32c8e83fb121a82ea524787a7125f66727556c6c3bbb3efe124c57c",
+  [
+   "a:s:draw1",
+   "mana:s:G"
+  ]
+ ],
+ "Hierophant's Chalice": [
+  "92a8a1a51277b2ecb55535a3aa1371e778650660d4d18b35afbeb07f6adbfdb0",
+  [
+   "e:b:loseB1,life1",
+   "mana:s:C"
+  ]
+ ],
+ "Highspire Infusion": [
+  "0d590acd7b175c17c000555cdf30ef07e533a10a14606442e04aafaeaf548712",
+  [
+   "sp:f:p3/3,energy2"
+  ]
+ ],
+ "Hobbling Zombie": [
+  "71ebe415f0b47233de84ae8d91555c28d6c00ddf4fd7e1442df44e41ec21f9be",
+  [
+   "d:s:tk1.b_2_2_zombie_decayed"
+  ]
+ ],
+ "Holy Armor": [
+  "4c894d4dee041b0234275ffb1d491a0428f23c5ff0523ea21816503ae3625960",
+  [
+   "a:f:stat0/2,p0/1"
+  ]
+ ],
+ "Horizon Chimera": [
+  "c3a9745d99471f001ab328d2aaf42e231e170e3cbe19369d0ad846ca398bebd5",
+  [
+   "drawn:s:life1"
+  ]
+ ],
+ "Hunted Phantasm": [
+  "c43fbd294076ff7df91f1164746f9eafeed5ed46f63f315aa39ca5fb5be24218",
+  [
+   "e:b:tk5.r_1_1_goblin.opp"
+  ]
+ ],
+ "Illuminated Wings": [
+  "623388f1f4bee8d5e94d56ca6a476fac926667450975fdc4b3f387f24386c464",
+  [
+   "a:f:giveFlying,draw1"
+  ]
+ ],
+ "Improvised Weaponry": [
+  "cd4af64f8f2053e15678c98e5cf45c278a4e1a7915783ae742d0f33d72392c0b",
+  [
+   "sp:b:loseB2,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Introduction to Prophecy": [
+  "f71755ab223a5bb49364cbbab1a0bb8d0cfa32f0ba2af89d950571c93822b505",
+  [
+   "sp:s:scry2,draw1"
+  ]
+ ],
+ "Jagged Barrens": [
+  "972e3677c992e6b0fb26464864954e408d4772a725a685a69b6174910946976b",
+  [
+   "land:b:loseB1",
+   "mana:s:BR"
+  ]
+ ],
+ "Jund Battlemage": [
+  "1d58364dc0b13d881acde08a0c7cf7e1ef0a3b5cb74d4e1393d002a6751e4572",
+  [
+   "a:b:loseB1",
+   "a:s:tk1.g_1_1_saproling"
+  ]
+ ],
+ "Kabira Crossroads": [
+  "c331efc8230970e60caf5cc762c5c8775740b41005c929a8b7f63fc19356d8fc",
+  [
+   "land:s:life2",
+   "mana:s:W"
+  ]
+ ],
+ "Kindlespark Duo": [
+  "311c4b7afebbd555083afa262a7a4415a7f670caeb28c1fcd1ecf015616d267a",
+  [
+   "a:b:loseB1",
+   "instant:s:untap"
+  ]
+ ],
+ "Kiora of Fire and Ashes": [
+  "44efad07751091c6b7c7eb2457897adad4bce335316812ffd43f06dab44e816b",
+  [
+   "e:s:tk1.r_5_5_dragon_flying",
+   "a:s:tk1.r_5_5_dragon_flying"
+  ]
+ ],
+ "Knightly Valor": [
+  "a5381818da339abc943f17057ed1d559954ff3916e1d518e388ebf35d8eacd9f",
+  [
+   "aura:f:stat2/2,giveVigilance,tk1.w_2_2_knight_vigilance"
+  ]
+ ],
+ "Koilos Roc": [
+  "86510ae09716774691615aa0f2b062d3389ae55cc023a830cef60c76ccfdae67",
+  [
+   "e:s:tk1.c_a_powerstone_mana.tap"
+  ]
+ ],
+ "Launch": [
+  "74b4ce43146bc40d658aa08cab0da988c7bcead0d180799c114ea20df40a68e6",
+  [
+   "lost:f:giveFlying,return"
+  ]
+ ],
+ "Leaden Fists": [
+  "c3f62c5e3e16be96d2803cc96ef0018c5c94c45a2f3d721d28eba9ca825c8743",
+  [
+   "static:f:stat3/3,lock"
+  ]
+ ],
+ "Lightning Diadem": [
+  "7b95b3c41bfc36969fd059bb16b340d88aab898de3d8e0c5f904d2602f48002f",
+  [
+   "aura:b:stat2/2,loseB2"
+  ]
+ ],
+ "Live Fast": [
+  "2e71b44be06e85d81749ae02c2263685741a7fc8db8bf3c2366df1ae5f7e1fea",
+  [
+   "sp:s:draw2,lose2,energy2"
+  ]
+ ],
+ "Llanowar Visionary": [
+  "08587fb86ff0eb84562d922f8f4c2ef5613659ea305a3117a9371c44b042da9a",
+  [
+   "e:s:draw1",
+   "mana:s:G"
+  ]
+ ],
+ "Locke Cole": [
+  "a383c6a994d4667d8404e280c89405546b7c4c10d53fdc0c4704a0b1e05fad1a",
+  [
+   "hit:s:draw1,drop1"
+  ]
+ ],
+ "Lonely Arroyo": [
+  "b646b44dca10a66b9888db3099a1f28ae5544d26eb3ae35c14354722f7cb254f",
+  [
+   "land:b:loseB1",
+   "mana:s:WU"
+  ]
+ ],
+ "Long-Bodied Grey Dog": [
+  "d60be76b7a55c04dc59c85433d6de1a9283dc9d70b8144e16e3bf734ca41f43e",
+  [
+   "e:s:tk1.c_a_treasure_sac.tap"
+  ]
+ ],
+ "Looming Spires": [
+  "3bbc8e0b2b1e5c6e3573fcd6cd84b45185a13c3a8047ba6f9a2584a509c1757b",
+  [
+   "land:f:p1/1,FirstStrike",
+   "mana:s:R"
+  ]
+ ],
+ "Luke Cage, Hero for Hire": [
+  "9c7325fa2ed4dae3eb96ef9d024a7967f64a74ddf78abb891b066c0736139468",
+  [
+   "combat:s:tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Lush Oasis": [
+  "68f50a053203cb02e381a251ca08862ce0c1efc70850b4db31477b5a818a20d6",
+  [
+   "land:b:loseB1",
+   "mana:s:GU"
+  ]
+ ],
+ "Lys Alana Informant": [
+  "8595194698b3b7fea85e1d476f2e881c84f16722eaf69035c18787fc5a222010",
+  [
+   "e:s:surveil1",
+   "d:s:surveil1"
+  ]
+ ],
+ "Make Mischief": [
+  "cf858ae283b62d97b5c937749aa3762d9f1d94680f21978ef21dfedf11e2bcdf",
+  [
+   "sp:b:loseB1,tk1.r_1_1_devil_dies_ping"
+  ]
+ ],
+ "Meteorite": [
+  "b526740b777cd1feb8d3782277a26ded42a3f62cf8a967b3c4e0205d40f72f38",
+  [
+   "e:b:loseB2",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Military Discipline": [
+  "ea083c0c141f73d54786cd51397425b72beb6da77e07c9f497cf5d58414c25f7",
+  [
+   "aura:f:stat1/0,FirstStrike"
+  ]
+ ],
+ "Myr Moonvessel": [
+  "5eeaee767a392e68b728f89b8ec01e66941b6f38d2a6d07d9c17a24daf737ee7",
+  [
+   "d:s:poolC"
+  ]
+ ],
+ "Mystic Restraints": [
+  "c152eb73f9bb658416fd06abd4e35fb6bc7d515068b5e645806e74e963c34668",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Nephalia Drownyard": [
+  "8ff1cc81c2e70900ee022f78760b101276a4280644e9503fed3caf0f33f9fa51",
+  [
+   "a:b:millB3",
+   "mana:s:C"
+  ]
+ ],
+ "Noggle Robber": [
+  "12b68288401c0a0315065c17231035caeba3aba0ef6190a181783525080ca8a2",
+  [
+   "e:s:tk1.c_a_treasure_sac",
+   "d:s:tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Oasis Gardener": [
+  "9e7379a26639d1dad68d97c89deec7f1784ebdd771bd45676327123055248431",
+  [
+   "e:s:life2",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Orzhova, the Church of Deals": [
+  "b038bb0c5c566a6f9bc9160f1e3c28c3e8c5ac462868a98b1fcddbf9c5b9cca8",
+  [
+   "a:b:loseB1,life1",
+   "mana:s:C"
+  ]
+ ],
+ "Paralyzing Grasp": [
+  "0bed6cf2ab9e78fbd3ab3114b6320be11fb346680ce908cee372302e9be7c2f1",
+  [
+   "static:f:lock"
+  ]
+ ],
+ "Patron of the Arts": [
+  "9f20065d9899791cf5ee64c4b730ce94f5903cef97f9152ef9eedbe706a738b8",
+  [
+   "e:s:tk1.c_a_treasure_sac",
+   "d:s:tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Piranha Marsh": [
+  "f767d8c8ecbe822bb4813caa92e904d166d8642c70b8c891d3b1697d9f19cc18",
+  [
+   "land:b:loseB1",
+   "mana:s:B"
+  ]
+ ],
+ "Pirate's Prize": [
+  "395047c29c09f92c211fe61fae83739fde47ff71ba500e9fecccd3f628ce0631",
+  [
+   "sp:s:draw2,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Pointed Discussion": [
+  "2c6337019f174b66e146559fca8757ebf80c015e36fb300437c6e6ea68d181be",
+  [
+   "sp:s:draw2,lose2,tk1.c_a_blood_draw"
+  ]
+ ],
+ "Poison Dart Frog": [
+  "3e3ff60faf0a67b6e44a005f1d8400e4213d6313527b34282589035d5dac1691",
+  [
+   "a:s:Deathtouch",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Precinct Captain": [
+  "2bbcd440150df99b16ccdca176e180f30ef7befa32567d30435272c855323879",
+  [
+   "hit:s:tk1.w_1_1_soldier"
+  ]
+ ],
+ "Preening Champion": [
+  "6576d70f1923a03f14eb047bc32192062c243fbbae6ebd8cdf9689976a43c7bb",
+  [
+   "e:s:tk1.ur_1_1_elemental"
+  ]
+ ],
+ "Priest of the Blood Rite": [
+  "955a02f0c580de1f33b0917ed69e0fbea942167ce5dc22d02fb6ba10ad9982dc",
+  [
+   "e:s:tk1.b_5_5_demon_flying",
+   "upkeep:s:lose2"
+  ]
+ ],
+ "Prized Statue": [
+  "d6f9dfafd8d0022e1a9110c3d91223e0ed42f8f31c5c514b05b6098e83a7d225",
+  [
+   "e:s:tk1.c_a_treasure_sac",
+   "d:s:tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Prosperous Innkeeper": [
+  "cb040d952037f4a9c4d9f41b12c4d82070eb5cb45b0016df84c57d12d71f0f2f",
+  [
+   "e:s:tk1.c_a_treasure_sac",
+   "ally:s:life1"
+  ]
+ ],
+ "Radiant Fountain": [
+  "8d543f69812addfbd5426b9a8715ef97c29fbc47fa40532146ffbaf75c6a03c0",
+  [
+   "land:s:life2",
+   "mana:s:C"
+  ]
+ ],
+ "Rakka Mar": [
+  "f9206170b5d180fbb8f798b10dd892537977cc158de17cccffc704e3bab7828d",
+  [
+   "a:s:tk1.r_3_1_elemental_haste"
+  ]
+ ],
+ "Rampaging Baloths": [
+  "5f6fbede9b02c9d4f4ee88ab1d5aec6331828df0a2ca696a13912786926d9c9c",
+  [
+   "l:s:tk1.g_4_4_beast"
+  ]
+ ],
+ "Reach for the Sky": [
+  "18c934aadb6c84e9b330278403e18fd2b1bc6c8a7492aa96bac3baa972763a0c",
+  [
+   "lost:f:stat3/2,giveReach,draw1"
+  ]
+ ],
+ "Read the Bones": [
+  "6a6798a9eacd3cecdaf3429cc0a89a008f3a66e5946bfb0a510f927bc7912553",
+  [
+   "sp:s:scry2,draw2,lose2"
+  ]
+ ],
+ "Reckless Ransacking": [
+  "028bdf74a771c53fc93f89084e5bfd8eeab1732d2a6c50814c491ecb7746d2bb",
+  [
+   "sp:f:p3/2,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Reservoir Walker": [
+  "0718a46655d85082bc4a48d31a2508e91880918c73ec86e56ed42c0cebde53ae",
+  [
+   "e:s:life3,energy3"
+  ]
+ ],
+ "Rix Maadi, Dungeon Palace": [
+  "dbf0896c2e646f14613d3fb4d25b1f19f49cd902a52b2e1ffa8a39ffeb473ad4",
+  [
+   "a:s:drop1,dropB1",
+   "mana:s:C"
+  ]
+ ],
+ "Rogue Refiner": [
+  "7828e82b3fdb33dc6e84b534da5494d15ac651894367759109077de8138cc4b1",
+  [
+   "e:s:draw1,energy2"
+  ]
+ ],
+ "Rosa, Resolute White Mage": [
+  "7d0a43d08f643b1aae625c7d86904cacfc0d532daaaab6562d1ccb60a5f7eb8d",
+  [
+   "combat:f:add1,Lifelink"
+  ]
+ ],
+ "Rousing Read": [
+  "098ec4ff9c1017c02886a1e02895d3653806990e32870c1e5bcbcb43b585c737",
+  [
+   "aura:f:stat1/1,giveFlying,draw2,drop1"
+  ]
+ ],
+ "Sami's Curiosity": [
+  "6dfef791612a27d14b6c09922414591b5f11012961992a8c2c45e9365249e6aa",
+  [
+   "sp:s:life2,tk1.c_a_lander_search"
+  ]
+ ],
+ "Sandstone Bridge": [
+  "c77e4cd2f727bcce61909e146aa3e0b747a6fc9fba891998a9d614e194f02e85",
+  [
+   "land:f:p1/1,Vigilance",
+   "mana:s:W"
+  ]
+ ],
+ "Sarinth Greatwurm": [
+  "d37f5c99a4b5e42c25a55a2ed99f405adb8cda663d15fbba495c9bec49c0787f",
+  [
+   "l:s:tk1.c_a_powerstone_mana.tap"
+  ]
+ ],
+ "Savor": [
+  "c1ff0d7ac6a8f94fd0dde56ed8242ad5cfe1889f737478cd089a9d7d1054913a",
+  [
+   "sp:x:p-2/-2,tk1.c_a_food_sac"
+  ]
+ ],
+ "Savvy Profiteer": [
+  "fcdd3834901616285f8ca94b889b6e777982d6277009acd2c49b467af6548851",
+  [
+   "a:s:tk1.c_a_treasure_sac",
+   "mana:s:R"
+  ]
+ ],
+ "Scavenged Weaponry": [
+  "9671ba0ffa3509023485cbc3e54a8278932b09f8c18e7481140b1cb077f7852f",
+  [
+   "aura:f:stat1/1,draw1"
+  ]
+ ],
+ "Scourgemark": [
+  "e397b7c0a6650177d9f7183078847175347f3232cbbaf0372d42e5a6308556e1",
+  [
+   "aura:f:stat1/0,draw1"
+  ]
+ ],
+ "Scream Puff": [
+  "e46ecac8520556f9b669c50428641420fe82dd2347dd9873e74fc8cd8b508308",
+  [
+   "hit:s:tk1.c_a_food_sac"
+  ]
+ ],
+ "Sedgemoor Witch": [
+  "bba2542ae946b85e7ed4868413e0223c923ac37d5a021377fb87c7d10d3fd595",
+  [
+   "instant:s:tk1.bg_1_1_pest_dies_gain_life"
+  ]
+ ],
+ "Selesnya Guildmage": [
+  "09a83c6f739df4214ddc3b48a5126f42fa506e11b09a263a0a6bd8164f1cffc8",
+  [
+   "a:s:tk1.g_1_1_saproling",
+   "a:s:team1/1"
+  ]
+ ],
+ "Senate Griffin": [
+  "ab6e5150da58047a84021763eef38cb70e8ed772beb7ed2fca1b81611e2e154d",
+  [
+   "e:s:scry1"
+  ]
+ ],
+ "Servo Schematic": [
+  "a561c6704b9d2861c859b523d407e3935736573dad70dc00d092fc90ca488887",
+  [
+   "e:s:tk1.c_1_1_a_servo",
+   "d:s:tk1.c_1_1_a_servo"
+  ]
+ ],
+ "Shackles": [
+  "29724892a73b67f596d1a74edcae384f098b3b8092a6ba993852f856708cb8cf",
+  [
+   "a:f:lock,return"
+  ]
+ ],
+ "Shadow Lance": [
+  "68a203c0460040804ab642051744e61bba73094e101360c1ec9afa4bfae18fe0",
+  [
+   "a:f:giveFirstStrike,p2/2"
+  ]
+ ],
+ "Shelob's Ambush": [
+  "1d6463c51d21f70bccbf63e6632e2c4563a25142002e3318a3e8701163287a35",
+  [
+   "sp:f:p1/2,Deathtouch,tk1.c_a_food_sac"
+  ]
+ ],
+ "Sheltering Boughs": [
+  "e865703edea719c14c9fba00c7593cdef3526834c67811d7ca20f3974211e048",
+  [
+   "aura:f:stat1/3,draw1"
+  ]
+ ],
+ "Shielding Plax": [
+  "861e960c499364f63dc198db20b228b50781cdc7e1ff629ffeaf67eeacf7cab6",
+  [
+   "aura:f:giveHexproof,draw1"
+  ]
+ ],
+ "Shimmering Wings": [
+  "a98c277e3a7ee2cc0a4a2c76caa202bdbda2e4f379d87318987400bff83cc62f",
+  [
+   "a:f:giveFlying,return"
+  ]
+ ],
+ "Shiv's Embrace": [
+  "05d91a3a1c74d99b3b005cbfe393b889520718bd4498476bff87c6d8da228366",
+  [
+   "a:f:stat2/2,giveFlying,p1/0"
+  ]
+ ],
+ "Shivan Gorge": [
+  "36741acce6a69dda91cd26199c318baf68d0016b363367278ca846cbc7d24809",
+  [
+   "a:s:loseB1",
+   "mana:s:C"
+  ]
+ ],
+ "Skull Prophet": [
+  "1b8645fe85cf79ebfc5971dbadf392364b52a40e1ee9138480ceee6cd48ff489",
+  [
+   "a:s:mill2",
+   "mana:s:BG"
+  ]
+ ],
+ "Sleep Paralysis": [
+  "170ff44fdf422dbd8bdfd03ae0e034e49435ed0fa7ff50208f97cc6424c89b4e",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Sleep with the Fishes": [
+  "20794f8f20addfc843c8a905b5555636c9d9d3c058844f8396450bc67b94be0a",
+  [
+   "aura:f:lock,taphost,tk1.u_1_1_fish_unblockable"
+  ]
+ ],
+ "Sleeper's Guile": [
+  "756681d9d1de7e96be9187a3c0daa6b930efefda96b82a3574a99e2041f43c1a",
+  [
+   "lost:f:giveFear,return"
+  ]
+ ],
+ "Soaring Seacliff": [
+  "17f646d08565408c08fdb04939c765d09435e3e7988faf3c1cf6ccc7e3da4e35",
+  [
+   "land:f:Flying",
+   "mana:s:U"
+  ]
+ ],
+ "Soured Springs": [
+  "4ee99ce91d56d2b8c6be78dd1c20033be4040165cba5d0ff66ae9aaa6f70ab12",
+  [
+   "land:b:loseB1",
+   "mana:s:UB"
+  ]
+ ],
+ "Spawning Breath": [
+  "aa6177aa8ae37eeebe5cb7c0cdf03632f462aa940db9c1acf84c66e248dcf85f",
+  [
+   "sp:b:loseB1,tk1.c_0_1_eldrazi_spawn_sac"
+  ]
+ ],
+ "Spectral Reserves": [
+  "1b1e716c042adccf74eaf7772a0122a49f42d008085e31d01faef5c798c85ecc",
+  [
+   "sp:s:life2,tk2.w_1_1_spirit_flying"
+  ]
+ ],
+ "Spinning Wheel": [
+  "87809e2d5fc506d5db9054c7994b9db088eb0622b2f633fe34a34e12b33cb25e",
+  [
+   "a:x:tap",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Spirit Away": [
+  "07af1a283d4cfaecda41c97946ef79d3e78e9f50eb4338ab9d6432f62fd2bdbe",
+  [
+   "static:x:control,stat2/2,giveFlying"
+  ]
+ ],
+ "Spyglass Siren": [
+  "b2e545138b7f81672999bd4c351cb7f8e4880300dabce78e3ebbc25f903e0ec4",
+  [
+   "e:s:tk1.c_a_map_explore"
+  ]
+ ],
+ "Starlight Snare": [
+  "7d034fb471df3bdb5b61c4bddbfe06f7045ba1bb68dbae7e8e92e1a8a0479be8",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Starnheim Memento": [
+  "cfe5b049516439b9f67be3032f99cc01d12ce3c8c0e28c551499a3dbba1f2b5b",
+  [
+   "a:f:p1/1,Flying",
+   "mana:s:W"
+  ]
+ ],
+ "Startle": [
+  "14ac38915e376c45a7ebf1a8b3b2d46f996ed2783723a6684254b6b32f94bfaa",
+  [
+   "sp:x:p-2/0,tk1.b_2_2_zombie_decayed,draw1"
+  ]
+ ],
+ "Stensia Bloodhall": [
+  "e8d639464562c7f3cee0e62e1d5e95f53f5fa76e08ae8baa28ccf76be104e0fa",
+  [
+   "a:b:loseB2",
+   "mana:s:C"
+  ]
+ ],
+ "Stonehands": [
+  "c14635c709c558f32e1951e7d58e3a5adeaad8d2ec2965adb6cc3cda29be4208",
+  [
+   "a:f:stat0/2,p1/0"
+  ]
+ ],
+ "Su-Chi": [
+  "744aa728fd7e10ebe033e194c73e509fdfb1b70ebf046935d0fb16c4f8be436f",
+  [
+   "d:s:poolCCCC"
+  ]
+ ],
+ "Sudden Breakthrough": [
+  "27a7ae2be2a087f56e1780284da4fb337cb96fe5fef99daa5b3f2a1b09a4f9aa",
+  [
+   "sp:f:p2/0,FirstStrike,tk1.c_a_treasure_sac"
+  ]
+ ],
+ "Sunhome Guildmage": [
+  "dfb581a064751f0519293a8f56e8aba4832ed89b060526a2afdd99709fe26a64",
+  [
+   "a:s:team1/0",
+   "a:s:tk1.rw_1_1_soldier_haste"
+  ]
+ ],
+ "Sunhome, Fortress of the Legion": [
+  "b39b12af0ce89d343cb5d028ebe15431f7a74d6fff0708719ef99a97d9eb2b12",
+  [
+   "a:f:DoubleStrike",
+   "mana:s:C"
+  ]
+ ],
+ "Sunscorched Desert": [
+  "bdf1bd6c8747c8ef9d6a76819487b42286680cc32212b759bb1f2b10df354657",
+  [
+   "land:b:loseB1",
+   "mana:s:C"
+  ]
+ ],
+ "Super Speed": [
+  "cacffd21a1a37ae09a4a99915c9cbea92623fe4b5951fa78bbf1e36aeb7f745e",
+  [
+   "aura:f:stat1/0,giveHaste,FirstStrike"
+  ]
+ ],
+ "Teetering Peaks": [
+  "2d9374f3912629e33f51704ff55375d9d48a0495ed57b049df3c70997975eeb7",
+  [
+   "land:f:p2/0",
+   "mana:s:R"
+  ]
+ ],
+ "Tenth District Veteran": [
+  "c25faae7784a27d63c88fda84383201b3465b70b25374af72e14c096d2ede5d4",
+  [
+   "attack:f:untap"
+  ]
+ ],
+ "Thawbringer": [
+  "a75c8716841ab30dab97a2ea1ae20496b6a7c1611e64573e9a3a355b16cd06b2",
+  [
+   "e:s:surveil1",
+   "d:s:surveil1"
+  ]
+ ],
+ "The Art of Tea": [
+  "a52aa5c05377721ff755d934b064168f15603966f7365688d43bcbf681363f9a",
+  [
+   "sp:f:add1,tk1.c_a_food_sac"
+  ]
+ ],
+ "The Vision and Scarlet Witch": [
+  "9915e529ce5607f08fbe2a1d61c499915936b4eb0c3ce934501efc322aa439ef",
+  [
+   "instant:s:poolR,add1"
+  ]
+ ],
+ "Thermo-Alchemist": [
+  "57507fca342cf8e58726df27943744a80decae86480b783245b6837b530a2a71",
+  [
+   "a:s:loseB1",
+   "instant:s:untap"
+  ]
+ ],
+ "Think Tank": [
+  "f570b85f0c3423088af12652c10868c596518731123aa2bfa45000eef6c8da61",
+  [
+   "upkeep:s:surveil1"
+  ]
+ ],
+ "Thopter Mechanic": [
+  "dd71fb63deddec9a0e576d3d78020bce78fe90934d7f656997ca63de86a3a0a0",
+  [
+   "second:s:add1",
+   "d:s:tk1.c_1_1_a_thopter_flying"
+  ]
+ ],
+ "Thragtusk": [
+  "dc0aa2e3b0aa1a360416fc3b9368d6c211ced645c230173eb23d9d398ad14b39",
+  [
+   "e:s:life5",
+   "d:s:tk1.g_3_3_beast"
+  ]
+ ],
+ "Timeless Lotus": [
+  "39591f2ebff97f93bd6afa1ee5e239b9b874660d648d52574d144ec436680a62",
+  [
+   "mana:s:WUBRG.all"
+  ]
+ ],
+ "Turntimber Grove": [
+  "8332988afe9be29d38dbc13160da6c899846030014c6b1a8af8def4a487abec4",
+  [
+   "land:f:p1/1",
+   "mana:s:G"
+  ]
+ ],
+ "Undercellar Myconid": [
+  "d012b00db6471c80d0f8e076fb7298428f5426d74281c2e3f363f527fc7de6ad",
+  [
+   "e:s:tk1.g_1_1_saproling",
+   "d:s:tk1.g_1_1_saproling",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Unruly Catapult": [
+  "c5c7348badd39562b4a2ee94c8b11e8dde9ea592594e6a5840ec1d0deef94b77",
+  [
+   "a:s:loseB1",
+   "instant:s:untap"
+  ]
+ ],
+ "Unstable Obelisk": [
+  "1a6b02cbedc9ea44952777e617648cd63daec3557e710b0149c1aee8adcc585e",
+  [
+   "a:x:destroy",
+   "mana:s:C"
+  ]
+ ],
+ "Vampire's Kiss": [
+  "4b493d1cc284fcdeb2df7b38630ed1ef1609b48643fd7187129192873ce92793",
+  [
+   "sp:b:loseB2,life2,tk2.c_a_blood_draw"
+  ]
+ ],
+ "Vinereap Mentor": [
+  "7f643a12a9129f8a2fcaeed1a79ea0ce161a6fb25e7868cf6a2186e4950275db",
+  [
+   "e:s:tk1.c_a_food_sac",
+   "d:s:tk1.c_a_food_sac"
+  ]
+ ],
+ "Viscerid Armor": [
+  "702fa2c38146875b44c1dcdadfc4a01da9683cf256f542e05ea6b2ef03e008c6",
+  [
+   "a:f:stat1/1,return"
+  ]
+ ],
+ "Vitu-Ghazi, the City-Tree": [
+  "f3461a92544aee5297cb7a2c7b1c728670aeae40488daada8c784eda95953be8",
+  [
+   "a:s:tk1.g_1_1_saproling",
+   "mana:s:C"
+  ]
+ ],
+ "Voldaren Epicure": [
+  "9415befd58a2c9a5887aab54d6952938bc80ac80b44a0d9891f4aa15e8e6e33f",
+  [
+   "e:s:tk1.c_a_blood_draw,loseB1"
+  ]
+ ],
+ "Voltaic Servant": [
+  "f8d33e28c2228be5a043a2abd52927cfc34005a846d09946a558e1e806d7600b",
+  [
+   "end:r:untap"
+  ]
+ ],
+ "Wanted Griffin": [
+  "d9dbf378a9c204ca71f6a8c89fb3fe7a4ef3a72b1cd83a13dbcc0483493dbfa8",
+  [
+   "d:s:tk1.r_1_1_mercenary_pump_sorcery"
+  ]
+ ],
+ "Wary Thespian": [
+  "275627577db35defc3a47b9bc2961ccbb73126d3c5b7795d0cf581d9cb465f7d",
+  [
+   "e:s:surveil1",
+   "d:s:surveil1"
+  ]
+ ],
+ "Wary Watchdog": [
+  "0b91087f491d202056099b5bb1911dfbcb7dbfa744bb6e30f689e44cafc6d2f8",
+  [
+   "e:s:surveil1",
+   "d:s:surveil1"
+  ]
+ ],
+ "Waterknot": [
+  "c2b83a5ed88e2061aa1d21abe7c683caaac99dae0434a21f07daa3a92fd9a533",
+  [
+   "aura:f:lock,taphost"
+  ]
+ ],
+ "Waterwind Scout": [
+  "86ac8a46272346baf10111e9db3ed558030a77330c39e9d2b632af8400fd0c5c",
+  [
+   "e:s:tk1.c_a_map_explore"
+  ]
+ ],
+ "Whip Silk": [
+  "587d3d162e3c30430d55ec32081502702092343b0857e9ad7e58c61b03a6092f",
+  [
+   "a:f:giveReach,return"
+  ]
+ ],
+ "Whisper Agent": [
+  "ddfa109361d077f62ee50cc063209ab42245b75fd7fbf53e662b280d64af82e8",
+  [
+   "e:s:surveil1"
+  ]
+ ],
+ "Wingblade Disciple": [
+  "78bcab827780da52e679ba555dd446df02658920568dc9cdf5d0d9b0827523a7",
+  [
+   "twice:s:tk1.w_1_1_bird_flying"
+  ]
+ ],
+ "Wingspan Stride": [
+  "37342da70610dcdf2a9459760f5da380be7a7357ab2474f93cdd75dcfb306cf4",
+  [
+   "a:f:stat1/1,giveFlying,return"
+  ]
+ ],
+ "Wose Pathfinder": [
+  "1796d381ae9fdfc8d448b3035956c089cdd0d3f1217528b636096c08ff096256",
+  [
+   "a:f:p3/3,Trample",
+   "mana:s:WUBRG"
+  ]
+ ],
+ "Zookeeper Mechan": [
+  "5d3f193b14078d2aefaee613b3d5642ef3d68d371b2fa3a37efc125ed07d4e6c",
+  [
+   "a:f:p4/0",
+   "mana:s:R"
+  ]
+ ]
+}

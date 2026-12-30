@@ -10,12 +10,12 @@ public static class EmpowerPresentationValidation
 {
     const string Output = ".tools/empower-ui";
     static void Check(bool ok, string text) { if (!ok) throw new Exception(text); }
-    static ForgeSeatView Read(string file) => JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Empower/" + file + ".json"));
+    static DuelSeatView Read(string file) => JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Empower/" + file + ".json"));
     public static void Run()
     {
         Directory.CreateDirectory(Output);
-        var ui = UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if (ui == null) ui = new GameObject("EmpowerValidation").AddComponent<ForgeBattlefieldController>();
+        var ui = UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if (ui == null) ui = new GameObject("EmpowerValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine)
@@ -28,7 +28,7 @@ public static class EmpowerPresentationValidation
         }
         File.WriteAllText(Output + "/result.txt", "PASS: real engine snapshots, local Jace art, loyalty 2 and 4, multiple-token choice, ability choices, surveil UI, zero-loyalty removal.");
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         foreach (string test in new[] { "surveil-created", "draw-increased", "multiple-choose", "draw-abilities", "surveil-surveil", "zero-zero-resolved" }) {
             var view = Read(test); int chosen = -1;

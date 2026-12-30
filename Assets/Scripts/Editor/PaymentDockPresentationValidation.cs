@@ -9,22 +9,22 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Replays focused real Forge requests; does not replace native result assertions.
+// Replays focused real engine requests; does not replace native result assertions.
 public static class PaymentDockPresentationValidation
 {
     [Serializable] class SourceRefundMeta { public string folder,status,runtimeHash; }
     public static void RunSourceRefunds() {
         Check(Application.isPlaying&&!running,"Play/validation state");running=true;
         const string output=".tools/mana-source-refunds-1007/ui";Directory.CreateDirectory(output);File.WriteAllText(output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("RefundDockValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("RefundDockValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(SourceRefundGuard(ui,output));
     }
-    static ForgeSeatView SourceRefundRead(string test,string file) {
-        var m=JsonUtility.FromJson<SourceRefundMeta>(File.ReadAllText(".tools/mana-source-refunds-1007/native/"+test+"-result.json"));
-        var rt=JsonUtility.FromJson<SourceRefundMeta>(File.ReadAllText("ForgeRuntime/runtime.json"));Check(m.status=="PASS"&&m.runtimeHash==rt.runtimeHash,"Native refund identity");
-        return JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(m.folder+"/"+file+".json"));
+    static DuelSeatView SourceRefundRead(string test,string file) {
+        var m=ArchivedViewReports.Read<SourceRefundMeta>(".tools/mana-source-refunds-1007/native/"+test+"-result.json");
+        Check(m.status=="PASS"&&!string.IsNullOrEmpty(m.runtimeHash),"Archived refund identity");
+        return JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(m.folder+"/"+file+".json"));
     }
-    static IEnumerator SourceRefundGuard(ForgeBattlefieldController ui,string output) {
+    static IEnumerator SourceRefundGuard(BattlefieldController ui,string output) {
         bool enabled=ui.enabled;ui.enabled=false;var module=EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();bool inputs=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         string language=GamePreferences.Language;GamePreferences.SetLanguage("zh-CN");
         try {
@@ -33,7 +33,7 @@ public static class PaymentDockPresentationValidation
             File.WriteAllText(output+"/result.txt","PASS zh-CN actual native nested filter-cost -> parent payment -> cancellation priority cleanup, original indices/old-request/duplicate guards via real ray; life and sacrifice mana-source confirmation -> payment cleanup. Historical three-language payment/pool/confirmation contracts retained; no new UI first or live-network claim.");
         } finally {ui.Present(null,1,false,null,null,"");ui.enabled=enabled;if(module!=null)module.enabled=inputs;GamePreferences.SetLanguage(language);running=false;}
     }
-    static IEnumerator SourceRefundSteps(ForgeBattlefieldController ui,string output) {
+    static IEnumerator SourceRefundSteps(BattlefieldController ui,string output) {
         float deadline=Time.realtimeSinceStartup+8;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<deadline)yield return null;Check(GamePreferences.Ready,"Locale ready");
         File.WriteAllText(output+"/steps.log","");
         var nested=SourceRefundRead("filter-chain","nested-filter-payment");ui.Present(nested,1,true,_=>{},null,"");yield return Frame();
@@ -52,27 +52,27 @@ public static class PaymentDockPresentationValidation
     static bool running;
     static Transform Root=>GameObject.Find("Canvas").transform;
     static void Check(bool value,string message){if(!value)throw new Exception(message);}
-    static ForgeSeatView Read(string file)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/payment-dock-1005/native/"+file+".json"));
+    static DuelSeatView Read(string file)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/payment-dock-1005/native/"+file+".json"));
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.18f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
     static Button Payment(string name)=>Root.Find("CornerCluster/ControlRow/ManaPaymentActions/"+name).GetComponent<Button>();
     static Rect Bounds(RectTransform rect){var c=new Vector3[4];rect.GetWorldCorners(c);return Rect.MinMaxRect(c.Min(v=>v.x),c.Min(v=>v.y),c.Max(v=>v.x),c.Max(v=>v.y));}
-    static FieldInfo Field(string name)=>typeof(ForgeBattlefieldController).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic);
-    static void CheckAutomaticPayment(ForgeBattlefieldController ui) {
+    static FieldInfo Field(string name)=>typeof(BattlefieldController).GetField(name,BindingFlags.Instance|BindingFlags.NonPublic);
+    static void CheckAutomaticPayment(BattlefieldController ui) {
         var original=Field("service").GetValue(ui);bool wasEnabled=ui.enabled;
         bool created=OnlineMatchService.Instance==null;
-        var owner=OnlineMatchService.EnsureInstance();bool ownerEnabled=owner.enabled;var mode=owner.ControlMode;var ownerView=owner.ForgeView;
-        var serviceView=typeof(OnlineMatchService).GetProperty("ForgeView");
+        var owner=OnlineMatchService.EnsureInstance();bool ownerEnabled=owner.enabled;var mode=owner.ControlMode;var ownerView=owner.DuelView;
+        var serviceView=typeof(OnlineMatchService).GetProperty("DuelView");
         ui.enabled=false;owner.enabled=false;Field("service").SetValue(ui,owner);
         try {
             var tax=Read("tax-auto-payment");
-            var update=typeof(ForgeBattlefieldController).GetMethod("UpdateAutomaticControl",BindingFlags.Instance|BindingFlags.NonPublic);
-            foreach(var control in new[]{ForgeControlMode.Auto,ForgeControlMode.Off})foreach(int origin in new[]{-1,tax.stackItems.Single(s=>s.source.name=="Opt").source.id}) {
+            var update=typeof(BattlefieldController).GetMethod("UpdateAutomaticControl",BindingFlags.Instance|BindingFlags.NonPublic);
+            foreach(var control in new[]{DuelControlMode.Auto,DuelControlMode.Off})foreach(int origin in new[]{-1,tax.stackItems.Single(s=>s.source.name=="Opt").source.id}) {
                 int calls=0;owner.ControlMode=control;serviceView.SetValue(owner,new OnlinePlayerViewState{forge=tax});ui.Present(tax,1,true,_=>calls++,null,"");
                 Field("castingCardId").SetValue(ui,origin);Field("automaticRequest").SetValue(ui,tax.request.requestId);Field("automaticReadyAt").SetValue(ui,0f);
                 update.Invoke(ui,null);Check(calls==0,"Resolution payment skipped explicit decision / "+control);
             }
-            ui.Present(null,1,false,null,null,"");var cast=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/ManaPoolPayments/blue-payment.json"));
-            int submitted=0;owner.ControlMode=ForgeControlMode.Auto;serviceView.SetValue(owner,new OnlinePlayerViewState{forge=cast});ui.Present(cast,1,true,_=>submitted++,null,"");
+            ui.Present(null,1,false,null,null,"");var cast=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/ManaPoolPayments/blue-payment.json"));
+            int submitted=0;owner.ControlMode=DuelControlMode.Auto;serviceView.SetValue(owner,new OnlinePlayerViewState{forge=cast});ui.Present(cast,1,true,_=>submitted++,null,"");
             Field("castingCardId").SetValue(ui,999999);Field("automaticRequest").SetValue(ui,cast.request.requestId);Field("automaticReadyAt").SetValue(ui,0f);Field("attemptedPaymentContext").SetValue(ui,-1L);
             update.Invoke(ui,null);Check(submitted==1,"Local casting auto payment regressed");
             ui.Present(cast,1,true,_=>submitted++,null,"");update.Invoke(ui,null);Check(submitted==1,"Same cost retried automatically");
@@ -90,8 +90,8 @@ public static class PaymentDockPresentationValidation
     public static void Run(){
         if(running)return;Check(Application.isPlaying,"Enter battlefield play mode");running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/ui-result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("PaymentDockValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("PaymentDockValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator iterator){
@@ -101,7 +101,7 @@ public static class PaymentDockPresentationValidation
             File.WriteAllText(Output+"/ui-result.txt","PASS: zh-CN/en-US/ja-JP native shockland yes/no and resolution payment replay; exact auto/cancel IDs with real raycasts; insufficient-cost disabled auto; stale/duplicate/nonacting/pending guards; actions replace advance in right dock, symbols instead of braces, fixed fonts/bounds, no duplicate payment window; view switching plus ordinary priority recovery; actual automatic-control invocation preserves resolution choices and local-casting payment with no duplicate retry. Native rules checked separately; no full-pool or multiplayer claim.");
         }finally{running=false;GamePreferences.SetLanguage(original);}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         CheckAutomaticPayment(ui);yield return null;
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             int revision=GamePreferences.Revision;bool change=locale!=GamePreferences.Language;GamePreferences.SetLanguage(locale);
@@ -125,7 +125,7 @@ public static class PaymentDockPresentationValidation
                 Check(auto.gameObject.activeInHierarchy&&cancel.gameObject.activeInHierarchy,"Payment dock missing");
                 Check(auto.interactable==(ui.OptionIndex("ok")>=0),"Client invented automatic affordability");
                 Check(cancel.interactable==(ui.OptionIndex("cancel")>=0),"Cancel permission differs");
-                Check(!Root.Find("ForgeChoices").gameObject.activeSelf,"Payment opens generic window");
+                Check(!Root.Find("DuelChoices").gameObject.activeSelf,"Payment opens generic window");
                 Check(!Root.Find("CornerCluster/ControlRow/SkipCombatButton").gameObject.activeSelf,"Advance overlaps payment");
                 Check(Root.Find("CornerCluster/ControlRow/PhaseTrack").gameObject.activeSelf,"Phase track missing during payment");
                 var a=Bounds((RectTransform)auto.transform);var c=Bounds((RectTransform)cancel.transform);var mode=Bounds((RectTransform)Root.Find("PriorityControlMode"));
@@ -143,7 +143,7 @@ public static class PaymentDockPresentationValidation
                 ui.Choose(ui.OptionIndex("cancel"),payment.request.requestId-1);Check(calls==before,"Stale payment submitted");
                 Click(cancel);cancel.onClick.Invoke();Check(calls==before+1&&last==ui.OptionIndex("cancel"),"Cancel ID/duplicate guard");
                 ui.Present(payment,1,false,i=>calls++,null,"");yield return Frame();auto.onClick.Invoke();cancel.onClick.Invoke();Check(calls==before+1&&!auto.interactable&&!cancel.interactable,"Nonacting viewer can pay");
-                ui.Present(payment,1,true,i=>calls++,null,"");var pending=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(payment));pending.inputPending=true;
+                ui.Present(payment,1,true,i=>calls++,null,"");var pending=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(payment));pending.inputPending=true;
                 ui.Present(pending,1,false,i=>calls++,null,"");Check(!auto.interactable&&!cancel.interactable,"Pending payment accepts clicks");
             }
             var recovered=Read("tax-auto-resolved");ui.Present(recovered,recovered.seat,true,_=>{},null,"");yield return Frame();

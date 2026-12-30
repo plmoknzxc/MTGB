@@ -13,6 +13,21 @@ public sealed partial class OnlineLobbyPanel
     private const float RoomSeatsCenter = (RoomSeatsWidth - RoomSheetWidth) * .5f + RoomInset;
     private RectTransform playerRoomSurface, playerFooter, playerDivider;
     private Button roomPlanarDeck, roomGiantRules, roomEventRules;
+    private Button roomVariants;
+    private string decodedPublicKeys;
+    private SaTableSetup decodedPublicTable;
+
+    private SaTableSetup PublicRoomSetup(OnlineRoomConfig config)
+    {
+        if (string.IsNullOrEmpty(config?.publicTable)) return null;
+        if (decodedPublicKeys != config.publicTable)
+        {
+            decodedPublicKeys = config.publicTable;
+            SaRoomTable.TryDecode(config, out decodedPublicTable);
+        }
+        return decodedPublicTable;
+    }
+    private DraftSeatPicker roomDraftSeats;
     private bool? showingPlayerRoom;
     private int showingSeatCapacity;
 
@@ -80,11 +95,21 @@ public sealed partial class OnlineLobbyPanel
                 Vector2.zero,new Vector2(166,36),browserFont,FieldColor);
             roomPlanarDeck.onClick.AddListener(() => PlanarDeckBrowser.Show(seatsHeading.transform));
             MenuVisualTheme.StyleDeckTool(roomPlanarDeck);
+            roomVariants = AddButton(seatsHeading.transform,"RoomVariants",LocalTablePicker.Title,
+                Vector2.zero,new Vector2(166,36),browserFont,FieldColor);
+            roomVariants.onClick.AddListener(() => {
+                var table = PublicRoomSetup(OnlineMatchService.Instance?.LobbyState?.config);
+                if (table != null) LocalTablePicker.Room((RectTransform)roomPageGroup.transform,table.seats.Length,table);
+            });
+            MenuVisualTheme.StyleDeckTool(roomVariants);
         }
         if (roomGiantRules == null) {
             roomGiantRules = AddButton(seatsHeading.transform,"GiantRules",GiantRulesDialog.Title,
                 Vector2.zero,new Vector2(180,36),browserFont,FieldColor);
-            roomGiantRules.onClick.AddListener(() => GiantRulesDialog.Show(seatsHeading.transform, OnlineMatchService.Instance?.LobbyState?.config?.formatId, OnlineMatchService.Instance?.LobbyState?.config?.skipDeckCheck == true));
+            roomGiantRules.onClick.AddListener(() => {
+                var config=OnlineMatchService.Instance?.LobbyState?.config;
+                if(config!=null) GiantRulesDialog.Show(seatsHeading.transform,config.formatId,config.skipDeckCheck,config.draftSeats);
+            });
             MenuVisualTheme.StyleDeckTool(roomGiantRules);
         }
         if (roomEventRules == null) {
@@ -136,12 +161,24 @@ public sealed partial class OnlineLobbyPanel
     private void LayoutRoomRuleLinks(OnlineRoomConfig config)
     {
         if (roomPlanarDeck == null || roomGiantRules == null || roomEventRules == null) return;
-        bool planes = config?.planechase == true;
+        var table = PublicRoomSetup(config);
+        bool planes = config?.planechase == true && table?.HasPlanes != true;
         float right = ((RectTransform)roomPlanarDeck.transform.parent).rect.width * .5f;
         roomPlanarDeck.gameObject.SetActive(planes);
+        roomVariants.gameObject.SetActive(table != null);
+        Place((RectTransform)roomVariants.transform,new Vector2(right-83-(planes ? 178 : 0),0),new Vector2(166,36));
         bool omni = config?.formatId == LimitedDraft.Omniscience;
-        roomGiantRules.gameObject.SetActive(omni || config?.twoHeadedGiant == true);
-        roomGiantRules.GetComponentInChildren<Text>(true).text = omni ? "全知全能规则" : GiantRulesDialog.Title;
+        bool rochester = LimitedDraft.IsRochester(config?.formatId);
+        roomGiantRules.gameObject.SetActive(rochester || omni || config?.twoHeadedGiant == true);
+        roomGiantRules.GetComponentInChildren<Text>(true).text = rochester ? "玩法规则" : omni ? "全知全能规则" : GiantRulesDialog.Title;
+        if (rochester) {
+            var service=OnlineMatchService.Instance;
+            var lobby=service?.LobbyState;
+            roomDraftSeats ??= new DraftSeatPicker(roomGiantRules.transform.parent,delta=>OnlineMatchService.Instance?.AdjustDraftSeats(delta));
+            roomDraftSeats.Root.anchoredPosition=new Vector2(right-368,0);
+            roomDraftSeats.Refresh(config.draftSeats,lobby!=null && lobby.canAddDraftAi && lobby.hostSeat==service.LocalSeat);
+        }
+        roomDraftSeats?.Root.gameObject.SetActive(rochester && OnlineMatchService.Instance?.LobbyState?.canAddDraftAi==true);
         roomEventRules.gameObject.SetActive(!string.IsNullOrEmpty(config?.commanderEvent));
         Place((RectTransform)roomPlanarDeck.transform,new Vector2(right-83,0),new Vector2(166,36));
         Place((RectTransform)roomGiantRules.transform,new Vector2(right-90-(planes ? 178 : 0),0),new Vector2(180,36));

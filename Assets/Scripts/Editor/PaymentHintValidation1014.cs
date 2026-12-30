@@ -11,7 +11,7 @@ public static class PaymentHintValidation1014 {
  const string Out=".tools/payment-hints-1014"; const BindingFlags Hidden=BindingFlags.Instance|BindingFlags.NonPublic;
  sealed class Host:MonoBehaviour{} public static bool Running; static List<string> checks=new();
  static object Get(object o,string n)=>o.GetType().GetField(n,Hidden).GetValue(o);
- static ForgeSeatView Read(string p)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(p));
+ static DuelSeatView Read(string p)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(p));
  static void Check(bool ok,string n){if(!ok)throw new Exception(n);checks.Add("PASS "+n);}
  static void Capture(string n){var t=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(Out+"/"+n+".png",t.EncodeToPNG());UnityEngine.Object.Destroy(t);}
  public static void Run(){if(Running)return;Directory.CreateDirectory(Out);checks.Clear();Running=true;new GameObject("PaymentHintProbe").AddComponent<Host>().StartCoroutine(Guard(Exercise()));}
@@ -19,7 +19,7 @@ public static class PaymentHintValidation1014 {
  static Rect Bounds(RectTransform r){var c=new Vector3[4];r.GetWorldCorners(c);return Rect.MinMaxRect(c[0].x,c[0].y,c[2].x,c[2].y);}
  static IEnumerator Exercise(){
   while(!GamePreferences.Ready)yield return null;
-  var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("HintBoard").AddComponent<ForgeBattlefieldController>();ui.enabled=false;ui.GetType().GetField("service",Hidden).SetValue(ui,null);
+  var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("HintBoard").AddComponent<BattlefieldController>();ui.enabled=false;ui.GetType().GetField("service",Hidden).SetValue(ui,null);
   foreach(float scale in new[]{1f,1.3f}) {
    GamePreferences.SetScale(scale);
    foreach(int step in new[]{0,1,2}) {

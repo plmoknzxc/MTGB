@@ -1,0 +1,560 @@
+{
+  "Aetherwork - Continuum Engine 1": {
+    "file": "rogue_aether_continuum_engine_1.txt"
+  },
+  "Aetherwork - Continuum Engine 2": {
+    "file": "rogue_aether_continuum_engine_2.txt"
+  },
+  "Aetherwork - Continuum Engine 3": {
+    "file": "rogue_aether_continuum_engine_3.txt"
+  },
+  "Aetherwork - Fractured Binding 1": {
+    "file": "rogue_aether_fractured_binding_1.txt"
+  },
+  "Aetherwork - Fractured Binding 2": {
+    "file": "rogue_aether_fractured_binding_2.txt"
+  },
+  "Aetherwork - Fractured Binding 3": {
+    "file": "rogue_aether_fractured_binding_3.txt"
+  },
+  "Aetherwork - Fractured Binding 4": {
+    "file": "rogue_aether_fractured_binding_4.txt"
+  },
+  "Aetherwork - Opening Vision 1": {
+    "file": "rogue_aether_opening_vision_1.txt"
+  },
+  "Aetherwork - Opening Vision 2": {
+    "file": "rogue_aether_opening_vision_2.txt"
+  },
+  "Aetherwork - Restoration Chamber 1": {
+    "file": "rogue_aether_restoration_chamber_1.txt"
+  },
+  "Aetherwork - Restoration Chamber 2": {
+    "file": "rogue_aether_restoration_chamber_2.txt"
+  },
+  "Aetherwork - Restoration Chamber 3": {
+    "file": "rogue_aether_restoration_chamber_3.txt"
+  },
+  "Aetherwork - Restoration Chamber 4": {
+    "file": "rogue_aether_restoration_chamber_4.txt"
+  },
+  "Aetherwork - Spark Kindle 1": {
+    "file": "rogue_aether_spark_kindle_1.txt"
+  },
+  "Aetherwork - Spark Kindle 2": {
+    "file": "rogue_aether_spark_kindle_2.txt"
+  },
+  "Aetherwork - Spark Kindle 3": {
+    "file": "rogue_aether_spark_kindle_3.txt"
+  },
+  "Aetherwork - Spellwright's Press": {
+    "file": "rogue_aether_spellwrights_press.txt"
+  },
+  "Aetherwork - Zhalfirin Ward": {
+    "file": "rogue_aether_zhalfirin_ward.txt"
+  },
+  "Chest Trait - Banner Of Champions": {
+    "file": "rogue_chest_banner_of_champions.txt",
+    "rules": "Creatures you control get +1/+1 and have vigilance."
+  },
+  "Chest Trait - Banner Of Chrysalis": {
+    "file": "rogue_chest_banner_of_chrysalis.txt",
+    "rules": "Creature tokens you control have flying."
+  },
+  "Chest Trait - Banner Of Fervor": {
+    "file": "rogue_chest_banner_of_fervor.txt",
+    "rules": "Creatures you control have haste."
+  },
+  "Chest Trait - Banner Of Rites": {
+    "file": "rogue_chest_banner_of_rites.txt",
+    "rules": "Creatures you control have \"{T}: Add one mana of any color.\""
+  },
+  "Chest Trait - Banner Of Stensia": {
+    "file": "rogue_chest_banner_of_stensia.txt",
+    "rules": "Creatures you control have first strike."
+  },
+  "Chest Trait - Banner Of War": {
+    "file": "rogue_chest_banner_of_war.txt",
+    "rules": "Creatures you control have menace."
+  },
+  "Chest Trait - Charm Of Ascendancy": {
+    "file": "rogue_chest_charm_of_ascendancy.txt",
+    "rules": "At the beginning of your end step, put a +1/+1 counter on each of up to two target creatures you control."
+  },
+  "Chest Trait - Charm Of Fae": {
+    "file": "rogue_chest_charm_of_fae.txt",
+    "rules": "At the beginning of each end step, if you've cast both a creature spell and a noncreature spell this turn, create a Clue token, a Food token, and a Treasure token."
+  },
+  "Chest Trait - Charm Of High Score": {
+    "file": "rogue_chest_charm_of_high_score.txt",
+    "rules": "At the beginning of your end step, draw a card if you control a creature with the greatest power among creatures on the battlefield."
+  },
+  "Chest Trait - Charm Of The Dead": {
+    "file": "rogue_chest_charm_of_the_dead.txt",
+    "rules": "At the beginning of your end step, if one or more creatures died this turn, you gain that much life."
+  },
+  "Chest Trait - Charm Of The God-Pharaoh": {
+    "file": "rogue_chest_charm_of_the_god_pharaoh.txt",
+    "rules": "At the beginning of your end step, each opponent loses life equal to the number of tapped creatures you control."
+  },
+  "Chest Trait - Charm Of The Traveler": {
+    "file": "rogue_chest_charm_of_the_traveler.txt",
+    "rules": "At the beginning of your end step, exile up to one target creature you control, then return it to the battlefield under its owner's control."
+  },
+  "Chest Trait - Charm Of The Wasteland": {
+    "file": "rogue_chest_charm_of_the_wasteland.txt",
+    "rules": "Skip your draw step.\\nAt the beginning of your upkeep, exile the top two cards of your library. You may play those cards this turn."
+  },
+  "Chest Trait - Charm Of Wilderness": {
+    "file": "rogue_chest_charm_of_wilderness.txt",
+    "rules": "At the beginning of your end step, untap all lands you control."
+  },
+  "Chest Trait - Idol Of Broodhearts": {
+    "file": "rogue_chest_idol_of_broodhearts.txt",
+    "rules": "At the beginning of your upkeep, surveil 1."
+  },
+  "Chest Trait - Idol Of Darkness": {
+    "file": "rogue_chest_idol_of_darkness.txt",
+    "rules": "At the beginning of your upkeep, you may reveal the top card of your library and put that card into your hand. If you do, you lose life equal to its mana value."
+  },
+  "Chest Trait - Idol Of Dread": {
+    "file": "rogue_chest_idol_of_dread.txt",
+    "rules": "At the beginning of your upkeep, you may lose 1 life and amass Zombies 1.\\n(Put a +1/+1 counter on an Army you control. If you don't control one, create a 0/0 black Zombie Army creature token first.)"
+  },
+  "Chest Trait - Idol Of Embers": {
+    "file": "rogue_chest_idol_of_embers.txt",
+    "rules": "At the beginning of your upkeep, Idol Of Embers deals 1 damage to each opponent."
+  },
+  "Chest Trait - Idol Of Ivory": {
+    "file": "rogue_chest_idol_of_ivory.txt",
+    "rules": "At the beginning of your upkeep, if you have seven or more cards in hand, you gain 3 life."
+  },
+  "Chest Trait - Idol Of Luck": {
+    "file": "rogue_chest_idol_of_luck.txt",
+    "rules": "At the beginning of your upkeep, exile the top card of your library. You may play that card this turn."
+  },
+  "Chest Trait - Idol Of Many Eyes": {
+    "file": "rogue_chest_idol_of_many_eyes.txt",
+    "rules": "At the beginning of your upkeep, scry 1."
+  },
+  "Chest Trait - Idol Of The Ringcaller": {
+    "file": "rogue_chest_idol_of_the_ringcaller.txt",
+    "rules": "At the beginning of your upkeep, the Ring tempts you."
+  },
+  "Chest Trait - Omen Of Burgeoning": {
+    "file": "rogue_chest_omen_of_burgeoning.txt",
+    "rules": "Whenever an opponent plays a land, you may put a land card from your hand onto the battlefield."
+  },
+  "Chest Trait - Omen Of Counterbalance": {
+    "file": "rogue_chest_omen_of_counterbalance.txt",
+    "rules": "Whenever an opponent casts a spell, you may reveal the top card of your library. If you do, counter that spell if it has the same mana value as the revealed card."
+  },
+  "Chest Trait - Omen Of Dissipation": {
+    "file": "rogue_chest_omen_of_dissipation.txt",
+    "rules": "Whenever a permanent an opponent controls deals damage to you, return it to its owner's hand."
+  },
+  "Chest Trait - Omen Of Nightmares": {
+    "file": "rogue_chest_omen_of_nightmares.txt",
+    "rules": "Whenever an opponent draws a card, Omen Of Nightmares deals 1 damage to that player."
+  },
+  "Chest Trait - Omen Of Powerbalance": {
+    "file": "rogue_chest_omen_of_powerbalance.txt",
+    "rules": "Whenever an opponent casts a spell, you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value."
+  },
+  "Chest Trait - Omen Of Splendor": {
+    "file": "rogue_chest_omen_of_splendor.txt",
+    "rules": "Whenever an opponent draws their second card each turn, you create a Treasure token."
+  },
+  "Chest Trait - Relic Of Agility": {
+    "file": "rogue_chest_relic_of_agility.txt",
+    "rules": "Permanent spells you cast cost {1} less to cast."
+  },
+  "Chest Trait - Relic Of Arts": {
+    "file": "rogue_chest_relic_of_arts.txt",
+    "rules": "Noncreature spells you cast cost {1} less to cast."
+  },
+  "Chest Trait - Relic Of Charisma": {
+    "file": "rogue_chest_relic_of_charisma.txt",
+    "rules": "All Bazaar offers cost 2 less Gold."
+  },
+  "Chest Trait - Relic Of Endless Water": {
+    "file": "rogue_chest_relic_of_endless_water.txt",
+    "rules": "You have no maximum hand size."
+  },
+  "Chest Trait - Relic Of Exploration": {
+    "file": "rogue_chest_relic_of_exploration.txt",
+    "rules": "You may play an additional land on each of your turns."
+  },
+  "Chest Trait - Relic Of Ichor": {
+    "file": "rogue_chest_relic_of_ichor.txt",
+    "rules": "If you would roll one or more planar dice, instead roll that many planar dice plus one and ignore one."
+  },
+  "Chest Trait - Relic Of Insight": {
+    "file": "rogue_chest_relic_of_insight.txt",
+    "rules": "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead."
+  },
+  "Chest Trait - Relic Of Monuments": {
+    "file": "rogue_chest_relic_of_monuments.txt",
+    "rules": "At the beginning of your first upkeep, choose a color.\\nSpells of the chosen color cost {1} less to cast."
+  },
+  "Chest Trait - Relic Of Obedience": {
+    "file": "rogue_chest_relic_of_obedience.txt",
+    "rules": "Creatures and artifacts your opponents control enter the battlefield tapped."
+  },
+  "Chest Trait - Relic Of Pathfinding": {
+    "file": "rogue_chest_relic_of_pathfinding.txt",
+    "rules": "You can always choose any node of the next row on the map."
+  },
+  "Chest Trait - Relic Of Prisms": {
+    "file": "rogue_chest_relic_of_prisms.txt",
+    "rules": "At the beginning of your first upkeep, choose a color.\\nWhenever you cast a spell of the chosen color, you gain 1 life."
+  },
+  "Chest Trait - Relic Of Regeneration": {
+    "file": "rogue_chest_relic_of_regeneration.txt",
+    "rules": "Gain up to 5 life after each match victory."
+  },
+  "Chest Trait - Relic Of Strength": {
+    "file": "rogue_chest_relic_of_strength.txt",
+    "rules": "Your commander gets +2/+2 and has Trample."
+  },
+  "Chest Trait - Relic Of Telepathy": {
+    "file": "rogue_chest_relic_of_telepathy.txt",
+    "rules": "Your opponents play with their hands revealed."
+  },
+  "Chest Trait - Relic Of Vigor": {
+    "file": "rogue_chest_relic_of_vigor.txt",
+    "rules": "Whenever a permanent you control enters tapped, untap it."
+  },
+  "Chest Trait - Relic Of Wealth": {
+    "file": "rogue_chest_relic_of_wealth.txt",
+    "rules": "Gain 3 additional Gold after every match."
+  },
+  "Chest Trait - Relic Of Wisdom": {
+    "file": "rogue_chest_relic_of_wisdom.txt",
+    "rules": "Draw 1 additional card at the start of each match."
+  },
+  "Chest Trait - Shield Of Care": {
+    "file": "rogue_chest_shield_of_care.txt",
+    "rules": "At the beginning of your upkeep, if you have 5 or less life, you gain 3 life and draw a card."
+  },
+  "Chest Trait - Shield Of Convalescence": {
+    "file": "rogue_chest_shield_of_convalescence.txt",
+    "rules": "At the beginning of your upkeep, if you have 10 or less life, you gain 1 life."
+  },
+  "Chest Trait - Shield Of Faith": {
+    "file": "rogue_chest_shield_of_faith.txt",
+    "rules": "As long as you have 5 or less life, creatures you control have vigilance, lifelink, and hexproof."
+  },
+  "Chest Trait - Shield Of Ghosts": {
+    "file": "rogue_chest_shield_of_ghosts.txt",
+    "rules": "Creatures can't attack you unless their controller pays {1} for each creature they control that's attacking you."
+  },
+  "Chest Trait - Shield Of Machination": {
+    "file": "rogue_chest_shield_of_machination.txt",
+    "rules": "At the beginning of combat on your turn, target creature you control gains indestructible until end of turn."
+  },
+  "Chest Trait - Shield Of The Gods": {
+    "file": "rogue_chest_shield_of_the_gods.txt",
+    "rules": "You have hexproof."
+  },
+  "Chest Trait - Sigil Of Abzan": {
+    "file": "rogue_chest_sigil_of_abzan.txt",
+    "rules": "Whenever you attack, put a +1/+1 counter on target attacking creature. It gains menace until end of turn."
+  },
+  "Chest Trait - Sigil Of Brighthearth": {
+    "file": "rogue_chest_sigil_of_brighthearth.txt",
+    "rules": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy."
+  },
+  "Chest Trait - Sigil Of Jeskai": {
+    "file": "rogue_chest_sigil_of_jeskai.txt",
+    "rules": "Whenever one or more creatures you control deal combat damage to a player, draw a card."
+  },
+  "Chest Trait - Sigil Of Multicolor": {
+    "file": "rogue_chest_sigil_of_multicolor.txt",
+    "rules": "Whenever you cast a multicolored spell, Sigil Of Multicolor deals X damage to any target, where X is the number of colors that spell is."
+  },
+  "Chest Trait - Sigil Of The Beanstalk": {
+    "file": "rogue_chest_sigil_of_the_beanstalk.txt",
+    "rules": "Whenever you cast a spell with mana value 5 or greater, draw a card."
+  },
+  "Chest Trait - Sigil Of The Flame": {
+    "file": "rogue_chest_sigil_of_the_flame.txt",
+    "rules": "Whenever you cast an instant or sorcery spell, Sigil Of The Flame deals 2 damage to each opponent."
+  },
+  "Chest Trait - Sigil Of The Goblin": {
+    "file": "rogue_chest_sigil_of_the_goblin.txt",
+    "rules": "Whenever you cast a noncreature spell, create a 1/1 red Goblin creature token with haste."
+  },
+  "Chest Trait - Sigil Of The Kingdom": {
+    "file": "rogue_chest_sigil_of_the_kingdom.txt",
+    "rules": "Landfall - Whenever a land you control enters, put a +1/+1 counter on target creature you control."
+  },
+  "Chest Trait - Sigil Of The Military": {
+    "file": "rogue_chest_sigil_of_the_military.txt",
+    "rules": "Whenever you attack with two or more creatures, draw a card."
+  },
+  "Chest Trait - Sigil Of The Molten": {
+    "file": "rogue_chest_sigil_of_the_molten.txt",
+    "rules": "Whenever you cast a colorless spell, Sigil Of The Molten deals 1 damage to target creature or player."
+  },
+  "Chest Trait - Sigil Of The Veil": {
+    "file": "rogue_chest_sigil_of_the_veil.txt",
+    "rules": "Whenever a creature you control attacks, it phases out at end of combat. (While it's phased out, it's treated as though it doesn't exist. It phases in before you untap during your next untap step.)"
+  },
+  "Chest Trait - Sigil Of Welcome": {
+    "file": "rogue_chest_sigil_of_welcome.txt",
+    "rules": "Whenever a creature you control enters, you gain 1 life."
+  },
+  "Cursed - Asceticism": {
+    "file": "rogue_cursed_asceticism.txt"
+  },
+  "Cursed - Assault": {
+    "file": "rogue_cursed_assault.txt"
+  },
+  "Cursed - Bargain": {
+    "file": "rogue_cursed_bargain.txt"
+  },
+  "Cursed - Berserker": {
+    "file": "rogue_cursed_berserker.txt"
+  },
+  "Cursed - Crusader": {
+    "file": "rogue_cursed_crusader.txt"
+  },
+  "Cursed - Demonic": {
+    "file": "rogue_cursed_demonic.txt"
+  },
+  "Cursed - Dictator": {
+    "file": "rogue_cursed_dictator.txt"
+  },
+  "Cursed - Eternal": {
+    "file": "rogue_cursed_eternal.txt"
+  },
+  "Cursed - Graceful": {
+    "file": "rogue_cursed_graceful.txt"
+  },
+  "Cursed - Insight": {
+    "file": "rogue_cursed_insight.txt"
+  },
+  "Cursed - Overlord": {
+    "file": "rogue_cursed_overlord.txt"
+  },
+  "Cursed - Ramp": {
+    "file": "rogue_cursed_ramp.txt"
+  },
+  "Cursed - Summon": {
+    "file": "rogue_cursed_summon.txt"
+  },
+  "Descension Wound - Arm": {
+    "file": "rogue_descension_wound_arm.txt"
+  },
+  "Descension Wound - Left Leg": {
+    "file": "rogue_descension_wound_left_leg.txt"
+  },
+  "Event Trait - Codex Astartes": {
+    "file": "rogue_event_eternal_crusade_codex_astartes.txt"
+  },
+  "Event Trait - Commander Boost": {
+    "file": "rogue_event_planar_rift_commander_boost.txt"
+  },
+  "Event Trait - Commander Weakened": {
+    "file": "rogue_event_lost_connection_commander_weakened.txt"
+  },
+  "Event Trait - Concealment": {
+    "file": "rogue_event_street_of_concealment.txt"
+  },
+  "Event Trait - Confession": {
+    "file": "rogue_event_among_murderers_confession.txt"
+  },
+  "Event Trait - Depart": {
+    "file": "rogue_event_lost_connection.txt"
+  },
+  "Event Trait - Distorted Reality": {
+    "file": "rogue_event_distorted_reality.txt"
+  },
+  "Event Trait - Forcefulness": {
+    "file": "rogue_event_street_of_forcefulness.txt"
+  },
+  "Event Trait - Greed": {
+    "file": "rogue_event_street_of_greed.txt"
+  },
+  "Event Trait - Mutagen": {
+    "file": "rogue_event_trapped_in_the_lair_mutagen.txt"
+  },
+  "Event Trait - Ninjutsu Mastery": {
+    "file": "rogue_event_neon_lid_ninjutsu_mastery.txt"
+  },
+  "Event Trait - Partnership": {
+    "file": "rogue_event_breaking_the_old_laws_partnership.txt"
+  },
+  "Gonti Curio - Dusty Bauble": {
+    "file": "rogue_npc_gonti_dusty_bauble.txt"
+  },
+  "Gonti Curio - Incomprehensible Contraption": {
+    "file": "rogue_npc_gonti_incomprehensible_contraption.txt"
+  },
+  "Gonti Curio - Tarnished Relic": {
+    "file": "rogue_npc_gonti_curio.txt"
+  },
+  "Henzie Trait - Dramatic Entrance": {
+    "file": "rogue_npc_henzie_dramatic_entrance.txt"
+  },
+  "Henzie Trait - Henzie's City": {
+    "file": "rogue_npc_henzie_city.txt"
+  },
+  "Henzie Trait - Henzie's Connections": {
+    "file": "rogue_npc_henzie_connections.txt"
+  },
+  "Henzie Trait - Henzie's Field": {
+    "file": "rogue_npc_henzie_field.txt"
+  },
+  "Henzie Trait - Henzie's Tomb": {
+    "file": "rogue_npc_henzie_tomb.txt"
+  },
+  "Henzie Trait - So Moderate": {
+    "file": "rogue_npc_henzie_so_moderate.txt"
+  },
+  "Henzie Trait - Street Smart": {
+    "file": "rogue_npc_henzie_street_smart.txt"
+  },
+  "Henzie Trait - Tormentor": {
+    "file": "rogue_npc_henzie_tormentor.txt"
+  },
+  "Narset Trait - Chaoswalker": {
+    "file": "rogue_npc_narset_chaoswalker.txt"
+  },
+  "Narset Trait - Darkwalker": {
+    "file": "rogue_npc_narset_darkwalker.txt"
+  },
+  "Narset Trait - Farsight": {
+    "file": "rogue_npc_narset_farsight.txt"
+  },
+  "Narset Trait - Lightwalker": {
+    "file": "rogue_npc_narset_lightwalker.txt"
+  },
+  "Narset Trait - Matterwalker": {
+    "file": "rogue_npc_narset_matterwalker.txt"
+  },
+  "Narset Trait - Mindwalker": {
+    "file": "rogue_npc_narset_mindwalker.txt"
+  },
+  "Narset Trait - Narset's Passage": {
+    "file": "rogue_npc_narset_passage.txt"
+  },
+  "Narset Trait - Narset's Tower": {
+    "file": "rogue_npc_narset_tower.txt"
+  },
+  "Narset Trait - Narset's Vault": {
+    "file": "rogue_npc_narset_vault.txt"
+  },
+  "Narset Trait - Narset's Wolf Run": {
+    "file": "rogue_npc_narset_wolf_run.txt"
+  },
+  "Rogue - Carry Card Enabler": {
+    "file": "rogue_carry_card_enabler.txt"
+  },
+  "Tyvar Trait - Augmented Commander": {
+    "file": "rogue_npc_tyvar_augmented.txt"
+  },
+  "Tyvar Trait - Bastion Commander": {
+    "file": "rogue_npc_tyvar_bastion.txt"
+  },
+  "Tyvar Trait - Bloodsworn Commander": {
+    "file": "rogue_npc_tyvar_bloodsworn.txt"
+  },
+  "Tyvar Trait - Brawler Commander": {
+    "file": "rogue_npc_tyvar_brawler.txt"
+  },
+  "Tyvar Trait - Charlatan Commander": {
+    "file": "rogue_npc_tyvar_charlatan.txt"
+  },
+  "Tyvar Trait - Criminal Commander": {
+    "file": "rogue_npc_tyvar_criminal.txt"
+  },
+  "Tyvar Trait - Cultist Commander": {
+    "file": "rogue_npc_tyvar_cultist.txt"
+  },
+  "Tyvar Trait - Efficiency": {
+    "file": "rogue_npc_tyvar_discount.txt"
+  },
+  "Tyvar Trait - Flame Commander": {
+    "file": "rogue_npc_tyvar_flame.txt"
+  },
+  "Tyvar Trait - Fury": {
+    "file": "rogue_npc_tyvar_fury.txt"
+  },
+  "Tyvar Trait - Master Chef Commander": {
+    "file": "rogue_npc_tyvar_chef.txt"
+  },
+  "Tyvar Trait - Might": {
+    "file": "rogue_npc_tyvar_might.txt"
+  },
+  "Tyvar Trait - Sage Commander": {
+    "file": "rogue_npc_tyvar_sage.txt"
+  },
+  "Tyvar Trait - Tyvar's Beacon": {
+    "file": "rogue_npc_tyvar_beacon.txt"
+  },
+  "Tyvar Trait - Tyvar's Palace": {
+    "file": "rogue_npc_tyvar_palace.txt"
+  },
+  "Tyvar Trait - Tyvar's Sanctum": {
+    "file": "rogue_npc_tyvar_sanctum.txt"
+  },
+  "Tyvar Trait - Tyvar's War Room": {
+    "file": "rogue_npc_tyvar_war_room.txt"
+  },
+  "Wound - Arm": {
+    "file": "rogue_wound_arm.txt"
+  },
+  "Wound - Eye": {
+    "file": "rogue_wound_eye.txt"
+  },
+  "Wound - Head": {
+    "file": "rogue_wound_head.txt"
+  },
+  "Wound - Left Leg": {
+    "file": "rogue_wound_left_leg.txt"
+  },
+  "Wound - Right Leg": {
+    "file": "rogue_wound_right_leg.txt"
+  },
+  "Wrathful - Aggression": {
+    "file": "rogue_wrathful_aggression.txt"
+  },
+  "Wrathful - Efficiency": {
+    "file": "rogue_wrathful_efficiency.txt"
+  },
+  "Wrathful - Feasting": {
+    "file": "rogue_wrathful_feasting.txt"
+  },
+  "Wrathful - Fervor": {
+    "file": "rogue_wrathful_fervor.txt"
+  },
+  "Wrathful - Foresight": {
+    "file": "rogue_wrathful_foresight.txt"
+  },
+  "Wrathful - Kingdom": {
+    "file": "rogue_wrathful_kingdom.txt"
+  },
+  "Wrathful - Machination": {
+    "file": "rogue_wrathful_machination.txt"
+  },
+  "Wrathful - Resilience": {
+    "file": "rogue_wrathful_resilience.txt"
+  },
+  "Wrathful - Strength": {
+    "file": "rogue_wrathful_strength.txt"
+  },
+  "Wrathful - Tyranny": {
+    "file": "rogue_wrathful_tyranny.txt"
+  },
+  "Wrathful - Vigor": {
+    "file": "rogue_wrathful_vigor.txt"
+  },
+  "Wrathful - Watching": {
+    "file": "rogue_wrathful_watching.txt"
+  },
+  "Wrathful - Wildness": {
+    "file": "rogue_wrathful_wildness.txt"
+  }
+}

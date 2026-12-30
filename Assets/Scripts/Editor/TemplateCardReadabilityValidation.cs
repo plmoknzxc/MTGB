@@ -14,7 +14,7 @@ public static class TemplateCardReadabilityValidation
     static string native;
     static bool running;
     [Serializable] class Pointer { public string folder; }
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(native+"/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(native+"/"+name+".json"));
     static void Check(bool ok,string message){if(!ok)throw new Exception(message);File.AppendAllText(Output+"steps.log",message+" PASS\n");}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.5f);Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();}
     static IEnumerator Shot(string name){yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Output+name+".png");yield return Frame();}
@@ -23,7 +23,7 @@ public static class TemplateCardReadabilityValidation
         if(running)return;if(!Application.isPlaying)throw new Exception("Play mode required");
         running=true;ComponentCardFaceDemo.Stop();Directory.CreateDirectory(Output);File.WriteAllText(Output+"steps.log","");File.WriteAllText(Output+"result.txt","RUNNING");
         native=JsonUtility.FromJson<Pointer>(File.ReadAllText(".tools/component-card-1008/native-result.json")).folder;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ReadabilityValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ReadabilityValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard());
     }
     static IEnumerator Guard()
@@ -54,9 +54,9 @@ public static class TemplateCardReadabilityValidation
         GamePreferences.SetLanguage("zh-CN");yield return Frame();
         float readyBy=Time.realtimeSinceStartup+15;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<readyBy)yield return null;
         Check(GamePreferences.Ready&&GamePreferences.Language=="zh-CN","Chinese display resources ready");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        var present=typeof(ForgeBattlefieldController).GetMethod("PresentComponentFace",BindingFlags.Instance|BindingFlags.NonPublic);
-        var inspect=typeof(ForgeBattlefieldController).GetMethod("InspectIntegrated",BindingFlags.Instance|BindingFlags.NonPublic);
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        var present=typeof(BattlefieldController).GetMethod("PresentComponentFace",BindingFlags.Instance|BindingFlags.NonPublic);
+        var inspect=typeof(BattlefieldController).GetMethod("InspectIntegrated",BindingFlags.Instance|BindingFlags.NonPublic);
         var stacked=Read("stack-adventure");var before=Read("before-hand");
         ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(stacked,1,false,null,null,"");yield return Frame();
         var stomp=GameObject.Find("StackCard_0").GetComponentInChildren<TemplateCardFace>();Face(stomp,"actual Stomp stack");

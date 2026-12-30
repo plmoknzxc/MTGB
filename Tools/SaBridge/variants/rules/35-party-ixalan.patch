@@ -1,0 +1,51 @@
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -732,6 +732,7 @@
+             return;
+         }
+         // 改伤害数量、改成别的事的替代效果
++        let amount = self.ixalan_damage(target,amount);
+         let amount = self.replace_amount(crate::keywords::ReplQuery::Damage { source, target, combat }, amount);
+         if amount <= 0 {
+             return;
+--- a/src/keywords/turn.rs
++++ b/src/keywords/turn.rs
+@@ -270,7 +270,7 @@
+             self.move_object(card, Zone::Hand, crate::pipeline::MoveOpts::default());
+             return true;
+         }
+-        if o.ext.cast_from == Some(Zone::Hand) && (self.chars(card).has(&Keyword::Rebound) || self.clan_rebound(card)) {
++        if o.ext.cast_from == Some(Zone::Hand) && (self.chars(card).has(&Keyword::Rebound) || self.clan_rebound(card) || self.ixalan_rebound(card)) {
+             if let Some(id) = self.move_object(card, Zone::Exile, crate::pipeline::MoveOpts::default()) {
+                 if self.obj(id).zone == Zone::Exile {
+                     self.obj_mut(id).ext.rebound = true;
+--- a/src/keywords/cast.rs
++++ b/src/keywords/cast.rs
+@@ -444,6 +444,11 @@
+             AltCast::Overload => (Zone::Hand, kw(|k| if let Keyword::Overload(c) = k { Some(c) } else { None })?),
+             AltCast::Madness if window(AltCast::Madness) => (Zone::Exile, kw(|k| if let Keyword::Madness(c) = k { Some(c) } else { None })?),
+             AltCast::Miracle if window(AltCast::Miracle) => (Zone::Hand, kw(|k| if let Keyword::Miracle(c) = k { Some(c) } else { None })?),
++            AltCast::Free if self.ixalan_offer(card) => {
++                let mut cost=Cost::parse("Discard<1/Card>").ok()?;
++                cost.mana=o.def.mana_cost.clone();
++                (Zone::Graveyard,cost)
++            }
+             AltCast::Free if self.temur_window(card) => (Zone::Graveyard,Cost{mana:o.def.mana_cost.clone(),..Default::default()}),
+             AltCast::Free if window(AltCast::Free) => (o.zone, Cost::default()),
+             _ => return self.kw_alt_cost(card, alt),
+--- a/src/replacement/mod.rs
++++ b/src/replacement/mod.rs
+@@ -104,7 +104,12 @@
+ 
+     /// 按顺序套上改数量的替代效果。返回套完的数量；0 表示事件被整个替代或防止掉。
+     pub(crate) fn replace_amount(&mut self, q: ReplQuery, amount: i32) -> i32 {
+-        let mut amount = amount;
++        // Token spells, abilities and copies can enter here directly.
++        // Apply the blessing once, across all of those creation paths.
++        let mut amount = match &q {
++            ReplQuery::Token { player, def } => self.ixalan_tokens(*player, def, amount),
++            _ => amount,
++        };
+         let list = self.value_repls(&q, None);
+         for (src, i) in list {
+             if amount <= 0 {

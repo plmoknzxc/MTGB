@@ -1,0 +1,68 @@
+--- a/src/effects/objects/mod.rs
++++ b/src/effects/objects/mod.rs
+@@ -338,6 +338,8 @@
+     Chosen,
+     /// 每位牌手召他自己选定的那些牌的复制品（`DefinedName$ ChosenMap`，见 [`ObjEffect::ChooseMap`]）
+     ChosenMap,
++    /// Conjure one real card at the specified mana value or one per value from one to it.
++    RandomCreature { value: Amount, triggered_x: bool, each: bool },
+     /// 从牌表里挑（`Spellbook$`／`Choices$`）或随机（`AtRandom$`）召 `count` 张，不重复。
+     /// `offer`：每次随机亮出几个供挑（轮抓 `Draft` 是 3），0＝整张牌表都列；`filter`：只认符合的（`Filter$`）
+     Pick { pool: Vec<String>, offer: usize, count: Amount, random: bool, filter: Option<ValidExpr> },
+@@ -990,9 +992,15 @@
+                 let count = amount(p, "SpellbookAmount", 1, svars)?;
+                 Ok(Some(MakeNames::Pick { pool: spellbook_names(&list), offer: 0, count, random: p.flag("AtRandom"), filter }))
+             };
+-            let picked = match pick(p, "Spellbook")? {
+-                Some(n) => Some(n),
+-                None => pick(p, "Choices")?,
++            let picked = if let Some(arg) = p.take("RandomCreatureManaValue") {
++                let triggered_x = arg.trim() == "TriggeredX";
++                let value = if triggered_x { Amount::Fixed(0) } else { Amount::parse(&arg, svars)? };
++                Some(MakeNames::RandomCreature { value, triggered_x, each: p.flag("EachManaValue") })
++            } else {
++                match pick(p, "Spellbook")? {
++                    Some(n) => Some(n),
++                    None => pick(p, "Choices")?,
++                }
+             };
+             let (names, dup_of) = match (p.take("Name"), p.take("DefinedName"), p.take("Names"), picked) {
+                 (_, _, _, Some(n)) => (n, None),
+--- a/src/effects/objects/exec.rs
++++ b/src/effects/objects/exec.rs
+@@ -185,6 +185,35 @@
+                     crate::effects::objects::MakeNames::Fixed(v) => v.clone(),
+                     crate::effects::objects::MakeNames::Chosen => self.memory(src).map(|m| m.named.clone()).unwrap_or_default(),
+                     crate::effects::objects::MakeNames::ChosenMap => vec![],
++                    crate::effects::objects::MakeNames::RandomCreature { value, triggered_x, each } => {
++                        let Some(lib) = self.card_library.clone() else { return Ok(NodeResult::Done) };
++                        let limit = if *triggered_x {
++                            item.ctx.card.map(|id| self.obj(id).x as i32).unwrap_or(-1)
++                        } else {
++                            self.amount(value, item)
++                        };
++                        // Bound work by the loaded first-face index even for arbitrarily large X.
++                        let mut groups = std::collections::BTreeMap::<i32, Vec<&String>>::new();
++                        for name in &lib.index.pool {
++                            let Some(face) = lib.index.faces.get(name) else { continue };
++                            let mv = face.mana_value as i32;
++                            if (if *each { mv >= 1 && mv <= limit } else { mv == limit }) && face.types.has(crate::card::CardType::Creature) {
++                                groups.entry(mv).or_default().push(name);
++                            }
++                        }
++                        let mut chosen = Vec::new();
++                        for mut candidates in groups.into_values() {
++                            while !candidates.is_empty() {
++                                let k = self.rng.below(candidates.len() as u64) as usize;
++                                let name = candidates.swap_remove(k);
++                                if lib.get(name).is_some() {
++                                    chosen.push(name.to_string());
++                                    break;
++                                }
++                            }
++                        }
++                        chosen
++                    }
+                     crate::effects::objects::MakeNames::Pick { pool, offer, count, random, filter } => {
+                         match self.conjure_pick(pool, *offer, count, *random, filter.as_ref(), item, answer)? {
+                             Some(v) => v,

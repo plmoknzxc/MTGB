@@ -9,6 +9,32 @@ public sealed partial class BattlefieldWorldCard
     sealed class WorldBadge { public MeshRenderer back,icon;public TextMeshPro text;public bool hasIcon,showBack; }
     readonly List<WorldBadge> keywordBadges=new(),counterBadges=new();
     int keywordBadgeCount,counterBadgeCount;
+    MeshRenderer sicknessMark;
+    bool showSickness;
+
+    void PositionSicknessMark()
+    {
+        if(!showSickness)return;
+        float y=aspect*.5f-.15f;
+        if(!string.IsNullOrEmpty(countLabel.text))
+            y=countPlate.transform.localPosition.y-countPlate.transform.localScale.y*.5f-.14f;
+        sicknessMark.transform.localPosition=new Vector3(-.351f,y,-.047f);
+    }
+
+    void BindSicknessMark(DuelCardView value)
+    {
+        showSickness=false;
+        if(hand||value.faceDown||!value.hasSicknessState||!value.summoningSick)return;
+        if(!KeywordIcons.TryLoad("SUMMONING_SICKNESS",out var icon)){
+            status.text=BattlefieldController.SicknessBadge+(string.IsNullOrEmpty(status.text)?"":" · "+status.text);
+            return;
+        }
+        if(sicknessMark==null)
+            sicknessMark=Surface("Summoning sickness",Vector3.zero,Vector2.one*.216f,Color.white);
+        SetBadgeArt(sicknessMark,icon);
+        showSickness=true;
+        PositionSicknessMark();
+    }
     WorldBadge Badge(List<WorldBadge> list,int index,string prefix)
     {
         if(index==list.Count)list.Add(new WorldBadge{
@@ -20,10 +46,10 @@ public sealed partial class BattlefieldWorldCard
     void PlaceBadge(WorldBadge b,float x,float y,float width,string text,Sprite sprite,Color color,bool granted=false,float height=.155f,float iconSize=.135f,bool bareIcon=false)
     {
         b.back.transform.localPosition=new Vector3(x,y,-.041f);b.back.transform.localScale=new Vector3(width,height,1);
-        colors[surfaces.IndexOf(b.back)]=granted?new Color(.12f,.51f,.65f,.98f):new Color(.025f,.045f,.065f,.94f);
+        colors[surfaces.IndexOf(b.back)]=new Color(.025f,.045f,.065f,.94f);
         b.back.GetPropertyBlock(properties);properties.SetFloat("_Radius",.12f);b.back.SetPropertyBlock(properties);
         b.hasIcon=sprite!=null;
-        b.showBack=!bareIcon||granted||!string.IsNullOrEmpty(text);
+        b.showBack=(!bareIcon&&!granted)||!string.IsNullOrEmpty(text);
         float iconX=string.IsNullOrEmpty(text)?x:x-width*.5f+iconSize*.5f+.005f;
         b.icon.transform.localPosition=new Vector3(iconX,y,-.047f);b.icon.transform.localScale=Vector3.one*iconSize;
         colors[surfaces.IndexOf(b.icon)]=Color.white;
@@ -31,7 +57,7 @@ public sealed partial class BattlefieldWorldCard
         float textWidth=width-(b.hasIcon?iconSize+.01f:.02f);
         b.text.text=text;b.text.transform.localPosition=new Vector3(x+(b.hasIcon?iconSize*.5f:0),y,-.049f);
         b.text.rectTransform.sizeDelta=new Vector2(Mathf.Max(.015f,textWidth),height-.01f);
-        b.text.color=color;b.text.fontStyle=FontStyles.Bold;b.text.enableAutoSizing=true;b.text.fontSizeMin=.55f;b.text.fontSizeMax=.90f;
+        b.text.color=granted&&!b.hasIcon?new Color(.35f,.85f,1f):color;b.text.fontStyle=FontStyles.Bold;b.text.enableAutoSizing=true;b.text.fontSizeMin=.55f;b.text.fontSizeMax=.90f;
         b.text.overflowMode=TextOverflowModes.Ellipsis;
     }
     void SetBadgeArt(MeshRenderer renderer,Sprite sprite)
@@ -72,17 +98,15 @@ public sealed partial class BattlefieldWorldCard
         number.rectTransform.sizeDelta=new Vector2(right-divider-.028f,height-.024f);
         number.enableAutoSizing=true;number.fontSizeMin=.50f;number.fontSizeMax=1.05f;
     }
-    void BindWorldBadges(ForgeCardView value)
+    void BindWorldBadges(DuelCardView value)
     {
+        BindSicknessMark(value);
         keywordBadgeCount=counterBadgeCount=0;
         if(!compactFace||hand||value.faceDown)return;
-        var counters=(value.counters??Array.Empty<ForgeCardCounter>()).Where(c=>c.count>0&&!(compactSaga&&c.kind=="LORE")
+        var counters=(value.counters??Array.Empty<DuelCardCounter>()).Where(c=>c.count>0&&!(compactSaga&&c.kind=="LORE")
             &&!(value.planeswalker&&c.kind=="LOYALTY")&&!(value.battle&&c.kind=="DEFENSE")).ToArray();
-        // Cycling and its landcycling variants are hand-zone actions. Forge's
-        // keyword projection may retain them on a permanent's view, but they
-        // do not describe an ability usable from the battlefield.
-        var keywords=(value.keywords??Array.Empty<string>()).Where(k=>KeywordIcons.IsDisplayable(k)
-            &&!k.Trim().EndsWith("CYCLING",StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var keywords=(value.keywords??Array.Empty<string>()).Where(k=>KeywordIcons.IsBattlefieldBadge(k,value.creature))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         float used=0,left=-.43f,available=compactRoom&&counters.Length>0?.46f:.86f;
         float y=compactRoom?.18f:-aspect*.5f+.29f;
         float gap=.012f,slot=.16f,height=.155f,iconSize=.135f;
@@ -99,19 +123,41 @@ public sealed partial class BattlefieldWorldCard
             iconSize=Mathf.Min(slot-.008f,height);
         }
         for(int i=0;i<keywords.Length;i++){
-            KeywordIcons.TryLoad(keywords[i],out var sprite);
+            bool granted=(value.grantedKeywords??Array.Empty<string>()).Contains(keywords[i],StringComparer.OrdinalIgnoreCase);
+            KeywordIcons.TryLoad(keywords[i],out var sprite,granted);
             string parameter=KeywordIcons.Parameter(value,keywords[i],out bool mana);
             if(mana)parameter=Symbols(parameter);
             string text=sprite!=null?parameter:keywords[i].Equals("UNBLOCKABLE",StringComparison.OrdinalIgnoreCase)
                 ?GamePreferences.Language=="zh-CN"?"不能被阻挡":GamePreferences.Language=="ja-JP"?"ブロックされない":"Can't be blocked"
                 :DeckKeywordGlossary.KeywordName(keywords[i]);
-            float width=sprite==null?Mathf.Min(available,value.creature?.50f:.78f):string.IsNullOrEmpty(parameter)?slot:iconSize+.155f;
+            if(sprite==null && parameter.Length>0)text+=" "+parameter;
+            var b=Badge(keywordBadges,keywordBadgeCount++,"Keyword");
+            float width=string.IsNullOrEmpty(parameter)?slot:iconSize+.155f;
+            if(keywords.Length == 1 && sprite != null && string.IsNullOrEmpty(parameter)) {
+                // Keep the bottom edge aligned as the single pictogram grows.
+                float size = compactRoom ? .17f : value.creature ? .26f : .20f;
+                size = Mathf.Clamp(available - .01f, iconSize, size);
+                y += (size - iconSize) * .5f;
+                iconSize = size;
+                width = height = size + .01f;
+            }
+            if(sprite==null) {
+                b.text.enableAutoSizing=false;
+                b.text.fontSize=.90f;
+                b.text.fontStyle=FontStyles.Bold;
+                width=Mathf.Clamp(b.text.GetPreferredValues(text,Mathf.Infinity,Mathf.Infinity).x+.035f,slot,value.creature?.50f:.78f);
+            }
             float remainderWidth=value.creature?Mathf.Min(slot,.134f):.16f;
+            // Keep a readable first ability even when the stats plate leaves
+            // too little space for both that ability and the overflow count.
+            if(i==0 && width+(keywords.Length>1?gap+remainderWidth:0)>available) {
+                y+=height+gap;
+                available=.86f;
+            }
             bool overflow=used+width>available+.0001f||(i<keywords.Length-1&&used+width+gap+remainderWidth>available+.0001f);
             if(overflow){width=remainderWidth;sprite=null;text="+"+(keywords.Length-i);}
-            var b=Badge(keywordBadges,keywordBadgeCount++,"Keyword");
             PlaceBadge(b,left+used+width*.5f,y,width,text,sprite,Color.white,
-                !overflow&&(value.grantedKeywords??Array.Empty<string>()).Contains(keywords[i],StringComparer.OrdinalIgnoreCase),
+                !overflow&&granted,
                 height,iconSize,bareIcon:value.creature);
             used+=width+gap;if(overflow)break;
         }
@@ -119,7 +165,7 @@ public sealed partial class BattlefieldWorldCard
         float counterY=compactRoom?.18f:aspect*.5f-.11f;
         const float counterStep=.169f;
         if(compactSaga){
-            int lore=(value.counters??Array.Empty<ForgeCardCounter>()).Where(c=>c.kind=="LORE").Sum(c=>c.count);
+            int lore=(value.counters??Array.Empty<DuelCardCounter>()).Where(c=>c.kind=="LORE").Sum(c=>c.count);
             PlaceCounter("LORE",lore,counterY);
             counterY-=counterStep;
         }
@@ -133,6 +179,7 @@ public sealed partial class BattlefieldWorldCard
     }
     void SyncWorldBadgeVisibility(bool visible)
     {
+        if(sicknessMark!=null)sicknessMark.enabled=visible&&showSickness;
         void Sync(List<WorldBadge> list,int count){for(int i=0;i<list.Count;i++){
             bool show=visible&&i<count;list[i].back.enabled=show&&list[i].showBack;list[i].text.enabled=show;list[i].icon.enabled=show&&list[i].hasIcon;
         }}

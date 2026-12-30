@@ -17,7 +17,7 @@ public sealed class LegacyCardCost : MonoBehaviour
     Texture2D mainPatch,adventurePatch;
     Rect mainBounds,adventureBounds;
     bool raisedTitle,mainFirst,paired,sideways,printedIsSecondary,hovered;
-    ForgeBattlefieldCardPointer pointer;
+    BattlefieldCardPointer pointer;
     TMP_Text separator,mainEmpty,secondaryEmpty;
     internal float Clearance=2;
     public static float IconSize(float width)=>Mathf.Min(22,width*.095f);
@@ -68,7 +68,7 @@ public sealed class LegacyCardCost : MonoBehaviour
             mainCover.texture=mainPatch;adventureCover.texture=adventurePatch;
         }
         current=Normalize(dynamicCost);adventureCurrent=Normalize(dynamicAdventure);
-        printedIsSecondary=secondaryFace;pointer=GetComponentInParent<ForgeBattlefieldCardPointer>();
+        printedIsSecondary=secondaryFace;pointer=GetComponentInParent<BattlefieldCardPointer>();
         mainFirst=primaryFirst;paired=pair||printedAdventure!=null;
         Root.gameObject.SetActive(true);Root.SetAsLastSibling();Layout();
     }

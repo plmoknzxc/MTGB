@@ -17,7 +17,7 @@ public static class DeckCompanion
     public static bool IsSelected(DeckDefinition deck,DeckEntry e)=>Has(deck)&&e!=null&&string.Equals(deck.companion.PrintingKey,e.PrintingKey,StringComparison.OrdinalIgnoreCase);
     public static bool Select(DeckDefinition deck,CardDefinition card,IReadOnlyList<CardDefinition> cards)
     {
-        if(deck==null||!IsCompanion(card)||card.forgeAmbiguous)return false;
+        if(deck==null||!IsCompanion(card)||card.printingAmbiguous)return false;
         var side=deck.sideboard.FirstOrDefault(e=>e.PrintingKey==card.PrintingKey&&e.count>0);
         if(side==null){
             var main=deck.cards.FirstOrDefault(e=>e.PrintingKey==card.PrintingKey&&e.count>0);

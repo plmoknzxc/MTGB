@@ -1,0 +1,93 @@
+--- a/src/decision.rs
++++ b/src/decision.rs
+@@ -517,6 +517,8 @@
+     PermitCost,
+     /// 劈裂（702.148）
+     Cleave,
++    /// Distinct blitz price granted in addition to a native keyword.
++    BlitzNth(u8),
+ }
+ 
+ impl AltCast {
+@@ -524,6 +526,7 @@
+     pub fn kind(self) -> AltCast {
+         match self {
+             AltCast::EvokeNth(_) => AltCast::Evoke,
++            AltCast::BlitzNth(_) => AltCast::Blitz,
+             a => a,
+         }
+     }
+--- a/src/casting/cost_change.rs
++++ b/src/casting/cost_change.rs
+@@ -126,7 +126,7 @@
+             SpellWay::Any => true,
+             SpellWay::Flashback => choices.flashback,
+             SpellWay::Dash => choices.alt == Some(AltCast::Dash),
+-            SpellWay::Blitz => choices.alt == Some(AltCast::Blitz),
++            SpellWay::Blitz => choices.alt.map(AltCast::kind) == Some(AltCast::Blitz),
+             // 可选费用里买回排在最前（Game::optional_costs）
+             SpellWay::Buyback => choices.optional_costs.iter().any(|&i| i < self.buyback_costs(card).len()),
+             SpellWay::Bargain => self.kw_paid_bits(card, choices) & crate::keywords::paid::BARGAIN != 0,
+--- a/src/keywords/cast.rs
++++ b/src/keywords/cast.rs
+@@ -283,6 +283,7 @@
+             }
+         }
+         let mut evokes: Vec<&crate::card::Cost> = Vec::new();
++        let mut blitzes: Vec<&crate::card::Cost> = Vec::new();
+         let kws = self.cast_keywords(card);
+         for k in &kws {
+             let a = match (k, zone) {
+@@ -296,7 +297,14 @@
+                     if n == 0 { AltCast::Evoke } else { AltCast::EvokeNth(n as u8) }
+                 }
+                 (Keyword::Dash(_), Zone::Hand) => AltCast::Dash,
+-                (Keyword::Blitz(_), Zone::Hand) => AltCast::Blitz,
++                (Keyword::Blitz(c), Zone::Hand) => {
++                    let n = blitzes.len();
++                    if blitzes.contains(&c) || n > u8::MAX as usize {
++                        continue;
++                    }
++                    blitzes.push(c);
++                    if n == 0 { AltCast::Blitz } else { AltCast::BlitzNth(n as u8) }
++                }
+                 (Keyword::Spectacle(_), Zone::Hand) => AltCast::Spectacle,
+                 (Keyword::Surge(_), Zone::Hand) => AltCast::Surge,
+                 (Keyword::Escape(_), Zone::Graveyard) => AltCast::Escape,
+@@ -407,7 +415,21 @@
+                 (Zone::Hand, (*evokes.get(n)?).clone())
+             }
+             AltCast::Dash => (Zone::Hand, kw(|k| if let Keyword::Dash(c) = k { Some(c) } else { None })?),
+-            AltCast::Blitz => (Zone::Hand, kw(|k| if let Keyword::Blitz(c) = k { Some(c) } else { None })?),
++            AltCast::Blitz | AltCast::BlitzNth(_) => {
++                // Count full prices, including any non-mana costs, in menu order.
++                let n = match alt {
++                    AltCast::Blitz => 0,
++                    AltCast::BlitzNth(i) if i > 0 => i as usize,
++                    _ => return None,
++                };
++                let mut costs = Vec::new();
++                for k in &kws {
++                    if let Keyword::Blitz(c) = k {
++                        if !costs.contains(&c) { costs.push(c); }
++                    }
++                }
++                (Zone::Hand, (*costs.get(n)?).clone())
++            }
+             AltCast::Spectacle => {
+                 let you = o.owner;
+                 if !self.opponents(you).iter().any(|p| self.kw.life_lost.get(p).copied().unwrap_or(0) > 0) {
+@@ -1388,7 +1410,12 @@
+             o.flashback = o.flashback || choices.flashback || choices.alt == Some(AltCast::JumpStart) || permit_exile;
+             o.kicked = choices.kicked;
+             o.x = choices.x;
+-            o.ext.alt = choices.alt;
++            // The index selects payment only. All blitz prices give the same
++            // haste, death draw and end-step sacrifice after the spell is cast.
++            o.ext.alt = match choices.alt {
++                Some(AltCast::BlitzNth(_)) => Some(AltCast::Blitz),
++                other => other,
++            };
+             o.ext.stack_serial = serial;
+             o.ext.optional_paid = choices.optional_costs.iter().any(|&i| optional.get(i).is_some_and(|(k, _)| *k == OptKind::Optional));
+             o.ext.buyback = choices.optional_costs.iter().any(|&i| optional.get(i).is_some_and(|(k, _)| *k == OptKind::Buyback));

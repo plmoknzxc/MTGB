@@ -186,7 +186,7 @@ public sealed class CardArtDownloadService
 
     private static void Validate(CardDefinition card)
     {
-        if (card == null || card.forgeAmbiguous || !PrintingKeyUtility.TryGetPrinting(card, out var set, out var number)
+        if (card == null || card.printingAmbiguous || !PrintingKeyUtility.TryGetPrinting(card, out var set, out var number)
             || set.IndexOfAny(new[] { '/', '\\', ':', '?', '#' }) >= 0
             || number.IndexOfAny(new[] { '/', '\\', ':', '?', '#' }) >= 0)
             throw new ArgumentException("无法下载无效或歧义印刷版本。");

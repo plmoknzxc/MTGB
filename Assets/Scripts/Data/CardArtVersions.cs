@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>Display-only printing index. Does not change deck entries or Forge rules.</summary>
+/// <summary>Display-only printing index. Does not change deck entries or duel rules.</summary>
 public static class CardArtVersions
 {
     private static readonly Dictionary<string, IReadOnlyList<CardDefinition>> Groups =
@@ -23,7 +23,7 @@ public static class CardArtVersions
             var seen=new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
             foreach(var candidate in catalog)
             {
-                if(candidate.forgeAmbiguous)continue;
+                if(candidate.printingAmbiguous)continue;
                 string key=Identity(candidate);
                 if(!grouped.TryGetValue(key,out var versions))
                 {

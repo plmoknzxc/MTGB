@@ -19,9 +19,9 @@ public static class LiveGameplayFixValidation
     public static string VerifyHeadings()
     {
         var native=Directory.GetDirectories(".tools/live-gameplay-fixes-1013/native").Where(d=>File.Exists(d+"/result.json")).OrderByDescending(d=>d).First(d=>File.ReadAllText(d+"/result.json").Contains("\"PASS\""));
-        var message=JsonUtility.FromJson<ForgeWireMessage>(File.ReadAllText(native+"/pinnacle-options.json"));var view=message.views[0];view.request=message.request;view.awaitingInput=true;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("HeadingProbe").AddComponent<ForgeBattlefieldController>();ui.enabled=false;ui.Present(view,1,true,_=>{},null,"");
-        var panel=(RectTransform)typeof(ForgeBattlefieldController).GetField("landChoiceMenu",Private).GetValue(ui);
+        var message=JsonUtility.FromJson<DuelWireMessage>(File.ReadAllText(native+"/pinnacle-options.json"));var view=message.views[0];view.request=message.request;view.awaitingInput=true;
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("HeadingProbe").AddComponent<BattlefieldController>();ui.enabled=false;ui.Present(view,1,true,_=>{},null,"");
+        var panel=(RectTransform)typeof(BattlefieldController).GetField("landChoiceMenu",Private).GetValue(ui);
         var names=panel.GetComponentsInChildren<Text>().Where(t=>t.name=="FaceName").Select(t=>t.text).ToArray();
         var types=panel.GetComponentsInChildren<Text>().Where(t=>t.name=="Type").Select(t=>t.text).ToArray();
         var modes=panel.GetComponentsInChildren<Text>().Where(t=>t.name=="Mode").Select(t=>t.text).ToArray();
@@ -56,22 +56,22 @@ public static class LiveGameplayFixValidation
         while(true){bool more;object next;try{more=task.MoveNext();next=more?task.Current:null;}catch(Exception e){Checks.Add("FAIL "+e);more=false;next=null;}if(!more)break;yield return next;}
         File.WriteAllLines(Output+"/result.txt",Checks);Running=false;Debug.Log("LIVE GAMEPLAY "+Output);
     }
-    static ForgeCardView Card(CardDefinition definition,int id)=>new(){id=id,name=definition.cardName,originalName=definition.cardName,printingKey=definition.PrintingKey,zone="Battlefield",ownerSeat=1,currentRules=definition.description,originalRules=definition.description,currentType=definition.GetTypeLine(),power=definition.attack,toughness=definition.defence,creature=true};
+    static DuelCardView Card(CardDefinition definition,int id)=>new(){id=id,name=definition.cardName,originalName=definition.cardName,printingKey=definition.PrintingKey,zone="Battlefield",ownerSeat=1,currentRules=definition.description,originalRules=definition.description,currentType=definition.GetTypeLine(),power=definition.attack,toughness=definition.defence,creature=true};
     static IEnumerator Exercise()
     {
         float until=Time.realtimeSinceStartup+30;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("LiveGameplayBoard").AddComponent<ForgeBattlefieldController>();ui.enabled=false;
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("LiveGameplayBoard").AddComponent<BattlefieldController>();ui.enabled=false;
         var data=CardDatabaseRepository.LoadAll();var creature=data.First(d=>d.cardName=="Pinnacle Emissary");
-        var request=new ForgeRequest{kind="InputPassPriority",seat=1,playerSeat=1,requestId=100,options=new[]{new ForgeOption{id="ok",label="OK"}}};
-        var view=new ForgeSeatView{seat=1,turn=3,turnSeat=1,prioritySeat=1,phase="MAIN1",awaitingInput=true,request=request,stackItems=Array.Empty<ForgeStackItem>(),players=new[]{new ForgePlayerView{seat=1,life=20,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>()},new ForgePlayerView{seat=2,life=20,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>()}}};
-        foreach(var phase in new[]{"MAIN1","MAIN2"})foreach(var mode in new[]{ForgeControlMode.On,ForgeControlMode.Auto,ForgeControlMode.Off}){
-            view.phase=phase;Check(ForgeControlPolicy.AutomaticOption(view,1,mode,false)<0,"own "+phase+" requires manual end in "+mode);
+        var request=new DuelRequest{kind="InputPassPriority",seat=1,playerSeat=1,requestId=100,options=new[]{new DuelOption{id="ok",label="OK"}}};
+        var view=new DuelSeatView{seat=1,turn=3,turnSeat=1,prioritySeat=1,phase="MAIN1",awaitingInput=true,request=request,stackItems=Array.Empty<DuelStackItem>(),players=new[]{new DuelPlayerView{seat=1,life=20,hand=Array.Empty<DuelCardView>(),battlefield=Array.Empty<DuelCardView>()},new DuelPlayerView{seat=2,life=20,hand=Array.Empty<DuelCardView>(),battlefield=Array.Empty<DuelCardView>()}}};
+        foreach(var phase in new[]{"MAIN1","MAIN2"})foreach(var mode in new[]{DuelControlMode.On,DuelControlMode.Auto,DuelControlMode.Off}){
+            view.phase=phase;Check(DuelControlPolicy.AutomaticOption(view,1,mode,false)<0,"own "+phase+" requires manual end in "+mode);
         }
         ui.Present(view,1,true,_=>{},null,"");
         Check(GameObject.Find("PriorityControlMode").GetComponentInChildren<Text>().text=="自动","approved mode label is 自动");
-        float hold=(float)typeof(ForgeBattlefieldController).GetField("phaseVisibleUntil",Private).GetValue(ui);
+        float hold=(float)typeof(BattlefieldController).GetField("phaseVisibleUntil",Private).GetValue(ui);
         Check(hold>Time.unscaledTime,"new phase has a visible transition hold");
-        var track=GameObject.Find("PhaseTrack");Check(track.GetComponentsInChildren<ForgeUiMotion>().Any(m=>m.IsMoving),"phase bars animate during phase transition");
+        var track=GameObject.Find("PhaseTrack");Check(track.GetComponentsInChildren<DuelUiMotion>().Any(m=>m.IsMoving),"phase bars animate during phase transition");
         yield return Frame();
         var ent=data.First(d=>d.cardName=="Generous Ent");var entCard=Card(ent,701);
         string search="Player 1 searches their library for a Forest card, reveals it, puts it into their hand, then shuffles.";
@@ -81,7 +81,7 @@ public static class LiveGameplayFixValidation
         Check(!genericPrompt.Contains("Select a card"),"library selection instruction is translated");
         var tile=new GameObject("CastSummaryProbe",typeof(RectTransform),typeof(Image)).GetComponent<RectTransform>();tile.SetParent(GameObject.Find("Canvas").transform,false);tile.sizeDelta=new Vector2(260,400);
         var source=Card(creature,702);source.zone="Hand";
-        view.request=new ForgeRequest{kind="dialog",message="getAbilityToPlay",seat=1,options=new[]{new ForgeOption{id="choice:0",label="Pinnacle Emissary - Creature 3 / 3",card=source}}};Set(ui,"view",view);
+        view.request=new DuelRequest{kind="dialog",message="getAbilityToPlay",seat=1,options=new[]{new DuelOption{id="choice:0",label="Pinnacle Emissary - Creature 3 / 3",card=source}}};Set(ui,"view",view);
         Call(ui,"DrawAbilityChoice",tile,source,view.request.options[0],tile.sizeDelta);yield return Frame();
         string rendered=tile.GetComponentsInChildren<TMP_Text>().First(t=>t.name=="Symbols").text;
         Check(rendered.Contains("每当你施放神器咒语")&&!rendered.Contains("Creature 3 / 3"),"ordinary cast summary shows actual translated effect");
@@ -89,13 +89,13 @@ public static class LiveGameplayFixValidation
         view.request=request;view.phase="MAIN1";
         view.players[0].battlefield=Enumerable.Range(0,5).Select(i=>Card(creature,800+i)).ToArray();
         ui.Present(view,1,true,_=>{},null,"");yield return Frame();
-        var cards=(IDictionary)typeof(ForgeBattlefieldController).GetField("arenaCards",Private).GetValue(ui);
+        var cards=(IDictionary)typeof(BattlefieldController).GetField("arenaCards",Private).GetValue(ui);
         var widths=new List<float>();
         foreach(DictionaryEntry pair in cards)if(((string)pair.Key).StartsWith("YourCreatures:")) {
             var root=(RectTransform)pair.Value.GetType().GetField("root").GetValue(pair.Value);widths.Add(root.rect.width);
         }
         Check(widths.Count==5&&widths.All(w=>w>=115),"five creatures retain readable normal size: "+string.Join(",",widths));
-        var arrow=(ForgeTargetArrow)Call(ui,"NewAttackArrow","CombatLayerProbe");
+        var arrow=(DuelTargetArrow)Call(ui,"NewAttackArrow","CombatLayerProbe");
         var canvas=GameObject.Find("Canvas").GetComponent<Canvas>();var layer=arrow.GetComponent<Canvas>();
         Check(layer!=null&&layer.overrideSorting&&layer.sortingOrder>canvas.sortingOrder,"combat arrows stay above card and avatar layers");
         Check(!arrow.raycastTarget,"combat arrows do not block target clicks");UnityEngine.Object.Destroy(arrow.gameObject);
@@ -117,7 +117,7 @@ public static class LiveGameplayFixValidation
         // Replay actual native choice/stack payloads through the same display boundaries.
         var native=Directory.GetDirectories(".tools/live-gameplay-fixes-1013/native").Where(d=>File.Exists(d+"/result.json")).OrderByDescending(d=>d).First(d=>File.ReadAllText(d+"/result.json").Contains("\"PASS\""));
         foreach(string file in new[]{"forest-stack","forest-picker","pinnacle-options","all-draft"}){
-            var message=JsonUtility.FromJson<ForgeWireMessage>(File.ReadAllText(native+"/"+file+".json"));var snapshot=message.views[0];snapshot.request=message.request;snapshot.awaitingInput=true;
+            var message=JsonUtility.FromJson<DuelWireMessage>(File.ReadAllText(native+"/"+file+".json"));var snapshot=message.views[0];snapshot.request=message.request;snapshot.awaitingInput=true;
             int chosen=-1;ui.Present(snapshot,1,true,index=>chosen=index,null,"");yield return Frame();
             if(file=="forest-stack"){
                 var stack=snapshot.stackItems.Single(s=>s.source.name=="Generous Ent");var body=(string)Call(ui,"AbilityEffectText",stack.source,stack.description);
@@ -155,7 +155,7 @@ public static class LiveGameplayFixValidation
         var artifact=Card(artifactDefinition,901);artifact.creature=false;artifact.currentType="Artifact";
         var enchantmentDefinition=data.First(d=>d.cardName=="Glorious Anthem");var enchantment=Card(enchantmentDefinition,902);enchantment.creature=false;enchantment.currentType="Enchantment";
         view.players[0].battlefield=new[]{artifact,enchantment};ui.Present(view,1,true,_=>{},null,"");yield return Frame();
-        cards=(IDictionary)typeof(ForgeBattlefieldController).GetField("arenaCards",Private).GetValue(ui);widths.Clear();
+        cards=(IDictionary)typeof(BattlefieldController).GetField("arenaCards",Private).GetValue(ui);widths.Clear();
         foreach(DictionaryEntry pair in cards)if(((string)pair.Key).StartsWith("YourSupport:"))widths.Add(((RectTransform)pair.Value.GetType().GetField("root").GetValue(pair.Value)).rect.width);
         Check(widths.Count==2&&widths.All(w=>w>=115),"two artifact/enchantment permanents retain normal size: "+string.Join(",",widths));
         ScreenCapture.CaptureScreenshot(Path.GetFullPath(Output+"/support-size.png"));yield return Frame();
@@ -163,8 +163,8 @@ public static class LiveGameplayFixValidation
         var localField=typeof(OnlineMatchService).GetField("<LocalSeat>k__BackingField",Private);int priorSeat=(int)localField.GetValue(service);
         stateField.SetValue(service,new OnlineLobbyState{playDrawChooserSeat=1,config=new OnlineRoomConfig{startingLife=20},players=new List<OnlineLobbyPlayer>{new(){seat=1,displayName="甲"},new(){seat=2,displayName="乙"}}});
         Set(ui,"service",service);localField.SetValue(service,1);Call(ui,"PresentMatchPreparation");yield return Frame();
-        Check(ForgeBattlefieldController.IsBattlefieldSceneActive&&GameObject.Find("BattlefieldPlayDraw")!=null,"play/draw is presented in battlefield scene");
-        var firstBoard=(ForgeSeatView)typeof(ForgeBattlefieldController).GetField("view",Private).GetValue(ui);Check(firstBoard.players.All(p=>p.hand.Length==0&&p.handCount==0),"preparation board exposes no opening hands before choice");
+        Check(BattlefieldController.IsBattlefieldSceneActive&&GameObject.Find("BattlefieldPlayDraw")!=null,"play/draw is presented in battlefield scene");
+        var firstBoard=(DuelSeatView)typeof(BattlefieldController).GetField("view",Private).GetValue(ui);Check(firstBoard.players.All(p=>p.hand.Length==0&&p.handCount==0),"preparation board exposes no opening hands before choice");
         Check(GameObject.Find("BattlefieldPlayDraw").GetComponentsInChildren<Button>().Length==2,"chooser alone sees play/draw actions");
         ScreenCapture.CaptureScreenshot(Path.GetFullPath(Output+"/play-draw.png"));yield return Frame();
         localField.SetValue(service,2);Call(ui,"PresentMatchPreparation");yield return Frame();

@@ -117,7 +117,7 @@ public static class MenuVisualTheme
         title.horizontalOverflow = HorizontalWrapMode.Overflow;
         Find(start, "SettingsButton").GetComponentInChildren<Text>(true).text = "观看录像";
         ApplyStartNavigation(start);
-        StyleStartIcon<ForgeGearIcon>(content,"StartSettingsButton","GearIcon",28);
+        StyleStartIcon<DuelGearIcon>(content,"StartSettingsButton","GearIcon",28);
         StyleStartIcon<ClientUpdateIcon>(content,"StartUpdateButton","UpdateIcon",104);
     }
 
@@ -383,11 +383,12 @@ public static class MenuVisualTheme
     internal static void StyleSearchButton(Button button, bool active)
     {
         StyleDeckTool(button, active);
+        DeckHighlightPulse.Set(button, active, new Color32(184, 91, 255, 255));
         if (!active) return;
         button.GetComponent<Image>().color = MenuThemeCatalog.Current.SearchEdge;
         Stretch(button.targetGraphic.rectTransform, 2.5f);
         var colors = button.colors;
-        colors.normalColor = MenuThemeCatalog.Current.SearchFill;
+        colors.normalColor = Color.Lerp(MenuThemeCatalog.Current.SearchFill, new Color32(79, 22, 140, 255), .65f);
         colors.highlightedColor = colors.selectedColor = MenuThemeCatalog.Current.SearchHover;
         button.colors = colors;
         button.targetGraphic.CrossFadeColor(colors.normalColor, 0, true, true);

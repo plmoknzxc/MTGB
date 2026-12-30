@@ -1,0 +1,28 @@
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -67,6 +67,7 @@
+ #[derive(Clone, Debug, Default)]
+ pub struct SeatState {
+     pub(crate) table: table::TableState,
++    pub(crate) party: crate::party::Party,
+     /// 正在当作某张牌的复制品下出的牌（crate::seat::land_variant）
+     pub(crate) enter_as_copy: Option<(ObjectId, Arc<crate::card::CardDef>)>,
+     /// 放进过命令区的牌（指挥官、先锋化身、地城）；离开后留着旧编号，读的时候按区过滤
+@@ -302,6 +303,7 @@
+         self.treachery_observe(ev);
+         self.control_observe(ev);
+         self.commander_observe(ev);
++        if self.seat.party.enabled() { self.party_observe(ev); }
+         self.dungeon_observe(ev);
+         self.ring_observe(ev);
+         self.speed_observe(ev);
+--- a/src/seat/effects.rs
++++ b/src/seat/effects.rs
+@@ -66,6 +66,7 @@
+                 let n = self.amount(amount, item);
+                 self.open_attraction(item.controller, n);
+             }
++            SeatEffect::Table { op, .. } if op.starts_with("Party.") => self.party_resolve(op, item),
+             SeatEffect::Table { op, who } => self.table_effect(op, who, item),
+             SeatEffect::ClaimThePrize => return self.exec_claim_the_prize(item),
+             SeatEffect::AssembleContraption { amount, reassemble, target } => {

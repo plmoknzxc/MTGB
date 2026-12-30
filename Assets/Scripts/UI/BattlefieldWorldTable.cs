@@ -18,10 +18,15 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
     public Transform tableSurface;
     [Tooltip("Preview compact illustration-first battlefield cards; hands retain full card faces.")]
     public bool compactBattlefieldCards=true;
+    [Tooltip("Use unframed art instead of the printed frame on 3D permanents. Set before opening the table.")]
+    public bool borderlessPermanents;
+    [Range(1.04f,1.42f)] public float permanentHeight=1.10f;
     [Tooltip("Fit the visible card including its frame and tapped rotation within the assigned table cell.")]
     public bool fitFieldCardsToCell;
     internal bool duelFieldSizing;
-    [Tooltip("Use a dark engraved metal frame on compact battlefield cards. Full card scans and hand cards are unchanged.")]
+    [Tooltip("Use printed frames on compact permanents. Rooms and Battles keep their special layouts.")]
+    public bool printedPermanentFrames=true;
+    [Tooltip("Use a dark metal finish on compact cards without a printed frame.")]
     public bool darkMetalCardFrames;
     public BattlefieldWorldCard cardPrefab;
     public BattlefieldCardArtLayouts artLayouts;
@@ -55,6 +60,7 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
     }
     public const int CardLayer = 27, LiftLayer = 28;
     readonly List<BattlefieldWorldCard> cards = new();
+    readonly Dictionary<Transform, BattlefieldCardCanvasState> canvasStates = new();
     Camera hudCamera;
     Canvas hud;
     Vector2Int viewport;
@@ -70,6 +76,45 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
     public Material LiftShadow { get; private set; }
     public Mesh Quad { get; private set; }
     public Mesh EdgeMesh { get; private set; }
+    Mesh stockMesh;
+    internal Mesh RoundedStock => stockMesh!=null?stockMesh:stockMesh=CreateStock();
+
+    // The front uses local UVs for the two-colour stock and state outline.
+    // The bevel and dark paper core use vertex light.
+    static Mesh CreateStock()
+    {
+        const int steps=6, ring=4*(steps+1);
+        var vertices=new List<Vector3>();
+        var uv=new List<Vector2>();
+        var colors=new List<Color>();
+        var indices=new List<int>();
+        void Ring(float inset,float depth,float light,float shade){
+            for(int i=0;i<ring;i++){
+                int corner=i/(steps+1);
+                float angle=(corner+(i%(steps+1))/(float)steps)*Mathf.PI*.5f;
+                var normal=new Vector2(Mathf.Cos(angle),Mathf.Sin(angle));
+                var center=new Vector2(corner==0||corner==3?.45f:-.45f,corner<2?.45f:-.45f);
+                Vector2 p=center+normal*(.05f-inset);
+                vertices.Add(new Vector3(p.x,p.y,depth));
+                uv.Add(p+Vector2.one*.5f);
+                float key=Mathf.Clamp01(.5f+.4f*normal.y-.3f*normal.x);
+                float l=Mathf.Lerp(shade,light,key);
+                colors.Add(new Color(l,l,l,depth==0?1:0));
+            }
+        }
+        Ring(.009f,0,.18f,.014f);
+        Ring(0,.007f,.23f,.018f);
+        Ring(0,.030f,.097f,.012f);
+        Ring(.004f,.036f,.015f,.004f);
+        for(int i=1;i<ring-1;i++)indices.AddRange(new[]{0,i+1,i});
+        for(int i=0;i<ring*3;i++){
+            int j=(i+1)%ring==0?i+1-ring:i+1;
+            indices.AddRange(new[]{i,j,i+ring,j,j+ring,i+ring});
+        }
+        var mesh=new Mesh{name="Rounded battlefield stock",hideFlags=HideFlags.DontSave};
+        mesh.SetVertices(vertices);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(indices,0);
+        return mesh;
+    }
     public Mesh TappedMesh { get; private set; }
     Mesh roomLockMesh;
     Renderer tableRenderer;
@@ -121,7 +166,7 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
     {
         if(!editorPreview)return;
         Resize();
-        foreach(var card in cards)if(card!=null)card.SyncPose();
+        SyncCards();
     }
 #endif
 
@@ -171,7 +216,7 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
         EdgeMesh.uv=new[]{Vector2.zero,Vector2.up,Vector2.one,Vector2.right,Vector2.zero,Vector2.up,Vector2.one,Vector2.right};
         EdgeMesh.triangles=new[]{0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,3,2,6,3,6,7,1,5,6,1,6,2,0,3,7,0,7,4};
         EdgeMesh.RecalculateNormals();EdgeMesh.RecalculateBounds();
-        TappedMesh=ForgeTappedIndicator.CreateWorldMesh();
+        TappedMesh=DuelTappedIndicator.CreateWorldMesh();
         Resize();
         // The painted surface is rendered beneath the cards by the table camera.
         var backdrop = transform.Find("EnvironmentLayer");
@@ -217,11 +262,17 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
     {
         if (hudCamera == null) return;
         if (viewport != new Vector2Int(Screen.width, Screen.height)) Resize();
+        SyncCards();
+    }
+    void SyncCards()
+    {
+        // Share ancestors only within this pass. A second sync in the same frame can follow a layout change.
+        canvasStates.Clear();
         for (int i = cards.Count - 1; i >= 0; i--) {
-            if (cards[i] == null) cards.RemoveAt(i); else cards[i].SyncPose();
+            if (cards[i] == null) cards.RemoveAt(i); else cards[i].SyncPoseUsing(canvasStates);
         }
     }
-    public BattlefieldWorldCard Create(RectTransform anchor, RectTransform pose, ForgeBattlefieldCardPointer pointer)
+    public BattlefieldWorldCard Create(RectTransform anchor, RectTransform pose, BattlefieldCardPointer pointer)
     {
         var card = cardPrefab != null ? Instantiate(cardPrefab) : new GameObject("World_" + anchor.name).AddComponent<BattlefieldWorldCard>();
         card.transform.SetParent(CardsRoot, false); card.Initialize(this, anchor, pose, pointer);
@@ -290,6 +341,8 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
         foreach (var material in new[] {Paper, LiftPaper, Shadow, LiftShadow}) ReleaseWorldObject(material);
         ReleaseWorldObject(Quad);
         ReleaseWorldObject(EdgeMesh);
+        ReleaseWorldObject(stockMesh);
+        stockMesh=null;
         ReleaseWorldObject(TappedMesh);
         ReleaseWorldObject(roomLockMesh);
         if(scenePipeline!=null){

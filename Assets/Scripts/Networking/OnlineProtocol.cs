@@ -7,13 +7,19 @@ public static class OnlineProtocol
     // v20 adds a room-wide shuffle rule that every player must be able to see.
     // v21 enables Duel Commander/Arena Brawl and public command-zone snapshots.
     // v22 adds authority-controlled AI room seats and their lobby identity.
-    public const int Version = 23;
+    // v24 requires the current SA client, including timed and Commander drafts.
+    // Keep the transport name so that v23 can receive an update notice.
+    public const int Version = 24;
+    public const string UpdateRequired = "联机协议版本不兼容，请更新客户端后再连接。";
     public const string MessageName = "mtgb.protocol.v15";
 
     public const string Hello = "hello";
     public const string Welcome = "welcome";
     public const string Lobby = "lobby";
     public const string DraftPick = "draft-pick", DraftHand = "draft-hand";
+    public const string DraftPreview = "draft-preview";
+    public const string AdjustDraftSeats = "adjust-draft-seats";
+    public const string DraftTable = "draft-table";
     public const string SubmitDeck = "submit-deck";
     public const string ConfigureAi = "configure-ai";
     public const string SetOpeningSeat = "set-opening-seat";
@@ -26,6 +32,7 @@ public static class OnlineProtocol
     public const string SceneReady = "scene-ready";
     public const string SubmitAction = "submit-action";
     public const string StateUpdate = "state-update";
+    public const string StateDelta = "state-delta-1";
     public const string ActionRejected = "action-rejected";
     public const string HashReport = "hash-report";
     public const string RequestResync = "request-resync";
@@ -53,17 +60,23 @@ public sealed class OnlineEnvelope
 [Serializable]
 public sealed class OnlineHelloMessage
 {
+    public bool supportsStateDelta;
+    public bool supportsDraftAbilities;
     public bool supportsVariantNoBanlist, supportsExpandedSealed;
     public string avatarId;
     public bool supportsFourSeats;
     public bool supportsCommanderEvents;
     public bool supportsDraft;
+    public bool supportsDraftPod;
     public bool supportsMixedDraft;
     public bool supportsCubePools;
     public bool supportsOmniscienceDraft;
+    public bool supportsRochesterDraft;
+    public bool supportsCommanderDraft;
     public bool supportsSealed;
     public bool supportsSealedRecipes;
     public bool supportsTableVariants;
+    public bool supportsPublicTable, supportsDraftAgendas;
     public bool supportsNauctis;
     public bool supportsSeriesParties;
     public bool supportsQuestParties;
@@ -78,15 +91,20 @@ public sealed class OnlineHelloMessage
 [Serializable]
 public sealed class OnlineWelcomeMessage
 {
+    public bool supportsDraftAbilities;
     public bool supportsOmniscienceDraft;
+    public bool supportsRochesterDraft;
+    public bool supportsCommanderDraft;
     public bool supportsVariantNoBanlist, supportsExpandedSealed;
     public string roomFormat;
     public SealedPool sealedPool;
     public bool supportsCommanderEvents;
     public bool supportsDraft;
+    public bool supportsDraftPod;
     public bool supportsSealed;
     public bool supportsSealedRecipes;
     public bool supportsTableVariants;
+    public bool supportsPublicTable, supportsDraftAgendas;
     public bool supportsNauctis;
     public bool supportsSeriesParties;
     public bool supportsQuestParties;
@@ -118,6 +136,8 @@ public sealed class OnlineLobbyPlayer
 [Serializable]
 public sealed class OnlineLobbyState
 {
+    public DraftPodView pod;
+    public int tableSeat;
     public bool supportsOpeningSeat;
     public bool supportsAiCheckCancellation;
     public bool canAddDraftAi;

@@ -1,0 +1,1154 @@
+{
+ "Algae Gharial": [
+  "0631952221f18f0fa8816448756e567f475971615516fbd7ac317a9ccdcc7573",
+  [
+   "dead:s:add1"
+  ]
+ ],
+ "Ana Disciple": [
+  "1ebc02488a5ad65a5919b7e0f637606a18d4ea2742065520c360b61f579afadb",
+  [
+   "a:f:Flying",
+   "a:x:p-2/0"
+  ]
+ ],
+ "Arcanis the Omnipotent": [
+  "566a5607ffc44c34f2c587565c7af67eb147da4aff074d3eb6cfb97ba954ec36",
+  [
+   "a:s:draw3",
+   "a:s:bounce"
+  ]
+ ],
+ "Archmage Emeritus": [
+  "0a3fe1dfc9228f367c45b95f7fd6a0e0869b4f432ca2dd16699af133eabc24d9",
+  [
+   "instant:s:draw1"
+  ]
+ ],
+ "Armorer Guildmage": [
+  "00cf28729d173f9be6be146f8db5f2f7329474ddd7aaf8daf396bda8fc5e85a8",
+  [
+   "a:f:p1/0",
+   "a:f:p0/1"
+  ]
+ ],
+ "Assault Intercessor": [
+  "f231e8a45663bd4f60a8b1bbf68eb363e21332929da5e0cc933c9b75d5633c22",
+  [
+   "enemydead:s:loseB2"
+  ]
+ ],
+ "Aven Fisher": [
+  "f819f7965524ac4187aa0daf52e7f55b36a952da6433a8f4fa8587e8bbfc768d",
+  [
+   "d:s:draw1"
+  ]
+ ],
+ "Baleful Force": [
+  "0a6ac134b43369e88e8fd0b35bd97accba745ad0089913b846cd0da8f016d98b",
+  [
+   "upkeep:s:draw1,lose1",
+   "oppup:s:draw1,lose1"
+  ]
+ ],
+ "Bant Battlemage": [
+  "88ea79eff6474cf47485767cedee6a2fbdd7f75fadd3af4d5c47c515e4045320",
+  [
+   "a:f:Trample",
+   "a:f:Flying"
+  ]
+ ],
+ "Basilica Bell-Haunt": [
+  "72ff935681706c52e13ec84c1b63116bac6ce54d2c5e1577fb52f03593695eb0",
+  [
+   "e:s:dropB1,life3"
+  ]
+ ],
+ "Bazaar Trademage": [
+  "b027cd2325bbb5207c27604fb720903a07f894405d3d7d0b9827f50fa8ce1340",
+  [
+   "e:s:draw2,drop3"
+  ]
+ ],
+ "Black Cat": [
+  "2a9ff17064ba86f956e23815b10394e41637c96df50b9a7cf648884aa7e6410c",
+  [
+   "d:s:dropB1"
+  ]
+ ],
+ "Blight Mamba": [
+  "47894a37fb94fd3214ddc64ff154f61bcb72bffea8dc0f297204c65e406a15c4",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Blightcaster": [
+  "bfe8011e5e83bef6a620746527813b99b0bb2a873bd55a2e2f6247d1795592f4",
+  [
+   "enchant:x:p-2/-2"
+  ]
+ ],
+ "Blistergrub": [
+  "6e443e46e1088031031e57e8f8210ac760ede74a85d626c7f70363ed4f028eff",
+  [
+   "d:s:loseB2"
+  ]
+ ],
+ "Blood Artist": [
+  "8c1fa3a603bc4e867f907ef9ca6dfbbf66c7c83935c99bd8648281860f4c1858",
+  [
+   "d:b:loseB1,life1",
+   "dead:b:loseB1,life1"
+  ]
+ ],
+ "Bloodgift Demon": [
+  "111cca7321c81741389710ff09e5dd9d6b856efbe0c600de86346d7e64418d65",
+  [
+   "upkeep:b:drawB1,loseB1"
+  ]
+ ],
+ "Bloodrite Invoker": [
+  "2548cb0df177417f2140330a31bdbcaa7a00784cf0e8c6673f7a9dc59e88e134",
+  [
+   "a:b:loseB3,life3"
+  ]
+ ],
+ "Boltwing Marauder": [
+  "c0518b976a9674b0fa3faaa1bddc967e3bd36db2ca3f8a3db9be4ee20a3a60a5",
+  [
+   "ally:f:p2/0"
+  ]
+ ],
+ "Boros Guildmage": [
+  "cc7fbe62e578cf8e563ced3805d2689a455ae197027d5e6f00846c130fd3aa28",
+  [
+   "a:f:Haste",
+   "a:f:FirstStrike"
+  ]
+ ],
+ "Brothers of Fire": [
+  "d3af832aac2b56377e89fb585ffda01989c77a5ba1b82add8f305f8379cb13da",
+  [
+   "a:b:loseB1,lose1"
+  ]
+ ],
+ "Campaign of Vengeance": [
+  "022f87c2a64ead8cfb91e65626bc5ccb9ac76a194b446ff2d51dca1dcc120951",
+  [
+   "attack:s:loseB1,life1"
+  ]
+ ],
+ "Captivating Unicorn": [
+  "4b2b5b08e1a8a20a7be431c9077fbdfc8288d51cb63a771b917ef2d05552b994",
+  [
+   "ench:x:tap"
+  ]
+ ],
+ "Caustic Crawler": [
+  "1d87edf35d05bda06269155af6aae55db8a876726cbde3bae24920305700735f",
+  [
+   "l:x:p-1/-1"
+  ]
+ ],
+ "Centaur Safeguard": [
+  "b400d08ca2e80d6ff1ed6ff85e923fb85a364884f8eafee502ad66102db9e5b4",
+  [
+   "d:s:life3"
+  ]
+ ],
+ "Cephalid Broker": [
+  "24dee1ca42c59d57941b42dd2b313a16675571f9504098f606b7f76491c415a1",
+  [
+   "a:b:drawB2,dropB2"
+  ]
+ ],
+ "Cephalid Looter": [
+  "8608b7d053fce539d33ffbed0414805fde8a6fd487f385fa9ca0af23458525ee",
+  [
+   "a:b:drawB1,dropB1"
+  ]
+ ],
+ "Cinderbones": [
+  "2bf86e0df6b3b3cb1415f0c5288fa5472d60c1525b88fc91c70ceb729d964a03",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Circuit Mender": [
+  "551cd51312f7970e20addde0b4be5908f97f55f664a138b341ca551775106af9",
+  [
+   "e:s:life2",
+   "d:s:draw1"
+  ]
+ ],
+ "Clever Lumimancer": [
+  "1e3ce22db9737d2d5551bda5ab9bc237acb66f194466bb1365e0f9c148c06f14",
+  [
+   "instant:s:p2/2"
+  ]
+ ],
+ "Cosi's Ravager": [
+  "14b14a058904c898bfca33b2f5903782d7760235152a54e4db797ee227d371c6",
+  [
+   "l:b:loseB1"
+  ]
+ ],
+ "Crow of Dark Tidings": [
+  "428a079d9aeae5926c34f66b58da11c7997bc66ca6621540673e7ccfecb307d6",
+  [
+   "e:s:mill2",
+   "d:s:mill2"
+  ]
+ ],
+ "Crowd Favorites": [
+  "c481203f17ce32dcc6edf139808c05b0df2ec82416a732f91ab4eead4c432ced",
+  [
+   "a:x:tap",
+   "a:s:p0/5"
+  ]
+ ],
+ "Cult Guildmage": [
+  "cdf40a72723436a66579eab43bb6433e428284dd7ceb09462ce76ddd84322437",
+  [
+   "a:b:dropB1",
+   "a:b:loseB1"
+  ]
+ ],
+ "Dark Hatchling": [
+  "b5e21a43b00b2f8aa65f4fb32dcc3a552ec696cc5de2ddbeee2753b4ffa8e9a9",
+  [
+   "e:x:destroy"
+  ]
+ ],
+ "Darkling Stalker": [
+  "1bce919d2be68156478df386a9e9d9c237bf76d75a707063be791fcf46686665",
+  [
+   "a:s:regen",
+   "a:s:p1/1"
+  ]
+ ],
+ "Data, New Life": [
+  "59d2eea95f350753d2ef7fcc3ffb13230511d11ef1a667f3dcd2f204f89b8dea",
+  [
+   "drawn:s:add1"
+  ]
+ ],
+ "Death Cultist": [
+  "9eed076b82e66be60860191526e4f639035bc332fd430ca161552992a1565071",
+  [
+   "a:b:loseB1,life1"
+  ]
+ ],
+ "Death-Hood Cobra": [
+  "6fe9acfe8867354036499b6d798adbc756ddf95ec068c2892e70d50a5a2e6c6a",
+  [
+   "a:s:Reach",
+   "a:s:Deathtouch"
+  ]
+ ],
+ "Deathgreeter": [
+  "951aede32172824369e05f3176dd73bad9bbff19c00c16722d28da80172bdf8d",
+  [
+   "dead:s:life1"
+  ]
+ ],
+ "Dega Disciple": [
+  "3951615128567a608d2805b9564d5c4a2555b768532db25df94caa834456cd7d",
+  [
+   "a:x:p-2/0",
+   "a:f:p2/0"
+  ]
+ ],
+ "Delusions of Mediocrity": [
+  "5fc45540dc932426ecb4186f0025f0f4f8c83398d058f20796c4aa9750784397",
+  [
+   "e:s:life10",
+   "d:s:lose10"
+  ]
+ ],
+ "Dogged Pursuit": [
+  "d5b7a6a1fec81f1a22b0d5c98d22155811f1975e39e4a7d47dc302fe05dfcc60",
+  [
+   "end:s:loseB1,life1"
+  ]
+ ],
+ "Donatello, Way with Machines": [
+  "319267480e81638af5410989ecf860d77fc1698d3fdd79ba3a88d9f9140c4b60",
+  [
+   "art:s:add1"
+  ]
+ ],
+ "Drudge Sentinel": [
+  "4cf769c92ef3cd703d3f25885dd3911fe38fd7768152ff655a4ef1342a2f4acb",
+  [
+   "a:s:tap,Indestructible"
+  ]
+ ],
+ "Eager First-Year": [
+  "24bd94b2df1cadc94944c7bf4d916b47cdb95add90339db48967339c02e04ffe",
+  [
+   "instant:s:p1/0"
+  ]
+ ],
+ "East Wind Avatar": [
+  "8d6d029a03e212dc640623a3c88e542c43338b930f12039f5810280a561479ca",
+  [
+   "ally:s:p1/0"
+  ]
+ ],
+ "Elas il-Kor, Sadistic Pilgrim": [
+  "1610ac08a00552dcd078b8b3b81a1c8a9143a9e3de4252a6c769b6b1154b0dc4",
+  [
+   "ally:s:life1",
+   "dead:s:loseB1"
+  ]
+ ],
+ "Elvish Doomsayer": [
+  "9b22ce787ed57da09ec92a9b11709d8b6c52592b3ba3e550c6107034a16235ae",
+  [
+   "d:s:dropB1"
+  ]
+ ],
+ "Eron the Relentless": [
+  "b77afd1552d766a7143732ab67dd0efdaecdc2d01f7255174a0c838d75b83a0d",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Exiled Boggart": [
+  "f7ea71398706cbb3650104dc23bff798716a523a612a93796377a10fd3f4582a",
+  [
+   "d:s:drop1"
+  ]
+ ],
+ "Falkenrath Noble": [
+  "8fc15b043e4002d593010bea5a323ef1daa02f5fa27a70f6815d8857e6a5af2f",
+  [
+   "d:b:loseB1,life1",
+   "dead:b:loseB1,life1"
+  ]
+ ],
+ "Fallaji Vanguard": [
+  "ada601cbf4791571fd09f2c208ddbd54554e5b84567e19ceb5b821978e4c2626",
+  [
+   "e:f:p2/0",
+   "ally:f:p2/0"
+  ]
+ ],
+ "Fateful Discovery": [
+  "d157f9498cb9854121d63bf7d4d1f68fd7698d399afa1d94afb4c3320d09a497",
+  [
+   "art:s:draw1"
+  ]
+ ],
+ "Fearless Fledgling": [
+  "bc31987b61bd70afdb76ab6b2264c296d40ff4689c4e5650a78f81917b58b7c3",
+  [
+   "l:s:add1,Flying"
+  ]
+ ],
+ "Filigree Familiar": [
+  "fd120383a425024b8d041d0ee37315a98235755a6007714d4dd46b8b151531ec",
+  [
+   "e:s:life2",
+   "d:s:draw1"
+  ]
+ ],
+ "Fleshmad Steed": [
+  "c6c125d2e8c7e6d717dbce3813f9b7904f4975daf124bd048c424c0650ab2dea",
+  [
+   "dead:s:tap"
+  ]
+ ],
+ "Flickering Spirit": [
+  "c41b6725cf57c4e6295c89acda421fa6bffe34972a5511848b736883a6b408ea",
+  [
+   "a:s:blink"
+  ]
+ ],
+ "Forge Devil": [
+  "017af15a6db514da341c712b5ce71e54ea733f8eb30d0c182add2efe78eba6b9",
+  [
+   "e:x:dmg1,lose1"
+  ]
+ ],
+ "Galvanic Key": [
+  "da178c005f6e76f097bcb6e463b6791464200c4fbe46db57a5c5667b16fd4d8b",
+  [
+   "a:r:untap"
+  ]
+ ],
+ "Gimli, Counter of Kills": [
+  "fc86be2857849544a8b6bbb13c03d1e11cad181908e86e61c8e42d91bb3022cb",
+  [
+   "enemydead:s:loseB1"
+  ]
+ ],
+ "Glorifier of Dusk": [
+  "e2a7d856ae0664a18a10a304ed5189f65e9aa65f7ca6eec4fc0985f664533114",
+  [
+   "a:s:Flying",
+   "a:s:Vigilance"
+  ]
+ ],
+ "Goblin Medics": [
+  "8f256db11cbb90b16b8a56bd44e7cbdb14bbc8a5b15e128a9d9307052bd6ca10",
+  [
+   "attack:b:loseB1"
+  ]
+ ],
+ "Granite Shard": [
+  "2983def10da9f4344c661df89abdb959049446bb9b29cdb403b31969f2acc502",
+  [
+   "a:b:loseB1",
+   "a:b:loseB1"
+  ]
+ ],
+ "Grazing Gladehart": [
+  "aa78fa261650f17dd6811a1af94632f0a6322aedb9e0fe5313915ecde6289358",
+  [
+   "l:s:life2"
+  ]
+ ],
+ "Hatching Plans": [
+  "7c91834e0c6f2f325682dbca2d25d4f238731cfa13a29d89111bdfb25af52bbc",
+  [
+   "d:s:draw3"
+  ]
+ ],
+ "Hedron Crab": [
+  "aa09b23fd30c5a4752bef214ce024cdb7e12fe1728be9271c2f320c4a0f7b34c",
+  [
+   "l:b:millB3"
+  ]
+ ],
+ "Hellkite Overlord": [
+  "57fb7199bb281df27c265dac3ee79d2751008008980dd25cc57e8106e7050040",
+  [
+   "a:s:p1/0",
+   "a:s:regen"
+  ]
+ ],
+ "Hissing Iguanar": [
+  "63c74f3f7910d3c2219f13cbb3c6c1909705bb6a7be0d544c8bd1cf9ae27621d",
+  [
+   "dead:b:loseB1"
+  ]
+ ],
+ "Ichor Wellspring": [
+  "237b6931550413de67607c4d7aacf4a3db7b5802b571b35485b3582b9f1b048e",
+  [
+   "e:s:draw1",
+   "d:s:draw1"
+  ]
+ ],
+ "Inspiring Commander": [
+  "e6bafccc2182984bc5dfc612d32d973db043f238bfc84648fd25644d709df234",
+  [
+   "ally:s:life1,draw1"
+  ]
+ ],
+ "Jungle Troll": [
+  "f82a8878fd22849743dcd7db1d0bfcb49bcc6f0d5a354383aa6092b0a4cc1cd0",
+  [
+   "a:s:regen",
+   "a:s:regen"
+  ]
+ ],
+ "Kapsho Kitefins": [
+  "2d9b168226dbaf053499fed737decfa0150770411812ad329a09739f3732f909",
+  [
+   "e:x:tap",
+   "ally:x:tap"
+  ]
+ ],
+ "Karok Wrangler": [
+  "a22784eec89ecb086dbf4a0c3b9b612d3b5a59296d1336d6f17e2de3d0c9e1fe",
+  [
+   "instant:f:add1"
+  ]
+ ],
+ "Kavu Glider": [
+  "3bbe9a5a115e354f70ac2df534a7a1df5ae297958819ffaec0162445c11b36ec",
+  [
+   "a:s:p0/1",
+   "a:s:Flying"
+  ]
+ ],
+ "Knight of Stromgald": [
+  "1f9a008fa735f478479e68cc3c8579b3a3d8a49c8f7aaadba4a87ba5d1155eb5",
+  [
+   "a:s:FirstStrike",
+   "a:s:p1/0"
+  ]
+ ],
+ "Lifegift": [
+  "30636428d2de9b026e74b9665c32c964fc8e325cf5530bf61f63713fffeb3eb4",
+  [
+   "l:s:life1"
+  ]
+ ],
+ "Lore Broker": [
+  "b39167c78fd96be653b3a78ec87ac2d5af6f88331f2b6a935d58462b07eb8187",
+  [
+   "a:s:draw1,drop1,drawB1,dropB1"
+  ]
+ ],
+ "Lorehold Pledgemage": [
+  "6ace89e6a8215b8899da7907d15dcf6502e7508979af869358d5182c616ef02f",
+  [
+   "instant:s:p1/0"
+  ]
+ ],
+ "Lumengrid Sentinel": [
+  "3405a9370893e5d5a5c7095014fa0210c4c594d58d540affd2d48f9b8933f424",
+  [
+   "art:x:tap"
+  ]
+ ],
+ "Lyla, Holographic Assistant": [
+  "fc8d61cb689765c2bec5fe0a86bc878f2fbc39e92ff58926a9a8e270c915b506",
+  [
+   "drawn:f:add1"
+  ]
+ ],
+ "Magmatic Force": [
+  "3849cf00f27c4f7fc8d241addef59b3ae2c67b026b799b972c0f32d59f46a5dd",
+  [
+   "upkeep:b:loseB3",
+   "oppup:b:loseB3"
+  ]
+ ],
+ "Magus of the Bazaar": [
+  "fe52b0ad29e0c00bd9a31230123401dcc21aff03369661868337b494ad4c1240",
+  [
+   "a:s:draw2,drop3"
+  ]
+ ],
+ "Makindi Ox": [
+  "5ab61dabec9836d3bbed20d4a5d03112f16599371a48f4479072bcd7ef1e1814",
+  [
+   "l:x:tap"
+  ]
+ ],
+ "Mantis Engine": [
+  "c2d1cb64de30d7a9dfbd958ae3806d61df0c96ee18f7187acad83dca27eaf73f",
+  [
+   "a:s:Flying",
+   "a:s:FirstStrike"
+  ]
+ ],
+ "Mechan Navigator": [
+  "7ecf86d390ef3b6ca47c82cf219bea27e1b933bfe57f63cac7fd4f1832f19178",
+  [
+   "attack:s:draw1,drop1"
+  ]
+ ],
+ "Mephitic Draught": [
+  "48b73fe34ece6737fb77903722491bd0221cfe4527745792db82b0486b4a6b57",
+  [
+   "e:s:draw1,lose1",
+   "d:s:draw1,lose1"
+  ]
+ ],
+ "Mindful Biomancer": [
+  "07134e876001f034d0efe5c080afa19f5d0ed3920d67b37c9219c73cef4b6b1d",
+  [
+   "e:s:life1",
+   "a:s:p2/2"
+  ]
+ ],
+ "Mire Boa": [
+  "5ff27b8c24cf376594028c6996c977ba2e46bd09e9d293a08b650bc2d565ada2",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Mm'menon, Uthros Exile": [
+  "9333d28b7608622f71793f305ec25af57a7a8e9c3a382dbdb4652e1ae798152a",
+  [
+   "art:f:add1"
+  ]
+ ],
+ "Naya Battlemage": [
+  "e96c3bb79b4eb4c57183033c047bfc2625c58a3c8c50bdcd6b403d6d9740d5cc",
+  [
+   "a:f:p2/0",
+   "a:x:tap"
+  ]
+ ],
+ "Nekrataal": [
+  "68b3abe755d6ed88a988826f9e25dfb3af1a3506a91809cbd920f80e413db258",
+  [
+   "e:x:destroy"
+  ]
+ ],
+ "Nexus Wardens": [
+  "902a8d6fed2fe27c93a04d1d51282dbca8be1176941e6235e9bbc6d50671f313",
+  [
+   "ench:s:life2"
+  ]
+ ],
+ "Nightscape Master": [
+  "3f48a076396d9dc97362734c2537aa050d09a55455b3e71c44ae2f07936b9ad3",
+  [
+   "a:x:bounce",
+   "a:x:dmg2"
+  ]
+ ],
+ "Noggle Ransacker": [
+  "a641ab719e463491cb20e57ccd97bb19f3c7a09d3d934134dca93ec125f49ae9",
+  [
+   "e:s:draw2,drop1,drawB2,dropB1"
+  ]
+ ],
+ "Noxious Toad": [
+  "789aa7528cf2487983036b5dd65955876e2028767bb8b74fe02555ba3fb3c297",
+  [
+   "d:s:dropB1"
+  ]
+ ],
+ "Oath of the Ancient Wood": [
+  "7cec27b8c8d13b361887d003fc7c1f2a80905bf33b539b225117ff940ae4ee50",
+  [
+   "ench:f:add1"
+  ]
+ ],
+ "Obelisk of Alara": [
+  "1a6b5339952f73f297dbc821472f614d7130577dade0dd284c9546519b22a758",
+  [
+   "a:s:life5",
+   "a:s:draw1,drop1",
+   "a:x:p-2/-2",
+   "a:b:loseB3",
+   "a:f:p4/4"
+  ]
+ ],
+ "Oculus": [
+  "9d19104de52c858a21efbbacfb8707c6b24ef45a76b86461634a0a394b624f9d",
+  [
+   "d:s:draw1"
+  ]
+ ],
+ "Operations Officer": [
+  "f61f5699a2af230090c84075856ca0110bb162c0551c3064cdce7e9af78b06f4",
+  [
+   "e:s:draw1",
+   "attack:s:add1"
+  ]
+ ],
+ "Order of Leitbur": [
+  "dce1ec8e3103670caabfdc8b56c2328237ed22612e3a69dfad26ee0ac5eb5879",
+  [
+   "a:s:FirstStrike",
+   "a:s:p1/0"
+  ]
+ ],
+ "Order of the White Shield": [
+  "28363f73fb221c0174f71f6d1bf49a147b8771ab2199f759bbba92f9a6e58ace",
+  [
+   "a:s:FirstStrike",
+   "a:s:p1/0"
+  ]
+ ],
+ "Orzhov Guildmage": [
+  "0daa0c29cbcff0f9979c2638e983ea3bf34f73b5be2360489e52fd05ae0e3d0b",
+  [
+   "a:b:lifeB1",
+   "a:s:lose1,loseB1"
+  ]
+ ],
+ "Pelakka Wurm": [
+  "eca5b51ddecaac087c5a3b85594a1d094777acd000fa3a0b699d18815acaf989",
+  [
+   "e:s:life7",
+   "d:s:draw1"
+  ]
+ ],
+ "Pilfered Plans": [
+  "8c9c670d4f490020376c097664bc5e4b9a0fc0b1f28819e09ae8850ee858b0f5",
+  [
+   "sp:b:millB2,draw2"
+  ]
+ ],
+ "Poisonbelly Ogre": [
+  "aa4b311455dce004fdcbd145868b09deca77eed4e8d4fed8d27ce34525fd0dd1",
+  [
+   "ally:s:lose1",
+   "enemy:s:loseB1"
+  ]
+ ],
+ "Psychic Corrosion": [
+  "597e68355eb9cecb81b1f64bee8efbe3c5cadb7b1809d787a97f764f9b19deff",
+  [
+   "drawn:s:millB2"
+  ]
+ ],
+ "Quandrix Pledgemage": [
+  "3f1c03b1748db152c664f85064793928a12b0934bee2725f0e7d99114cdcf37a",
+  [
+   "instant:s:add1"
+  ]
+ ],
+ "Queza, Augur of Agonies": [
+  "122d171a80505e984f1d39211b01a2a439deb0662bef615123854edd647cdcd0",
+  [
+   "drawn:b:loseB1,life1"
+  ]
+ ],
+ "Rakshasa Deathdealer": [
+  "6149e4b4374288956eb8c78a7224d96a5f8a93c55c6b46d9fa4c5aafeb78c26f",
+  [
+   "a:s:p2/2",
+   "a:s:regen"
+  ]
+ ],
+ "Reckless Scholar": [
+  "8bd46098395112bd5a22700073f14763e399ed306414773b23a04445655cd0e1",
+  [
+   "a:b:drawB1,dropB1"
+  ]
+ ],
+ "Reputable Merchant": [
+  "4941107c5a79b002ea339f885ba7c45b08b08ad5b758d14fb62e081564c38198",
+  [
+   "e:f:add1",
+   "d:f:add1"
+  ]
+ ],
+ "Riddlesmith": [
+  "aefe083066a200a497e1da31a6935d9934073e75c6b2bd6a7f3996b5e57d8f83",
+  [
+   "artspell:s:draw1,drop1"
+  ]
+ ],
+ "Rimefur Reindeer": [
+  "c1e6ec48a3707690d2b49fd17f2926c0ca9118931bcb4e05981865893840b929",
+  [
+   "ench:x:tap"
+  ]
+ ],
+ "Ring of Renewal": [
+  "a63e5b486ca5fb3dc2392f51fb9fb52634da180c75ceac0b46805558dd806314",
+  [
+   "a:s:drop1,draw2"
+  ]
+ ],
+ "River Boa": [
+  "46f25bf6133605a08234f4c4b0e2742aa55987dd6e4606d5a1eff3f2de2643af",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "River Hoopoe": [
+  "ad0cd56e5f06136024234e7075eb96980d33158d6a52c52efdcca44923e29e51",
+  [
+   "a:s:life2,draw1"
+  ]
+ ],
+ "Rockslide Elemental": [
+  "3eb30042799238fafab226f54b7f48acce1b4d5a1871f256d12096bf0dc5c11e",
+  [
+   "dead:s:add1"
+  ]
+ ],
+ "Rook Turret": [
+  "7ed1ac73100d42313edde9b1ea1ffe11649c421231a289057fb302f7da56bec8",
+  [
+   "art:s:draw1,drop1"
+  ]
+ ],
+ "Ruin Crab": [
+  "e56e033b5e215dc518806e5fb474fe87b314cb5684a88d435a929a80c3ba0e4c",
+  [
+   "l:s:millB3"
+  ]
+ ],
+ "Sage of Mysteries": [
+  "b50f3981b29603de4d9c34cdaf8f3049c48098a6d732f57d2678a6d63105ba25",
+  [
+   "ench:b:millB2"
+  ]
+ ],
+ "Sarcomite Myr": [
+  "07785e1d4b3dcccd594d1868605335fdc677a27b7d4c361a885092030a9acc4c",
+  [
+   "a:s:Flying",
+   "a:s:draw1"
+  ]
+ ],
+ "Saru, Unthreatened": [
+  "c5bde7e5c21371241aeea46893a67ba08f630ad7a14e814607993a0a35482a9d",
+  [
+   "e:f:Hexproof"
+  ]
+ ],
+ "Savage Knuckleblade": [
+  "d422ac9405c6c0f725f4beb170f0b059187166540b1e796f9916fa7e66ea7129",
+  [
+   "a:s:p2/2",
+   "a:s:bounce",
+   "a:s:Haste"
+  ]
+ ],
+ "Scavenger Drake": [
+  "6c98c62ebc01d0350af74c569d93373f968c5189e57bb3700cdf25d0f67c47f5",
+  [
+   "dead:s:add1"
+  ]
+ ],
+ "Screeching Buzzard": [
+  "3af37fa3f82b9c77dfd5d51640806ab7ff7e20031c97fc1fe2104761c95050af",
+  [
+   "d:s:dropB1"
+  ]
+ ],
+ "Seedcradle Witch": [
+  "85989c1686a2b870fff5f5633c99689e01d684cf8f2d852e998a3eb84178bcf8",
+  [
+   "a:f:p3/3,untap"
+  ]
+ ],
+ "Selhoff Occultist": [
+  "6d31be52b13944925f00c2c760912d90a9cb77782f12dc243e371ca84d3b7b29",
+  [
+   "d:b:millB1",
+   "dead:b:millB1"
+  ]
+ ],
+ "Senate Guildmage": [
+  "c031b408dc2667b05094b4f9a0139f54edeae2b1fd0f28945311438255e5937b",
+  [
+   "a:s:life2",
+   "a:s:draw1,drop1"
+  ]
+ ],
+ "Serum Raker": [
+  "12bfc178210443f1e6cb1fbb9f12ccd277defc9a6e942c247b5d488592157744",
+  [
+   "d:s:drop1,dropB1"
+  ]
+ ],
+ "Shaper Guildmage": [
+  "4265d900f64a73d10404d944207b9d25af60ae2f664dfb18eff5e21358a509d2",
+  [
+   "a:f:FirstStrike",
+   "a:f:p1/0"
+  ]
+ ],
+ "Shoal Kraken": [
+  "e4330f29da0ebf4aec4a9865b698e864b60a120d2aaf3d9285906849d25b34fa",
+  [
+   "ench:s:draw1,drop1"
+  ]
+ ],
+ "Shocking Sharpshooter": [
+  "66eeaa41d66f693262fe0924c9230d24ba779dd55eccf44586634034a897565e",
+  [
+   "ally:b:loseB1"
+  ]
+ ],
+ "Silvergill Peddler": [
+  "50a698f58680361dda58c5f2cf60a12edf086bc0fb14e77cf093c66634eef11a",
+  [
+   "attack:s:draw1,drop1"
+  ]
+ ],
+ "Silverquill Apprentice": [
+  "ebd3793f61c2fdd1b90925ebe8e6c54f99ce272e222f2ce279375a1125c22a33",
+  [
+   "instant:f:p1/0"
+  ]
+ ],
+ "Silvos, Rogue Elemental": [
+  "9779a41142bb74b4284eea0848f02efeb2bba99d36696767d9498320aceb5468",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Skeletal Changeling": [
+  "23c05615bf88f5b085d098e7fe15eec6511edded63af6ee7eebb9f130d610fd1",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Skithiryx, the Blight Dragon": [
+  "3940baf25f834a706dc2da2cc6f80d29c1304f25b18d276957eea68ca1b11548",
+  [
+   "a:s:Haste",
+   "a:s:regen"
+  ]
+ ],
+ "Skyship Stalker": [
+  "667b0d8e138a7c6638ff6e870144fe7fbf529124fa90853a311d104343b739ac",
+  [
+   "a:s:p1/0",
+   "a:s:FirstStrike",
+   "a:s:Haste"
+  ]
+ ],
+ "Skyswimmer Koi": [
+  "f3450677e0ff8f6943ae50dfcdb82e3b56e1f1da6efb62452db53737659f5792",
+  [
+   "art:s:draw1,drop1"
+  ]
+ ],
+ "Soul's Attendant": [
+  "3dfc5be92ce8233865f6511231489a798df8b1ae587a0a9f4be780eab46bedc5",
+  [
+   "ally:s:life1",
+   "enemy:s:life1"
+  ]
+ ],
+ "Specter of the Fens": [
+  "b7609939a525afbe0cf014a68aab1ee02bf7aa6d448d054309b06b28156218ad",
+  [
+   "a:b:loseB2,life2"
+  ]
+ ],
+ "Spectral Lynx": [
+  "ca311b5a2a8c354e1d4553c3645a4a255b88d801061f24304936f407f2482a3f",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Spellgorger Barbarian": [
+  "83b8bf9a1b94b8b7c8b87ff9c110a5f391e4cccd383ffc1d9dfb141903ae53fd",
+  [
+   "e:s:drop1",
+   "d:s:draw1"
+  ]
+ ],
+ "Sphinx of Magosi": [
+  "7c50e88e59e85032348f2d832242307cda9c94bb0da961a2f1623c551a1b15be",
+  [
+   "a:s:draw1,add1"
+  ]
+ ],
+ "Spiteflame Witch": [
+  "02d53e7e0745665799cd788cc5301e788d0f340824023bf03e5337c37410994c",
+  [
+   "a:s:lose1,loseB1"
+  ]
+ ],
+ "Staff of Domination": [
+  "4a75c9ac4360e813c7ea41f43199055de9fe3904c15793674a6676b63df91513",
+  [
+   "a:s:untap",
+   "a:s:life1",
+   "a:f:untap",
+   "a:x:tap",
+   "a:s:draw1"
+  ]
+ ],
+ "Stalking Assassin": [
+  "137165000fe7cacc5f5a235704a34eb8c51aa5b9318d957cbd562eaacf0dea9b",
+  [
+   "a:x:tap",
+   "a:x:destroy"
+  ]
+ ],
+ "Stitcher's Supplier": [
+  "670c74a30483162b026d52bc96ca8838cedb59e52e0e8bea1e4e11f71f54c93f",
+  [
+   "e:s:mill3",
+   "d:s:mill3"
+  ]
+ ],
+ "Stone Kavu": [
+  "a708c675e648c76d91366011cd5d03dcf619315553bbd3e8815769809c060b28",
+  [
+   "a:s:p1/0",
+   "a:s:p0/1"
+  ]
+ ],
+ "Storm God's Oracle": [
+  "d505a5c68e4d2f0b2ae9e8f1cd51de6dd45875c37cc4ef6819955226ca9d3953",
+  [
+   "a:s:p1/-1",
+   "d:b:loseB3"
+  ]
+ ],
+ "Stormscape Apprentice": [
+  "35ffa6acf786966f2ea1ae25f0238863890d3de57b10057d72690c5d95a37e4e",
+  [
+   "a:x:tap",
+   "a:b:loseB1"
+  ]
+ ],
+ "Stromgald Crusader": [
+  "06863ccc16997078ef80035dc779a45474273f9db287f330245603feda2d8862",
+  [
+   "a:s:Flying",
+   "a:s:p1/0"
+  ]
+ ],
+ "Stun Sniper": [
+  "8db713eec7199ff8a407093ea0ec68a11be0367b804fc88957eb0b85c987ec52",
+  [
+   "a:x:dmg1,tap"
+  ]
+ ],
+ "Sunscorch Regent": [
+  "41495011233182967a043400ab325ca62c56a01bed96c9ab164e5754294fdada",
+  [
+   "opponent:s:add1,life1"
+  ]
+ ],
+ "Surveilling Sprite": [
+  "ece9c51bc8cad5fbe9cdf1d74a63bdb268d52ef13b2f088af1fef17003404522",
+  [
+   "d:s:draw1"
+  ]
+ ],
+ "Syndicate Liquidators": [
+  "3a34984a2eabd521ced92647f21615ae121eafc670a988d99e0c5d20b90bdac3",
+  [
+   "l:f:add2"
+  ]
+ ],
+ "Thassa's Devourer": [
+  "a283d51df879af7f5eeb111a02142d7b428dd53242896393634f5e7e8c1c7881",
+  [
+   "ench:b:millB2"
+  ]
+ ],
+ "Thornling": [
+  "435d36f124eb2bd9d0c6b4ebdd7fa8f03d8ec2aab1dc79987e0440dca3e76184",
+  [
+   "a:s:Haste",
+   "a:s:Trample",
+   "a:s:Indestructible",
+   "a:s:p1/-1",
+   "a:s:p-1/1"
+  ]
+ ],
+ "Thornscape Apprentice": [
+  "8f6e753d906d3cadaecdc564c61ad0a53ede8dea7121ddc67260b0f3da5ea226",
+  [
+   "a:f:FirstStrike",
+   "a:x:tap"
+  ]
+ ],
+ "Thoughtrender Lamia": [
+  "4d06a2ca1e0ad6248d95f54e3302e4ddced814d0f80479811794d7683ecdbb5c",
+  [
+   "ench:s:dropB1"
+  ]
+ ],
+ "Thunderscape Apprentice": [
+  "42dc6acc5568c1ddd2efc50b72aed1a4ede0a41200fe06d27af896c5ff861d2a",
+  [
+   "a:b:loseB1",
+   "a:f:p1/1"
+  ]
+ ],
+ "Tibalt's Rager": [
+  "6722ed0c1bb2a717a1398ff7803062a8eb61eb7200259da60e39f08adf7fb819",
+  [
+   "d:b:loseB1",
+   "a:s:p2/0"
+  ]
+ ],
+ "Toxic Nim": [
+  "67e6bf011e22e6c625f4be845d91c480f99de07fd40443f72cf67826a182be7e",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Traveling Minister": [
+  "1ce560580c7f974d2da41b6fed7332e3e6594953d3e46f996d663bf9281bd962",
+  [
+   "a:f:p1/0,life1"
+  ]
+ ],
+ "Troll Ascetic": [
+  "390d90b6d7652ff594762a7e7e5a83bac077126a5275f2be5eb1203e26aea5e4",
+  [
+   "a:s:regen"
+  ]
+ ],
+ "Tyrant of Kher Ridges": [
+  "e9fc45d1afd43c36a31d321576305d463d5ec5e24af4e15f2f35a9dfa4965260",
+  [
+   "e:b:loseB4",
+   "a:s:p1/0"
+  ]
+ ],
+ "Unbender Tine": [
+  "d3d4480e08df1d4c2fc0db6440964657d5e1b445ffee1f6478d5c0dbe11df95e",
+  [
+   "a:f:untap"
+  ]
+ ],
+ "Vampire Neonate": [
+  "44f4dd8a40c2c32141cd39e389564e8a4d9721b5b81c7536326750037764d965",
+  [
+   "a:s:loseB1,life1"
+  ]
+ ],
+ "Vampire Opportunist": [
+  "1016df5c1214f3baac5b70128be44c7d1f6ea0899f61ada2f901c3f01cecc438",
+  [
+   "a:s:loseB2,life2"
+  ]
+ ],
+ "Vault Plunderer": [
+  "6c28a09d148224cdf6d8c29e64c761fe4fc2f40b728bea7801db685e7feddc7f",
+  [
+   "e:b:drawB1,loseB1"
+  ]
+ ],
+ "Vengeful Bloodwitch": [
+  "1b79cf137d537a76a86e3b4ebb50bfd840f3e076c74b5171744fbe0857b57549",
+  [
+   "d:b:loseB1,life1",
+   "dead:b:loseB1,life1"
+  ]
+ ],
+ "Viashivan Dragon": [
+  "938bfb24b373cc7110dcce2ecfb3f3acd49c1b20696a8e4f12009f6d2ce28480",
+  [
+   "a:s:p1/0",
+   "a:s:p0/1"
+  ]
+ ],
+ "Wanderwine Distracter": [
+  "97d76f3028521877834a7c362eb3c862f24e5a086031a73727d0d4524cb7ca58",
+  [
+   "attack:x:p-3/0"
+  ]
+ ],
+ "War Machine, James Rhodes": [
+  "ef9078f8970db049cc4dea1820ec18f1db6b0402eb22b5d04a81c8bd3fe4fbd8",
+  [
+   "attack:x:tap"
+  ]
+ ],
+ "White Shield Crusader": [
+  "066d2f6dcff9919abbe3fee879a2eca7f176ed1a0016384545ffbfabd72cc81b",
+  [
+   "a:s:Flying",
+   "a:s:p1/0"
+  ]
+ ],
+ "Witch Hunter": [
+  "147810cc9f1aea02882ce65afc85df1258e867ab3433f9f2851cb29e087f866a",
+  [
+   "a:b:loseB1",
+   "a:x:bounce"
+  ]
+ ],
+ "Witherbloom Apprentice": [
+  "a91be4cd6a4473295583f3e6d7ea66fa22677578abaf9a77454700e94a00bf24",
+  [
+   "instant:s:loseB1,life1"
+  ]
+ ],
+ "Witherbloom Pledgemage": [
+  "453a4ff1c73a2a57bc22d344b3e5669c8c5cb8746410c3892f1a0f779a7bb76b",
+  [
+   "instant:s:life1"
+  ]
+ ]
+}

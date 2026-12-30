@@ -1,0 +1,232 @@
+{
+  "1996 World Champion": [
+    "A:AB:Discard",
+    "effect:ConditionalSelf"
+  ],
+  "Aerial Toastmaster": [
+    "A:AB:AssembleContraption",
+    "cost:ChooseSacrifice"
+  ],
+  "Amulet of Quoz": [
+    "A:AB:Table"
+  ],
+  "Aswan Jaguar": [
+    "A:AB:Destroy"
+  ],
+  "B.O.B. (Bevy of Beebles)": [
+    "A:AB:Draw",
+    "A:AB:Effect"
+  ],
+  "Big Spender": [
+    "A:AB:Draft",
+    "effect:ArtifactToken"
+  ],
+  "Border Guardian": [
+    "effect:GrowthTrigger",
+    "effect:TemporarySelfTrigger"
+  ],
+  "Bronze Tablet": [
+    "A:AB:Table"
+  ],
+  "Buzzing Whack-a-Doodle": [
+    "A:AB:Draw",
+    "A:AB:GainLife",
+    "A:AB:LoseLife"
+  ],
+  "Caller of the Untamed": [
+    "A:AB:CopyPermanent"
+  ],
+  "Celestial Vault": [
+    "A:AB:ChangeZone",
+    "A:AB:Draft"
+  ],
+  "Champions of Archery": [
+    "effect:CreatureAnthem"
+  ],
+  "Charged Conjuration": [
+    "A:AB:MakeCard"
+  ],
+  "Chipper Chopper": [
+    "effect:GrowthTrigger"
+  ],
+  "Clock of DOOOOOOOOOOOOM!": [
+    "A:AB:AdvanceCrank"
+  ],
+  "Cogmentor": [
+    "A:AB:AssembleContraption"
+  ],
+  "Complaints Clerk": [
+    "effect:CreatureToken"
+  ],
+  "Cosmic Sovereign": [
+    "A:AB:Pump"
+  ],
+  "Drake Stone": [
+    "A:AB:ChangeZone",
+    "A:AB:Draw",
+    "A:AB:GainControl"
+  ],
+  "Dungeon Master": [
+    "A:AB:RollDice",
+    "A:AB:Token"
+  ],
+  "Earl of Squirrel": [
+    "effect:CreatureToken"
+  ],
+  "Ersta, Friend to All": [
+    "A:AB:Effect",
+    "A:AB:NameCard",
+    "A:AB:Token"
+  ],
+  "Everythingamajig": [
+    "A:AB:Animate",
+    "A:AB:Discard",
+    "A:AB:FlipCoin"
+  ],
+  "Experimental Pilot": [
+    "A:AB:Draft"
+  ],
+  "Faerie Dragon": [
+    "A:AB:GenericChoice"
+  ],
+  "Frontier Explorer": [
+    "A:AB:Effect"
+  ],
+  "Garruk, Wrath of the Wilds": [
+    "A:AB:ChooseCard",
+    "A:AB:Draft",
+    "A:AB:PumpAll"
+  ],
+  "Goblin Polka Band": [
+    "A:AB:Tap"
+  ],
+  "Imoen, Trickster Friend": [
+    "effect:CreatureToken"
+  ],
+  "Ishkanah, Broodmother": [
+    "A:AB:Draft",
+    "effect:CreatureAnthem"
+  ],
+  "Jeweled Bird": [
+    "A:AB:Table"
+  ],
+  "Joven and Chandler": [
+    "A:AB:GainControl",
+    "effect:GrowthTrigger"
+  ],
+  "Kharis & The Beholder": [
+    "effect:CreatureToken"
+  ],
+  "Killer Cosplay": [
+    "K:Equip"
+  ],
+  "Leisure Bicycle": [
+    "K:Crew",
+    "T:Mode:Attacks"
+  ],
+  "Mountain Mover": [
+    "K:Crew",
+    "T:Mode:Attacks"
+  ],
+  "Myra the Magnificent": [
+    "A:AB:Table"
+  ],
+  "Noble Banneret": [
+    "effect:ContinuousKeywords",
+    "effect:CreatureAnthem"
+  ],
+  "Oyaminartok, Polar Werebear": [
+    "A:AB:Draft",
+    "cost:ChooseSacrifice",
+    "effect:ArtifactToken",
+    "effect:ConditionalSelf"
+  ],
+  "Pandora's Box": [
+    "A:AB:CopyDeckCreatureOnHeads"
+  ],
+  "Personal Decoy": [
+    "A:AB:Draw",
+    "A:AB:GainLife"
+  ],
+  "Phila, Unsealed": [
+    "A:AB:ChangeZone"
+  ],
+  "Rainbow Dash": [
+    "A:AB:Branch",
+    "T:Mode:Attacks"
+  ],
+  "Shadowheart, Sharran Cleric": [
+    "effect:CreatureToken"
+  ],
+  "Shoe Tree": [
+    "effect:CreatureAnthem"
+  ],
+  "Sojourner's Enforcermite": [
+    "A:AB:ChangeZone"
+  ],
+  "Soul Swindler": [
+    "effect:ContinuousKeywords"
+  ],
+  "Spatula of the Ages": [
+    "A:AB:ChangeZone"
+  ],
+  "Spinnerette, Arachnobat": [
+    "effect:ContinuousKeywords",
+    "effect:CreatureAnthem",
+    "effect:GrantMenace"
+  ],
+  "Squirrel Squatters": [
+    "T:Mode:Attacks",
+    "effect:CreatureToken"
+  ],
+  "Steamflogger Temp": [
+    "A:AB:AssembleContraption"
+  ],
+  "Svega, the Unconventional": [
+    "A:AB:NameCard",
+    "A:AB:Token"
+  ],
+  "Sword of Dungeons & Dragons": [
+    "K:Equip"
+  ],
+  "Tempest Efreet": [
+    "A:AB:Table"
+  ],
+  "The Cinematic Phoenix": [
+    "A:AB:ChangeZone"
+  ],
+  "The Disciple of Nissa": [
+    "T:Mode:Attacks"
+  ],
+  "The Disciple of Vess": [
+    "T:Mode:Attacks"
+  ],
+  "The Most Dangerous Gamer": [
+    "T:Mode:Attacks",
+    "effect:GrowthTrigger"
+  ],
+  "The Muckslinger Gang": [
+    "effect:CreatureAnthem"
+  ],
+  "The Mystical Archive": [
+    "A:AB:ChangeZone"
+  ],
+  "Timmerian Fiends": [
+    "A:AB:Table"
+  ],
+  "Tornellan Protector": [
+    "A:AB:Effect"
+  ],
+  "Underdark Beholder": [
+    "T:Mode:Attacks"
+  ],
+  "Urza, Academy Headmaster": [
+    "A:AB:GenericChoice"
+  ],
+  "Valko Indorian, Researcher": [
+    "effect:GrowthTrigger"
+  ],
+  "Vazal, the Compleat": [
+    "effect:ConditionalSelf"
+  ]
+}

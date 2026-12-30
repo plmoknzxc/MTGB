@@ -1,0 +1,110 @@
+{
+  "A-Carnelian Orb of Dragonkind": {
+    "prints": {
+      "HBG/A-177": "outside_search"
+    },
+    "script_sha256": "5159f4c190fa72c55e645b03947f87eef1fd9d5287696db3ad84639a6d949d98",
+    "status": "mapping_review"
+  },
+  "A-Midnight Assassin": {
+    "prints": {
+      "SNC/A-87": "outside_search"
+    },
+    "script_sha256": "b13c92b06a45abc38b7e4f0420ad8e3e35454cc2bf9442555b201df33b7e93f8",
+    "status": "mapping_review"
+  },
+  "Animal Attendant": {
+    "prints": {
+      "TLE/128": "outside_batch"
+    },
+    "script_sha256": "16492277a5502979a1b02a1651ea73cbff13ad24ca79be12f50235e3cc77729e",
+    "status": "candidate"
+  },
+  "Biophagus": {
+    "prints": {
+      "40K/87": "outside_batch"
+    },
+    "script_sha256": "6db9728745f11a733c2ab30c304d8a459eca4b3d7b0b271dfdcc6d11b7b3735c",
+    "status": "candidate"
+  },
+  "Blitz Automaton": {
+    "prints": {
+      "BRO/158": "other_layout"
+    },
+    "script_sha256": "30ae1f6acdbaba4f31efad15090b238d4064430c6e5d7624dd901abfc41e727e",
+    "status": "mapping_review"
+  },
+  "Carnelian Orb of Dragonkind": {
+    "prints": {
+      "CLB/166": "outside_batch",
+      "FDC/143": "outside_batch",
+      "FDN/534": "outside_batch",
+      "FDN/759": "outside_batch",
+      "HBG/177": "outside_batch",
+      "J25/131": "outside_batch"
+    },
+    "script_sha256": "8087da2edc4950bc242b44073ea73cee069529f8060820fd6ed229336feee2fe",
+    "status": "candidate"
+  },
+  "Crimson Kobolds": {
+    "prints": {
+      "LEG/139": "outside_batch",
+      "ME3/93": "outside_batch"
+    },
+    "script_sha256": "e8a68f984946f319981b8239e7124505b0cf636ce8837180da1074af943daa42",
+    "status": "candidate"
+  },
+  "Crookshank Kobolds": {
+    "prints": {
+      "LEG/141": "outside_batch",
+      "ME1/90": "outside_batch"
+    },
+    "script_sha256": "5ad0de0f6441204d982b3a3031cb87dcaee55542e491fd2c3b95eb45f35f98bd",
+    "status": "candidate"
+  },
+  "Frogmyr Enforcer": {
+    "prints": {
+      "MH3/120": "other_layout"
+    },
+    "script_sha256": "8f45c64676ada26f5655d329dad77f51e55be9d45c72a001de0fd7959f1edc88",
+    "status": "mapping_review"
+  },
+  "Goring Warplow": {
+    "prints": {
+      "BRO/120": "other_layout"
+    },
+    "script_sha256": "f941f93cab79499af7ecc546cd7e1e905abe81503b85d72318f8abef7513e927",
+    "status": "mapping_review"
+  },
+  "Kobolds of Kher Keep": {
+    "prints": {
+      "LEG/157": "outside_batch",
+      "MB2/194": "outside_batch",
+      "ME3/107": "outside_batch"
+    },
+    "script_sha256": "30639aa90a47acafc79d9733bf1f42786d7c2cac5ae2f435f32bb667b6860775",
+    "status": "candidate"
+  },
+  "Rust Goliath": {
+    "prints": {
+      "BRO/204": "other_layout",
+      "PLST/BRO-204": "other_layout"
+    },
+    "script_sha256": "9e0115b0d5b3a61cd93c71ca27525736c6a34f951dbe0ff186679ae0cf2286fa",
+    "status": "mapping_review"
+  },
+  "Sundial, Dawn Tyrant": {
+    "prints": {
+      "DFT/31": "outside_batch"
+    },
+    "script_sha256": "2805a94a55f20c6e225ed6b4f232049c88cfb9ba8325bd1b3aa4ca20a079377d",
+    "status": "candidate"
+  },
+  "Yargle, Goliath of Otaria": {
+    "prints": {
+      "FRA/225": "outside_batch"
+    },
+    "script_sha256": "bc164a844e3fce10176c908a18b666483c18aa9db4861fd646f5c7a82ba022f8",
+    "status": "translation_review"
+  }
+}

@@ -34,38 +34,42 @@ public sealed class DenseFieldViewport : MonoBehaviour
     private void Awake(){scroll=GetComponent<ScrollRect>();}
     private void LateUpdate()
     {
-        if(scroll==null||scroll.content==null)return;
-        foreach(Transform child in scroll.content) {
+        if(scroll==null||scroll.content==null||scroll.viewport==null)return;
+        var content=scroll.content;
+        var viewport=scroll.viewport;
+        Rect bounds=viewport.rect;
+        Matrix4x4 toViewport=viewport.worldToLocalMatrix;
+        bool horizontal=scroll.horizontal;
+        for(int i=0;i<content.childCount;i++) {
+            var child=content.GetChild(i);
             if(!child.gameObject.activeSelf||!child.name.StartsWith("Card_"))continue;
             // A retiring face travels to its new pile after its old slot has
             // disappeared. Keep its last visibility and its input disabled.
-            if(child.TryGetComponent<ForgeBattlefieldCardPointer>(out var pointer)&&!pointer.enabled)continue;
+            if(child.TryGetComponent<BattlefieldCardPointer>(out var pointer)&&!pointer.enabled)continue;
             var rect=(RectTransform)child;
-            float min=float.PositiveInfinity,max=float.NegativeInfinity;
-            Extend(rect,ref min,ref max);
-            ExtendAdornments(rect,ref min,ref max);
-            bool complete=min>=scroll.viewport.rect.yMin-.5f&&max<=scroll.viewport.rect.yMax+.5f;
-            if(scroll.horizontal) {
-                min=float.PositiveInfinity;max=float.NegativeInfinity;
-                Extend(rect,ref min,ref max,true);
-                ExtendAdornments(rect,ref min,ref max,true);
-                complete &= min>=scroll.viewport.rect.xMin-.5f&&max<=scroll.viewport.rect.xMax+.5f;
-            }
+            bool complete=FitsViewport(rect,bounds,toViewport,horizontal);
+            var visual=complete?rect.Find("Visual"):null;
+            if(visual!=null)
+                for(int j=0;j<visual.childCount&&complete;j++){
+                    var part=visual.GetChild(j);
+                    if(IsAdornment(part))complete=FitsViewport((RectTransform)part,bounds,toViewport,horizontal);
+                }
             var group=child.GetComponent<CanvasGroup>();
-            if(group!=null){group.alpha=complete?1:0;group.blocksRaycasts=complete;}
+            if(group!=null){
+                float alpha=complete?1:0;
+                if(group.alpha!=alpha)group.alpha=alpha;
+                if(group.blocksRaycasts!=complete)group.blocksRaycasts=complete;
+            }
         }
     }
-    private void ExtendAdornments(RectTransform card,ref float min,ref float max,bool horizontal=false)
-    {
-        var visual=card.Find("Visual");if(visual==null)return;
-        for(int i=0;i<visual.childCount;i++) {
-            var child=visual.GetChild(i);
-            if(IsAdornment(child))Extend((RectTransform)child,ref min,ref max,horizontal);
-        }
-    }
-    private void Extend(RectTransform rect,ref float min,ref float max,bool horizontal=false)
+    private bool FitsViewport(RectTransform rect,Rect bounds,Matrix4x4 toViewport,bool horizontal)
     {
         rect.GetWorldCorners(corners);
-        foreach(var corner in corners){var point=scroll.viewport.InverseTransformPoint(corner);float value=horizontal?point.x:point.y;min=Mathf.Min(min,value);max=Mathf.Max(max,value);}
+        foreach(var corner in corners){
+            Vector3 point=toViewport.MultiplyPoint3x4(corner);
+            if(point.y<bounds.yMin-.5f||point.y>bounds.yMax+.5f)return false;
+            if(horizontal&&(point.x<bounds.xMin-.5f||point.x>bounds.xMax+.5f))return false;
+        }
+        return true;
     }
 }

@@ -1,0 +1,33 @@
+--- a/src/card/effects/params.rs
++++ b/src/card/effects/params.rs
+@@ -385,6 +385,8 @@
+     EqualToughness,
+     /// 目标的法术力值（`power`：力量）不超过它的操控者坟场里的牌数（`TargetsWithControllerProperty$`）
+     StatLeControllerGraveyard { power: bool },
++    /// Neural Network counts only creature cards in the target controller's graveyard.
++    PowerLeControllerGraveyardCreatures,
+     /// 由这位牌手来选（`TargetingPlayer$`）：触发放上堆叠时问他；咒语与起动式异能放上堆叠后再问（effects/params.rs）
+     Chooser(Who),
+     /// 随机选（`TargetsAtRandom$`）：同上，放上堆叠时随机定
+@@ -1003,6 +1005,7 @@
+     match p.take("TargetsWithControllerProperty").as_deref() {
+         None => {}
+         Some("cmcLECardsInGraveyard") => prep.rules.push(TargetRuleKind::StatLeControllerGraveyard { power: false }),
++        Some("powerLECreatureCardsInGraveyard") => prep.rules.push(TargetRuleKind::PowerLeControllerGraveyardCreatures),
+         Some("powerLECardsInGraveyard") => prep.rules.push(TargetRuleKind::StatLeControllerGraveyard { power: true }),
+         Some(o) => return Err(bad(format!("TargetsWithControllerProperty {o}"))),
+     }
+--- a/src/effects/params.rs
++++ b/src/effects/params.rs
+@@ -898,6 +898,11 @@
+                 objs.iter().enumerate().all(|(i, &a)| objs[i + 1..].iter().all(|&b| share(a, b) != *not))
+             }
+             TargetRuleKind::EqualToughness => objs.windows(2).all(|w| self.chars(w[0]).toughness == self.chars(w[1]).toughness),
++            TargetRuleKind::PowerLeControllerGraveyardCreatures => objs.iter().all(|&o| {
++                let yard = &self.player(self.obj(o).controller).graveyard;
++                let creatures = yard.iter().filter(|&&id| self.chars(id).is(crate::card::CardType::Creature)).count();
++                self.chars(o).power.unwrap_or(0) <= creatures as i32
++            }),
+             TargetRuleKind::StatLeControllerGraveyard { power } => objs.iter().all(|&o| {
+                 let stat = if *power { self.chars(o).power.unwrap_or(0) } else { self.mana_value_of(o) as i32 };
+                 stat <= self.player(self.obj(o).controller).graveyard.len() as i32

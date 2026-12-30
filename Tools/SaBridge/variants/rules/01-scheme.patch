@@ -1,0 +1,141 @@
+--- a/src/card/effects/flow_rare.rs
++++ b/src/card/effects/flow_rare.rs
+@@ -1546,6 +1546,8 @@
+ pub struct ChooseLimits {
+     /// 力量各不相同（WithDifferentPowers$）
+     pub different_powers: bool,
++    #[serde(skip_serializing_if = "std::ops::Not::not")]
++    pub different_mana_values: bool,
+     /// 总力量不超过（WithTotalPower$）
+     pub total_power: Option<Amount>,
+     /// 每人选两次：一个自己操控的、一个不是自己操控的（ControlAndNot$）
+@@ -1562,6 +1564,7 @@
+ pub fn take_choose_limits(p: &mut Params, svars: &BTreeMap<String, String>) -> Result<ChooseLimits, Unsupported> {
+     Ok(ChooseLimits {
+         different_powers: p.flag("WithDifferentPowers"),
++        different_mana_values: p.flag("WithDifferentManaValues"),
+         total_power: p.take("WithTotalPower").map(|v| Amount::parse(&v, svars)).transpose()?,
+         control_and_not: p.flag("ControlAndNot"),
+         include_stack: p.flag("IncludeSpellsOnStack"),
+--- a/src/effects/flow_rare.rs
++++ b/src/effects/flow_rare.rs
+@@ -2366,6 +2366,12 @@
+ impl Game {
+     pub(crate) fn flow3_choose_limits_ok(&self, l: &crate::card::effects::flow_rare::ChooseLimits, cards: &[ObjectId], item: &StackItem) -> bool {
+         let pw: Vec<i32> = cards.iter().map(|&c| self.chars(c).power.unwrap_or(0)).collect();
++        if l.different_mana_values {
++            let mut seen = std::collections::BTreeSet::new();
++            if cards.iter().any(|&c| !seen.insert(self.mana_value_of(c))) {
++                return false;
++            }
++        }
+         if l.different_powers {
+             let mut u = pw.clone();
+             u.sort();
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -141,6 +141,8 @@
+     pub scheme_decks: BTreeMap<PlayerId, Vec<Arc<CardDef>>>,
+     /// 这个回合已经在行动阶段开始时启动过阴谋（记回合数）
+     pub(crate) main1_set_in_motion: Option<u32>,
++    // A one-shot replacement is consumed by this player's next scheme, even outside Main1.
++    pub(crate) extra_schemes_next: BTreeMap<PlayerId, usize>,
+     /// 身份局；None＝不是身份局
+     pub identity: Option<Box<identity::Identities>>,
+     /// 时空竞逐（901）；None＝不是时空竞逐对局
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -422,7 +422,7 @@
+     /// 放弃这个持续阴谋（701.32）：翻面放到阴谋牌库底；`remember`：把放弃的阴谋记在来源上（RememberAbandoned$）
+     Abandon { remember: bool },
+     /// 启动阴谋（701.31）：把阴谋牌库顶那张翻开；`again`：把触发它的那个阴谋再启动一次（Again$）
+-    SetInMotion { again: bool },
++    SetInMotion { again: bool, replace_next: bool },
+     /// 时空行走（701.24）：时空操控者把面朝上的时空放到底、翻开新的一张
+     Planeswalk,
+     /// 混沌降临（901.9a）
+@@ -869,11 +869,12 @@
+         }
+         "Abandon" => SeatEffect::Abandon { remember: p.flag("RememberAbandoned") },
+         "SetInMotion" => {
+-            // 「下一次启动时改为启动三张」（RepeatNum$）只有一张牌用，没做
+-            if p.peek("RepeatNum").is_some() {
+-                return Err(Unsupported("SetInMotion 的 RepeatNum".into()));
+-            }
+-            SeatEffect::SetInMotion { again: p.flag("Again") }
++            let again = p.flag("Again");
++            let replace_next = p.flag("ReplaceNext");
++            match (p.take("RepeatNum").as_deref(), replace_next, again) {
++                (None, false, _) | (Some("3"), true, false) => SeatEffect::SetInMotion { again, replace_next },
++                _ => return Err(Unsupported("SetInMotion 的 RepeatNum".into())),
++            }
+         }
+         "Planeswalk" => {
+             // 「时空行走到记住的那张」（从时空牌库里挑出来的）没做
+--- a/src/seat/effects.rs
++++ b/src/seat/effects.rs
+@@ -58,7 +58,7 @@
+             SeatEffect::Venture { .. } | SeatEffect::TakeInitiative { .. } => return self.exec_venture(e, item, answer),
+             SeatEffect::RingTempts => return self.ring_tempts(item.controller, src, answer),
+             SeatEffect::Abandon { remember } => return self.exec_abandon(item, *remember),
+-            SeatEffect::SetInMotion { again } => return self.exec_set_in_motion(item, *again),
++            SeatEffect::SetInMotion { again, replace_next } => return self.exec_set_in_motion(item, *again, *replace_next),
+             SeatEffect::Planeswalk => return self.exec_planeswalk(item),
+             SeatEffect::ChaosEnsues => return self.exec_chaos_ensues(item),
+             SeatEffect::PlanarOp(op) => return self.exec_planar_op(item, *op, answer),
+--- a/src/seat/scheme.rs
++++ b/src/seat/scheme.rs
+@@ -84,6 +84,24 @@
+ 
+     /// 启动阴谋（701.31）：阴谋牌库顶那张翻成面朝上放进命令区，发「启动了阴谋」。牌库空了就什么都不做。
+     pub(crate) fn set_in_motion(&mut self, p: PlayerId) -> Option<ObjectId> {
++        if self.scheme_deck_len(p) == 0 {
++            return None;
++        }
++        let first = self.motion_top(p);
++        self.motion_extras(p);
++        first
++    }
++
++    fn motion_extras(&mut self, p: PlayerId) {
++        let extra = self.seat.extra_schemes_next.remove(&p).unwrap_or(0);
++        for _ in 0..extra {
++            if self.motion_top(p).is_none() {
++                break;
++            }
++        }
++    }
++
++    fn motion_top(&mut self, p: PlayerId) -> Option<ObjectId> {
+         let deck = self.seat.scheme_decks.get_mut(&p)?;
+         if deck.is_empty() {
+             return None;
+@@ -100,6 +118,7 @@
+         let (owner, name) = (o.owner, o.def.name.clone());
+         if o.zone == Zone::Command {
+             self.emit(Event::SchemeSetInMotion { player: owner, scheme });
++            self.motion_extras(owner);
+             return;
+         }
+         let Some(deck) = self.seat.scheme_decks.get_mut(&owner) else { return };
+@@ -107,6 +126,7 @@
+         let def = deck.remove(i);
+         let id = self.put_in_command(owner, def);
+         self.emit(Event::SchemeSetInMotion { player: owner, scheme: id });
++        self.motion_extras(owner);
+     }
+ 
+     /// 阴谋翻成面朝下放到拥有者的阴谋牌库底（编号作废，下次启动是新对象）。
+@@ -136,8 +156,10 @@
+         Ok(NodeResult::Done)
+     }
+ 
+-    pub(crate) fn exec_set_in_motion(&mut self, item: &StackItem, again: bool) -> Result<NodeResult, EngineError> {
+-        if again {
++    pub(crate) fn exec_set_in_motion(&mut self, item: &StackItem, again: bool, replace_next: bool) -> Result<NodeResult, EngineError> {
++        if replace_next {
++            *self.seat.extra_schemes_next.entry(item.controller).or_default() += 2;
++        } else if again {
+             if let Some(s) = item.ctx.card {
+                 self.set_in_motion_again(s);
+             }

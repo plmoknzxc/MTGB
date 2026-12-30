@@ -26,7 +26,7 @@ public static class CombatDamageBoundaryPresentationValidation
     {
         if(running)return;Check(Application.isPlaying,"Enter Play Mode");running=true;checks=0;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("CombatBoundaryValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("CombatBoundaryValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator work)
@@ -37,13 +37,13 @@ public static class CombatDamageBoundaryPresentationValidation
             File.WriteAllText(Output+"result.txt","PASS "+checks+" assertions: actual native skip/shared-lethal and divided assignment requests; exact source/recipient IDs, three locales, pointer actions, same-context gate updates, fresh context/source transitions, stale/duplicate/nonacting guards, resolved overlay cleanup. Native results separate; no live network/all combat claim.");
         } finally {running=false;GamePreferences.SetLanguage(language);}
     }
-    static ForgeWireMessage[] Read(string name)
+    static DuelWireMessage[] Read(string name)
     {
         // Frozen producer chosen by successful result pointer; retain full wire as input proof.
         var pointer=JsonUtility.FromJson<ResultPointer>(File.ReadAllText(Root+"native/"+name+"-result.json"));
         Check(pointer.status=="PASS","Native input not PASS");
         string path=pointer.folder+"/trace.jsonl";File.Copy(path,Output+name+"-input.jsonl",true);
-        return File.ReadLines(path).Select(JsonUtility.FromJson<ForgeWireMessage>).Where(m=>m.type=="request"&&m.request.kind=="AssignAmount").GroupBy(m=>m.request.requestId).Select(g=>g.First()).ToArray();
+        return File.ReadLines(path).Select(JsonUtility.FromJson<DuelWireMessage>).Where(m=>m.type=="request"&&m.request.kind=="AssignAmount").GroupBy(m=>m.request.requestId).Select(g=>g.First()).ToArray();
     }
     [Serializable] class ResultPointer{public string status,folder;}
     static Button ButtonFor(GameObject panel,string id)
@@ -51,10 +51,10 @@ public static class CombatDamageBoundaryPresentationValidation
         if(id.StartsWith("amount-add:"))return panel.GetComponentsInChildren<RectTransform>().Single(t=>t.name=="Recipient_"+id.Split(':')[1]).Find("Plus").GetComponent<Button>();
         return panel.transform.Find(id=="skip-amount"?"Skip":"Confirm").GetComponent<Button>();
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         var shared=Read("skip-shared");var divide=Read("divide");
-        var catalog=(Dictionary<string,CardDefinition>)typeof(ForgeBattlefieldController).GetField("catalog",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(ui);
+        var catalog=(Dictionary<string,CardDefinition>)typeof(BattlefieldController).GetField("catalog",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(ui);
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             GamePreferences.SetLanguage(locale);float end=Time.realtimeSinceStartup+10;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<end)yield return null;
             Check(GamePreferences.Ready&&GamePreferences.Language==locale,"Exact locale ready");

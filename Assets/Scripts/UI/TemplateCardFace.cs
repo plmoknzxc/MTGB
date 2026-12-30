@@ -19,7 +19,7 @@ public sealed class TemplateCardFace : MonoBehaviour
     bool sagaLayout;
     public bool Fits { get; private set; }
     Sprite source;
-    ForgeBattlefieldCardPointer hoverPointer;
+    BattlefieldCardPointer hoverPointer;
     string previewCost,printedCost,previewAdventureCost,printedAdventureCost;
     float previewDiameter;
     bool costHovered,hoverCosts;
@@ -141,7 +141,7 @@ public sealed class TemplateCardFace : MonoBehaviour
         }
         BindCost(Cost,cost,symbolSize);
         previewCost=cost;printedCost=printed;previewAdventureCost=adventureCost;printedAdventureCost=adventurePrinted;previewDiameter=symbolSize;
-        hoverPointer=GetComponentInParent<ForgeBattlefieldCardPointer>();hoverCosts=allowHoverCosts&&!small;
+        hoverPointer=GetComponentInParent<BattlefieldCardPointer>();hoverCosts=allowHoverCosts&&!small;
         Rules=design.Find("Rules")?.GetComponent<TextMeshProUGUI>();AdventureTitle=design.Find("AdventureTitle")?.GetComponent<TextMeshProUGUI>();
         AdventureCost=design.Find("AdventureCost")?.GetComponent<TextMeshProUGUI>();AdventureRules=design.Find("AdventureRules")?.GetComponent<TextMeshProUGUI>();
         if(!small) {

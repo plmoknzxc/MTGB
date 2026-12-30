@@ -46,7 +46,7 @@ public sealed class AdvancedCardSearch
                 codes.Add(term);
                 continue;
             }
-            if (cards.Any(c => comparer.Equals(c.forgeSet, term)))
+            if (cards.Any(c => comparer.Equals(c.printingSet, term)))
             {
                 aliases.Add(term);
                 continue;
@@ -63,7 +63,7 @@ public sealed class AdvancedCardSearch
         }
         return (card, meta) =>
         {
-            if (codes.Contains(card.setCode) || aliases.Contains(card.forgeSet)) return true;
+            if (codes.Contains(card.setCode) || aliases.Contains(card.printingSet)) return true;
             foreach (var term in fragments)
                 if (Contains(meta?.setName, term)) return true;
             return false;
@@ -160,6 +160,8 @@ public sealed class AdvancedCardSearch
         : query.Split(new[] { ' ', '　' }, StringSplitOptions.RemoveEmptyEntries);
     static bool TextMatches(CardDefinition card, string[] terms, int field)
     {
+        // A nickname must be the whole input, never a word in a name like "Forked Bolt".
+        if (field == 1 && terms.Length == 1 && CardSearchAliases.Matches(card, terms[0]) is bool hit) return hit;
         foreach (string term in terms)
         {
             string original = field == 1 ? card.cardName : field == 2 ? card.supertypes + " " + card.cardTypes + " " + card.subtypes : card.description;

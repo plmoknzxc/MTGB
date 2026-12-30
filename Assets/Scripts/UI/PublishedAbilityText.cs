@@ -54,7 +54,7 @@ internal static class PublishedAbilityText
             }
             foreach (var card in catalog)
             {
-                if (card == null || card.forgeAmbiguous) continue;
+                if (card == null || card.printingAmbiguous) continue;
                 Index(card.cardName,card.description);
                 if (card.features != null)
                     foreach (var face in card.features)

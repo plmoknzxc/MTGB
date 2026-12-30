@@ -5,7 +5,6 @@ UnityCrashHandler64.exe
 MonoBleedingEdge
 D3D12
 DirectML.dll
-ForgeRuntime
 VideoTools
 Licenses
 LICENSE

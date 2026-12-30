@@ -8,7 +8,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // Short hover explanations for the keywords visible in the selected card's rules text.
-// Local reviewed data and coverage baseline: Tools/ForgeBridge/Build-KeywordGlossary.py
+// Local reviewed data and coverage baseline: Tools/CardData/Build-KeywordGlossary.py
 public static class DeckKeywordGlossary
 {
     public sealed class Entry

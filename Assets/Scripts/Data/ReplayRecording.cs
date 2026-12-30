@@ -4,7 +4,7 @@ using System.Linq;
 using System.IO.Compression;
 using System.Text;
 
-// Legacy snapshot writer used by v1 interoperability checks. Live matches record ForgeReplayLog commands.
+// Capture the projections at each decision so playback never has to run a rules engine.
 public sealed class MatchReplayRecorder : IDisposable
 {
     private readonly MatchReplay metadata;
@@ -23,7 +23,7 @@ public sealed class MatchReplayRecorder : IDisposable
         directory=temporaryDirectory??Path.Combine(Path.GetTempPath(),"MTGB","ReplayFrames");
     }
 
-    public void Record(double seconds,params ForgeSeatView[] views)
+    public void Record(double seconds,params DuelSeatView[] views)
     {
         if(finished||Failure!=null||views==null||views.Any(v=>v?.players==null))return;
         try
@@ -35,7 +35,7 @@ public sealed class MatchReplayRecorder : IDisposable
                 throw new InvalidDataException("录像时间轴无效。");
             string json=ServerSnapshotJson.SerializeReplayFrame(new ReplayFrame{time=time,views=views});
             jsonBytes+=Encoding.UTF8.GetByteCount(json)+1;
-            if(jsonBytes>256L*1024*1024)throw new InvalidDataException("录像内容过大。");
+            if(jsonBytes>ReplayRepository.MaxStreamedBytes - 65536)throw new InvalidDataException("录像内容过大。");
             if(frames==null)
             {
                 Directory.CreateDirectory(directory);
@@ -94,36 +94,22 @@ public sealed class RecordedMatchReplay : IDisposable
     {
         Metadata=metadata;framesPath=path;FrameCount=count;Duration=duration;
     }
-    readonly ForgeReplayHeader commandHeader;
-    readonly ReplayPayload commandData;
-    internal RecordedMatchReplay(ForgeReplayHeader header,ReplayPayload data)
-    {
-        commandHeader=header;commandData=data;Metadata=header.game;FrameCount=header.frames;Duration=header.game.previewDuration;
-    }
     internal ReplayPayload Prepare()
     {
         var result=new ReplayPayload();
         try{
-            if(commandHeader==null){
-                var legacy=Encode();result.Stream.Write(legacy,0,legacy.Length);
-            }else{
-                if(commandData==null||FrameCount==0)throw new InvalidDataException("录像尚无可回放画面。");
-                using var writer=new BinaryWriter(result.Stream,Encoding.UTF8,true);
-                writer.Write(ForgeReplayLog.Magic);ForgeReplayLog.WriteRecord(writer,commandHeader,16*1024*1024);writer.Flush();
-                commandData.Stream.Position=0;commandData.Stream.CopyTo(result.Stream);
-            }
+            if(framesPath==null||FrameCount==0)throw new InvalidDataException("录像尚无可回放画面。");
+            ReplayRepository.WriteRecording(result.Stream,Metadata,framesPath,FrameCount);
             result.Stream.Flush();return result;
         }catch{result.Dispose();throw;}
     }
     public byte[] Encode()
     {
-        if(commandHeader!=null){using var payload=Prepare();return payload.Bytes();}
         if(framesPath==null||FrameCount==0)throw new InvalidDataException("录像尚无可回放画面。");
         return ReplayRepository.EncodeRecording(Metadata,framesPath,FrameCount);
     }
     public void Dispose()
     {
-        commandData?.Dispose();
         if(framesPath==null)return;
         string path=framesPath;framesPath=null;File.Delete(path);
     }

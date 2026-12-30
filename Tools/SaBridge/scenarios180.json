@@ -1,0 +1,734 @@
+{
+  "Adelbert Steiner": [
+    "969f357f699acadac207b425c9415378ac4c405f0de6f9597328059c6ccda5ab",
+    [
+      "qty:own.Equipment.base:static.add.X.X"
+    ]
+  ],
+  "Airborne Aid": [
+    "e2820e21e0059f379b425a730783383c12c9f22d7e7668c54c0eaf6c952e6a6e",
+    [
+      "qty:all.Bird.base:cast.Draw.self"
+    ]
+  ],
+  "An-Havva Inn": [
+    "57a25ce6b9af4407f5d2b56575b73da3f927b7b9bf62c31f971c0198ee3b00e1",
+    [
+      "qty:green.Creature.Plus1:cast.GainLife.self"
+    ]
+  ],
+  "Ancestor's Chosen": [
+    "16c27257defa627e58990b758b2acd2fe05929515d76a469a8a0e3bcf786827a",
+    [
+      "qty:yard.Card.base:enter.GainLife.self"
+    ]
+  ],
+  "Angel of Renewal": [
+    "ea78b07ecc18bb4b280cd126586f14218043f1b958a93c2a0344c42a71bc730c",
+    [
+      "qty:own.Creature.base:enter.GainLife.self"
+    ]
+  ],
+  "Archway Angel": [
+    "157b203690ac3f6521a12cf05e722945a8ad7913b09af06c427d799c8c9517ef",
+    [
+      "qty:own.Gate.Times2:enter.GainLife.self"
+    ]
+  ],
+  "Aven Trailblazer": [
+    "121d95811d5a2524b03b565f7fd08968067aa0cee83e6a91bd832c697a1216b5",
+    [
+      "qty:domain.base:static.set.0.X"
+    ]
+  ],
+  "Battle Hymn": [
+    "7728416199007cd45d8e87491fb43c4e991df8586cac038c07f3453a9ec1b88d",
+    [
+      "qty:own.Creature.base:cast.mana.R"
+    ]
+  ],
+  "Battle Squadron": [
+    "55a9be91e0bb426ee564a993aef9985ff616f847ea2057d466da7caaf978b5b1",
+    [
+      "qty:own.Creature.base:static.set.X.X"
+    ]
+  ],
+  "Beast of Burden": [
+    "56d601b44f68c57b4bc28d2440556b22503d1b591bca13322a29bec3a43a1bf5",
+    [
+      "qty:all.Creature.base:static.set.X.X"
+    ]
+  ],
+  "Bishop of the Bloodstained": [
+    "f7676f463ed8e1117d16c00158965583e85cf2d409bd500fa7f114ea5cfebbc5",
+    [
+      "qty:own.Vampire.base:enter.LoseLife.enemy"
+    ]
+  ],
+  "Blossoming Wreath": [
+    "c311589760f91638354559be65e9fb14b96fcf28dc5d2e7007c917421e62639c",
+    [
+      "qty:yard.Creature.base:cast.GainLife.self"
+    ]
+  ],
+  "Boneyard Wurm": [
+    "39a6da2461dd92a7b2a57c853e0411c2b12eb1fd3565778e51945a6f2b3f47b3",
+    [
+      "qty:yard.Creature.base:static.set.X.X"
+    ]
+  ],
+  "Brightstone Ritual": [
+    "d932e0faeec3802920f1780af1ae46a707618fcbdc0071a3b2d3b9a76060fda1",
+    [
+      "qty:all.Goblin.base:cast.mana.R"
+    ]
+  ],
+  "Burrowguard Mentor": [
+    "29b0409dd61c26b35c1af53f821ee51643d9a3c99dfbc39392397d64062c2387",
+    [
+      "qty:own.Creature.base:static.set.X.X"
+    ]
+  ],
+  "Cantivore": [
+    "d86f1dd123660590e0c0d841f6a50a83e576652862d8195f67c696f3f8b900aa",
+    [
+      "qty:yards.Enchantment.base:static.set.X.X"
+    ]
+  ],
+  "Cat-Gator": [
+    "a9f4b1fb1ff543eea9024218e433536f0700af935d7e69dce716305fbf127c2d",
+    [
+      "qty:own.Swamp.base:enter.DealDamage.any"
+    ]
+  ],
+  "Cephalopod Sentry": [
+    "3e5073a6e0c05d2cac8099fc268fa471d008ccee553b60b4491859de5aad7cbc",
+    [
+      "qty:own.Artifact.base:static.set.X.0"
+    ]
+  ],
+  "Chain Reaction": [
+    "4ae4ef0e918109675d578aad308f173345a787c870f725e1506ef2c6a5e7a42a",
+    [
+      "qty:all.Creature.base:cast.sweep"
+    ]
+  ],
+  "Chorus of Might": [
+    "26f54709729f027f34773e7c37e261385fbce8186e39ba11d2e6fa078343f71a",
+    [
+      "qty:own.Creature.base:cast.pump.body.+X.+X.Trample"
+    ]
+  ],
+  "Chupacabra Echo": [
+    "6549cd70abd8692a743c873e5890b0410dde7edabef2b257451fd8072bd1e5b5",
+    [
+      "qty:yard.Permanent.base:enter.pump.foe.-X.-X.none"
+    ]
+  ],
+  "Cloud of Darkness": [
+    "775b07bc05a2d86c5e8578e6fd3248f70f6a90f75f513b315b403131287392b5",
+    [
+      "qty:yard.Permanent.base:enter.pump.foe.-X.-X.none"
+    ]
+  ],
+  "Cognivore": [
+    "e157c91c57b88699388cb0bfb55df7feac23f6fc67e948601c56a9d600c73166",
+    [
+      "qty:yards.Instant.base:static.set.X.X"
+    ]
+  ],
+  "Coiling Woodworm": [
+    "610880872c025ea65d994bd88e9e71a7f2da45c26b6383b9bdc5ea4bbbf13f3a",
+    [
+      "qty:all.Forest.base:static.set.X.0"
+    ]
+  ],
+  "Collective Unconscious": [
+    "b304809814438ca0cdb36f108bc80f57aac6bcad8c4f621a5e883362e8b7320e",
+    [
+      "qty:own.Creature.base:cast.Draw.self"
+    ]
+  ],
+  "Congregate": [
+    "e9a471e6d1967da79ded09e0acbd0bc22a0c51b718db680617afa0de91b7f125",
+    [
+      "qty:all.Creature.Times2:cast.GainLife.player"
+    ]
+  ],
+  "Craterclaw Colossus": [
+    "ddf031eb01e1d146e4829e0a4e6cc7ecc296abeec6c466869c8f2c6961d0ca8c",
+    [
+      "qty:own.Artifact.base:enter.team.ally.+X.0.Trample"
+    ]
+  ],
+  "Craterhoof Behemoth": [
+    "3c1b4e573dd348862756e98b59942835817dde013bb99cf741fbef16f2184f6d",
+    [
+      "qty:own.Creature.base:enter.team.ally.+X.+X.Trample"
+    ]
+  ],
+  "Crusader of Odric": [
+    "23155af2d302208e883a6e041269cb242d9af65ec7457638c60776ec40885255",
+    [
+      "qty:own.Creature.base:static.set.X.X"
+    ]
+  ],
+  "Dakkon Blackblade": [
+    "8657488c3a2e0ceb3289debf37ba13bbfc593bbbb44f4bebc30c9968b9a4f757",
+    [
+      "qty:own.Land.base:static.set.X.X"
+    ]
+  ],
+  "Dakmor Sorceress": [
+    "fc0dda5cce1c66aa8bcbce6caa6d1d7af195c5e02a51017f165cdd963e116a19",
+    [
+      "qty:own.Swamp.base:static.set.X.0"
+    ]
+  ],
+  "Death's Shadow": [
+    "9cdd56199c498f87d5a360b410563ee584d897510240cc9e2f3203641643036f",
+    [
+      "qty:life.base:static.add.-X.-X"
+    ]
+  ],
+  "Defile": [
+    "d764d0c449ece20430d2a6956ca7e454ce2ef971311bf59a5d5313b8e77a5de5",
+    [
+      "qty:own.Swamp.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Desert's Due": [
+    "bc07b6c2a21a214aef155e2f6f7b0837f5fd5d92831a15350731883861d58867",
+    [
+      "qty:own.Desert.Plus2:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Drag Down": [
+    "83e5fb3f8e3cb4de12ccd31765d1f123d04c42c13133bb5c6de0bea7bde3cade",
+    [
+      "qty:domain.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Drag to the Bottom": [
+    "9aa17a4ddb3cb97130c8440ff5fcaeee5f43b004e6828343b392804b95e2fef4",
+    [
+      "qty:domain.Plus1:cast.team.body.-X.-X.none"
+    ]
+  ],
+  "Dragon's Desire": [
+    "0c95b448fb3316869e4211bda5aaa27d8ae37feb449c73a5a46eef83a3e60cb1",
+    [
+      "qty:enemy.Artifact.base:cast.mana.R"
+    ]
+  ],
+  "Dungrove Elder": [
+    "877de6eac3f619226ec0c59a1be2d39c32267efaa415d0c77b227a9e0166439f",
+    [
+      "qty:own.Forest.base:static.set.X.X"
+    ]
+  ],
+  "Dwarven Priest": [
+    "4e0f59fc8249465b9d0845642b34623961fb3a2d3ea72207511aa5c48046cd91",
+    [
+      "qty:own.Creature.base:enter.GainLife.self"
+    ]
+  ],
+  "Feeding Frenzy": [
+    "71a2edffd613a406d55edd05ca991aed1a597c2fa92795e721fca296754cfee6",
+    [
+      "qty:all.Zombie.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Festival of Trokin": [
+    "423a56a9188f62d51a630a9b9c567acb0d93a8926b5d00b6a1bad51bef7b3c9a",
+    [
+      "qty:own.Creature.Times2:cast.GainLife.self"
+    ]
+  ],
+  "Festive Funeral": [
+    "b3a526d81915e92acf75f93c08160cbc5c58dd5c38db4531574111c2a1561281",
+    [
+      "qty:yard.Card.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Filigree Angel": [
+    "34e202c0b0d92e91a55a3a07ca7ff513de15c5ab879e0a69e4598dc44db89bb4",
+    [
+      "qty:own.Artifact.Times3:enter.GainLife.self"
+    ]
+  ],
+  "Filigree Attendant": [
+    "981bf98f32426fd200f2971fae6e56956eca064aac59fd3fa0e0a5a35cb50d35",
+    [
+      "qty:own.Artifact.base:static.set.X.0"
+    ]
+  ],
+  "Fire Dragon": [
+    "30a0687be1ca815cc640445dd5ba99f0d331d1843b8c764df5ba8024f09ec32b",
+    [
+      "qty:own.Mountain.base:enter.DealDamage.body"
+    ]
+  ],
+  "Firefist Adept": [
+    "1e7ca7a66a5696887ca7fa019e8d90b9eb066e4225a16635a6655ca42da63856",
+    [
+      "qty:own.Wizard.base:enter.DealDamage.foe"
+    ]
+  ],
+  "Flora Colossus": [
+    "ffc4f2ec31cf8a51b20c7679c498be278d12125cefd9b6bc3862471cccbc6b1d",
+    [
+      "qty:own.Land.base:static.set.X.X"
+    ]
+  ],
+  "Flow of Ideas": [
+    "abbad163dce0435a403b4004ec1a47c38432e0f914074c9b61d39e92612e40c3",
+    [
+      "qty:own.Island.base:cast.Draw.self"
+    ]
+  ],
+  "Gaea's Avenger": [
+    "e0b8a99a0fa7b077d8f36a6d3069368f7dbeeb904e3ef53be0cdb9f6fb395a27",
+    [
+      "qty:enemy.Artifact.Plus1:static.set.X.X"
+    ]
+  ],
+  "Gaea's Might": [
+    "de6b05da85a5ded05974466da01de8f72fdffe474244e01b0b8f678b96456637",
+    [
+      "qty:domain.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Gates Ablaze": [
+    "fe52b71565bc7c605b10075bfb6c69c78421641c45e822d2bb7b775f74d0dfea",
+    [
+      "qty:own.Gate.base:cast.sweep"
+    ]
+  ],
+  "Get a Leg Up": [
+    "f5e5371113950fdd7c814312929a45a37ff6980d656dce2d781c370adb94b040",
+    [
+      "qty:own.Creature.base:cast.pump.body.+X.+X.Reach"
+    ]
+  ],
+  "Ghoul's Feast": [
+    "b43dcde9826dedb1ecd0d379b6d6f6cabe53327696a1af173ca2fde6cc6f4c0a",
+    [
+      "qty:yard.Creature.base:cast.pump.body.+X.0.none"
+    ]
+  ],
+  "Ghoultree": [
+    "f275edea24b93bdf000831a1bdb8ac296c85321931aa8ec074006427a1e66213",
+    [
+      "qty:yard.Creature.base:static.discount"
+    ]
+  ],
+  "Gnarlroot Pallbearer": [
+    "f61e836939901fffaa4422dcaa7f71723f813cea54255abef4abb8cc84766128",
+    [
+      "qty:yard.Creature.base:enter.pump.body.+X.+X.none"
+    ]
+  ],
+  "Grim Flowering": [
+    "ab221e0458ac9bed53030e2ebef298047133f4706acd21dfac112e75119b5faf",
+    [
+      "qty:yard.Creature.base:cast.Draw.self"
+    ]
+  ],
+  "Gruesome Fate": [
+    "03fbe48848e23db4f9534c8975d9012f075481909c6c4800dc85ea95c2098bb9",
+    [
+      "qty:own.Creature.base:cast.LoseLife.other"
+    ]
+  ],
+  "Guidelight Synergist": [
+    "e45be3b3b810514705f2cd1c199b9e2f98245642b0f4c71aa3fadfa83561f4c9",
+    [
+      "qty:own.Artifact.base:static.add.X.0"
+    ]
+  ],
+  "Heedless One": [
+    "5eb7ef908c587a63724f4143b7203dfaee6710530afd0ff53606717b2428709b",
+    [
+      "qty:all.Elf.base:static.set.X.X"
+    ]
+  ],
+  "Hunger of the Nim": [
+    "ea42346431a1a8f1e3dffb14e1d64a6391e77c7e04cc048943ce720f4e77a984",
+    [
+      "qty:own.Artifact.base:cast.pump.body.+X.0.none"
+    ]
+  ],
+  "Inner Calm, Outer Strength": [
+    "f4b75209489d46590f9ba2e524610b1b7b287708a93ea1f980d9cd6e79a9892f",
+    [
+      "qty:hand.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Inner Fire": [
+    "5031df1c8d6018a1e1a8b8f0683a73e3e404aebdbfbecda0aa329a702bd992b1",
+    [
+      "qty:hand.base:cast.mana.R"
+    ]
+  ],
+  "Invigorating Falls": [
+    "670d7a61c74f4c0bb6576b5e3f8befe96501a760b72667be568bc852bbe03335",
+    [
+      "qty:yards.Creature.base:cast.GainLife.self"
+    ]
+  ],
+  "Irradiate": [
+    "57a4d69d11098b3ff41649f1455e5015a3aa504fc19784985f1eff6dccc1d2cf",
+    [
+      "qty:own.Artifact.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Kavu Scout": [
+    "44c5cd3acb1a53e4434577aea856464769948c0623e5faaed8a87b0a69c52fd6",
+    [
+      "qty:domain.base:static.add.X.0"
+    ]
+  ],
+  "Kraul Foragers": [
+    "881a7a67067ffba3abb11fd1e121b5a88bfaa7f4a9582aead44f493544ed03f9",
+    [
+      "qty:yard.Creature.base:enter.GainLife.self"
+    ]
+  ],
+  "Krovikan Mist": [
+    "32dba394e7d726bb8da4375d43bd86e9d0cd597e191180c93e9807fb4e6056fd",
+    [
+      "qty:all.Illusion.base:static.set.X.X"
+    ]
+  ],
+  "Landbind Ritual": [
+    "7b37de2b59497d98d65ab7314104228de54484ab854f3f3665bdf06f2a47aca9",
+    [
+      "qty:own.Plains.Times2:cast.GainLife.self"
+    ]
+  ],
+  "Liliana's Elite": [
+    "5ab272257c74c0b39686a78c76825b7270e26d558002b4b280892934cc659120",
+    [
+      "qty:yard.Creature.base:static.add.X.X"
+    ]
+  ],
+  "Lord of Extinction": [
+    "96ff1e44d98fa16e82bc62e15d98837d7262dc4e472294a2c207ab2fbc8e45f4",
+    [
+      "qty:yards.Card.base:static.set.X.X"
+    ]
+  ],
+  "Lotleth Giant": [
+    "11ab459a2a7d2d4fcc0fe05577a5c48e7d0a84a4e9bd43b00447d4a7597e5089",
+    [
+      "qty:yard.Creature.base:enter.DealDamage.enemy"
+    ]
+  ],
+  "Magnivore": [
+    "ac9e22c5ee4c6762a3fff3c2728a8d62439e19df60d4cd1cc99cc33c33a5208b",
+    [
+      "qty:yards.Sorcery.base:static.set.X.X"
+    ]
+  ],
+  "Maro": [
+    "9a427765a3bae9c0170fa7b6eae4bd5df864d8c26a77362ce50f5d67e6ed66a8",
+    [
+      "qty:hand.base:static.set.X.X"
+    ]
+  ],
+  "Mass Appeal": [
+    "78535f7bc36e995ced8d345ad7ba49b0971330a55af89db289d53e46a1dc5b0d",
+    [
+      "qty:own.Human.base:cast.Draw.self"
+    ]
+  ],
+  "Matca Rioters": [
+    "5c7e9a5c53b51c16e064e9cd300d0a1139d5ea0e12ea8d70258f4523cb3d19c1",
+    [
+      "qty:domain.base:static.set.X.X"
+    ]
+  ],
+  "Meria's Outrider": [
+    "0b3f279dd2f21009d4e082c37d72e6e0b2b27be708a886da8057ed0b4f0b8dd3",
+    [
+      "qty:domain.base:enter.DealDamage.other"
+    ]
+  ],
+  "Might of Alara": [
+    "0006bd65f08c1b4a75f14e3c4297b2ff74ff0b5ec4220ece2afe3cb08e3d5f97",
+    [
+      "qty:domain.base:cast.pump.body.X.X.none"
+    ]
+  ],
+  "Might of the Masses": [
+    "9e56885fa4a646f0f81a0eb45b33fd891cfcc941a32fa6a4825fa2f3815e2634",
+    [
+      "qty:own.Creature.base:cast.pump.body.X.X.none"
+    ]
+  ],
+  "Militant Inquisitor": [
+    "60d40f73ee42eba11c28b8a656dc3343e088e488f7aa2ee9c5243969e75a19cd",
+    [
+      "qty:own.Equipment.base:static.add.X.0"
+    ]
+  ],
+  "Mirkwood Pathmaker": [
+    "a7ca3c3a9b0320c4e73835a1e3c701ea1de49880acfc581950690f851f97bc31",
+    [
+      "qty:own.Land.base:static.set.X.X"
+    ]
+  ],
+  "Molimo, Maro-Sorcerer": [
+    "30c357bf68931bc1afb12e30288dd9d5705a17f43c7bacab7faf50f504b255a2",
+    [
+      "qty:own.Land.base:static.set.X.X"
+    ]
+  ],
+  "Nightmare": [
+    "5def4b607f7ec07d5c8cf206c2692e0bf81b7f151867c141933117d83c0e5199",
+    [
+      "qty:own.Swamp.base:static.set.X.X"
+    ]
+  ],
+  "Nightmarish End": [
+    "b23aef189568676017b9e75577f03258043c7296a1342fe8cbac4a17a55619b9",
+    [
+      "qty:hand.base:cast.pump.body.-X.-X.none"
+    ]
+  ],
+  "Nightstalker Engine": [
+    "6fd9a61679ca35dc5b64bc68cc472648a3b9f589b6f8ad3e837ae68015907c84",
+    [
+      "qty:yard.Creature.base:static.set.X.0"
+    ]
+  ],
+  "Nim Shrieker": [
+    "abdd7e1a3689b22e666cd608282974fdc6463e50a416e9428914c32be2f9d41f",
+    [
+      "qty:own.Artifact.base:static.add.X.0"
+    ]
+  ],
+  "Ore-Scale Guardian": [
+    "5ad4cf88a322e667f75ff848d736af2ee3d90a791b364b157b2374e861bb64d1",
+    [
+      "qty:yard.Land.base:static.discount"
+    ]
+  ],
+  "Peach Garden Oath": [
+    "0c4cc339b794b4cd17d68deb4de05d18af1fd750c2b5d8d2ffe3a6c30cb143c6",
+    [
+      "qty:own.Creature.Times2:cast.GainLife.self"
+    ]
+  ],
+  "People of the Woods": [
+    "cb928afadd43c5769d3519fd2a09bdb325a33eac237bdaef823a921848c8682f",
+    [
+      "qty:own.Forest.base:static.set.0.X"
+    ]
+  ],
+  "Pestilence Rats": [
+    "ace07506a227c020ba403eb5b799863f72aaebb485bd5640e80bb1b72c6d8802",
+    [
+      "qty:other.Rat.base:static.set.X.0"
+    ]
+  ],
+  "Planar Despair": [
+    "8b3eef4387c9cdad95f16843860c6f08685059b8ed89c59b599162e9c30971ce",
+    [
+      "qty:domain.base:cast.team.body.-X.-X.none"
+    ]
+  ],
+  "Primal Bellow": [
+    "56de0f04c706fba4fcd4d6ecd7e78f6b212d8a44e0f6a76edc1bbaed26310ca7",
+    [
+      "qty:own.Forest.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Reckless One": [
+    "704bbc2ce12713141918b2beb416f9b3a028dd78cae06910616fd42636f88c67",
+    [
+      "qty:all.Goblin.base:static.set.X.X"
+    ]
+  ],
+  "Revenant": [
+    "2094a2eef374ef88576613ff315bcaa7e290e5c9a0d05c8870af22a599a931c5",
+    [
+      "qty:yard.Creature.base:static.set.X.X"
+    ]
+  ],
+  "Ribbons of the Reikai": [
+    "175243c35827771a83fab23852856d40a023fce81e54162c25e35812a91c8399",
+    [
+      "qty:own.Spirit.base:cast.Draw.self"
+    ]
+  ],
+  "Salvage Slasher": [
+    "9626b174f1d0e931fcc68c9417c205210b8e2a09b2dd0fb906cc9bc75841309f",
+    [
+      "qty:yard.Artifact.base:static.add.X.0"
+    ]
+  ],
+  "Scion of the Wild": [
+    "a172149d689d94db7732b0bbd73a5a9e5070ac1774ea6ba31a975d9eae9dc899",
+    [
+      "qty:own.Creature.base:static.set.X.X"
+    ]
+  ],
+  "Shaman of the Pack": [
+    "8eac62522cb1f39c647d559a1f6755f9ee8b3d4bd86e05803fb467f97ac9ee72",
+    [
+      "qty:own.Elf.base:enter.LoseLife.enemy"
+    ]
+  ],
+  "Sima Yi, Wei Field Marshal": [
+    "90112007346120d8745f16d2e3ee783b532a68ee92b5370699dd0273de606bf0",
+    [
+      "qty:own.Swamp.base:static.set.X.0"
+    ]
+  ],
+  "Slag Fiend": [
+    "af96257d3206a6cde14320178a039370d03907ec89e42ff00e40d56a81027bd1",
+    [
+      "qty:yards.Artifact.base:static.set.X.X"
+    ]
+  ],
+  "Snow Villiers": [
+    "a8171d6575f36934ec50c495ecbe84c68c02b09ec3dc03bf36f9c1ddd86d627e",
+    [
+      "qty:own.Creature.base:static.set.X.0"
+    ]
+  ],
+  "Songs of the Damned": [
+    "0eac2dc663d880888b2d6578c3f5f8d8ffd7b1d88b35d463a34e5a36af87280a",
+    [
+      "qty:yard.Creature.base:cast.mana.B"
+    ]
+  ],
+  "Soulsurge Elemental": [
+    "ac76d051cf21f72731606d5dd0ff040b75b13f06b98fab3a3a3e3b85c4200823",
+    [
+      "qty:own.Creature.base:static.set.X.0"
+    ]
+  ],
+  "Spawn of Thraxes": [
+    "668404c5f8d4625d2df689bdabe97ed91b7df123139df55aa88c14d15c89e907",
+    [
+      "qty:own.Mountain.base:enter.DealDamage.any"
+    ]
+  ],
+  "Spiraling Embers": [
+    "d155c2321d9d60da95f68dccb032226a0d7c273c25de95d0746001b4e01c28a3",
+    [
+      "qty:hand.base:cast.DealDamage.any"
+    ]
+  ],
+  "Stratadon": [
+    "011de3fcf28f6e2c0bea416e5b087e6c3bb764490b017d831f75bda40e303fad",
+    [
+      "qty:domain.base:static.discount"
+    ]
+  ],
+  "Strength of Cedars": [
+    "c14b8aedbebab32570aacada3816d02e25f19b07952d8e6c1b291af0109641c6",
+    [
+      "qty:own.Land.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Swarm of Rats": [
+    "2f412c5b9b4f664e02d0a4bca9e8b9ab22cea850b8b2d2be9d316d469ddad869",
+    [
+      "qty:own.Rat.base:static.set.X.0"
+    ]
+  ],
+  "Sylvan Yeti": [
+    "18f332f57d93be5bf4bc63cccace8db243be2b4a4b306c6761dc274b99b51331",
+    [
+      "qty:hand.base:static.set.X.0"
+    ]
+  ],
+  "Terravore": [
+    "9cac04b140c74f8d3a329da8915a064974e5c033a093a903785302d7902824c8",
+    [
+      "qty:yards.Land.base:static.set.X.X"
+    ]
+  ],
+  "Terror Tide": [
+    "12270cfd5429935d01046a45383181982cb6dee8a2813c869f0d4083e4682a68",
+    [
+      "qty:yard.Permanent.base:cast.team.body.-X.-X.none"
+    ]
+  ],
+  "Traproot Kami": [
+    "1417fe627b36bbded07b16ae4b18ed65b59880973e941cd7fbab99402c792a4d",
+    [
+      "qty:all.Forest.base:static.set.0.X"
+    ]
+  ],
+  "Treefolk Seedlings": [
+    "26c697d1c5eb247f5c617169136464aab58073317dd9d1ebdebf98088f7a4df3",
+    [
+      "qty:own.Forest.base:static.set.0.X"
+    ]
+  ],
+  "Treeguard Duo": [
+    "8b691e6fbbd679c5429e960eb3acc029ea04f27e1649a08ccc55f522d38dd585",
+    [
+      "qty:own.Creature.base:enter.pump.ally.+X.+X.Vigilance"
+    ]
+  ],
+  "Tromp the Domains": [
+    "41a040e81f648e62a1bcf292c1b45b5047d2ffc22e4cbc54fb079cf801a559da",
+    [
+      "qty:domain.base:cast.team.ally.X.X.Trample"
+    ]
+  ],
+  "Volley Veteran": [
+    "005a527ee8c808ee0cebd8d9dbff948c014524ce6c6f34520911105259482f4a",
+    [
+      "qty:own.Goblin.base:enter.DealDamage.foe"
+    ]
+  ],
+  "Wandering Stream": [
+    "e8d5625ee504f9bdc6f9efb2e09ca50aadb10761ebb57e137f109d950ee9b53a",
+    [
+      "qty:domain.Times2:cast.GainLife.self"
+    ]
+  ],
+  "Warped Physique": [
+    "90a3f63facd7e4ce1e31990ae189b24bb870cd619fd65d92115aba77e2f2c389",
+    [
+      "qty:hand.base:cast.pump.body.+X.-X.none"
+    ]
+  ],
+  "Wayfaring Giant": [
+    "42ab3a895ffefdd210471e09bab3b09b476cfbdc52ef12eac1b2e5a981a1b6aa",
+    [
+      "qty:domain.base:static.add.X.X"
+    ]
+  ],
+  "Wirewood Pride": [
+    "c21cc691d5c3e9a20fe2d5a3c13b02fb95f31412c0c2f9493463ea2a7420f980",
+    [
+      "qty:all.Elf.base:cast.pump.body.+X.+X.none"
+    ]
+  ],
+  "Writhing Necromass": [
+    "88487843a5a77fb8a8cd8325118714967d23208feeb81d6343ac88bba76d2700",
+    [
+      "qty:yard.Creature.base:static.discount"
+    ]
+  ],
+  "Yavimaya Sojourner": [
+    "c2c159bb2fdf8a5f7e6a65f780aec8b508eda41daaac79ff04f59e7c9517d46e",
+    [
+      "qty:domain.base:static.discount"
+    ]
+  ],
+  "Zendikar Incarnate": [
+    "73982f68b0c73a891e122c355917d65586e1ff76b33d06ecf9c465bfa4c315c3",
+    [
+      "qty:own.Land.base:static.set.X.0"
+    ]
+  ]
+}

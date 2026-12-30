@@ -16,21 +16,21 @@ public static class ArenaPresentationValidation
     public static void Run()
     {
         if(!Application.isPlaying)throw new Exception("Enter Play Mode in IntegratedBattlefield first.");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         ui.StartCoroutine(Validate(ui));
     }
     public static void RunStack()
     {
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         ui.StartCoroutine(ValidateStack(ui));
     }
-    private static IEnumerator ValidateStack(ForgeBattlefieldController ui)
+    private static IEnumerator ValidateStack(BattlefieldController ui)
     {
         const string folder="Tools/Validation/Reports/LargeStack";Directory.CreateDirectory(folder);File.WriteAllText(folder+"/result.txt","RUNNING");
-        var top=new ForgeStackItem{id=1,kind="spell",controllerSeat=1,description="Lightning Bolt",source=Card("Lightning Bolt",910)};
-        var state=new ForgeSeatView{seat=1,turn=2,turnSeat=1,phase="MAIN1",stackCount=1,stackItems=new[]{top},stack=new[]{top.description},
-            players=new[]{new ForgePlayerView{seat=1,life=20,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()},
-                new ForgePlayerView{seat=2,life=20,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()}}};
+        var top=new DuelStackItem{id=1,kind="spell",controllerSeat=1,description="Lightning Bolt",source=Card("Lightning Bolt",910)};
+        var state=new DuelSeatView{seat=1,turn=2,turnSeat=1,phase="MAIN1",stackCount=1,stackItems=new[]{top},stack=new[]{top.description},
+            players=new[]{new DuelPlayerView{seat=1,life=20,hand=Array.Empty<DuelCardView>(),battlefield=Array.Empty<DuelCardView>(),graveyard=Array.Empty<string>()},
+                new DuelPlayerView{seat=2,life=20,hand=Array.Empty<DuelCardView>(),battlefield=Array.Empty<DuelCardView>(),graveyard=Array.Empty<string>()}}};
         Action present=()=>ui.Present(state,1,true,null,null,"堆叠展示验证");present();yield return new WaitForSecondsRealtime(.5f);
         var canvas=GameObject.Find("Canvas").transform;var viewport=(RectTransform)canvas.Find("StackColumn/Viewport");var scroll=viewport.GetComponent<ScrollRect>();
         var card=GameObject.Find("StackCard_0").GetComponent<Image>();
@@ -39,7 +39,7 @@ public static class ArenaPresentationValidation
         Require(corners.All(c=>viewport.rect.Contains(viewport.InverseTransformPoint(c))),"Enlarged stack card is clipped.");
         Require(!canvas.Find("StackColumn/StackScrollbar").gameObject.activeSelf,"Single stack card should not show a scrollbar.");
         ScreenCapture.CaptureScreenshot(folder+"/single.png");yield return new WaitForEndOfFrame();
-        state.stackCount=3;state.stackItems=new[]{top,new ForgeStackItem{id=2,kind="spell",controllerSeat=2,description="Hill Giant",source=Card("Hill Giant",911)},new ForgeStackItem{id=3,kind="spell",controllerSeat=1,description="Shock",source=Card("Shock",912)}};
+        state.stackCount=3;state.stackItems=new[]{top,new DuelStackItem{id=2,kind="spell",controllerSeat=2,description="Hill Giant",source=Card("Hill Giant",911)},new DuelStackItem{id=3,kind="spell",controllerSeat=1,description="Shock",source=Card("Shock",912)}};
         state.stack=state.stackItems.Select(e=>e.description).ToArray();present();
         // Arrival temporarily blocks pointer events; verify the settled interactive stack.
         yield return new WaitForSecondsRealtime(.6f);
@@ -66,31 +66,31 @@ public static class ArenaPresentationValidation
         ExecuteEvents.Execute(last.gameObject,hover,ExecuteEvents.pointerEnterHandler);
         Require(canvas.Find("InspectPanel").gameObject.activeSelf,"Stack hover does not open details.");
         ExecuteEvents.Execute(last.gameObject,hover,ExecuteEvents.pointerExitHandler);
-        state.awaitingInput=true;state.request=new ForgeRequest{requestId=930,seat=1,kind="InputSelectTargets",options=new[]{new ForgeOption{id="player:1",label="Player 2"}}};present();yield return new WaitForSecondsRealtime(.4f);
+        state.awaitingInput=true;state.request=new DuelRequest{requestId=930,seat=1,kind="InputSelectTargets",options=new[]{new DuelOption{id="player:1",label="Player 2"}}};present();yield return new WaitForSecondsRealtime(.4f);
         var stack=(RectTransform)canvas.Find("StackColumn");var preview=(RectTransform)GameObject.Find("TargetOrigin").transform;
         var stackCorners=new Vector3[4];var previewCorners=new Vector3[4];stack.GetWorldCorners(stackCorners);preview.GetWorldCorners(previewCorners);
         Require(stackCorners.Max(c=>c.x)<previewCorners.Min(c=>c.x),"Larger stack overlaps target selection preview.");
-        state.awaitingInput=false;state.stackCount=0;state.stackItems=Array.Empty<ForgeStackItem>();state.stack=Array.Empty<string>();present();yield return null;
+        state.awaitingInput=false;state.stackCount=0;state.stackItems=Array.Empty<DuelStackItem>();state.stack=Array.Empty<string>();present();yield return null;
         Require(!stack.gameObject.activeSelf,"Empty stack panel remains visible.");
         const string result="PASS: 240px full card image; single-card viewport fit; conditional scrollbar; three entries layered with top in front; unchanged stack preserves scroll; hover details; target preview avoids overlap; empty stack hidden.";
         File.WriteAllText(folder+"/result.txt",result);Debug.Log(result);
     }
-    private static ForgeCardView Card(string name,int id,bool land=false)
+    private static DuelCardView Card(string name,int id,bool land=false)
     {
-        var definition=CardDatabaseRepository.LoadAll().First(c=>c.cardName==name && !c.forgeAmbiguous);
-        return new ForgeCardView{id=id,name=name,printingKey=definition.PrintingKey,land=land,creature=!land,power=2,toughness=1};
+        var definition=CardDatabaseRepository.LoadAll().First(c=>c.cardName==name && !c.printingAmbiguous);
+        return new DuelCardView{id=id,name=name,printingKey=definition.PrintingKey,land=land,creature=!land,power=2,toughness=1};
     }
     private static Button Find(int id)=>UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None).First(b=>b.name=="Card_"+id && b.gameObject.activeInHierarchy);
     private static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
-    private static IEnumerator Validate(ForgeBattlefieldController ui)
+    private static IEnumerator Validate(BattlefieldController ui)
     {
-        string folder=".tools/forge-migration/arena";Directory.CreateDirectory(folder);File.WriteAllText(folder+"/result.txt","RUNNING");
+        string folder=".tools/sa-validation/arena";Directory.CreateDirectory(folder);File.WriteAllText(folder+"/result.txt","RUNNING");
         var hand=Enumerable.Range(0,7).Select(i=>Card(i%2==0?"Mountain":"Raging Goblin",100+i,i%2==0)).ToArray();
         var lands=Enumerable.Range(0,5).Select(i=>Card("Mountain",200+i,true)).ToArray();lands[3].tapped=lands[4].tapped=true;
         var creature=Card("Goblin Piker",300);var second=Card("Goblin Piker",301);second.attacking=true;second.tapped=true;
-        var state=new ForgeSeatView{seat=1,turn=3,turnSeat=1,phase="MAIN1",awaitingInput=true,request=new ForgeRequest{requestId=700,kind="InputPassPriority",seat=1,options=hand.Concat(lands).Select(c=>new ForgeOption{id="card:"+c.id,label=c.name+" [Hand]"}).Concat(new[]{new ForgeOption{id="ok",label="OK"}}).ToArray()},players=new[]{
-            new ForgePlayerView{seat=1,life=18,handCount=7,libraryCount=45,hand=hand,battlefield=lands.Concat(new[]{creature,second}).ToArray(),graveyard=Array.Empty<string>()},
-            new ForgePlayerView{seat=2,life=15,handCount=4,libraryCount=47,hand=Array.Empty<ForgeCardView>(),battlefield=new[]{Card("Goblin Piker",400),Card("Mountain",500,true),Card("Mountain",501,true)},graveyard=Array.Empty<string>()}}};
+        var state=new DuelSeatView{seat=1,turn=3,turnSeat=1,phase="MAIN1",awaitingInput=true,request=new DuelRequest{requestId=700,kind="InputPassPriority",seat=1,options=hand.Concat(lands).Select(c=>new DuelOption{id="card:"+c.id,label=c.name+" [Hand]"}).Concat(new[]{new DuelOption{id="ok",label="OK"}}).ToArray()},players=new[]{
+            new DuelPlayerView{seat=1,life=18,handCount=7,libraryCount=45,hand=hand,battlefield=lands.Concat(new[]{creature,second}).ToArray(),graveyard=Array.Empty<string>()},
+            new DuelPlayerView{seat=2,life=15,handCount=4,libraryCount=47,hand=Array.Empty<DuelCardView>(),battlefield=new[]{Card("Goblin Piker",400),Card("Mountain",500,true),Card("Mountain",501,true)},graveyard=Array.Empty<string>()}}};
         int submitted=0;
         ui.Present(state,1,true,_=>submitted++,null,"交互演示 · 测试状态");
         yield return new WaitForSecondsRealtime(.5f);
@@ -103,7 +103,7 @@ public static class ArenaPresentationValidation
         Require(playerPlate.Find("Life").GetComponent<Text>().fontSize==Mathf.RoundToInt(42*GamePreferences.TextScale),"Preference refresh restored the old life font size.");
         state.turnSeat=2;ui.Present(state,1,true,_=>submitted++,null,"对方回合按钮验证");
         Require(phaseButton.GetComponentInChildren<Text>().text=="让过","Opponent-turn priority should only pass.");
-        Require(!GameObject.Find("Canvas").transform.Find("ForgeChoices").gameObject.activeSelf,"Priority actions still duplicated in sidebar.");
+        Require(!GameObject.Find("Canvas").transform.Find("DuelChoices").gameObject.activeSelf,"Priority actions still duplicated in sidebar.");
         state.turnSeat=1;ui.Present(state,1,true,_=>submitted++,null,"自己的阶段按钮验证");
         int instance=Find(100).GetInstanceID();ui.Present(state,1,true,_=>submitted++,null,"交互演示 · 测试状态");
         yield return new WaitForSecondsRealtime(.3f);
@@ -116,7 +116,7 @@ public static class ArenaPresentationValidation
         Require(submitted==1,"Expanded land did not select its member.");
         submitted=0;state.request.requestId++;ui.Present(state,1,true,_=>submitted++,null,"叠放恢复");
         yield return new WaitForSecondsRealtime(.4f);
-        var tapped=Find(203);var tappedPointer=tapped.GetComponent<ForgeBattlefieldCardPointer>();
+        var tapped=Find(203);var tappedPointer=tapped.GetComponent<BattlefieldCardPointer>();
         Require(Quaternion.Angle(tapped.transform.localRotation,Quaternion.Euler(0,0,-12))<1,"Tapped tile should rotate only in the screen plane.");
         Require(((RectTransform)Find(300).transform).rect.width<((RectTransform)Find(100).transform).rect.width*.8f,"Creature tile should be smaller than the hand card.");
         Require(Mathf.Abs(Mathf.DeltaAngle(Find(300).transform.eulerAngles.y,0))<1,"Untapped creature is skewed sideways.");
@@ -148,7 +148,7 @@ public static class ArenaPresentationValidation
         yield return new WaitForEndOfFrame();
         // Payment must not expand either player's unrelated land groups; undo merges them again.
         var priority=state.request;
-        state.request=new ForgeRequest{requestId=710,kind="InputPayMana",seat=1,options=new[]{new ForgeOption{id="card:200",label="Mountain"}}};
+        state.request=new DuelRequest{requestId=710,kind="InputPayMana",seat=1,options=new[]{new DuelOption{id="card:200",label="Mountain"}}};
         ui.Present(state,1,true,_=>submitted++,null,"支付时叠放");yield return null;
         Require(Find(200).GetComponentsInChildren<Text>().Any(t=>t.text=="×3"),"Payment split own lands.");
         Require(Find(500).GetComponentsInChildren<Text>().Any(t=>t.text=="×2"),"Payment split opponent lands.");
@@ -157,7 +157,7 @@ public static class ArenaPresentationValidation
         ui.Present(state,1,true,_=>submitted++,null,"全部撤回后叠放");yield return null;
         Require(Find(200).GetComponentsInChildren<Text>().Any(t=>t.text=="×5"),"Undo did not regroup restored lands.");
         Require(Find(500).GetComponentsInChildren<Text>().Any(t=>t.text=="×2"),"Undo changed opponent grouping.");
-        var card=Find(103);var pointer=card.GetComponent<ForgeBattlefieldCardPointer>();
+        var card=Find(103);var pointer=card.GetComponent<BattlefieldCardPointer>();
         var data=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,card.transform.position)};
         pointer.OnPointerEnter(data);yield return new WaitForSecondsRealtime(.3f);
         Require(card.transform.Find("Visual").localPosition.y>100,"Hand hover did not lift card.");
@@ -165,7 +165,7 @@ public static class ArenaPresentationValidation
         yield return new WaitForEndOfFrame();
         pointer.OnPointerExit(data);yield return new WaitForSecondsRealtime(.3f);
         // Rapid crossing plus a snapshot update used to restore stale sibling indices.
-        var adjacent=Find(104).GetComponent<ForgeBattlefieldCardPointer>();
+        var adjacent=Find(104).GetComponent<BattlefieldCardPointer>();
         pointer.OnPointerEnter(data);pointer.OnPointerEnter(data);adjacent.OnPointerEnter(data);
         pointer.OnPointerExit(data);ui.Present(state,1,true,_=>submitted++,null,"手牌顺序回归");adjacent.OnPointerExit(data);
         for(int i=0;i<6;i++)Require(Find(100+i).transform.GetSiblingIndex()<Find(101+i).transform.GetSiblingIndex(),"Hand overlap order drifted after crossing cards.");
@@ -176,12 +176,12 @@ public static class ArenaPresentationValidation
         yield return new WaitForSecondsRealtime(.3f);
         pointer.OnBeginDrag(data);data.position=new Vector2(Screen.width*.5f,Screen.height*.5f);pointer.OnDrag(data);pointer.OnEndDrag(data);
         Require(submitted==1,"Valid drag must submit exactly once.");card.onClick.Invoke();Require(submitted==1,"Drag followed by click submitted twice.");
-        state.request=new ForgeRequest{requestId=701,kind="dialog",seat=1,sourceCardId=200,options=new[]{
-            new ForgeOption{id="choice:0",label="Add {R}."},new ForgeOption{id="choice:1",label="Add {U}."}}};
+        state.request=new DuelRequest{requestId=701,kind="dialog",seat=1,sourceCardId=200,options=new[]{
+            new DuelOption{id="choice:0",label="Add {R}."},new DuelOption{id="choice:1",label="Add {U}."}}};
         ui.Present(state,1,true,_=>submitted++,null,"地牌能力菜单展示测试");
         yield return new WaitForSecondsRealtime(.4f);
         var menu=GameObject.Find("CardAbilityChoices");Require(menu!=null,"Land choices menu was not created.");
-        Require(!GameObject.Find("Canvas").transform.Find("ForgeChoices").gameObject.activeSelf,"Land abilities still appear in the sidebar.");
+        Require(!GameObject.Find("Canvas").transform.Find("DuelChoices").gameObject.activeSelf,"Land abilities still appear in the sidebar.");
         var menuCorners=new Vector3[4];((RectTransform)menu.transform).GetWorldCorners(menuCorners);
         Require(menuCorners[0].y>Find(200).transform.position.y,"Land menu is not above its source card.");
         var option=menu.GetComponentsInChildren<Button>().First(b=>b.name=="Option_1");
@@ -191,11 +191,11 @@ public static class ArenaPresentationValidation
         ScreenCapture.CaptureScreenshot(folder+"/land-choices.png");yield return new WaitForEndOfFrame();
         ExecuteEvents.ExecuteHierarchy(choiceHits[0].gameObject,choicePointer,ExecuteEvents.pointerClickHandler);
         Require(submitted==2,"Land choice did not submit once.");
-        state.request=new ForgeRequest{requestId=702,kind="dialog",seat=1,sourceCardId=300,options=new[]{new ForgeOption{id="choice:0",label="First ability"},new ForgeOption{id="choice:1",label="Second ability"}}};
+        state.request=new DuelRequest{requestId=702,kind="dialog",seat=1,sourceCardId=300,options=new[]{new DuelOption{id="choice:0",label="First ability"},new DuelOption{id="choice:1",label="Second ability"}}};
         ui.Present(state,1,true,_=>submitted++,null,"生物能力菜单验证");yield return new WaitForSecondsRealtime(.4f);
         var creatureMenu=(RectTransform)GameObject.Find("CardAbilityChoices").transform;
         Require(creatureMenu.position.y>Find(300).transform.position.y && Mathf.Abs(creatureMenu.position.x-Find(300).transform.position.x)<2,"Creature choices are not anchored above their source.");
-        Require(!GameObject.Find("Canvas").transform.Find("ForgeChoices").gameObject.activeSelf,"Creature choices remain in sidebar.");
+        Require(!GameObject.Find("Canvas").transform.Find("DuelChoices").gameObject.activeSelf,"Creature choices remain in sidebar.");
         ScreenCapture.CaptureScreenshot(folder+"/creature-choices.png");yield return new WaitForEndOfFrame();
         float sparseWidth=((RectTransform)Find(300).transform).rect.width;
         state.players[0].battlefield=Enumerable.Range(0,20).Select(i=>{var c=Card("Goblin Piker",3000+i);c.power=i+1;return c;}).ToArray();
@@ -215,19 +215,19 @@ public static class AttackDefenderPresentationValidation
     public static void Run()
     {
         if(!Application.isPlaying)throw new Exception("Enter Play Mode first.");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("AttackValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("AttackValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Validate(ui));
     }
     static void Require(bool condition,string message){if(!condition)throw new Exception(message);}
-    static ForgeSeatView Load(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Folder+"/"+name+".json"));
+    static DuelSeatView Load(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Folder+"/"+name+".json"));
     static GameObject Card(int id)=>GameObject.Find("Card_"+id);
     static Vector2 Screen(Transform t)=>RectTransformUtility.WorldToScreenPoint(null,t.position);
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         File.WriteAllText(Folder+"/ui-result.txt","RUNNING");
         var initial=Load("initial");int calls=0;string last=null;
-        Action<ForgeSeatView> present=state=>ui.Present(state,1,true,i=>{calls++;last=state.request.options[i].id;},null,"攻击对象交互验证（真实 Forge 快照）");
+        Action<DuelSeatView> present=state=>ui.Present(state,1,true,i=>{calls++;last=state.request.options[i].id;},null,"攻击对象交互验证（存档画面）");
         present(initial);yield return new WaitForSecondsRealtime(.6f);
         var attackers=initial.players[0].battlefield.Where(c=>c.name=="Goblin Piker").ToArray();
         var walker=initial.players[1].battlefield.First(c=>c.planeswalker);
@@ -245,11 +245,11 @@ public static class AttackDefenderPresentationValidation
             pointer.position=Screen(destinations[i].transform);
             ExecuteEvents.Execute(source,pointer,ExecuteEvents.dragHandler);ui.UpdateAttackArrowAt(pointer.position);
             yield return new WaitForEndOfFrame();
-            var arrow=GameObject.Find("Canvas").GetComponentsInChildren<ForgeTargetArrow>(true).First(a=>a.name=="AttackTargetArrow");
+            var arrow=GameObject.Find("Canvas").GetComponentsInChildren<DuelTargetArrow>(true).First(a=>a.name=="AttackTargetArrow");
             Require(i==0?!arrow.gameObject.activeInHierarchy:arrow.gameObject.activeInHierarchy&&arrow.canvasRenderer.GetMesh().vertexCount>100,
                 "Duel player target must hide its selection arrow; explicit permanent target must render one.");
             Require(Vector3.Distance(before,source.transform.position)<1,"Dragging moved the attacking card off the battlefield.");
-            Require(!GameObject.Find("Canvas").transform.Find("ForgeChoices").gameObject.activeSelf,"Attack options leaked into sidebar.");
+            Require(!GameObject.Find("Canvas").transform.Find("DuelChoices").gameObject.activeSelf,"Attack options leaked into sidebar.");
             ScreenCapture.CaptureScreenshot(Folder+"/drag-"+i+".png");yield return new WaitForEndOfFrame();
             ExecuteEvents.Execute(source,pointer,ExecuteEvents.endDragHandler);
             string expected="attack:"+attackers[i].id+":"+(i==0?"player:"+initial.players[1].targetId:"card:"+(i==1?walker.id:battle.id));
@@ -270,7 +270,7 @@ public static class AttackDefenderPresentationValidation
         Card(walker.id).GetComponent<Button>().onClick.Invoke();
         Require(calls==4 && last=="attack:"+attackers[0].id+":card:"+walker.id,"Click target does not match drag target.");
         var assigned=Load("all-assigned");present(assigned);yield return new WaitForSecondsRealtime(.3f);
-        var arrows=UnityEngine.Object.FindObjectsByType<ForgeTargetArrow>(FindObjectsSortMode.None).Where(a=>a.name.StartsWith("AssignedAttack_")).ToArray();
+        var arrows=UnityEngine.Object.FindObjectsByType<DuelTargetArrow>(FindObjectsSortMode.None).Where(a=>a.name.StartsWith("AssignedAttack_")).ToArray();
         Require(arrows.Length==3 && arrows.All(a=>a.canvasRenderer.GetMesh().vertexCount>100),"Missing individual assigned attack lines.");
         ScreenCapture.CaptureScreenshot(Folder+"/assignments.png");yield return new WaitForEndOfFrame();
         Card(attackers[1].id).GetComponent<Button>().onClick.Invoke();
@@ -281,7 +281,7 @@ public static class AttackDefenderPresentationValidation
         ui.Present(assigned,2,false,null,null,"对手正在分配攻击");yield return null;
         Require(!ui.BeginAttackSelection(attackers[0].id,assigned.request.requestId),"Spectating seat can declare attacks.");
         present(assigned);yield return new WaitForSecondsRealtime(.3f);
-        const string result="PASS: actual Forge snapshot replay; per-creature drag to player/planeswalker/own battle; arrow mesh and unchanged card position; exact legal pair callback; click alternative; recall; three distinct assignment lines; illegal/stale/empty/duplicate/opponent input rejected; no attack sidebar.";
+        const string result="PASS: archived view replay; per-creature drag to player/planeswalker/own battle; arrow mesh and unchanged card position; exact legal pair callback; click alternative; recall; three distinct assignment lines; illegal/stale/empty/duplicate/opponent input rejected; no attack sidebar.";
         File.WriteAllText(Folder+"/ui-result.txt",result);Debug.Log(result);
     }
 }
@@ -321,26 +321,26 @@ public static class BattlefieldMenuValidation
 {
     public static void Run()
     {
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         ui.StartCoroutine(Validate(ui));
     }
     static void Require(bool condition,string message){if(!condition)throw new Exception(message);}
     static Button FindButton(Transform root,string name)=>root.GetComponentsInChildren<Button>(true).First(b=>b.name==name);
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         const string folder="Tools/Validation/Reports/BattlefieldMenu";
         Directory.CreateDirectory(folder);File.WriteAllText(folder+"/result.txt","RUNNING");
         int submissions=0,concessions=0;
-        var mountain=new ForgeCardView{id=600,name="Mountain",printingKey="10E/376",land=true,tapped=true};
-        var state=new ForgeSeatView{seat=1,turn=2,turnSeat=1,phase="MAIN1",awaitingInput=true,
-            request=new ForgeRequest{requestId=800,seat=1,kind="InputPassPriority",options=new[]{new ForgeOption{id="ok",label="OK"},new ForgeOption{id="undo-mana",label="Undo mana"}}},
-            players=new[]{new ForgePlayerView{seat=1,life=20,handCount=1,hand=new[]{new ForgeCardView{id=601,name="Mountain",printingKey="10E/376",land=true}},battlefield=new[]{mountain},graveyard=Array.Empty<string>()},
-                new ForgePlayerView{seat=2,life=20,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()}}};
+        var mountain=new DuelCardView{id=600,name="Mountain",printingKey="10E/376",land=true,tapped=true};
+        var state=new DuelSeatView{seat=1,turn=2,turnSeat=1,phase="MAIN1",awaitingInput=true,
+            request=new DuelRequest{requestId=800,seat=1,kind="InputPassPriority",options=new[]{new DuelOption{id="ok",label="OK"},new DuelOption{id="undo-mana",label="Undo mana"}}},
+            players=new[]{new DuelPlayerView{seat=1,life=20,handCount=1,hand=new[]{new DuelCardView{id=601,name="Mountain",printingKey="10E/376",land=true}},battlefield=new[]{mountain},graveyard=Array.Empty<string>()},
+                new DuelPlayerView{seat=2,life=20,hand=Array.Empty<DuelCardView>(),battlefield=Array.Empty<DuelCardView>(),graveyard=Array.Empty<string>()}}};
         Action present=()=>ui.Present(state,1,true,_=>submissions++,()=>concessions++,"菜单与撤回验证");present();
         yield return new WaitForSecondsRealtime(.5f);
         var canvas=GameObject.Find("Canvas").transform;canvas.Find("InspectPanel").gameObject.SetActive(false);
         var gear=canvas.Find("GearBox/SettingsButton").GetComponent<Button>();
-        Require(gear.gameObject.activeInHierarchy && gear.GetComponentInChildren<ForgeGearIcon>().canvasRenderer.GetMesh().vertexCount>0,"Gear icon is not rendered.");
+        Require(gear.gameObject.activeInHierarchy && gear.GetComponentInChildren<DuelGearIcon>().canvasRenderer.GetMesh().vertexCount>0,"Gear icon is not rendered.");
         Require(!canvas.Find("GearBox/ConcedeButton").gameObject.activeSelf,"Standalone concede button remains.");
         ScreenCapture.CaptureScreenshot(folder+"/cards.png");yield return new WaitForEndOfFrame();
         gear.onClick.Invoke();yield return null;
@@ -357,7 +357,7 @@ public static class BattlefieldMenuValidation
         FindButton(settings,"继续对局").onClick.Invoke();Require(concessions==0,"Cancel conceded.");
         FindButton(settings,"认输").onClick.Invoke();var confirm=FindButton(settings,"确认认输");confirm.onClick.Invoke();confirm.onClick.Invoke();
         Require(concessions==1 && !GameSettingsPanel.IsOpen,"Concede should execute once, only after confirmation.");
-        Require(ui.TryUndoPresentedAction() && submissions==1,"Available Forge undo did not submit.");
+        Require(ui.TryUndoPresentedAction() && submissions==1,"Available undo did not submit.");
         Require(!ui.TryUndoPresentedAction() && submissions==1,"Undo submitted twice.");
         state.request.requestId++;state.request.kind="InputPayMana";state.request.options[1].id="cancel";state.request.options[1].label="Cancel";present();
         Require(!ui.TryUndoPresentedAction(),"Undo shortcut cancelled payment.");
@@ -388,7 +388,7 @@ public static class BattlefieldMenuValidation
         Require(!FindButton(settings,"认输").gameObject.activeSelf,"Battlefield concede leaked into non-match settings.");
         Require(!settings.GetComponentsInChildren<Button>(true).Any(b=>b.name=="左侧面板" || b.name=="悬停浮窗"),"Battlefield card details leaked into menu settings.");
         FindButton(settings,"完成").onClick.Invoke();
-        const string result="PASS: rendered gear; text size and battlefield card details; modal blocks undo; concede confirmation/cancel/duplicate guard; exact Forge Undo only; no payment-cancel/end-turn; Z keyboard path, Ctrl+Z ignored, held-key duplicate blocked; read-only battlefield and menu settings.";
+        const string result="PASS: rendered gear; text size and battlefield card details; modal blocks undo; concede confirmation/cancel/duplicate guard; exact Undo only; no payment-cancel/end-turn; Z keyboard path, Ctrl+Z ignored, held-key duplicate blocked; read-only battlefield and menu settings.";
         File.WriteAllText(folder+"/result.txt",result);Debug.Log(result);
     }
 }
@@ -402,10 +402,10 @@ public static class CastingMotionValidation
         if(running)return;
         if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
         running=true;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>() ?? new GameObject("MotionValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>() ?? new GameObject("MotionValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(GuardedCheck(ui));
     }
-    private static IEnumerator GuardedCheck(ForgeBattlefieldController ui)
+    private static IEnumerator GuardedCheck(BattlefieldController ui)
     {
         var check=Check(ui);
         while(true)
@@ -422,21 +422,21 @@ public static class CastingMotionValidation
         running=false;
     }
     private static void Require(bool condition,string message){if(!condition)throw new Exception(message);}
-    private static IEnumerator Check(ForgeBattlefieldController ui)
+    private static IEnumerator Check(BattlefieldController ui)
     {
         const string folder="Tools/Validation/Reports/CastingMotion";
         Directory.CreateDirectory(folder);File.WriteAllText(folder+"/result.txt","RUNNING");
-        var definition=CardDatabaseRepository.LoadAll().First(c=>c.cardName=="Shock" && !c.forgeAmbiguous);
-        var spell=new ForgeCardView{id=941,name="Shock",printingKey=definition.PrintingKey};
-        var own=new ForgePlayerView{seat=1,targetId=1001,life=20,handCount=1,hand=new[]{spell},battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()};
-        var enemy=new ForgePlayerView{seat=2,targetId=1002,life=20,handCount=4,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()};
-        var state=new ForgeSeatView{seat=1,turn=2,turnSeat=1,phase="MAIN1",awaitingInput=true,players=new[]{own,enemy},stack=Array.Empty<string>(),stackItems=Array.Empty<ForgeStackItem>()};
-        Func<long,ForgeRequest> priority=id=>new ForgeRequest{requestId=id,seat=1,kind="InputPassPriority",options=new[]{new ForgeOption{id="card:941",label="Shock [Hand]"},new ForgeOption{id="ok",label="Pass priority"}}};
+        var definition=CardDatabaseRepository.LoadAll().First(c=>c.cardName=="Shock" && !c.printingAmbiguous);
+        var spell=new DuelCardView{id=941,name="Shock",printingKey=definition.PrintingKey};
+        var own=new DuelPlayerView{seat=1,targetId=1001,life=20,handCount=1,hand=new[]{spell},battlefield=Array.Empty<DuelCardView>(),graveyard=Array.Empty<string>()};
+        var enemy=new DuelPlayerView{seat=2,targetId=1002,life=20,handCount=4,hand=Array.Empty<DuelCardView>(),battlefield=Array.Empty<DuelCardView>(),graveyard=Array.Empty<string>()};
+        var state=new DuelSeatView{seat=1,turn=2,turnSeat=1,phase="MAIN1",awaitingInput=true,players=new[]{own,enemy},stack=Array.Empty<string>(),stackItems=Array.Empty<DuelStackItem>()};
+        Func<long,DuelRequest> priority=id=>new DuelRequest{requestId=id,seat=1,kind="InputPassPriority",options=new[]{new DuelOption{id="card:941",label="Shock [Hand]"},new DuelOption{id="ok",label="Pass priority"}}};
         int submissions=0;Action present=()=>ui.Present(state,1,true,_=>submissions++,null,"施放动效验证（展示测试）");
         state.request=priority(9001);present();yield return new WaitForSecondsRealtime(.5f);
         var hand=GameObject.Find("Card_941").GetComponent<RectTransform>();
         var face=(RectTransform)hand.Find("Visual");var canvas=(RectTransform)GameObject.Find("Canvas").transform;
-        ForgeUiMotion.Pose(face,canvas,out var start,out var startSize,out var startAngle);
+        DuelUiMotion.Pose(face,canvas,out var start,out var startSize,out var startAngle);
         ui.Choose(0,9001);
         var preview=GameObject.Find("TargetOrigin").GetComponent<RectTransform>();
         Require(Vector2.Distance(preview.anchoredPosition,start)<1,"Cast teleported before animation started.");
@@ -444,10 +444,10 @@ public static class CastingMotionValidation
         Require(!ui.TrySubmitPresentedOption(0,9001),"Duplicate cast submitted.");
         float oldTimeScale=Time.timeScale;Time.timeScale=0;
         yield return new WaitForSecondsRealtime(.12f);Time.timeScale=oldTimeScale;
-        Require(Vector2.Distance(preview.anchoredPosition,start)>10 && ForgeUiMotion.On(preview).IsMoving,"Cast did not animate with unscaled time.");
+        Require(Vector2.Distance(preview.anchoredPosition,start)>10 && DuelUiMotion.On(preview).IsMoving,"Cast did not animate with unscaled time.");
         ScreenCapture.CaptureScreenshot(folder+"/01-in-flight.png");yield return new WaitForEndOfFrame();
-        own.hand=Array.Empty<ForgeCardView>();own.handCount=0;
-        state.request=new ForgeRequest{requestId=9002,seat=1,kind="InputSelectTargets",options=new[]{new ForgeOption{id="player:1002",label="Opponent"},new ForgeOption{id="cancel",label="Cancel"}}};
+        own.hand=Array.Empty<DuelCardView>();own.handCount=0;
+        state.request=new DuelRequest{requestId=9002,seat=1,kind="InputSelectTargets",options=new[]{new DuelOption{id="player:1002",label="Opponent"},new DuelOption{id="cancel",label="Cancel"}}};
         present();yield return new WaitForSecondsRealtime(.5f);
         Vector2 dock=preview.anchoredPosition;
         for(int i=0;i<4;i++){present();yield return null;Require(Vector2.Distance(preview.anchoredPosition,dock)<1,"Same snapshot restarted cast motion.");}
@@ -458,9 +458,9 @@ public static class CastingMotionValidation
         Require(!ui.TryChooseTargetAt(screen,9001),"Stale target submitted.");
         ScreenCapture.CaptureScreenshot(folder+"/02-target.png");yield return new WaitForEndOfFrame();
         ui.Choose(1,9002);
-        Require(preview.gameObject.activeSelf,"Cancel hides the card before Forge acknowledges.");
+        Require(preview.gameObject.activeSelf,"Cancel hides the card before the server acknowledges.");
         own.hand=new[]{spell};own.handCount=1;state.request=priority(9003);present();
-        Require(preview.gameObject.activeSelf && ForgeUiMotion.On(preview).IsMoving,"Cancel did not animate back to the hand.");
+        Require(preview.gameObject.activeSelf && DuelUiMotion.On(preview).IsMoving,"Cancel did not animate back to the hand.");
         yield return new WaitForSecondsRealtime(.15f);
         ScreenCapture.CaptureScreenshot(folder+"/03-returning.png");yield return new WaitForEndOfFrame();
         yield return new WaitForSecondsRealtime(.4f);
@@ -468,9 +468,9 @@ public static class CastingMotionValidation
         face=(RectTransform)GameObject.Find("Card_941").transform.Find("Visual");
         Require(face.GetComponent<CanvasGroup>().alpha==1,"Returned hand card remains invisible.");
         ui.Choose(0,9003);yield return new WaitForSecondsRealtime(.08f);
-        own.hand=Array.Empty<ForgeCardView>();own.handCount=0;
-        state.stackCount=1;state.stackItems=new[]{new ForgeStackItem{id=901,controllerSeat=1,source=spell,description="Shock"}};state.stack=new[]{"Shock"};
-        state.request=new ForgeRequest{requestId=9004,seat=1,kind="InputPassPriority",options=new[]{new ForgeOption{id="ok",label="Pass priority"}}};present();
+        own.hand=Array.Empty<DuelCardView>();own.handCount=0;
+        state.stackCount=1;state.stackItems=new[]{new DuelStackItem{id=901,controllerSeat=1,source=spell,description="Shock"}};state.stack=new[]{"Shock"};
+        state.request=new DuelRequest{requestId=9004,seat=1,kind="InputPassPriority",options=new[]{new DuelOption{id="ok",label="Pass priority"}}};present();
         Require(GameObject.Find("StackCard_0").transform.parent.GetComponent<CanvasGroup>().alpha==0,"An empty rim flashes while the card is still in flight.");
         yield return new WaitForSecondsRealtime(.45f);
         var stack=GameObject.Find("StackCard_0");int identity=stack.GetInstanceID();
@@ -479,13 +479,13 @@ public static class CastingMotionValidation
         present();yield return null;Require(GameObject.Find("StackCard_0").GetInstanceID()==identity,"Stack rebuilt on repeated snapshot.");
         var scroll=GameObject.Find("Canvas").transform.Find("StackColumn/Viewport").GetComponent<ScrollRect>();
         ScreenCapture.CaptureScreenshot(folder+"/04-stack.png");yield return new WaitForEndOfFrame();
-        var second=new ForgeStackItem{id=902,controllerSeat=2,source=new ForgeCardView{id=942,name="Shock",printingKey=spell.printingKey},description="Shock response"};
+        var second=new DuelStackItem{id=902,controllerSeat=2,source=new DuelCardView{id=942,name="Shock",printingKey=spell.printingKey},description="Shock response"};
         state.stackCount=2;state.stackItems=new[]{second,state.stackItems[0]};state.stack=new[]{"Shock response","Shock"};present();
         yield return new WaitForSecondsRealtime(.5f);
         Require(GameObject.Find("StackCard_1").GetInstanceID()==identity,"Adding a response recreated the original stack card.");
         scroll.verticalNormalizedPosition=0;yield return null;float offset=scroll.content.anchoredPosition.y;
         present();yield return null;Require(Mathf.Abs(scroll.content.anchoredPosition.y-offset)<1,"Refresh reset stack scrolling.");
-        state.stackCount=0;state.stackItems=Array.Empty<ForgeStackItem>();state.stack=Array.Empty<string>();present();yield return new WaitForSecondsRealtime(.5f);
+        state.stackCount=0;state.stackItems=Array.Empty<DuelStackItem>();state.stack=Array.Empty<string>();present();yield return new WaitForSecondsRealtime(.5f);
         Require(GameObject.Find("StackArrival")==null && !preview.gameObject.activeSelf,"Transient card animation leaked after stack cleared.");
         Require(submissions==3,"Presentation generated an extra rules action.");
         File.WriteAllText(folder+"/result.txt","PASS: real-origin continuous cast; unscaled movement; duplicate submission blocked; stable targeting snapshots; invalid/stale targets blocked; acknowledged cancel returns to hand; fast direct stack landing; stable stack identity and scroll; transient cleanup; exactly three explicit submissions. UI snapshot test, not a rules simulation.");

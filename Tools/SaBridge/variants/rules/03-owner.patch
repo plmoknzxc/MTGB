@@ -1,0 +1,45 @@
+--- a/src/statics/combat.rs
++++ b/src/statics/combat.rs
+@@ -97,7 +97,13 @@
+             .stx_attack_reqs(a)
+             .iter()
+             .filter(|(s, v)| match d {
+-                Target::Player(p) => self.player_matches_from(v, p, self.obj(*s).controller, Some(*s)),
++                Target::Player(p) => {
++                    // The specified defender can be the attacker's owner. Other
++                    // filters (Remembered, Chosen, etc.) still use the effect.
++                    static OWNER: std::sync::OnceLock<ValidExpr> = std::sync::OnceLock::new();
++                    let context = if v == OWNER.get_or_init(|| ValidExpr::parse("Player.CardOwner").unwrap()) { a } else { *s };
++                    self.player_matches_from(v, p, self.obj(*s).controller, Some(context))
++                },
+                 Target::Object(o) => !v.is_players_only() && self.card_matches(v, o, *s, self.obj(*s).controller),
+             })
+             .count() as u32;
+--- a/src/card/count/history.rs
++++ b/src/card/count/history.rs
+@@ -358,6 +358,7 @@
+     DamageToOpps,
+     /// 本回合他受到的非战斗伤害
+     NonCombatDamageTaken,
++    TotalDamageTaken,
+     Domain,
+     CreaturesInPlay,
+     LandsInGraveyard,
+@@ -922,6 +923,7 @@
+         "SpellsCastThisTurn" => PQty::SpellsCastThisTurn,
+         "LifeStartedThisTurnWith" => PQty::LifeAtTurnStart,
+         "NonCombatDamageDealtThisTurn" => PQty::NonCombatDamageTaken,
++        "TotalDamageReceivedThisTurn" => PQty::TotalDamageTaken,
+         "SacrificedPermanentTypesThisTurn" => PQty::SacrificedTypes,
+         "RingTemptedYou" => PQty::RingTempted,
+         "BeenDealtCombatDamageSinceLastTurn" => PQty::CombatDamagedSinceLastTurn,
+--- a/src/count/history.rs
++++ b/src/count/history.rs
+@@ -1028,6 +1028,7 @@
+             PQty::LifeLostLastTurn => self.cnt.lost_last.get(&p).copied().unwrap_or(0),
+             PQty::DamageToOpps => self.track.damage.iter().filter(|(s, t, ..)| self.obj(*s).controller == p && matches!(t, Target::Player(q) if self.is_opponent(p, *q))).map(|d| d.2).sum(),
+             PQty::NonCombatDamageTaken => self.damage_to_player(p, Some(false)),
++            PQty::TotalDamageTaken => self.damage_to_player(p, None),
+             PQty::Domain => {
+                 let basics = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
+                 let lands: Vec<ObjectId> = self.permanents_of(p).into_iter().filter(|&l| self.chars(l).is(CardType::Land)).collect();

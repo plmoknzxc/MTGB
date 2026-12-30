@@ -21,20 +21,20 @@ public static class ManaSpentEffectsPresentationValidation
         Canvas.ForceUpdateCanvases();var p=new PointerEventData(EventSystem.current){position=RectTransformUtility.WorldToScreenPoint(null,b.transform.TransformPoint(((RectTransform)b.transform).rect.center)),button=PointerEventData.InputButton.Left};var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(p,hits);
         Check(b.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==b,"Spent-mana ray blocked: "+b.name);ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,p,ExecuteEvents.pointerClickHandler);
     }
-    static ForgeSeatView Native(string name,string scenario,Func<ForgeSeatView,bool> matches)
+    static DuelSeatView Native(string name,string scenario,Func<DuelSeatView,bool> matches)
     {
         var meta=JsonUtility.FromJson<Meta>(File.ReadAllText(".tools/mana-spent-effects-1006/native/"+scenario+"-result.json"));Check(meta.status=="PASS","Native scenario incomplete");
-        var file=Directory.GetFiles(meta.folder,"request-*-seat1.json").Select(path=>(path,view:JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path)))).First(x=>matches(x.view));
+        var file=Directory.GetFiles(meta.folder,"request-*-seat1.json").Select(path=>(path,view:JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path)))).First(x=>matches(x.view));
         File.Copy(file.path,Output+"/inputs/"+name+".json");File.AppendAllText(Output+"/inputs.tsv",name+"\t"+file.path+"\n");return file.view;
     }
     public static void Run()=>RunSelected("zh-CN,en-US,ja-JP","color,riot,foundry,stack");
     public static void RunSelected(string languages,string parts)
     {
         Check(Application.isPlaying&&!Running,"Play required/already running");Running=true;Output=".tools/mana-spent-effects-1006/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");File.WriteAllText(".tools/mana-spent-effects-1006/ui/latest.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        Directory.CreateDirectory(Output+"/sources");foreach(string file in new[]{"Assets/Scripts/Editor/ManaSpentEffectsPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.CardSelection.cs","Assets/Scripts/UI/ForgeBattlefieldController.AbilityFace.cs","Assets/Scripts/UI/ForgeBattlefieldController.Notices.cs"})File.Copy(file,Output+"/sources/"+Path.GetFileName(file));
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ManaSpentValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui,languages,parts));
+        Directory.CreateDirectory(Output+"/sources");foreach(string file in new[]{"Assets/Scripts/Editor/ManaSpentEffectsPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.CardSelection.cs","Assets/Scripts/UI/BattlefieldController.AbilityFace.cs","Assets/Scripts/UI/BattlefieldController.Notices.cs"})File.Copy(file,Output+"/sources/"+Path.GetFileName(file));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ManaSpentValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui,languages,parts));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui,string languages,string parts)
+    static IEnumerator Guard(BattlefieldController ui,string languages,string parts)
     {
         File.WriteAllText(Output+"/selected.txt",languages+"\n"+parts+"\n");var pending=new Stack<IEnumerator>();pending.Push(Validate(ui,languages,parts));
         try {
@@ -44,7 +44,7 @@ public static class ManaSpentEffectsPresentationValidation
     }
     static IEnumerator Frame(){yield return null;yield return new WaitForSecondsRealtime(.35f);}
     static IEnumerator Shot(string name){yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Output+"/"+name+".png");yield return new WaitForSecondsRealtime(.2f);}
-    static IEnumerator Validate(ForgeBattlefieldController ui,string languages,string parts)
+    static IEnumerator Validate(BattlefieldController ui,string languages,string parts)
     {
         var color=Native("color","riot-counter",v=>v.request.kind=="InputConfirm"&&v.request.message.EndsWith("Select Mana to Produce"));
         var riot=Native("riot","riot-counter",v=>v.request.kind=="InputConfirm"&&v.request.message.StartsWith("Put 1 +1/+1"));
@@ -59,7 +59,7 @@ public static class ManaSpentEffectsPresentationValidation
                 var v=item.view;int calls=0,last=-1;Action<int> submit=i=>{calls++;last=i;};
                 foreach(string id in new[]{"ok","cancel"}) {
                     ui.Present(null,1,false,null,null,"");ui.Present(v,1,true,submit,null,"");yield return Frame();
-                    foreach(var pointer in UnityEngine.Object.FindObjectsByType<ForgeBattlefieldCardPointer>(FindObjectsSortMode.None)){pointer.ResetHover();pointer.enabled=false;}
+                    foreach(var pointer in UnityEngine.Object.FindObjectsByType<BattlefieldCardPointer>(FindObjectsSortMode.None)){pointer.ResetHover();pointer.enabled=false;}
                     var panel=GameObject.Find(item.name=="color"?"CardSelection":item.name=="foundry"?"AbilityOrder":"CardAbilityChoices");Check(panel!=null,"Missing actual contract panel: "+item.name);
                     string expected=item.name=="color"?(lang=="zh-CN"?"法术力颜色":lang=="ja-JP"?"マナの色":"mana color"):item.name=="riot"?(lang=="zh-CN"?"指示物":lang=="ja-JP"?"カウンター":"counter(s)"):(lang=="zh-CN"?"坟墓场":lang=="ja-JP"?"墓地":"graveyard");
                     var text=panel.GetComponentsInChildren<Text>().FirstOrDefault(t=>t.text.Contains(expected));Check(text!=null,"Missing translated text: "+item.name+"/"+lang);Check(!text.resizeTextForBestFit,"Choice text autofit: "+item.name);
@@ -79,13 +79,13 @@ public static class ManaSpentEffectsPresentationValidation
             foreach(var item in new[]{(name:"jade-stack",view:jade,source:"Jade Orb of Dragonkind"),(name:"foundry-stack",view:forge,source:"Forger's Foundry")}) {
                 if(!selected.Contains("stack"))continue;
                 ui.Present(null,1,false,null,null,"");ui.Present(item.view,1,true,_=>{},null,"");yield return Frame();
-                var ability=item.view.stackItems.First(s=>s.kind!="spell"&&s.source.name==item.source);string body=(string)typeof(ForgeBattlefieldController).GetMethod("AbilityEffectText",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{ability.source,ability.description});
+                var ability=item.view.stackItems.First(s=>s.kind!="spell"&&s.source.name==item.source);string body=(string)typeof(BattlefieldController).GetMethod("AbilityEffectText",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{ability.source,ability.description});
                 string expected=item.name=="jade-stack"?(lang=="zh-CN"?"辟邪":lang=="ja-JP"?"呪禁":"hexproof"):(lang=="zh-CN"?"坟墓场":lang=="ja-JP"?"墓地":"graveyard");
                 Check(body.Contains(expected)&&body.Contains("[Card:")&&body.Contains("Activator: Player 1"),"Trigger translated paragraph/event identity missing: "+item.name);
                 Check(UnityEngine.Object.FindObjectsByType<Text>(FindObjectsSortMode.None).Any(t=>t.gameObject.activeInHierarchy&&t.name=="Effect"&&t.text==body),"Translated stack body not rendered");yield return Shot(lang+"-"+item.name);
             }
             string unknown="When you spend this mana to cast a different unknown spell, keep this text. ([Unknown]) [Card: Opt (121), Activator: Player 1]";
-            Check((string)typeof(ForgeBattlefieldController).GetMethod("AbilityEffectText",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{new ForgeCardView{name="Unknown"},unknown})==unknown,"Unknown paragraph was replaced");
+            Check((string)typeof(BattlefieldController).GetMethod("AbilityEffectText",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(ui,new object[]{new DuelCardView{name="Unknown"},unknown})==unknown,"Unknown paragraph was replaced");
             File.AppendAllText(Output+"/steps.log",lang+" parts="+parts+" exact buttons/guards/panels/paragraphs PASS\n");
         }}finally{ui.Present(null,1,false,null,null,"");ui.enabled=enabled;GamePreferences.SetLanguage(locale);if(module!=null)module.enabled=active;}
     }

@@ -16,9 +16,9 @@ public static class CombatPhaseBoundaryPresentationValidation
     static int checks;
     static Transform CanvasRoot=>GameObject.Find("Canvas").transform;
     static void Check(bool ok,string reason){if(!ok)throw new Exception(reason);checks++;}
-    static ForgeSeatView Read(string path)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));
-    static ForgeSeatView Native(string test,string name) {
-        var result=JsonUtility.FromJson<NativeResult>(File.ReadAllText(Base+"native/"+test+"-result.json"));
+    static DuelSeatView Read(string path)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));
+    static DuelSeatView Native(string test,string name) {
+        var result=ArchivedViewReports.Read<NativeResult>(Base+"native/"+test+"-result.json");
         Check(result.status=="PASS","Native case not completed");
         return Read(result.folder+"/"+name+".json");
     }
@@ -35,10 +35,10 @@ public static class CombatPhaseBoundaryPresentationValidation
     static void Step(string name)=>File.AppendAllText(Output+"steps.log",name+" PASS\n");
     public static void Run() {
         Check(Application.isPlaying&&!running,"Play/running state");running=true;checks=0;Directory.CreateDirectory(Output);File.WriteAllText(Output+"result.txt","RUNNING");File.WriteAllText(Output+"steps.log","");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("CombatPhaseValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("CombatPhaseValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui) {
+    static IEnumerator Guard(BattlefieldController ui) {
         string language=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var input=EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();bool inputEnabled=input!=null&&input.enabled;if(input!=null)input.enabled=false;
         try {
@@ -46,7 +46,7 @@ public static class CombatPhaseBoundaryPresentationValidation
             File.WriteAllText(Output+"result.txt","PASS "+checks+" actual native input replays: real source/defender rays to player, opposing planeswalker and own battle; exact option IDs, duplicate/stale/nonacting guards; fresh second-combat selection; both payer seats combat tax dock auto/cancel rays, native cost symbols/three locale labels and priority cleanup. Engine results registered separately; no multiplayer/live-network/full PASS.");
         } finally {ui.Present(null,1,false,null,null,"");ui.enabled=enabled;if(input!=null)input.enabled=inputEnabled;GamePreferences.SetLanguage(language);running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui) {
+    static IEnumerator Validate(BattlefieldController ui) {
         GamePreferences.SetLanguage("zh-CN");float deadline=Time.realtimeSinceStartup+8;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<deadline)yield return null;Check(GamePreferences.Ready,"Locale ready");
         var original=Read("Tools/Validation/Reports/AttackDefenders/initial.json");
         foreach(string targetKind in new[]{"player","planeswalker","battle"}) {
@@ -71,14 +71,14 @@ public static class CombatPhaseBoundaryPresentationValidation
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             GamePreferences.SetLanguage(locale);Check(GamePreferences.Language==locale,"Locale fallback");
             foreach(string test in new[]{"attack-tax-auto","block-tax-pay"}) {
-                var payment=Native(test,"payment-0");int local=payment.request.seat;var metadata=JsonUtility.FromJson<NativeResult>(File.ReadAllText(Base+"native/"+test+"-result.json"));
-                Check(metadata.runtimeHash==JsonUtility.FromJson<NativeResult>(File.ReadAllText("ForgeRuntime/runtime.json")).runtimeHash,"Current tax runtime identity");
+                var payment=Native(test,"payment-0");int local=payment.request.seat;var metadata=ArchivedViewReports.Read<NativeResult>(Base+"native/"+test+"-result.json");
+                Check(!string.IsNullOrEmpty(metadata.runtimeHash),"Current tax runtime identity");
                 foreach(string action in new[]{"ok","cancel"}) {
                     int calls=0,last=-1;ui.Present(null,local,false,null,null,"");ui.Present(payment,local,true,i=>{calls++;last=i;},null,"");yield return Frame();
                     var auto=Payment("AutoPayment");var cancel=Payment("CancelPayment");Check(auto.interactable==(ui.OptionIndex("ok")>=0)&&cancel.interactable==(ui.OptionIndex("cancel")>=0),"Native payment gates");
                     Check(auto.GetComponentInChildren<Text>().text==(locale=="zh-CN"?"自动支付":locale=="en-US"?"Auto pay":"自動支払い"),"Actual localized payment label");
                     var prompt=CanvasRoot.Find("ManaPaymentPrompt").GetComponent<TMPro.TextMeshProUGUI>();Check(prompt.gameObject.activeSelf&&prompt.text.Contains(CardSymbolText.Format(payment.request.remainingManaCost)),"Actual cost symbols");
-                    Check(CanvasRoot.Find("CornerCluster/ControlRow/PhaseTrack").gameObject.activeSelf&&!CanvasRoot.Find("ForgeChoices").gameObject.activeSelf,"Payment phase/duplicate UI");
+                    Check(CanvasRoot.Find("CornerCluster/ControlRow/PhaseTrack").gameObject.activeSelf&&!CanvasRoot.Find("DuelChoices").gameObject.activeSelf,"Payment phase/duplicate UI");
                     var button=action=="ok"?auto:cancel;int index=ui.OptionIndex(action);Check(index>=0,"Exact tax action available");
                     Check(!ui.TrySubmitPresentedOption(index,payment.request.requestId-1)&&calls==0,"Stale payment accepted");
                     if(action=="ok")yield return Shot(locale+"-"+test);

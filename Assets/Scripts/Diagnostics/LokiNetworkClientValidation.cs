@@ -55,7 +55,7 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
         pid=System.Diagnostics.Process.GetCurrentProcess().Id;
         service=OnlineMatchService.EnsureInstance();
         service.StatusChanged+=s=>status=s;
-        service.ControlMode=ForgeControlMode.On;
+        service.ControlMode=DuelControlMode.On;
         var config=new OnlineRoomConfig{formatId="commander",commanderEvent=OnlineRoomConfig.Loki,noShuffle=true,startingLife=40};
         partyRoot=Directory.GetParent(folder).FullName;
         string modeFile=Path.Combine(partyRoot,"mode.txt");
@@ -86,7 +86,7 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
             finally{ Destroy(texture); }
         }
     }
-    static Card Describe(ForgeCardView c) => new Card{id=c.id,status=c.markerStatus,tapped=c.tapped,name=string.IsNullOrEmpty(c.originalName)?c.name:c.originalName};
+    static Card Describe(DuelCardView c) => new Card{id=c.id,status=c.markerStatus,tapped=c.tapped,name=string.IsNullOrEmpty(c.originalName)?c.name:c.originalName};
     void Update() {
         if(service==null)return;
         try {
@@ -105,7 +105,7 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
         catch(Exception e){error=e.ToString(); WriteState();}
     }
     string Execute(Command cmd) {
-        var view=service.ForgeView?.forge;
+        var view=service.DuelView?.forge;
         switch(cmd.action){
         case "deck":
             var d=new DeckDefinition{name="Loki network test",format="commander"};
@@ -139,11 +139,11 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
             if(view?.request?.requestId!=cmd.request)throw new Exception("Decision expired: "+cmd.request);
             int option=Array.FindIndex(view.request.options,o=>o.id==cmd.value&&!o.disabled);
             if(option<0)throw new Exception("Option unavailable: "+cmd.value);
-            service.SubmitForgeOption(option);break;
+            service.SubmitDuelOption(option);break;
         case "drag":
             var own=view.players.Single(p=>p.seat==service.LocalSeat);
             int id=own.hand.Single(c=>Describe(c).name==cmd.value).id;
-            var pointer=FindObjectsByType<ForgeBattlefieldCardPointer>(FindObjectsSortMode.None)
+            var pointer=FindObjectsByType<BattlefieldCardPointer>(FindObjectsSortMode.None)
                 .Single(p=>p.name=="Card_"+id && p.transform.parent.name=="PlayerHandRoot");
             var rect=(RectTransform)pointer.transform;
             var raycaster=pointer.GetComponentInParent<Canvas>().GetComponent<GraphicRaycaster>();
@@ -170,7 +170,7 @@ public sealed class LokiNetworkClientValidation : MonoBehaviour
         return cmd.action;
     }
     void WriteState(){
-        var message=service.ForgeView;var v=message?.forge;var r=v?.request;
+        var message=service.DuelView;var v=message?.forge;var r=v?.request;
         var members=service.LobbyState?.players;
         var state=new State{pid=pid,local=service.LocalSeat,lobby=members?.Count??0,
             connectedSeats=members?.Where(p=>p.connected && p.seat>=1 && p.seat<=4).Sum(p=>1<<(p.seat-1))??0,

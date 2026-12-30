@@ -136,14 +136,15 @@ internal sealed partial class RogueCampaignPanel
             var button=tile.gameObject.AddComponent<Button>();
             button.targetGraphic=tile.GetComponent<Image>();
             button.onClick.AddListener(()=>SelectDeckCard(row));
-            var fallback=ReplayWidgets.Rect(tile,"CardSummary",0,0,200,236);
+            var face=ReplayWidgets.Rect(tile,"Face",0,0,212,tileHeight);
+            var fallback=ReplayWidgets.Rect(face,"CardSummary",0,0,200,236);
             DrawCardSummary(fallback,row,188);
             pendingGridArt.Add((tile,()=>{
                 if(!CardImageLibrary.TryLoadThumbnail(FindPreview(row),out var art))return;
                 fallback.gameObject.SetActive(false);
-                var image=ReplayWidgets.Rect(tile,"Card",0,15,148,199).gameObject.AddComponent<Image>();
+                var image=ReplayWidgets.Rect(face,"Card",0,15,148,199).gameObject.AddComponent<Image>();
                 image.sprite=art;image.preserveAspect=true;image.raycastTarget=false;
-                var caption=ReplayWidgets.Label(tile,row.title,0,-99,181,35,18,TextAnchor.MiddleCenter);
+                var caption=ReplayWidgets.Label(face,row.title,0,-99,181,35,18,TextAnchor.MiddleCenter);
                 caption.resizeTextForBestFit=true;caption.resizeTextMinSize=14;caption.resizeTextMaxSize=18;
             }));
             if(row.control.count>1 || (landTab && !StartingDeck && row.control.count>0)){

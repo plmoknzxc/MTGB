@@ -1,0 +1,62 @@
+--- a/src/duration.rs
++++ b/src/duration.rs
+@@ -18,6 +18,7 @@
+     /// 这位牌手的下一个回合结束时
+     EndOfNextTurnOf { player: PlayerId, turn: u32 },
+     SourceLeaves(ObjectId),
++    PizzaShield(ObjectId),
+     ControlLost(ObjectId, PlayerId),
+     /// 这个永久物重置了（或离场）
+     Untaps(ObjectId),
+@@ -159,6 +160,7 @@
+             Until::NextTurnOf { player, turn } => self.turn > turn && self.active == player,
+             Until::EndOfNextTurnOf { player, turn } => self.turn > turn && self.active == player && self.step == Step::Cleanup,
+             Until::SourceLeaves(s) => gone(s),
++            Until::PizzaShield(s) => gone(s) || self.obj(s).counters.get(&crate::card::CounterKind::Named("SHIELD".into())).copied().unwrap_or(0)<=0,
+             Until::ControlLost(s, p) => gone(s) || self.obj(s).controller != p,
+             Until::Untaps(o) => gone(o) || !self.obj(o).tapped,
+             Until::EndOfCombat { turn, ended } => self.turn > turn || self.combats_ended() > ended || self.step == Step::Cleanup,
+--- a/src/faces.rs
++++ b/src/faces.rs
+@@ -136,7 +136,7 @@
+ }
+ 
+ /// 伪装、斗篷面朝下的样子：有结界守护 {2} 的 2/2（702.168a、701.58a）。
+-fn face_down_ward_def() -> Arc<CardDef> {
++pub(crate) fn face_down_ward_def() -> Arc<CardDef> {
+     static DEF: OnceLock<Arc<CardDef>> = OnceLock::new();
+     DEF.get_or_init(|| Arc::new(CardDef::parse_face("Name:\nManaCost:no cost\nTypes:Creature\nPT:2/2\nK:Ward:2").expect("固定写法"))).clone()
+ }
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -94,6 +94,7 @@
+             return None;
+         }
+         let to = self.redirect_move(id, from, to, opts.discard);
++        let to = self.pizza_redirect(id, to);
+         // 指挥官进牌库／手里可以改进命令区（903.9b）；合成永久物里的其余牌照原来的去处
+         let split_to = to;
+         let to = self.commander_redirect(id, from, to, opts.bottom);
+--- a/src/casting/actions.rs
++++ b/src/casting/actions.rs
+@@ -1307,6 +1307,9 @@
+             self.trx.paying = Some(crate::card::trigger::params::PayingFor::Cycling);
+         }
+         self.pay_non_mana(player, source, &act.cost, &choices);
++        if self.pizza_card(source) && act.ability.nodes.iter().any(|n|matches!(n.effect,crate::card::Effect::GainLife{..})) && self.is_on_battlefield(source) {
++            self.move_object(source,Zone::Gone,crate::pipeline::MoveOpts::default());
++        }
+         self.flt_note_item_paid(serial, source);
+         self.trx.paying = None;
+         self.pay_form_costs(&choices);
+--- a/src/lasting.rs
++++ b/src/lasting.rs
+@@ -121,7 +121,7 @@
+             Until::EndOfTurnAfter { .. } => Ends::TurnAfter,
+             Until::NextTurnOf { player, .. } => Ends::NextTurn(player),
+             Until::EndOfNextTurnOf { player, .. } => Ends::EndOfNextTurn(player),
+-            Until::SourceLeaves(_) | Until::ControlLost(..) => Ends::SourceStays,
++            Until::SourceLeaves(_) | Until::PizzaShield(_) | Until::ControlLost(..) => Ends::SourceStays,
+             Until::Untaps(_) => Ends::Untaps,
+             Until::EndOfCombat { .. } => Ends::Combat,
+             Until::UpkeepOf { player, .. } => Ends::Upkeep(player),

@@ -29,8 +29,8 @@ public static class CardNoticeRelease1014
                 EditorApplication.delayCall+=Resume;return;
             }
             running=true;SessionState.EraseString(Pending);File.WriteAllText(Out+"/"+job+"-build.txt","Building");
-            if(server)DedicatedServerBuildMenu.Build("Builds/LinuxServerUpdate1014/MTGBServer",target,Path.GetFullPath("Builds/LinuxServerInteractionFixV19/ForgeRuntime/jre"));
-            else if(job=="client")ForgeBuildMenu.BuildReleasePlayer("Builds/ClientUpdate1014");
+            if(server)DedicatedServerBuildMenu.Build("Builds/LinuxServerUpdate1014/MTGBServer",target);
+            else if(job=="client")ClientBuildMenu.BuildReleasePlayer("Builds/ClientUpdate1014");
             File.WriteAllText(Out+"/"+job+"-build.txt","Succeeded");
         }catch(Exception e){SessionState.EraseString(Pending);File.WriteAllText(Out+"/"+job+"-build.txt","Failed\n"+e);UnityEngine.Debug.LogException(e);}
         finally{running=false;}

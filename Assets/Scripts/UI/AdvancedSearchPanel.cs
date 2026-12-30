@@ -86,10 +86,10 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         Choice(1, 11, "重印版本", new[] { "显示全部版本", "每张卡只显示一个版本" }, draft.Unique ? 1 : 0, v => draft.Unique = v == 1);
         PlatformRow(12);
         message = ReplayWidgets.Label(panel, "正在读取筛选资料…", 0, -378, 1032, 42, 16);
-        apply = ReplayWidgets.Button(panel, "查看结果", -358, -432, 240, Apply, true);
-        MenuVisualTheme.StyleDeckTool(apply,true);
-        MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(panel, "重置", 0, -432, 240, () =>
+        MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(panel, "重置", -358, -432, 240, () =>
         { Destroy(panel.gameObject); read.Clear(); Build(new AdvancedCardSearch()); }));
+        apply = ReplayWidgets.Button(panel, "查看结果", 0, -432, 240, Apply, true);
+        MenuVisualTheme.StyleDeckTool(apply,true);
         MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(panel, "取消", 358, -432, 240, () => Destroy(gameObject)));
         apply.interactable = false;
         GamePreferences.BindScene();

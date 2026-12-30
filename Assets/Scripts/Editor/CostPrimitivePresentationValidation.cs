@@ -21,8 +21,8 @@ public static class CostPrimitivePresentationValidation
         output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(output);
         File.WriteAllText(Base+"/ui-current.txt",output);File.WriteAllText(output+"/result.txt","RUNNING");
         File.Copy("Assets/Scripts/Editor/CostPrimitivePresentationValidation.cs",output+"/driver.cs");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("CostPrimitiveValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("CostPrimitiveValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine) {
@@ -39,7 +39,7 @@ public static class CostPrimitivePresentationValidation
         Check(button.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Button ray "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui) {
+    static IEnumerator Validate(BattlefieldController ui) {
         var language=GamePreferences.Language;var enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();var moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try {
@@ -47,7 +47,7 @@ public static class CostPrimitivePresentationValidation
             GamePreferences.SetLanguage(locale);float deadline=Time.realtimeSinceStartup+10;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<deadline)yield return null;Check(GamePreferences.Ready&&GamePreferences.Language==locale,"Exact language ready: "+locale);
             foreach(string test in libraryOnly?new[]{"exile-top-before-mana","mill-before-mana"}:new[]{"counter-before-mana","exile-top-before-mana","mill-before-mana"}) {
                 string path=Base+"/ui-inputs/"+test+".json";File.Copy(path,output+"/"+locale+"-"+test+".json");
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));Check(view.request.kind=="InputConfirm"&&view.request.options.Length==2,"Exact two native decisions");
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));Check(view.request.kind=="InputConfirm"&&view.request.options.Length==2,"Exact two native decisions");
                 foreach(string id in new[]{"ok","cancel"}) {
                     int calls=0,last=-1,index=Array.FindIndex(view.request.options,o=>o.id==id);Check(index>=0,"Native index "+id);
                     ui.Present(null,1,false,null,null,"");ui.Present(view,1,true,i=>{calls++;last=i;},null,"");yield return Frame();

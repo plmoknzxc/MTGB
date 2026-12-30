@@ -4,13 +4,14 @@ Run with python -B -X utf8 Tools/Localization/ImportForgeInterface.py.
 Unsupported MessageFormat constructs, missing translations and conflicting source
 messages are recorded rather than guessing a translation or dropping arguments.
 """
+import argparse
 import hashlib
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / '.tools/forge-proof/upstream/forge-gui/res/languages'
+SOURCE = ROOT / 'ThirdParty/CardData/Interface'
 CODES = ('en-US', 'zh-CN', 'ja-JP')
 
 
@@ -69,6 +70,9 @@ def normalize(values):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true', help='compare translations without changing files')
+    args = parser.parse_args()
     catalogs = [properties(SOURCE / (c+'.properties')) for c in CODES]
     candidates, excluded = {}, []
     # Prefer existing project wording over upstream terminology.
@@ -104,11 +108,18 @@ def main():
         origins.append({'keys': [k for k, _ in entries], 'source': en})
     def escape(s): return s.replace('\r', '').replace('\n', '\\n').replace('\t', ' ')
     output = ROOT/'Assets/Localization/ForgeInterface.tsv'
-    output.write_text(''.join('\t'.join(map(escape, row))+'\n' for row in rows), encoding='utf-8')
+    text = (''.join('\t'.join(map(escape, row))+'\n' for row in rows))
     manifest = {'schema': 1, 'locales': list(CODES), 'rows': len(rows), 'sources': {
-        str((SOURCE/(c+'.properties')).relative_to(ROOT)): hashlib.sha256((SOURCE/(c+'.properties')).read_bytes()).hexdigest() for c in CODES},
-        'outputSha256': hashlib.sha256(output.read_bytes()).hexdigest(), 'origins': origins, 'excluded': excluded}
-    (ROOT/'Tools/Localization/ForgeInterface.import.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
+        (SOURCE/(c+'.properties')).relative_to(ROOT).as_posix(): hashlib.sha256((SOURCE/(c+'.properties')).read_bytes()).hexdigest() for c in CODES},
+        'outputSha256': hashlib.sha256(text.encode('utf-8')).hexdigest(), 'origins': origins, 'excluded': excluded}
+    report = ROOT/'Tools/Localization/ForgeInterface.import.json'
+    if args.check:
+        if text != output.read_text(encoding='utf-8-sig') or manifest != json.loads(report.read_bytes()):
+            raise SystemExit('Stale fallback translations or source manifest')
+        print('PASS: interface fallback entries', len(rows))
+        return
+    output.write_bytes(text.encode('utf-8'))
+    report.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     print(json.dumps({'rows': len(rows), 'excluded': len(excluded), 'output': str(output)}))
 
 

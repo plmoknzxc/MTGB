@@ -18,9 +18,9 @@ public static class TargetPickerModalValidation
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetState()=>Running=false;
     sealed class Host:MonoBehaviour{}
-    static object Get(ForgeBattlefieldController ui,string name)=>typeof(ForgeBattlefieldController).GetField(name,Hidden).GetValue(ui);
+    static object Get(BattlefieldController ui,string name)=>typeof(BattlefieldController).GetField(name,Hidden).GetValue(ui);
     static void Check(bool ok,string message,List<string> checks){checks.Add((ok?"PASS ":"FAIL ")+message);if(!ok)throw new Exception(message);}
-    static Button Action(ForgeBattlefieldController ui,ForgeSeatView v,string id)
+    static Button Action(BattlefieldController ui,DuelSeatView v,string id)
     {
         int index=Array.FindIndex(v.request.options,o=>o.id==id);
         return index<0?null:((RectTransform)Get(ui,"selectionFooter")).Find("SelectionAction_"+index)?.GetComponent<Button>();
@@ -47,15 +47,15 @@ public static class TargetPickerModalValidation
     static IEnumerator Exercise(string initialPath,string selectedPath,string output)
     {
         var checks=new List<string>();string language=GamePreferences.Language;float scale=GamePreferences.TextScale;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("TargetPickerBoard").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("TargetPickerBoard").AddComponent<BattlefieldController>();
         bool enabled=ui.enabled;ui.enabled=false;
-        var catalog=(Dictionary<string,CardDefinition>)Get(ui,"catalog");foreach(var c in CardDatabaseRepository.LoadAll())if(!c.forgeAmbiguous)catalog.TryAdd(c.PrintingKey,c);
+        var catalog=(Dictionary<string,CardDefinition>)Get(ui,"catalog");foreach(var c in CardDatabaseRepository.LoadAll())if(!c.printingAmbiguous)catalog.TryAdd(c.PrintingKey,c);
         int clicks=0;
         try{
             foreach(string locale in new[]{"zh-CN","en-US","ja-JP"})foreach(float size in new[]{1f,1.3f}){
                 GamePreferences.SetLanguage(locale);while(!GamePreferences.Ready)yield return null;GamePreferences.SetScale(size);
-                var initial=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(initialPath));
-                var selected=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(selectedPath));
+                var initial=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(initialPath));
+                var selected=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(selectedPath));
                 int sent=-1;ui.Present(null,initial.seat,false,null,null,"");ui.Present(initial,initial.seat,true,i=>{sent=i;clicks++;},null,"");yield return new WaitForSecondsRealtime(.4f);
                 Check(Action(ui,initial,"ok")==null||!Action(ui,initial,"ok").interactable,"Mandatory unselected request cannot confirm: "+locale+size,checks);
                 ui.Present(selected,selected.seat,true,i=>{sent=i;clicks++;},null,"");yield return new WaitForSecondsRealtime(.4f);Canvas.ForceUpdateCanvases();
@@ -63,7 +63,7 @@ public static class TargetPickerModalValidation
                 var dock=(RectTransform)Get(ui,"targetChoiceActions");Check(dock==null||!dock.gameObject.activeInHierarchy,"Modal owns target controls",checks);
                 var confirm=Action(ui,selected,"ok");var reset=Action(ui,selected,"reset-targets");
                 Check(confirm!=null&&reset!=null&&confirm.interactable&&reset.interactable,"Native confirm and reset available",checks);
-                typeof(ForgeBattlefieldController).GetMethod("RefreshBattlefieldViewControls",Hidden).Invoke(ui,null);
+                typeof(BattlefieldController).GetMethod("RefreshBattlefieldViewControls",Hidden).Invoke(ui,null);
                 int beforeViewing=clicks;
                 Click((Button)Get(ui,"viewBattlefieldButton"),checks);
                 var overlay=(RectTransform)Get(ui,"cardSelectionOverlay");var group=overlay.GetComponent<CanvasGroup>();

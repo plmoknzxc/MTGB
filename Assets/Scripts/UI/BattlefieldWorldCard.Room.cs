@@ -23,7 +23,7 @@ public sealed partial class BattlefieldWorldCard
         roomSeam=Surface("Room divider",new Vector3(0,.0275f,-.024f),new Vector2(.012f,.605f),new Color(.10f,.16f,.19f));
     }
 
-    void BindRoomFace(ForgeCardView value,Sprite art)
+    void BindRoomFace(DuelCardView value,Sprite art)
     {
         compactRoom=value.room&&compactFace&&art!=null;
         if(!compactRoom)return;

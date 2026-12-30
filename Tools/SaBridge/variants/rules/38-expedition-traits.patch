@@ -1,0 +1,75 @@
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -68,6 +68,11 @@
+ pub struct SeatState {
+     pub(crate) table: table::TableState,
+     pub(crate) expedition_insight: bool,
++    pub expedition_wisdom: bool,
++    pub expedition_wound: bool,
++    /// Physical objects only. Losing the original ID on a zone change also
++    /// ends the permission. Carrying a creature never grants commander status.
++    pub expedition_carry: Vec<ObjectId>,
+     pub(crate) party: crate::party::Party,
+     /// 正在当作某张牌的复制品下出的牌（crate::seat::land_variant）
+     pub(crate) enter_as_copy: Option<(ObjectId, Arc<crate::card::CardDef>)>,
+@@ -204,7 +209,7 @@
+ 
+ /// 整张牌只待在命令区、异能都在那里起作用的：先锋化身、阴谋、时空、现象。
+ pub(crate) fn commandish(def: &CardDef) -> bool {
+-    def.types.has_subtype("Vanguard") || def.types.has_subtype("Conspiracy") || scheme::is_scheme(def) || planechase::is_planar(def) || identity::is_identity(def)
++    def.types.has_subtype("ExpeditionTrait") || def.types.has_subtype("Vanguard") || def.types.has_subtype("Conspiracy") || scheme::is_scheme(def) || planechase::is_planar(def) || identity::is_identity(def)
+ }
+ 
+ impl Game {
+@@ -233,6 +238,10 @@
+             }
+         }
+         out
++    }
++
++    pub fn expedition_trait(&self, id:ObjectId) -> bool {
++        self.obj(id).def.types.has_subtype("ExpeditionTrait")
+     }
+ 
+     pub fn command_cards_of(&self, p: PlayerId) -> Vec<ObjectId> {
+--- a/src/seat/commander.rs
++++ b/src/seat/commander.rs
+@@ -253,13 +253,13 @@
+ 
+     /// 命令区里能施放的：自己的指挥官。
+     pub(crate) fn command_castables(&self, player: PlayerId) -> Vec<ObjectId> {
+-        self.command_cards_of(player).into_iter().filter(|&c| self.is_commander(c)).collect()
++        self.command_cards_of(player).into_iter().filter(|&c| self.is_commander(c) || self.seat.expedition_carry.contains(&c)).collect()
+     }
+ 
+     /// 施放这张牌时按哪个区的办法算：命令区里的指挥官照手里的办法施放。
+     pub(crate) fn cast_zone(&self, card: ObjectId) -> Zone {
+         match self.obj(card).zone {
+-            Zone::Command if self.is_commander(card) => Zone::Hand,
++            Zone::Command if self.is_commander(card) || self.seat.expedition_carry.contains(&card) => Zone::Hand,
+             z => z,
+         }
+     }
+--- a/src/keywords/cast.rs
++++ b/src/keywords/cast.rs
+@@ -595,6 +595,7 @@
+                 delta -= self.permanents_of(player).into_iter().filter(|&p| self.card_matches(v, p, card, player)).count() as i32;
+             }
+         }
++        if from == Zone::Command && player.0 == 0 && self.seat.expedition_wound { delta += 1; }
+         delta += self.kw_cost_delta(player, card, choices);
+         if self.loki_discount(player){delta-=1;}
+         if let Some(id)=self.temur_tap(card){delta-=self.chars(id).power.unwrap_or(0).max(0);}
+--- a/src/seat/conspiracy.rs
++++ b/src/seat/conspiracy.rs
+@@ -228,7 +228,9 @@
+         self.seat.expedition_insight = true;
+     }
+     pub(crate) fn conspiracy_opening_count(&self, p: PlayerId, base: usize) -> i32 {
+-        if self.seat.expedition_insight && p.0 == 1 {return base as i32 + 1}
++        if (self.seat.expedition_insight && p.0 == 1) || (self.seat.expedition_wisdom && p.0 == 0) {
++            return base as i32 + 1;
++        }
+         if self.seat.five_hand.contains(&p) {
+             5
+         } else {

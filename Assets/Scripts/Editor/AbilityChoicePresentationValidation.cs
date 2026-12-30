@@ -8,35 +8,35 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 // UI fixtures exercise the same presentation/submission path as server dialogs.
-// They verify presentation, not affordability or the Forge resolution rules.
+// They verify presentation, not affordability or the engine resolution rules.
 public static class AbilityChoicePresentationValidation
 {
     const string Folder=".tools/ability-choices";
     public static void Run()
     {
         if(!Application.isPlaying)throw new Exception("Enter IntegratedBattlefield Play Mode first.");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("ChoiceValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("ChoiceValidation").AddComponent<BattlefieldController>();
         Directory.CreateDirectory(Folder);File.WriteAllText(Folder+"/result.txt","RUNNING");
         ui.StartCoroutine(Validate(ui));
     }
     static void Check(bool ok,string text){if(!ok)throw new Exception(text);}
-    static ForgeCardView Card(string name,int id)
+    static DuelCardView Card(string name,int id)
     {
-        var d=CardDatabaseRepository.LoadAll().First(c=>c.cardName==name && !c.forgeAmbiguous);
-        return new ForgeCardView{id=id,name=name,printingKey=d.PrintingKey,creature=true,power=3,toughness=4};
+        var d=CardDatabaseRepository.LoadAll().First(c=>c.cardName==name && !c.printingAmbiguous);
+        return new DuelCardView{id=id,name=name,printingKey=d.PrintingKey,creature=true,power=3,toughness=4};
     }
     static Button Option(int n)=>GameObject.Find("CardAbilityChoices").GetComponentsInChildren<Button>().First(b=>b.name=="Option_"+n);
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         var card=Card("Endurance",910);
-        var state=new ForgeSeatView{seat=1,turn=3,turnSeat=1,phase="MAIN1",awaitingInput=true,
-            players=new[]{new ForgePlayerView{seat=1,life=20,handCount=1,hand=new[]{card},battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()},
-            new ForgePlayerView{seat=2,life=20,hand=Array.Empty<ForgeCardView>(),battlefield=Array.Empty<ForgeCardView>(),graveyard=Array.Empty<string>()}}};
+        var state=new DuelSeatView{seat=1,turn=3,turnSeat=1,phase="MAIN1",awaitingInput=true,
+            players=new[]{new DuelPlayerView{seat=1,life=20,handCount=1,hand=new[]{card},battlefield=Array.Empty<DuelCardView>(),graveyard=Array.Empty<string>()},
+            new DuelPlayerView{seat=2,life=20,hand=Array.Empty<DuelCardView>(),battlefield=Array.Empty<DuelCardView>(),graveyard=Array.Empty<string>()}}};
         int calls=0,last=-1;long request=1800;
         Action<string[],bool> show=(labels,enabled)=>{
-            state.request=new ForgeRequest{requestId=++request,seat=1,kind="dialog",sourceCard=card,sourceCardId=card.id,
-                options=labels.Select((label,i)=>new ForgeOption{id=label=="Cancel"?"cancel":"choice:"+i,label=label}).ToArray()};
+            state.request=new DuelRequest{requestId=++request,seat=1,kind="dialog",sourceCard=card,sourceCardId=card.id,
+                options=labels.Select((label,i)=>new DuelOption{id=label=="Cancel"?"cancel":"choice:"+i,label=label}).ToArray()};
             ui.Present(state,1,enabled,i=>{calls++;last=i;},null,"选择界面 · 验证状态");
         };
         show(new[]{"Cast {1}{G}{G}: Endurance","Evoke—Exile a green card from your hand. (You may cast this spell for its evoke cost. If you do, it is sacrificed when it enters.)","Cancel"},true);
@@ -61,12 +61,12 @@ public static class AbilityChoicePresentationValidation
         ExecuteEvents.Execute(backdrop,new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Right},ExecuteEvents.pointerClickHandler);
         Check(calls==2 && last==2 && !menu.gameObject.activeSelf,"Outside right-click failed to cancel.");
         card=Card("City of Brass",912);card.land=true;card.creature=false;
-        state.players[0].hand=Array.Empty<ForgeCardView>();state.players[0].battlefield=new[]{card};
+        state.players[0].hand=Array.Empty<DuelCardView>();state.players[0].battlefield=new[]{card};
         show(new[]{"WHITE","BLUE","BLACK","RED","GREEN","Cancel"},true);
         yield return new WaitForSecondsRealtime(.3f);
         Check(menu.GetComponentsInChildren<TMPro.TextMeshProUGUI>().Length==5,"Mana colors are not symbol buttons.");
         Check(menu.Find("Cancel")==null && menu.rect.width<=244 && menu.rect.height<=96,"Mana menu is not compact or still has a cancel button.");
-        Check(ForgeBattlefieldController.ChoiceManaSymbols("Add {R}.")=="{R}" && ForgeBattlefieldController.ChoiceManaSymbols("Add {G}. You gain 1 life.")==null,"Mana presentation hides extra rules.");
+        Check(BattlefieldController.ChoiceManaSymbols("Add {R}.")=="{R}" && BattlefieldController.ChoiceManaSymbols("Add {G}. You gain 1 life.")==null,"Mana presentation hides extra rules.");
         ScreenCapture.CaptureScreenshot(Folder+"/mana.png");yield return new WaitForEndOfFrame();
         Option(3).onClick.Invoke();Check(calls==3 && last==3,"Mana choice selected wrong option.");
         show(new[]{"WHITE","BLUE","Cancel"},false);

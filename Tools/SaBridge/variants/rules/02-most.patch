@@ -1,0 +1,70 @@
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -76,6 +76,7 @@
+     PlayerMaxSpeed,
+     /// 牌手：生命最多（并列也算）
+     PlayerMostLife,
++    OpponentMostLife,
+     /// 牌手：就是这些牌手之一
+     PlayerIn(Box<PlayerSet>),
+     /// 牌手：不是主动牌手
+@@ -111,7 +112,7 @@
+ 
+ /// 这个属性只看牌手。
+ pub fn is_player_prop(p: &SeatProp) -> bool {
+-    matches!(p, SeatProp::PlayerEnchantedController | SeatProp::PlayerEnchantedBy | SeatProp::PlayerActive | SeatProp::PlayerHasInitiative | SeatProp::PlayerDefending | SeatProp::PlayerOther | SeatProp::PlayerYourTeam | SeatProp::PlayerMonarch | SeatProp::PlayerLeader | SeatProp::PlayerMaxSpeed | SeatProp::PlayerMostLife | SeatProp::PlayerIn(_))
++    matches!(p, SeatProp::PlayerEnchantedController | SeatProp::PlayerEnchantedBy | SeatProp::PlayerActive | SeatProp::PlayerHasInitiative | SeatProp::PlayerDefending | SeatProp::PlayerOther | SeatProp::PlayerYourTeam | SeatProp::PlayerMonarch | SeatProp::PlayerLeader | SeatProp::PlayerMaxSpeed | SeatProp::PlayerMostLife | SeatProp::OpponentMostLife | SeatProp::PlayerIn(_))
+         || matches!(p, SeatProp::PlayerNonActive | SeatProp::PlayerOpponentToActive | SeatProp::PlayerOpponentOf(_) | SeatProp::PlayerLostLife | SeatProp::PlayerDescended | SeatProp::PlayerMoreLandsThanYou | SeatProp::PlayerTargeted)
+ }
+ 
+@@ -138,6 +139,7 @@
+             "Leader" => SeatProp::PlayerLeader,
+             "MaxSpeed" => SeatProp::PlayerMaxSpeed,
+             "withMostLife" => SeatProp::PlayerMostLife,
++            "withMostLifeAmongOpponents" => SeatProp::OpponentMostLife,
+             "NonActive" => SeatProp::PlayerNonActive,
+             "OpponentToActive" => SeatProp::PlayerOpponentToActive,
+             "LostLifeThisTurn" => SeatProp::PlayerLostLife,
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -533,6 +533,7 @@
+             SeatProp::PlayerMonarch => self.fx.monarch == Some(q),
+             SeatProp::PlayerLeader => self.treachery_leader() == Some(q),
+             SeatProp::PlayerMaxSpeed => self.speed(q) >= 4,
++            SeatProp::OpponentMostLife => self.is_opponent(you, q) && self.alive().iter().filter(|&&o| self.is_opponent(you, o)).all(|&o| self.player(o).life <= self.player(q).life),
+             SeatProp::PlayerMostLife => self.alive().iter().all(|&o| self.player(o).life <= self.player(q).life),
+             SeatProp::PlayerIn(set) => source.is_some_and(|s| self.player_set(set, s, you).contains(&q)),
+             SeatProp::PlayerNonActive => q != self.active,
+--- a/src/card/count/history.rs
++++ b/src/card/count/history.rs
+@@ -91,6 +91,7 @@
+     LastTurnEntered(ValidExpr),
+     /// 从你上一回合开始至今你施放过的符合条件的咒语
+     CastSinceYourLastTurn(ValidExpr),
++    OpponentSpellsSinceEndOfYourLastTurn,
+     /// 本回合你的队伍得到的生命
+     TeamLifeGained,
+     /// 起动这条异能时付的法术力有几种颜色
+@@ -561,6 +562,9 @@
+     if let Some(v) = rest.strip_prefix("LastTurnEntered_Battlefield_") {
+         return Ok(Some(Cnt::LastTurnEntered(ValidExpr::parse(v)?)));
+     }
++    if rest == "OpponentSpellsSinceEndOfYourLastTurn" {
++        return Ok(Some(Cnt::OpponentSpellsSinceEndOfYourLastTurn));
++    }
+     if let Some(v) = rest.strip_prefix("CastSinceBeginningOfYourLastTurn_") {
+         return Ok(Some(Cnt::CastSinceYourLastTurn(ValidExpr::parse(v)?)));
+     }
+--- a/src/count/history.rs
++++ b/src/count/history.rs
+@@ -639,6 +639,10 @@
+                 .map(ObjectId)
+                 .filter(|&id| self.last_zone(id) == Zone::Battlefield && self.card_matches(v, id, source, you))
+                 .count() as i32,
++            Cnt::OpponentSpellsSinceEndOfYourLastTurn => {
++                let last = self.cnt.turn_starts.get(&you).and_then(|starts| starts.iter().copied().rev().find(|t| *t < self.turn)).unwrap_or(0);
++                self.cnt.cast_log.iter().filter(|(t, p, _)| *t > last && self.is_opponent(you, *p)).count() as i32
++            }
+             Cnt::CastSinceYourLastTurn(v) => {
+                 // 你上一个回合（不是现在这个）开始的那一回合；你还没有过回合就从头算
+                 let starts = self.cnt.turn_starts.get(&you).cloned().unwrap_or_default();

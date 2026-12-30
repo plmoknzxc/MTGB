@@ -23,9 +23,9 @@ public static class SnapshotWireCompatibilityValidation
             for(int seat=1;seat<=2;seat++) {
                 typeof(OnlineMatchService).GetProperty("LocalSeat").SetValue(service,seat);
                 typeof(OnlineMatchService).GetField("matchId",Hidden).SetValue(service,"wire-opening");
-                typeof(OnlineMatchService).GetProperty("ForgeView").SetValue(service,null);
-                var cards=Enumerable.Range(1,7).Select(id=>new ForgeCardView{id=id+seat*100,name="Island",zone="Hand",ownerSeat=seat}).ToArray();
-                var view=new OnlinePlayerViewState{matchId="wire-opening",viewerSeat=seat,appliedSequence=1,forge=new ForgeSeatView{seat=seat,turn=0,players=new[]{new ForgePlayerView{seat=seat,hand=cards,handCount=7,libraryCount=53},new ForgePlayerView{seat=3-seat,handCount=7,libraryCount=53}},awaitingInput=true,request=new ForgeRequest{seat=seat,kind="InputConfirmMulligan",requestId=1,options=new[]{new ForgeOption{id="keep",label="Keep"}}}}};
+                typeof(OnlineMatchService).GetProperty("DuelView").SetValue(service,null);
+                var cards=Enumerable.Range(1,7).Select(id=>new DuelCardView{id=id+seat*100,name="Island",zone="Hand",ownerSeat=seat}).ToArray();
+                var view=new OnlinePlayerViewState{matchId="wire-opening",viewerSeat=seat,appliedSequence=1,forge=new DuelSeatView{seat=seat,turn=0,players=new[]{new DuelPlayerView{seat=seat,hand=cards,handCount=7,libraryCount=53},new DuelPlayerView{seat=3-seat,handCount=7,libraryCount=53}},awaitingInput=true,request=new DuelRequest{seat=seat,kind="InputConfirmMulligan",requestId=1,options=new[]{new DuelOption{id="keep",label="Keep"}}}}};
                 view.SealHash();var legacy=JObject.Parse(Serialize(view));
                 foreach(var option in legacy.SelectTokens("$.forge.request.options[*]").Cast<JObject>())option.Remove("rulesText");
                 legacy["viewHash"]=Hash(legacy);
@@ -33,7 +33,7 @@ public static class SnapshotWireCompatibilityValidation
                 var parsed=Parse(wire.ToString());object[] args={parsed.view,""};
                 bool accepted=(bool)typeof(OnlineMatchService).GetMethod("ApplyPlayerView",Hidden).Invoke(service,args);
                 checks.Add((accepted?"PASS ":"FAIL ")+"Old-server opening seat "+seat+" accepted with all seven private hand cards; "+args[1]);
-                if(accepted&&service.ForgeView.forge.players[0].hand.Length!=7)checks.Add("FAIL Hand cards lost");
+                if(accepted&&service.DuelView.forge.players[0].hand.Length!=7)checks.Add("FAIL Hand cards lost");
                 bool Probe(JObject candidate,bool expected,string label,Action<OnlinePlayerViewState> mutate=null) {
                     var message=Parse(new JObject{["view"]=candidate}.ToString());mutate?.Invoke(message.view);
                     object[] input={message.view,""};bool answer=(bool)typeof(OnlineMatchService).GetMethod("ApplyPlayerView",Hidden).Invoke(service,input);

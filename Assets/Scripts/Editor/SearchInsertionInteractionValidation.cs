@@ -23,9 +23,9 @@ public static class SearchInsertionInteractionValidation
             panel = FindPanel();
         }
         var footer = panel.transform.Find("SearchPanel").GetComponentsInChildren<Button>()
-            .Where(b => b.name == "查看结果" || b.name == "重置条件" || b.name == "取消")
+            .Where(b => b.name == "查看结果" || b.name == "重置" || b.name == "取消")
             .OrderBy(b => ((RectTransform)b.transform).anchoredPosition.x).Select(b => b.name).ToArray();
-        Check(string.Join(",", footer) == "查看结果,重置条件,取消", "Footer order");
+        Check(string.Join(",", footer) == "重置,查看结果,取消", "Footer order");
         foreach (var existing in panel.GetComponentsInChildren<SearchInsertionMenu>()) existing.Close();
         foreach (bool mana in new[] { true, false })
         {

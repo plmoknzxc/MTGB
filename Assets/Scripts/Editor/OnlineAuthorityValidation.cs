@@ -21,7 +21,8 @@ public static class OnlineAuthorityValidation
         LastResult = "RUNNING";
         try
         {
-            ForgeCardCatalog.InvalidateVerification();
+            var cache = typeof(OnlineMatchService).GetField("saPrintings", BindingFlags.Static | BindingFlags.NonPublic);
+            var previous = cache.GetValue(null);
             var watch = Stopwatch.StartNew();
             var local = OnlineContentManifest.Build();
             watch.Stop();
@@ -38,14 +39,14 @@ public static class OnlineAuthorityValidation
             remote.protocolVersion = 0;
             Require(!local.IsCompatibleWith(remote, out _), "Missing protocol accepted.");
             Require(!local.IsCompatibleWith(null, out _), "Missing handshake accepted.");
-            RequireNoFullScan();
+            Require(ReferenceEquals(previous, cache.GetValue(null)), "Handshake loaded the battle index.");
             ValidateLaunchConfiguration();
 
             var deck = DeckRepository.CreateDefaultDeck(CardDatabaseRepository.LoadAll());
             ValidateServerDecks(deck);
-            RequireNoFullScan();
+            Require(ReferenceEquals(previous, cache.GetValue(null)), "Deck checks loaded the battle index.");
             session = new OnlineMatchSession(Guid.NewGuid().ToString("N"), deck, deck, 42);
-            RequireNoFullScan();
+            Require(session.IsSa, "Incorrect duel worker.");
             answered = false;
             deadline = EditorApplication.timeSinceStartup + 60;
             EditorApplication.update += Tick;
@@ -56,28 +57,62 @@ public static class OnlineAuthorityValidation
 
     private static void ValidateLaunchConfiguration()
     {
-        string root = Path.GetFullPath(Path.Combine(".tools", "online-authority-validation", Guid.NewGuid().ToString("N")));
-        foreach (string directory in new[] { "jre/bin", "assets", "classes", "lib" })
-            Directory.CreateDirectory(Path.Combine(root, directory));
-        string java = Path.Combine(root, "jre/bin/java.exe");
-        File.WriteAllText(java, "fixture only; never executed");
-        var config = new ForgeCardCatalog.RuntimeConfig {
-            java = "jre/bin/java.exe", assets = "assets", revision = ForgeCardCatalog.Revision, protocol = ForgeCardCatalog.Protocol
-        };
-        string path = Path.Combine(root, "runtime.json");
-        File.WriteAllText(path, JsonUtility.ToJson(config));
-        // No files.json or content hashes: launch checks must not require a resource scan.
-        ForgeCardCatalog.ReadConfigForMatch(root);
-        File.Delete(java);
-        Reject(() => ForgeCardCatalog.ReadConfigForMatch(root), "Missing authority Java accepted.");
-        File.WriteAllText(java, "fixture only; never executed");
-        config.java = "../java.exe";
-        File.WriteAllText(path, JsonUtility.ToJson(config));
-        Reject(() => ForgeCardCatalog.ReadConfigForMatch(root), "Invalid authority Java path accepted.");
-        config.java = "jre/bin/java.exe";
-        config.protocol++;
-        File.WriteAllText(path, JsonUtility.ToJson(config));
-        Reject(() => ForgeCardCatalog.ReadConfigForMatch(root), "Incompatible local bridge protocol accepted.");
+        foreach (var target in new[] { RuntimePlatform.LinuxServer, RuntimePlatform.LinuxPlayer, RuntimePlatform.LinuxEditor })
+            Require(SaRuntimeFiles.WorkerName(target) == "mtgb-sa" &&
+                SaRuntimeFiles.WorkerName(target) == SaRuntimeFiles.WorkerName(true), "Wrong Linux worker for " + target);
+        foreach (var target in new[] { RuntimePlatform.WindowsServer, RuntimePlatform.WindowsPlayer, RuntimePlatform.WindowsEditor })
+            Require(SaRuntimeFiles.WorkerName(target) == "mtgb-sa.exe" &&
+                SaRuntimeFiles.WorkerName(target) == SaRuntimeFiles.WorkerName(false), "Wrong Windows worker for " + target);
+        string root = Path.Combine(Application.temporaryCachePath, "sa-authority-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string worker = Path.Combine(root, "fixture.bin");
+        string table = Path.Combine(root, SaRuntimeFiles.Table);
+        try
+        {
+            // This descriptor is never launched. Check both digests independently.
+            const string rows = "10E/1\tAncestor's Chosen\n";
+            string Digest(string text)
+            {
+                using var hash = System.Security.Cryptography.SHA256.Create();
+                return BitConverter.ToString(hash.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text))).Replace("-", "");
+            }
+            void WriteTable(string protocol, string body) => File.WriteAllText(table,
+                protocol + "\t" + Digest("fixture") + "\t" + Digest(body) + "\n" + body);
+            WriteTable(SaRuntimeFiles.Protocol, rows);
+            Reject(() => SaRuntimeFiles.ReadVerified(worker, out _), "Missing worker accepted.");
+            File.WriteAllText(worker, "fixture");
+            Require(SaRuntimeFiles.ReadVerified(worker, out var digest).SetEquals(new[] { "10E/1" }) &&
+                    digest == Digest("fixture"), "Normal pair refused.");
+            File.AppendAllText(table, rows);
+            Reject(() => SaRuntimeFiles.ReadVerified(worker, out _), "Modified table accepted.");
+            const string mixed = "SET/1\t中文名\nSET/1a\tÉlan\nSET/1A\tLast";
+            WriteTable(SaRuntimeFiles.Protocol, mixed);
+            string crlf = File.ReadAllText(table).Replace("\n", "\r\n");
+            File.WriteAllText(table, crlf, new System.Text.UTF8Encoding(true));
+            Require(SaRuntimeFiles.ReadVerified(worker, out _).SetEquals(new[] { "SET/1", "SET/1a", "SET/1A" }),
+                "BOM, CRLF, non-ASCII, case-sensitive key or unterminated last row changed.");
+            File.WriteAllText(table, crlf, System.Text.Encoding.Unicode);
+            Require(SaRuntimeFiles.ReadVerified(worker, out _).SetEquals(new[] { "SET/1", "SET/1a", "SET/1A" }),
+                "Legacy BOM detection changed the printing keys.");
+            foreach (string malformed in new[] { "", "\n", "\tname\n", "SET/1\t", "SET/1\n", rows + "\n" })
+            {
+                WriteTable(SaRuntimeFiles.Protocol, malformed);
+                Reject(() => SaRuntimeFiles.ReadVerified(worker, out _), "Malformed printing accepted.");
+            }
+            WriteTable(SaRuntimeFiles.Protocol, rows + rows);
+            Reject(() => SaRuntimeFiles.ReadVerified(worker, out _), "Duplicate printing accepted.");
+            WriteTable("SA0", rows);
+            Reject(() => SaRuntimeFiles.ReadVerified(worker, out _), "Wrong protocol accepted.");
+            WriteTable(SaRuntimeFiles.Protocol, rows);
+            File.WriteAllText(worker, "changed");
+            Reject(() => SaRuntimeFiles.ReadVerified(worker, out _), "Changed worker accepted.");
+        }
+        finally
+        {
+            File.Delete(table);
+            File.Delete(worker);
+            Directory.Delete(root);
+        }
     }
 
     private static void ValidateServerDecks(DeckDefinition deck)
@@ -90,10 +125,26 @@ public static class OnlineAuthorityValidation
         {
             bool Accepted(DeckDefinition candidate)
             {
-                var args = new object[] { candidate, new OnlineRoomConfig(), null };
+                var args = new object[] { candidate, new OnlineRoomConfig(), null, null };
                 return (bool)validate.Invoke(service, args);
             }
             Require(Accepted(deck), "Server rejected the valid fixture deck.");
+            var ante = new OnlineRoomConfig { formatId = "none", allowCustomContent = true,
+                useAnte = true, minimumMainDeckSize = 1, bestOf = 1 };
+            var small = new DeckDefinition { format = "none", cards = {
+                new DeckEntry { setCode = "10E", collectorNumber = "364", count = 7 } } };
+            bool ValidAnte(int count)
+            {
+                small.cards[0].count = count;
+                return (bool)validate.Invoke(service, new object[] { small, ante, null, null });
+            }
+            Require(!ValidAnte(7) && ValidAnte(8), "An ante must leave seven cards.");
+            ante.bestOf = 3;
+            Require(!ValidAnte(8) && ValidAnte(9), "BO3 must survive losing the first ante.");
+            small.cards[0].count = 8;
+            typeof(OnlineRoomConfig).GetField("authorizedSeriesPool", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(ante, JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(small)));
+            Require(ValidAnte(8) && !ValidAnte(7), "Invalid between-game ante pool.");
             var unknown = JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(deck));
             unknown.cards[0].setCode = "UNKNOWN";
             unknown.cards[0].collectorNumber = "999999";
@@ -126,7 +177,7 @@ public static class OnlineAuthorityValidation
                 var view = session.GetView(seat);
                 if (!view.forge.awaitingInput) continue;
                 var opponent = session.GetView(3 - seat);
-                Require(!opponent.forge.awaitingInput && opponent.forge.request.requestId == 0, "Private request leaked.");
+                Require(!opponent.forge.awaitingInput && (opponent.forge.request?.requestId ?? 0) == 0, "Private request leaked.");
                 foreach (var player in view.forge.players)
                     if (player.seat != seat) Require(player.hand.Length == 0, "Opponent hand leaked.");
                 var request = view.forge.request;
@@ -153,20 +204,15 @@ public static class OnlineAuthorityValidation
         EditorApplication.update -= Tick;
         session?.Dispose();
         session = null;
-        LastResult = error?.ToString() ?? "PASS: protocol-only admission; authority launch, deck validation, private views, action rejection and concession; no full runtime scan.";
+        LastResult = error?.ToString() ?? "PASS protocol admission without battle index, SA worker hashes, deck validation, private views, rejection and concession.";
         if (error == null) UnityEngine.Debug.Log(LastResult);
-    }
-
-    private static void RequireNoFullScan()
-    {
-        var field = typeof(ForgeCardCatalog).GetField("verifiedRuntimeHash", BindingFlags.Static | BindingFlags.NonPublic);
-        Require(field.GetValue(null) == null, "Normal online flow ran a full runtime scan.");
     }
 
     private static void Reject(Action action, string message)
     {
         try { action(); }
         catch (InvalidDataException) { return; }
+        catch (FileNotFoundException) { return; }
         throw new InvalidOperationException(message);
     }
 

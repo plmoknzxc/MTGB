@@ -1,0 +1,407 @@
+{
+ "Alabaster Dragon": [
+  "9a11360202afbf2626d0f81168a05be67b1e5cb7cb9f03495bcb6edfba0d199e",
+  [
+   "d:s:deadshuffle"
+  ]
+ ],
+ "Angel of Fury": [
+  "3c289c7aa5ab4ef43a7db7cbc2b9f2f58dc077f791da83319ece277ff3b15b7a",
+  [
+   "d:s:deadshuffle"
+  ]
+ ],
+ "Avenging Angel": [
+  "a333bc2d58fa89b2c9a4385034afb9b37b3237a31a41c22b1371423105c9815d",
+  [
+   "d:s:deadtop"
+  ]
+ ],
+ "Battlesong Berserker": [
+  "360cde2a69fb860e0f50356780ecd2de828bf6b8da5884c4a2540bb2f5dbab7b",
+  [
+   "attack:f:p1/0,Menace"
+  ]
+ ],
+ "Black Panther, Claws of Bast": [
+  "6b0c0f0cc7f8269f41c03bfdbaeaad003ee7630ae345a41d8efde5ea47a9a33b",
+  [
+   "attack:s:add1"
+  ]
+ ],
+ "Blitz Hellion": [
+  "918f5e602f040e1441848779921e5fa56847fe3ebcbce08b8fe0aa1fad47b893",
+  [
+   "end:s:shuffle"
+  ]
+ ],
+ "Cave Tiger": [
+  "d5668aef7be2bb370572e390e043627bc21459a1dd9bb3117bcb8cf878f6c63a",
+  [
+   "blocked:s:p1/1"
+  ]
+ ],
+ "Cephalid Aristocrat": [
+  "be711ef32be5a08cddc3f853f1a7b863d1ed6f6070794f58c391355f8d1da56a",
+  [
+   "targeted:s:mill2"
+  ]
+ ],
+ "Cerulean Sphinx": [
+  "dbb00b6f086e6d6045b7a5859c65a0c8c96f20c96952fc604b08c039ce161148",
+  [
+   "a:s:shuffle"
+  ]
+ ],
+ "Cinder Marsh": [
+  "0132ba46353a96961dc834e251ce6c36ea520f2e7f9ca7fdb880dda5a86983ca",
+  [
+   "mana:s:C,normal",
+   "mana:s:BR,skip"
+  ]
+ ],
+ "Cloudcrest Lake": [
+  "51513a210271ec2c4dd8986bbc10ed39e0496ef49861ad01314c6f150c9e0a6e",
+  [
+   "mana:s:C,normal",
+   "mana:s:WU,skip"
+  ]
+ ],
+ "Crippling Chill": [
+  "f14b94b5bf56d6c754cc0e8bd95f793cc58b5cdddb589b4f9c5080775a5cf84b",
+  [
+   "sp:x:tap,freeze,draw1"
+  ]
+ ],
+ "Cyclopean Mummy": [
+  "81f1fe3509065bb1b7ab8701eb6fa06dd7805276cc0f803465601892f188d6dd",
+  [
+   "d:s:deadexile"
+  ]
+ ],
+ "Dark Revenant": [
+  "96ea2fa339f6478ccf46efa0df2bd35555e9912536c346fc84b5b9097d29382d",
+  [
+   "d:s:deadtop"
+  ]
+ ],
+ "Dwarven Berserker": [
+  "5fb0b76e84e87827d489b8e66543a7f24ee437be7e3fbbae248694d53943f753",
+  [
+   "blocked:s:p3/0,Trample"
+  ]
+ ],
+ "Elvish Pioneer": [
+  "987ffbf6f741159877db6abd2e9c76f92a37b2112b9cf0668ee6d94d49dad4c4",
+  [
+   "e:s:puttapped"
+  ]
+ ],
+ "Elvish Piper": [
+  "5efabf5af8751039cc9b615d6ae0b2f7aa02aed1c2d17928b5b29724095afd5b",
+  [
+   "a:s:putbody"
+  ]
+ ],
+ "Firebrand Ranger": [
+  "c4b15a72c39e992d6010d31b86d7a5f2f3bb2f5d52482968d701b97b29ab9a0d",
+  [
+   "a:s:putland"
+  ]
+ ],
+ "Flint Golem": [
+  "37b4d9b8f0704fe008563789908424537b654bd07bf2369accf2f81dc65b0762",
+  [
+   "blocked:s:millB3"
+  ]
+ ],
+ "Frilled Deathspitter": [
+  "be49bc667f2cd3e25a64769b6f5d7d1553914865bab47adbd0837dda89a54218",
+  [
+   "hurt:b:loseB2"
+  ]
+ ],
+ "Fungusaur": [
+  "c410ee709961ffb4d4309ba406d68cf273cef6ac465cb4dd2fd4fb5564b85cb0",
+  [
+   "hurt:s:add1"
+  ]
+ ],
+ "Guan Yu, Sainted Warrior": [
+  "d28aa441dbf549658bec2828ae2e5a336025cc166bbb0da9ce21e453f4714227",
+  [
+   "d:s:deadshuffle"
+  ]
+ ],
+ "Homarid Warrior": [
+  "b394ff9fbd3201db83966fd1babfd405588a488d339ceabb8c244c2f5cd4108b",
+  [
+   "a:s:Shroud,tap,skip"
+  ]
+ ],
+ "Ichorclaw Myr": [
+  "9f5b291c2465d70fc1881644b69d5bec4a08aa304d366bfa678f448cea73f22c",
+  [
+   "blocked:s:p2/2"
+  ]
+ ],
+ "Krosan Wayfarer": [
+  "68064cfe6ed159a802a010f39caf1a19ecd9395ff8b2e4a67ace37f4c168c102",
+  [
+   "a:s:putland"
+  ]
+ ],
+ "Lantern-Lit Graveyard": [
+  "f374a3beed11721d7b8fce0b8bdf66d3e0258f2341761ee72ca92012396f84bf",
+  [
+   "mana:s:C,normal",
+   "mana:s:BR,skip"
+  ]
+ ],
+ "Lightning Shrieker": [
+  "2974996de523ff517b054e0df688913b81d32c76251157e06cb45fa8af44a480",
+  [
+   "end:s:shuffle"
+  ]
+ ],
+ "Llanowar Scout": [
+  "fb5ef71e9c124a716599ef9ec6200f677fcdee61879d83f0b610dfcad36ebb0c",
+  [
+   "a:s:putland"
+  ]
+ ],
+ "Mark of Fury": [
+  "f7c15aa210c35937c6ba4449ea48849416c8fb4518eb1c7a8c0c590f349233f9",
+  [
+   "end:f:giveHaste,return"
+  ]
+ ],
+ "Mirozel": [
+  "72f017f3def0c3da8708d80b99324546fe485c1ba5fd8ce9cf69614e04a5479e",
+  [
+   "targeted:s:return"
+  ]
+ ],
+ "Mockingbird, Bobbi Morse": [
+  "da93008c6ad0479378e1bd5bc755de48f6f9f55a55857f6eb22686fc9d721a86",
+  [
+   "hurt:s:add1"
+  ]
+ ],
+ "Mogg Hollows": [
+  "9725173f59f9c1fbf36114c356690f79305f0dbb2f56d601a90a17133370e6f9",
+  [
+   "mana:s:C,normal",
+   "mana:s:RG,skip"
+  ]
+ ],
+ "Most Valuable Slayer": [
+  "ae921fa3fb6c0e07c0ffe48470486f70593677077c7cc5e0ee2ca71269d0c6b4",
+  [
+   "attack:s:p1/0,FirstStrike"
+  ]
+ ],
+ "Petrahydrox": [
+  "1fc0970184365fdb706cdbf715395fd743f611377d95e1a0b2919a1a908c7e03",
+  [
+   "targeted:s:return"
+  ]
+ ],
+ "Pinecrest Ridge": [
+  "ee5863b99dbd5a7f3f8be61b72f98ff504e2dea9a5d054dacdd2dee1e0f5a76b",
+  [
+   "mana:s:C,normal",
+   "mana:s:RG,skip"
+  ]
+ ],
+ "Quicksilver Amulet": [
+  "81b3cd55684ad6af777edba36cd4b127255dca64630b6a51a6ff4709c2d24962",
+  [
+   "a:s:putbody"
+  ]
+ ],
+ "Rakdos Roustabout": [
+  "5326ce6c6b6aeddb581ea6b30fbbde8405a8d5966f95ec2639085aa392061004",
+  [
+   "blocked:s:loseB1"
+  ]
+ ],
+ "Reveka, Wizard Savant": [
+  "1e58c015383a9f51d43c3d740f1cb2f1f7d266984a9e006320b00e248e10a980",
+  [
+   "a:b:loseB2,skip"
+  ]
+ ],
+ "Rootwater Depths": [
+  "291098935e3cbd95dd2a0d7426d4f5a4291c51dc1985313a82b02ed0237e7a40",
+  [
+   "mana:s:C,normal",
+   "mana:s:UB,skip"
+  ]
+ ],
+ "Sakura-Tribe Scout": [
+  "2d583a2915f93b8e2d7795dd7a62781826f2337803e15bdc40ba42623d8bf627",
+  [
+   "a:s:putland"
+  ]
+ ],
+ "Saprazzan Raider": [
+  "2738f3d99b8dbcca58494bf30a9ffaa41b7c348ce05c740a5debd5302441d042",
+  [
+   "blocked:s:return"
+  ]
+ ],
+ "Segmented Wurm": [
+  "d5116f5bcbf69aaa0dd3c5822d70f013b99d3f2a6390fde8e681c696527581d2",
+  [
+   "targeted:s:minus1"
+  ]
+ ],
+ "Silkenfist Fighter": [
+  "c0cde6678ac23b7a991733fe9a722804e9d6fb60a101484e016f890e2ffc6be2",
+  [
+   "blocked:s:untap"
+  ]
+ ],
+ "Silkenfist Order": [
+  "84362b4f00bf86e5fd32f3179030d93479a08a99a7bedb6320f753ee6a9afccd",
+  [
+   "blocked:s:untap"
+  ]
+ ],
+ "Skyline Cascade": [
+  "25a2cac8291fe8c88696785d89b3e489aeecc143e63c6386c0051ca6637c962a",
+  [
+   "land:x:freeze",
+   "mana:s:U"
+  ]
+ ],
+ "Skyshroud Ranger": [
+  "d452b98a2c53f4527fa15b44834cfcae2a9c153584a4683c6a7b659f548288d1",
+  [
+   "a:s:putland"
+  ]
+ ],
+ "Sleeper Dart": [
+  "f45b2238650134498c99b68ff85a4224be241a08a0716f92c244e09262bb6313",
+  [
+   "e:s:draw1",
+   "a:x:freeze"
+  ]
+ ],
+ "Slith Strider": [
+  "9bb6167d17f7c249e45539c6a7954f86d1de617a8a4374b560fbc0478cfa157f",
+  [
+   "blocked:s:draw1",
+   "hit:s:add1"
+  ]
+ ],
+ "Snapping Sailback": [
+  "56cf85006910ee3a2ea7aa6e3af774f0c1941f10e959c3e790d2542a4e44b90b",
+  [
+   "hurt:s:add1"
+  ]
+ ],
+ "Soaring Hope": [
+  "b2097dba3a91f184d41ec224b14067195bc904a87a7182a14b4973c8692ed586",
+  [
+   "aura:f:giveFlying,life3",
+   "a:f:giveFlying,totop"
+  ]
+ ],
+ "Stitched Mangler": [
+  "d54f7e4c9d7a0f954039c97d1cf33c166f0fd78f29523f22eb0e249c6b49ef24",
+  [
+   "e:x:tap,freeze"
+  ]
+ ],
+ "Sun-Crowned Hunters": [
+  "ef42296efa64fb0db43b763d940909b03ec49388852b63b2f18dfc9a841af183",
+  [
+   "hurt:b:loseB3"
+  ]
+ ],
+ "Task Force": [
+  "0eeae21047fcc22714f01a6410b46014196d0f7b65a14947078ce33b5abf0d2d",
+  [
+   "targeted:s:p0/3"
+  ]
+ ],
+ "Terrain Generator": [
+  "28b6d8781b436c4a1b6fe7794645b274fa230296fa8bce5c5995b228c09ac9b6",
+  [
+   "mana:s:C",
+   "a:s:puttapped"
+  ]
+ ],
+ "Tethered Skirge": [
+  "3157d589583e6fb1d63286c73528d7ddc13aa0079fe57c08dcabcf7de3a20543",
+  [
+   "targeted:s:lose1"
+  ]
+ ],
+ "Thalakos Lowlands": [
+  "787e06ee63bf8b2c80d8088918d71719b32797d32f3e5b23f3e10c050b9abad4",
+  [
+   "mana:s:C,normal",
+   "mana:s:WU,skip"
+  ]
+ ],
+ "Timmy, Power Gamer": [
+  "7a7daf0801bd584ee1f00852747db9614b5b6013febadcac45facfc6c5a6cb62",
+  [
+   "a:s:putbody"
+  ]
+ ],
+ "Toadstool Admirer": [
+  "f1c4078095130c0048214f4372d52eaee83409a6606814d940652e6458d46646",
+  [
+   "a:s:add1"
+  ]
+ ],
+ "Tranquil Garden": [
+  "1d9ed536568d65f3e4ccc3d968df49fb2320bc432ac5c769d31f4952f6a3af43",
+  [
+   "mana:s:C,normal",
+   "mana:s:GW,skip"
+  ]
+ ],
+ "Undying Beast": [
+  "67cfceccbde050ff9bb311df663589fc989093ce79119a8da7786c9bde2824a7",
+  [
+   "d:s:deadtop"
+  ]
+ ],
+ "Vec Townships": [
+  "3cab6e9216fee4bb61dee1dac7757e34295d37e4adaad04bdf6069051e684ec0",
+  [
+   "mana:s:C,normal",
+   "mana:s:GW,skip"
+  ]
+ ],
+ "Vedalken Ghoul": [
+  "f925a48e8cf89434a5cd685fe423c6ee678c9633fb9990105cd819aeb0960289",
+  [
+   "blocked:s:loseB4"
+  ]
+ ],
+ "Walking Atlas": [
+  "72339c2ec49f5ef600d788819d4b232a261440980fb9db0126634b85025fe15c",
+  [
+   "a:s:putland"
+  ]
+ ],
+ "Waterveil Cavern": [
+  "9ff09cd8241d5fcd79fdbaca6294d2d08b4b8443a5a5d62d5c88b5007c214c4d",
+  [
+   "mana:s:C,normal",
+   "mana:s:UB,skip"
+  ]
+ ],
+ "Wrecking Gecko": [
+  "b88df8467720842221115ec70dff25e7f052ce8a8a9d0adaa67cd29c8120ba95",
+  [
+   "a:s:p4/4,Trample"
+  ]
+ ]
+}

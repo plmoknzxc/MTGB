@@ -1,0 +1,408 @@
+{
+  "Abrade": [
+    "53a138290e5d56143e6c60ea0c28267da55639869ef04bf357e54315994470f5",
+    [
+      "mode0:body:dmg3",
+      "mode1:artifact:destroy"
+    ]
+  ],
+  "Act of Heroism": [
+    "0e46f13d0efcaee555308db48fb03b24ac166415cb77514c94a5ce824a3f053a",
+    [
+      "sp:f:untap,p2/2,blockextra"
+    ]
+  ],
+  "Allay": [
+    "ec4b7d13d36161d60d65d8526c607be9c132e6ae927a888cde1b880a5cad6bbb",
+    [
+      "buy:ench:destroy"
+    ]
+  ],
+  "Ambush": [
+    "c60b9982de509dc1cf3ffb3325fe0abcabacc0c748e4f350ea7e5bf647559161",
+    [
+      "combatspell:block:first"
+    ]
+  ],
+  "Anurid Swarmsnapper": [
+    "3d8a32acfbc18164ef8bcbe0e51cab0fb89b3f5cbafe246dd1e23baef4268a6a",
+    [
+      "a:s:blockextra"
+    ]
+  ],
+  "Capsize": [
+    "22fba78f64d5d6191fa33f47d423426946b26623aba8ca7de2482836b4973d2e",
+    [
+      "buy:body:bounce"
+    ]
+  ],
+  "Cartouche of Solidarity": [
+    "414b2caba37264a69130393a67de35f8426d0a0c43159306ac5bde6a4f153839",
+    [
+      "aura:s:stat1/1,giveFirstStrike,tk1.w_1_1_warrior_vigilance"
+    ]
+  ],
+  "Cenn's Enlistment": [
+    "440bc5247d6b7bdcf7fafa270031167d613bbdb3fbcaba9af8e502dad5bef809",
+    [
+      "retrace:s:tk2.w_1_1_kithkin_soldier"
+    ]
+  ],
+  "Change of Heart": [
+    "ad291e26d2617c1020a6f2b41f97f57a74bc7b221b5cfdc219ee94f47eb018ff",
+    [
+      "buy:body:noattack"
+    ]
+  ],
+  "Chemister's Insight": [
+    "6cfcd722af42885ea6c043a00d2435b447cc5ca6e8ebe5f03295bd83bb951d41",
+    [
+      "jump:s:draw2"
+    ]
+  ],
+  "Coastline Chimera": [
+    "6c502a3cbdbd55cf66f067cdf98b1657b54c5a4c1aa980e84120e69707299d24",
+    [
+      "a:s:blockextra"
+    ]
+  ],
+  "Collector's Case": [
+    "41177af5357073549c19d5a58f946843dd0f4bc12cf01671b198c0226ca5c0c0",
+    [
+      "e:x:tap,stun2",
+      "a:x:tap"
+    ]
+  ],
+  "Daily Regimen": [
+    "94573fba4292a2ef520b276c495ae4c29c73ebaef1750933ef2c7d3a9830c1b0",
+    [
+      "a:h:add1"
+    ]
+  ],
+  "Deep-Slumber Titan": [
+    "2417d1db547b7125848ac95b6e4882fc703d3c87b3236ea8c8fa306f1319fcf9",
+    [
+      "hurt:s:untap,sleep"
+    ]
+  ],
+  "Direct Current": [
+    "0a360c38ac392c9ed41c2f3f108302c0b8caf02f5ef1487e11bd57373543555b",
+    [
+      "jump:b:loseB2"
+    ]
+  ],
+  "Faithful Pikemaster": [
+    "9fded9df0151636d23a35d81334ed59718cfb444358bdb52901f145bcfacb583",
+    [
+      "e:s:scry2",
+      "own:s:FirstStrike"
+    ]
+  ],
+  "Famished Paladin": [
+    "21d1fcfc5004bdfbe3e5be3bd791fbf768de943650d29a64f886922f20627982",
+    [
+      "gain:s:untap,sleep"
+    ]
+  ],
+  "Fiery Intervention": [
+    "f1eacb718c0f8f776a907e973d4d29cbfe3878f76384bbfbca275b723570559f",
+    [
+      "mode0:body:dmg5",
+      "mode1:artifact:destroy"
+    ]
+  ],
+  "Flame Jab": [
+    "d1b73ff47e639711ff5ee5e35dca72953f6b7b325d2452a6128d62c4b82c03d4",
+    [
+      "retrace:b:loseB1"
+    ]
+  ],
+  "Forced Adaptation": [
+    "fa77a49deab8a15c09f835294fa5b87816532f046b760409763febe952599b33",
+    [
+      "upkeep:h:add1"
+    ]
+  ],
+  "Frostfist Strider": [
+    "9675ca6e1c78d37735bc1b9052c690f39e5c562dd484b2603f89e6241cbce4f9",
+    [
+      "e:x:tap,stun1"
+    ]
+  ],
+  "Galvanic Juggernaut": [
+    "2fb4271f51c86000859dec2121bfffcc122c95cc745a1e0ffc91c80f2577ff0f",
+    [
+      "dead:s:untap,sleep"
+    ]
+  ],
+  "Generous Gift": [
+    "2a7f46a0da86544bf26021f35e00e62cf5ef2d1b5527f76ae1264b8ff6ca91fb",
+    [
+      "sp:m:destroy,tk1.g_3_3_elephant.opp"
+    ]
+  ],
+  "Goblin Sharpshooter": [
+    "eef3cd2aa959cf308e20633d632c6896f5eea94c1e451161459db3e7a3e4d86e",
+    [
+      "dead:s:untap,sleep",
+      "a:b:loseB1"
+    ]
+  ],
+  "Grave Servitude": [
+    "5f58528b476ca892de1f942424958cc81281f65a5292f85269d09ae0573f314a",
+    [
+      "flash:h:stat3/-1,black"
+    ]
+  ],
+  "Harsh Annotation": [
+    "e35ffabb45b72cf2f8f7c14f2db89764a8954d77b38ee9f441752b281298be41",
+    [
+      "sp:m:destroy,tk1.wb_1_1_inkling_flying.opp"
+    ]
+  ],
+  "Headlong Rush": [
+    "402e3be81fbf04d1537698ed576369df0b0b5fd94318c2d5993be38e8d2a844f",
+    [
+      "combatspell:attack:first"
+    ]
+  ],
+  "Informed Inkwright": [
+    "4f36eae993e9b142747da6ed70b729d87feb328f1d2c97bd93a0b4ba5241914b",
+    [
+      "targeted:f:tk1.wb_1_1_inkling_flying"
+    ]
+  ],
+  "Innocence Kami": [
+    "42174b031afda16e9ee663a0b434cfcd57844b8cbfb6e0bc9a529f29930a9ece",
+    [
+      "a:x:tap",
+      "spirit:s:untap"
+    ]
+  ],
+  "Lightning Reflexes": [
+    "ebe77fbe7f45731090730c19ef445e77bc07ce0a7ef0e4d792e65f0c15a87a6f",
+    [
+      "flash:h:stat1/0,giveFirstStrike"
+    ]
+  ],
+  "Longtusk Cub": [
+    "d7a7889ded232cda16960f148c121f2cd7d7ae65c4812b9b53a7cf828a33b75a",
+    [
+      "hit:s:energy2",
+      "a:s:add1"
+    ]
+  ],
+  "Looter il-Kor": [
+    "1fa5bf6d8081b159cfb1117e1ab6f9a882a18872f3fed500b43a1193c867e78e",
+    [
+      "hit:s:draw1,drop1"
+    ]
+  ],
+  "Luminous Guardian": [
+    "94e236543d127b3b9d0b8bee66f840d505a850d1c9ecb162689a93c32e7f2ac5",
+    [
+      "a:s:p0/1",
+      "a:s:blockextra"
+    ]
+  ],
+  "Lurking Roper": [
+    "a1a5423c6a14bb3569531e27f58aa0889e22f7761e8d14c022d64a2a7f6d3b98",
+    [
+      "gain:s:untap,sleep"
+    ]
+  ],
+  "Maximize Altitude": [
+    "2fe0ea82b8aa35e5c71dd856811639fbb28e74a084304ed34076b3138402a574",
+    [
+      "jump:body:p1/1,Flying"
+    ]
+  ],
+  "Maximize Velocity": [
+    "e48402f03a20f4ba10f451e6c83bc3122f9601b64cf3e502cf92028c8bf54637",
+    [
+      "jump:body:p1/1,Haste"
+    ]
+  ],
+  "Molten Blast": [
+    "cbdca421daf156e11ee450107925bfb29e866cb13a68d44ae51f2ae34c4ab53b",
+    [
+      "mode0:body:dmg2",
+      "mode1:artifact:destroy"
+    ]
+  ],
+  "Monstrify": [
+    "1ea0b00b70f1b9ac9de062a9e9d72d5a32790b29e5c37f7fa95a034a50a56e26",
+    [
+      "retrace:body:p4/4"
+    ]
+  ],
+  "Mounted Archers": [
+    "00976d83d0e5bd1a416e339ae900d5aeb6d831a35cd2853ed8575f1c685eefde",
+    [
+      "a:s:blockextra"
+    ]
+  ],
+  "Mystic Veil": [
+    "407090db7350c0f6ab3f3fe24173e2d34e7ac400ae39eb5e532b86fcad07b9f9",
+    [
+      "flash:h:giveShroud"
+    ]
+  ],
+  "Nettle Sentinel": [
+    "9fc29f5da161a822e2c81f1710e6e9f5ab3bd89285f7b7c090b0dcd2a8117e45",
+    [
+      "green:s:untap,sleep"
+    ]
+  ],
+  "Oona's Grace": [
+    "d453e3794b6e364e779bc2c2dc66321879604592d276a6f42bae9ae3dd31ef64",
+    [
+      "retrace:b:drawB1"
+    ]
+  ],
+  "Parapet": [
+    "39534280f2fabbafd83aef695f683cd86d7aa24d3918d56934d3b5c6ebfffe84",
+    [
+      "flash:s:stat0/1"
+    ]
+  ],
+  "Predatory Hunger": [
+    "6ed33a15af6bd595083145f6a2dd7a9ef0b2f7fbca9f06801911c8c4f9ccc809",
+    [
+      "opponent:h:add1"
+    ]
+  ],
+  "Radical Idea": [
+    "6428c4fde5fb142f9b2927b5c53dffee39d9cbefb8f9134416eb8a39082e2bf0",
+    [
+      "jump:s:draw1"
+    ]
+  ],
+  "Rally the Forces": [
+    "46ae63dfe332bd24302d1610dac55c59344832c95315305c135cf616d4a1ad35",
+    [
+      "combatspell:attack:first,boost"
+    ]
+  ],
+  "Raven's Crime": [
+    "8b57fb733f057b80e3363dd4a217f6adbd36879197fb01c3c5e758373160a47c",
+    [
+      "retrace:b:dropB1"
+    ]
+  ],
+  "Ready to Rumble": [
+    "e51772ec44650d37302952a907b9851e754c5bb9dfc5629c6efb104195c99cfc",
+    [
+      "mode0:body:dmg5",
+      "mode1:artifact:destroy"
+    ]
+  ],
+  "Reckless Air Strike": [
+    "f280f54866fc2c24b7ad2d6c8edc86b8c57ee559d6fac27dfc82de6ad3f87384",
+    [
+      "mode0:fly:dmg3",
+      "mode1:artifact:destroy"
+    ]
+  ],
+  "Recruit the Worthy": [
+    "1f213eef92f63aa7c69ab7b838ab24a7b69a45df1287f42ad1e5efde064f0f05",
+    [
+      "buy:s:tk1.w_1_1_soldier"
+    ]
+  ],
+  "Reduce to Memory": [
+    "88bfa067d8b64d9a81560f976702dd58714d53aa883e0369eb993ad81554ab3b",
+    [
+      "sp:m:exile,tk1.rw_3_2_spirit.opp"
+    ]
+  ],
+  "Rip Apart": [
+    "23012b385c31a69267a0d118582249102a5b25b02a7f004e7613be3345265c3d",
+    [
+      "mode0:body:dmg3",
+      "mode1:artifact:destroy"
+    ]
+  ],
+  "Sadistic Glee": [
+    "43ef69f58076b1ec2b8f00557979b8e26e06920a68fe66baf41a294ecdee7df5",
+    [
+      "dead:h:add1"
+    ]
+  ],
+  "Savage Conception": [
+    "b0228ed05fbaa48e2394d3ce38a3b3aceb532fd349d3a703fa5b124cbd682e60",
+    [
+      "retrace:s:tk1.g_3_3_beast"
+    ]
+  ],
+  "Seething Anger": [
+    "2b5bfd4500d77c520348b65d75990b19fcdee1a572706ee68d40d9becdf00ffb",
+    [
+      "buy:body:p3/0"
+    ]
+  ],
+  "Shattering Pulse": [
+    "7d6399643069d3688eda6e9d638469b54da893b759a5c505f3677ed703e88649",
+    [
+      "buy:artifact:destroy"
+    ]
+  ],
+  "Shipwreck Moray": [
+    "eeff2f0ee3d88187761657b7751b5d0a7b78629bedae0da58231d3ece611c3ce",
+    [
+      "e:s:energy4",
+      "a:s:p2/-2"
+    ]
+  ],
+  "Soar": [
+    "7339ad0a914df7ca1938a6e8a1854ed186952445beceeab4eca3b15e7d9bcfe7",
+    [
+      "flash:h:stat0/1,giveFlying"
+    ]
+  ],
+  "Sonic Assault": [
+    "d79721ad5838a9e82829f1dcf5db69616763fa4e0c87e06c7384d7bce4c099f9",
+    [
+      "jump:body:tap,loseB2"
+    ]
+  ],
+  "Spider Climb": [
+    "c004c666e08a4b25810d8f97874b65116c714c57c2ad004257064b03ecb41175",
+    [
+      "flash:h:stat0/3,giveReach"
+    ]
+  ],
+  "Spiteful Prankster": [
+    "16e2839c45a77847046687a901bd9ca3b953d02c1dd4e058ead6980653a4c6eb",
+    [
+      "own:s:FirstStrike",
+      "dead:b:loseB1"
+    ]
+  ],
+  "Spontaneous Artist": [
+    "d3bf271e4a72b1d15eacb7aa171ae7fcd575f7e5aaa6521dff7dc36c5da2e568",
+    [
+      "e:s:energy1",
+      "a:f:Haste"
+    ]
+  ],
+  "Sudden Edict": [
+    "7a7c72e756f513736533b7220a330836a0b36743b8fc9bb3fa2110ea5f66b02e",
+    [
+      "sp:b:split,sacfoe"
+    ]
+  ],
+  "Syphon Life": [
+    "8ff783ae50ce291d6f6cc86d16e2266e648d32d0e2412678f46b839d19466b7b",
+    [
+      "retrace:b:loseB2,life2"
+    ]
+  ],
+  "Tangletrap": [
+    "c769dbea2e6cac47d087c9e6d96a01da75d7a4b058abf8aaf6e7a08d58fccc95",
+    [
+      "mode0:fly:dmg5",
+      "mode1:artifact:destroy"
+    ]
+  ]
+}

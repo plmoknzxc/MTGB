@@ -45,7 +45,7 @@ public static class CompanionDeckIntegrationValidation
         var bad=Clone(d);bad.companion=Entry("10E/376");Check(!DeckCompanion.ValidateReference(bad,cards,out _),"server rejects main-only/noncompanion reference");
         bad=Clone(d);bad.sideboard.Clear();Check(!DeckCompanion.ValidateReference(bad,cards,out _),"server rejects missing sideboard reference");
         DeckRepository.RemoveCard(d,Card("IKO/222"),1,true);Check(!DeckCompanion.Has(d)&&d.sideboard.Count==1,"removing last marked sideboard copy clears designation");
-        var changed=OnlineSeriesDeckChanges.Remove(Deck(),1,new[]{new ForgeMatchRemoval{cardId=999,ownerSeat=1,printingKey="IKO/222",fromSideboard=true,fromSection="Sideboard"}});Check(!DeckCompanion.Has(changed),"match-only permanent removal clears unavailable companion");
+        var changed=OnlineSeriesDeckChanges.Remove(Deck(),1,new[]{new DuelMatchRemoval{cardId=999,ownerSeat=1,printingKey="IKO/222",fromSideboard=true,fromSection="Sideboard"}});Check(!DeckCompanion.Has(changed),"match-only permanent removal clears unavailable companion");
         Save();
     }
     public static void Ui()
@@ -94,7 +94,7 @@ public static class CompanionDeckIntegrationValidation
             Call(menu,"ShowDeckBuilder");Set(menu,"currentDeck",Deck());Call(menu,"RefreshDeckGrids");yield return null;
             Click(Field<Button>(menu,"companionEntry").gameObject);yield return null;
             var dialog=Field<GameObject>(menu,"exchangeDialog");Check(dialog.name=="CompanionDeck"&&dialog.GetComponentsInChildren<Button>().Count(b=>b.name.StartsWith("ChooseCompanion_"))==10,"editor companion button opens all ten candidates");
-            var task=DeckCompanionInspector.Inspect(Deck());while(!task.IsCompleted)yield return null;Check(!task.IsFaulted&&task.Result.error==null&&task.Result.Allows(Deck()),"C# inspector invokes actual Forge restriction path");
+            var task=DeckCompanionInspector.Inspect(Deck());while(!task.IsCompleted)yield return null;Check(!task.IsFaulted&&task.Result.error==null&&task.Result.Allows(Deck()),"C# inspector validates the designated companion");
             yield return new WaitForSecondsRealtime(.7f);ScreenCapture.CaptureScreenshot(Path.GetFullPath(Output+"/companion-editor.png"));yield return new WaitForEndOfFrame();
             Click(dialog.transform.Find("Panel/ClearCompanion").gameObject);yield return null;yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();Check(!DeckCompanion.Has(Field<DeckDefinition>(menu,"currentDeck")),"actual clear click keeps sideboard cards but removes designation");
             dialog=Field<GameObject>(menu,"exchangeDialog");var choose=dialog.transform.Find("Panel/ChooseCompanion_0").gameObject;Click(choose);yield return null;Check(DeckCompanion.Has(Field<DeckDefinition>(menu,"currentDeck")),"actual candidate click designates one existing sideboard printing");

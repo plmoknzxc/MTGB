@@ -1,0 +1,2342 @@
+[
+  {
+    "key": "CARD_CACHE",
+    "id": "card_cache",
+    "title": "Card Cache",
+    "card": "",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CARD_CACHE_MYTHIC",
+    "id": "card_cache_mythic",
+    "title": "Mythic Card Cache",
+    "card": "",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CARD_CACHE_GAMECHANGER",
+    "id": "card_cache_gamechanger",
+    "title": "Gamechanging Card Cache",
+    "card": "",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CARD_CACHE_BAN",
+    "id": "card_cache_ban",
+    "title": "Forbidden Card Cache",
+    "card": "",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "POTION_OF_VITALITY",
+    "id": "potion_of_vitality",
+    "title": "Potion Of Vitality",
+    "card": "",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "POTION_OF_MERCY",
+    "id": "potion_of_mercy",
+    "title": "Potion Of Mercy",
+    "card": "",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TREASURE",
+    "id": "treasure",
+    "title": "Treasure",
+    "card": "",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BANNER_OF_CHAMPIONS",
+    "id": "banner_of_champions",
+    "title": "Banner Of Champions",
+    "card": "Chest Trait - Banner Of Champions",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BANNER_OF_CHRYSALIS",
+    "id": "banner_of_chrysalis",
+    "title": "Banner Of Chrysalis",
+    "card": "Chest Trait - Banner Of Chrysalis",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BANNER_OF_FERVOR",
+    "id": "banner_of_fervor",
+    "title": "Banner Of Fervor",
+    "card": "Chest Trait - Banner Of Fervor",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BANNER_OF_RITES",
+    "id": "banner_of_rites",
+    "title": "Banner Of Rites",
+    "card": "Chest Trait - Banner Of Rites",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BANNER_OF_STENSIA",
+    "id": "banner_of_stensia",
+    "title": "Banner Of Stensia",
+    "card": "Chest Trait - Banner Of Stensia",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BANNER_OF_WAR",
+    "id": "banner_of_war",
+    "title": "Banner Of War",
+    "card": "Chest Trait - Banner Of War",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_ASCENDANCY",
+    "id": "charm_of_ascendancy",
+    "title": "Charm Of Ascendancy",
+    "card": "Chest Trait - Charm Of Ascendancy",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_HIGH_SCORE",
+    "id": "charm_of_high_score",
+    "title": "Charm Of High Score",
+    "card": "Chest Trait - Charm Of High Score",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_THE_GOD_PHARAOH",
+    "id": "charm_of_the_god_pharaoh",
+    "title": "Charm Of The God-Pharaoh",
+    "card": "Chest Trait - Charm Of The God-Pharaoh",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_FAE",
+    "id": "charm_of_fae",
+    "title": "Charm Of Fae",
+    "card": "Chest Trait - Charm Of Fae",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_THE_DEAD",
+    "id": "charm_of_the_dead",
+    "title": "Charm Of The Dead",
+    "card": "Chest Trait - Charm Of The Dead",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_THE_TRAVELER",
+    "id": "charm_of_the_traveler",
+    "title": "Charm Of The Traveler",
+    "card": "Chest Trait - Charm Of The Traveler",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_THE_WASTELAND",
+    "id": "charm_of_the_wasteland",
+    "title": "Charm Of The Wasteland",
+    "card": "Chest Trait - Charm Of The Wasteland",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CHARM_OF_WILDERNESS",
+    "id": "charm_of_wilderness",
+    "title": "Charm Of Wilderness",
+    "card": "Chest Trait - Charm Of Wilderness",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_DARKNESS",
+    "id": "idol_of_darkness",
+    "title": "Idol Of Darkness",
+    "card": "Chest Trait - Idol Of Darkness",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_BROODHEARTS",
+    "id": "idol_of_broodhearts",
+    "title": "Idol Of Broodhearts",
+    "card": "Chest Trait - Idol Of Broodhearts",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_DREAD",
+    "id": "idol_of_dread",
+    "title": "Idol Of Dread",
+    "card": "Chest Trait - Idol Of Dread",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_EMBERS",
+    "id": "idol_of_embers",
+    "title": "Idol Of Embers",
+    "card": "Chest Trait - Idol Of Embers",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_LUCK",
+    "id": "idol_of_luck",
+    "title": "Idol Of Luck",
+    "card": "Chest Trait - Idol Of Luck",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_IVORY",
+    "id": "idol_of_ivory",
+    "title": "Idol Of Ivory",
+    "card": "Chest Trait - Idol Of Ivory",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_MANY_EYES",
+    "id": "idol_of_many_eyes",
+    "title": "Idol Of Many Eyes",
+    "card": "Chest Trait - Idol Of Many Eyes",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "IDOL_OF_THE_RINGCALLER",
+    "id": "idol_of_the_ringcaller",
+    "title": "Idol Of The Ringcaller",
+    "card": "Chest Trait - Idol Of The Ringcaller",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "OMEN_OF_BURGEONING",
+    "id": "omen_of_burgeoning",
+    "title": "Omen Of Burgeoning",
+    "card": "Chest Trait - Omen Of Burgeoning",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "OMEN_OF_COUNTERBALANCE",
+    "id": "omen_of_counterbalance",
+    "title": "Omen Of Counterbalance",
+    "card": "Chest Trait - Omen Of Counterbalance",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "OMEN_OF_DISSIPATION",
+    "id": "omen_of_dissipation",
+    "title": "Omen Of Dissipation",
+    "card": "Chest Trait - Omen Of Dissipation",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "OMEN_OF_NIGHTMARES",
+    "id": "omen_of_nightmares",
+    "title": "Omen Of Nightmares",
+    "card": "Chest Trait - Omen Of Nightmares",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "OMEN_OF_POWERBALANCE",
+    "id": "omen_of_powerbalance",
+    "title": "Omen Of Powerbalance",
+    "card": "Chest Trait - Omen Of Powerbalance",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "OMEN_OF_SPLENDOR",
+    "id": "omen_of_splendor",
+    "title": "Omen Of Splendor",
+    "card": "Chest Trait - Omen Of Splendor",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_AGILITY",
+    "id": "relic_of_agility",
+    "title": "Relic Of Agility",
+    "card": "Chest Trait - Relic Of Agility",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_ARTS",
+    "id": "relic_of_arts",
+    "title": "Relic Of Arts",
+    "card": "Chest Trait - Relic Of Arts",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_CHARISMA",
+    "id": "relic_of_charisma",
+    "title": "Relic Of Charisma",
+    "card": "Chest Trait - Relic Of Charisma",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_ENDLESS_WATER",
+    "id": "relic_of_endless_water",
+    "title": "Relic Of Endless Water",
+    "card": "Chest Trait - Relic Of Endless Water",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_EXPLORATION",
+    "id": "relic_of_exploration",
+    "title": "Relic Of Exploration",
+    "card": "Chest Trait - Relic Of Exploration",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_ICHOR",
+    "id": "relic_of_ichor",
+    "title": "Relic Of Ichor",
+    "card": "Chest Trait - Relic Of Ichor",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_INSIGHT",
+    "id": "relic_of_insight",
+    "title": "Relic Of Insight",
+    "card": "Chest Trait - Relic Of Insight",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_MONUMENTS",
+    "id": "relic_of_monuments",
+    "title": "Relic Of Monuments",
+    "card": "Chest Trait - Relic Of Monuments",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_OBEDIENCE",
+    "id": "relic_of_obedience",
+    "title": "Relic Of Obedience",
+    "card": "Chest Trait - Relic Of Obedience",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_PATHFINDING",
+    "id": "relic_of_pathfinding",
+    "title": "Relic Of Pathfinding",
+    "card": "Chest Trait - Relic Of Pathfinding",
+    "battle": false,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_PRISMS",
+    "id": "relic_of_prisms",
+    "title": "Relic Of Prisms",
+    "card": "Chest Trait - Relic Of Prisms",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_REGENERATION",
+    "id": "relic_of_regeneration",
+    "title": "Relic Of Regeneration",
+    "card": "Chest Trait - Relic Of Regeneration",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_STRENGTH",
+    "id": "relic_of_strength",
+    "title": "Relic Of Strength",
+    "card": "Chest Trait - Relic Of Strength",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_TELEPATHY",
+    "id": "relic_of_telepathy",
+    "title": "Relic Of Telepathy",
+    "card": "Chest Trait - Relic Of Telepathy",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_VIGOR",
+    "id": "relic_of_vigor",
+    "title": "Relic Of Vigor",
+    "card": "Chest Trait - Relic Of Vigor",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_WEALTH",
+    "id": "relic_of_wealth",
+    "title": "Relic Of Wealth",
+    "card": "Chest Trait - Relic Of Wealth",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RELIC_OF_WISDOM",
+    "id": "relic_of_wisdom",
+    "title": "Relic Of Wisdom",
+    "card": "Chest Trait - Relic Of Wisdom",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SHIELD_OF_CARE",
+    "id": "shield_of_care",
+    "title": "Shield Of Care",
+    "card": "Chest Trait - Shield Of Care",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SHIELD_OF_CONVALESCENCE",
+    "id": "shield_of_convalescence",
+    "title": "Shield Of Convalescence",
+    "card": "Chest Trait - Shield Of Convalescence",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SHIELD_OF_FAITH",
+    "id": "shield_of_faith",
+    "title": "Shield Of Faith",
+    "card": "Chest Trait - Shield Of Faith",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SHIELD_OF_GHOSTS",
+    "id": "shield_of_ghosts",
+    "title": "Shield Of Ghosts",
+    "card": "Chest Trait - Shield Of Ghosts",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SHIELD_OF_MACHINATION",
+    "id": "shield_of_machination",
+    "title": "Shield Of Machination",
+    "card": "Chest Trait - Shield Of Machination",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SHIELD_OF_THE_GODS",
+    "id": "shield_of_the_gods",
+    "title": "Shield Of The Gods",
+    "card": "Chest Trait - Shield Of The Gods",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_ABZAN",
+    "id": "sigil_of_abzan",
+    "title": "Sigil Of Abzan",
+    "card": "Chest Trait - Sigil Of Abzan",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_BRIGHTHEARTH",
+    "id": "sigil_of_brighthearth",
+    "title": "Sigil Of Brighthearth",
+    "card": "Chest Trait - Sigil Of Brighthearth",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_JESKAI",
+    "id": "sigil_of_jeskai",
+    "title": "Sigil Of Jeskai",
+    "card": "Chest Trait - Sigil Of Jeskai",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_MULTICOLOR",
+    "id": "sigil_of_multicolor",
+    "title": "Sigil Of Multicolor",
+    "card": "Chest Trait - Sigil Of Multicolor",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_THE_BEANSTALK",
+    "id": "sigil_of_the_beanstalk",
+    "title": "Sigil Of The Beanstalk",
+    "card": "Chest Trait - Sigil Of The Beanstalk",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_THE_FLAME",
+    "id": "sigil_of_the_flame",
+    "title": "Sigil Of The Flame",
+    "card": "Chest Trait - Sigil Of The Flame",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_THE_GOBLIN",
+    "id": "sigil_of_the_goblin",
+    "title": "Sigil Of The Goblin",
+    "card": "Chest Trait - Sigil Of The Goblin",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_THE_KINGDOM",
+    "id": "sigil_of_the_kingdom",
+    "title": "Sigil Of The Kingdom",
+    "card": "Chest Trait - Sigil Of The Kingdom",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_THE_MILITARY",
+    "id": "sigil_of_the_military",
+    "title": "Sigil Of The Military",
+    "card": "Chest Trait - Sigil Of The Military",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_THE_MOLTEN",
+    "id": "sigil_of_the_molten",
+    "title": "Sigil Of The Molten",
+    "card": "Chest Trait - Sigil Of The Molten",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_THE_VEIL",
+    "id": "sigil_of_the_veil",
+    "title": "Sigil Of The Veil",
+    "card": "Chest Trait - Sigil Of The Veil",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SIGIL_OF_WELCOME",
+    "id": "sigil_of_welcome",
+    "title": "Sigil Of Welcome",
+    "card": "Chest Trait - Sigil Of Welcome",
+    "battle": true,
+    "group": "ChestEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AFTER_DUSK_INSANE",
+    "id": "after_dusk_insane",
+    "title": "Turn Insane",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AFTER_DUSK_EXPLORE",
+    "id": "after_dusk_explore",
+    "title": "Explore Mansion",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AFTER_DUSK_FEED",
+    "id": "after_dusk_feed",
+    "title": "Feed Monsters",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AMBUSH_FIGHT",
+    "id": "ambush_fight",
+    "title": "Fight!",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AMBUSH_BRIBE",
+    "id": "ambush_bribe",
+    "title": "Lose 4 Gold",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AMONG_MURDERERS_INVESTIGATE",
+    "id": "among_murderers_investigate",
+    "title": "Investigate",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AMONG_MURDERERS_CONFESS",
+    "id": "among_murderers_confess",
+    "title": "Confess",
+    "card": "Event Trait - Confession",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AMONG_MURDERERS_HIRE",
+    "id": "among_murderers_hire",
+    "title": "Hire",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BENDING_WALK",
+    "id": "bending_walk",
+    "title": "Walk with a Companion",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BENDING_STUDY",
+    "id": "bending_study",
+    "title": "Study the Scrolls",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BREAKING_OLD_LAWS_DUPLICATE",
+    "id": "breaking_the_old_laws_duplicate",
+    "title": "Duplicate",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BREAKING_OLD_LAWS_BLACK_MARKET",
+    "id": "breaking_the_old_laws_black_market",
+    "title": "Black Market",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BREAKING_OLD_LAWS_PARTNER_UP",
+    "id": "breaking_the_old_laws_partner_up",
+    "title": "Partner Up",
+    "card": "Event Trait - Partnership",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BURROWED_BROWSE",
+    "id": "burrowed_browse",
+    "title": "Browse",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BURROWED_FREE",
+    "id": "burrowed_free",
+    "title": "Free",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "BURROWED_SELL",
+    "id": "burrowed_sell",
+    "title": "Sell",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CARAVAN_ROB",
+    "id": "caravan_rob",
+    "title": "Caravan Plunder",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CARAVAN_BROWSE",
+    "id": "caravan_browse",
+    "title": "Browse Wares",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CROOKED_COUNSEL_FELLOWSHIP",
+    "id": "crooked_counsel_fellowship",
+    "title": "Rally the Free Peoples",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CROOKED_COUNSEL_RING",
+    "id": "crooked_counsel_ring",
+    "title": "Keep to your own path",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "CROOKED_COUNSEL_NAZGUL",
+    "id": "crooked_counsel_nazgul",
+    "title": "Join with the dark lord",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "DISTORTION_EMBRACE",
+    "id": "distortion_embrace",
+    "title": "Distortion - Embrace",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "DISTORTION_ENDURE",
+    "id": "distortion_endure",
+    "title": "Distorted Reality",
+    "card": "Event Trait - Distorted Reality",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": true
+  },
+  {
+    "key": "DRIFTED_RESCUE",
+    "id": "drifted_rescue",
+    "title": "Rescue Pilot",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "DRIFTED_STEAL",
+    "id": "drifted_steal",
+    "title": "Steal Vehicle",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "ETERNAL_CRUSADE_SECURE_SPECIMEN",
+    "id": "eternal_crusade_secure_specimen",
+    "title": "Secure Specimen",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "ETERNAL_CRUSADE_JOIN_SPACE_MARINES",
+    "id": "eternal_crusade_join_space_marines",
+    "title": "Join Space Marines",
+    "card": "Event Trait - Codex Astartes",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "ETERNAL_CRUSADE_OFFER_SACRIFICE",
+    "id": "eternal_crusade_offer_sacrifice",
+    "title": "Offer Sacrifice",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "FINAL_PREPARATIONS_LEARN_SUMMONING",
+    "id": "final_preparations_learn_summoning",
+    "title": "Learn Summoning",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "FINAL_PREPARATIONS_LEVEL_UP",
+    "id": "final_preparations_level_up",
+    "title": "Level Up",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "FINAL_PREPARATIONS_VISIT_SMITH",
+    "id": "final_preparations_visit_smith",
+    "title": "Visit Smith",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "GAMECHANGER_TRUST",
+    "id": "gamechanger_trust",
+    "title": "Trade for Gamechangers",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "GAMECHANGER_CHOOSE",
+    "id": "gamechanger_choose",
+    "title": "Browse Gamechangers",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "GROUND_ZERO_SPECIAL",
+    "id": "ground_zero_special",
+    "title": "You're S.P.E.C.I.A.L.",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "GROUND_ZERO_REPAIR",
+    "id": "ground_zero_repair",
+    "title": "Use Workbench",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "GROUND_ZERO_MUTATE",
+    "id": "ground_zero_mutate",
+    "title": "Explore Wasteland",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HEALER_POTION",
+    "id": "healer_potion",
+    "title": "Healer's Potion",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HEALER_TREAT_WOUNDS",
+    "id": "healer_treatment",
+    "title": "Healer's Treatment",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HEALER_STRENGTHEN",
+    "id": "healer_strengthen",
+    "title": "Healer's Strength",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HORROR_SURRENDER",
+    "id": "horror_surrender",
+    "title": "Lose All Gold",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HORROR_RESIST",
+    "id": "horror_resist",
+    "title": "Lose All Echoes",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "INFAMOUS_JUNCTION_RAISE_GANG",
+    "id": "infamous_junction_raise_gang",
+    "title": "Raise a Gang",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "INFAMOUS_JUNCTION_ROB_BANK",
+    "id": "infamous_junction_rob_bank",
+    "title": "Rob the Local Bank",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "INFAMOUS_JUNCTION_ROPE_CATTLE",
+    "id": "infamous_junction_rope_cattle",
+    "title": "Rope the Lost Cattle",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "LOST_NOT_FORGOTTEN_PARTY",
+    "id": "lost_not_forgotten_party",
+    "title": "Stumble Into Party",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "LOST_NOT_FORGOTTEN_LEVEL_UP",
+    "id": "lost_not_forgotten_level_up",
+    "title": "Level Up",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "LOST_NOT_FORGOTTEN_VENTURE_DEEPER",
+    "id": "lost_not_forgotten_venture_deeper",
+    "title": "Venture deeper",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "LOST_DEPART",
+    "id": "lost_depart",
+    "title": "Lost Connection - Depart",
+    "card": "Event Trait - Depart",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": true
+  },
+  {
+    "key": "LOST_PERSIST",
+    "id": "lost_weakened",
+    "title": "Lost Connection - Commander Weakened",
+    "card": "Event Trait - Commander Weakened",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "LOST_REPLACE",
+    "id": "lost_replace",
+    "title": "Lost Connection - Replace",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NEON_LID_SAMURAI",
+    "id": "neon_lid_samurai",
+    "title": "Path of the Samurai",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NEON_LID_NINJA",
+    "id": "neon_lid_ninja",
+    "title": "Path of the Ninja",
+    "card": "Event Trait - Ninjutsu Mastery",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NEON_LID_SHRINE",
+    "id": "neon_lid_shrine",
+    "title": "Path of Inner Peace",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "ON_THE_EDGE_BOARD",
+    "id": "on_the_edge_board",
+    "title": "Board",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "ON_THE_EDGE_HIJACK",
+    "id": "on_the_edge_hijack",
+    "title": "Hijack",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "ON_THE_EDGE_SCAVENGE",
+    "id": "on_the_edge_scavenge",
+    "title": "Scavenge",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NOTHING",
+    "id": "nothing",
+    "title": "Nothing",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "PLANAR_EXCHANGE_EXCHANGE",
+    "id": "planar_exchange_exchange",
+    "title": "Planar Exchange",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "PLANAR_RIFT_ENERGY",
+    "id": "planar_rift_energy",
+    "title": "Planar Rift Energy",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "PLANAR_RIFT_BOOST",
+    "id": "planar_rift_boost",
+    "title": "Planar Rift - Commander Boost",
+    "card": "Event Trait - Commander Boost",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "PLANAR_TRIBUTE_REPLACE",
+    "id": "planar_tribute_replace",
+    "title": "Planar Shuffle",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "PLANAR_TRIBUTE_REMOVE",
+    "id": "planar_tribute_remove",
+    "title": "Planar Sacrifice",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SATCHEL_OPEN",
+    "id": "satchel_open",
+    "title": "Open the Satchel",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "SHRINE_KNEEL",
+    "id": "shrine_kneel",
+    "title": "Kneel",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "THORNS_ENDURE",
+    "id": "thorns_endure",
+    "title": "Gain Wound",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "THORNS_PRESS",
+    "id": "thorns_press",
+    "title": "Lose 4 Life",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TRAPPED_IN_THE_LAIR_EXAMINE",
+    "id": "trapped_in_the_lair_examine",
+    "title": "Examine",
+    "card": "Event Trait - Mutagen",
+    "battle": true,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TRAPPED_IN_THE_LAIR_SLAY",
+    "id": "trapped_in_the_lair_slay",
+    "title": "Slay",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TRAPPED_IN_THE_LAIR_TAME",
+    "id": "trapped_in_the_lair_tame",
+    "title": "Tame",
+    "card": "",
+    "battle": false,
+    "group": "EventEffect",
+    "singleUse": false
+  },
+  {
+    "key": "ZHALFIRIN_SANCTUARY",
+    "id": "zhalfirin_sanctuary",
+    "title": "Zhalfirin Sanctuary",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "values": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "level": 0
+  },
+  {
+    "key": "AETHER_EXCHANGE",
+    "id": "aether_exchange",
+    "title": "Aether Exchange",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      3,
+      6,
+      9,
+      12
+    ],
+    "values": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "level": 0
+  },
+  {
+    "key": "RESTORATION_CHAMBER",
+    "id": "restoration_chamber",
+    "title": "Restoration Chamber",
+    "card": "Aetherwork - Restoration Chamber",
+    "battle": true,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "values": [
+      2,
+      4,
+      6,
+      8
+    ],
+    "level": 0
+  },
+  {
+    "key": "SPECTRAL_EXPANDER",
+    "id": "spectral_expander",
+    "title": "Spectral Expander",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      2,
+      4,
+      8,
+      12
+    ],
+    "values": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "level": 0
+  },
+  {
+    "key": "TOLARIAN_ARCHIVE",
+    "id": "tolarian_archive",
+    "title": "Tolarian Archive",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      3,
+      6,
+      9
+    ],
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "level": 0
+  },
+  {
+    "key": "CONTINUUM_ENGINE",
+    "id": "continuum_engine",
+    "title": "Continuum Engine",
+    "card": "Aetherwork - Continuum Engine",
+    "battle": true,
+    "group": "AetherEffect",
+    "singleUse": true,
+    "costs": [
+      10,
+      20,
+      30
+    ],
+    "values": [
+      5,
+      10,
+      15
+    ],
+    "level": 0
+  },
+  {
+    "key": "MEMORY_CACHE",
+    "id": "memory_cache",
+    "title": "Memory Cache",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      8,
+      12,
+      16
+    ],
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "level": 2
+  },
+  {
+    "key": "BRACKET_BREAKER",
+    "id": "bracket_breaker",
+    "title": "Bracket Breaker",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      8,
+      12,
+      16
+    ],
+    "values": [
+      1,
+      2,
+      3
+    ],
+    "level": 2
+  },
+  {
+    "key": "ZHALFIRIN_WARD",
+    "id": "zhalfirin_ward",
+    "title": "Zhalfirin Ward",
+    "card": "Aetherwork - Zhalfirin Ward",
+    "battle": true,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      10,
+      20
+    ],
+    "values": [
+      1,
+      2
+    ],
+    "level": 2
+  },
+  {
+    "key": "SPELLWRIGHTS_PRESS",
+    "id": "spellwrights_press",
+    "title": "Spellwright's Press",
+    "card": "Aetherwork - Spellwright's Press",
+    "battle": true,
+    "group": "AetherEffect",
+    "singleUse": false,
+    "costs": [
+      10,
+      15,
+      20,
+      25
+    ],
+    "values": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "level": 2
+  },
+  {
+    "key": "FATEBENDER",
+    "id": "fatebender",
+    "title": "Fatebender",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": true,
+    "costs": [
+      6,
+      10,
+      14,
+      18
+    ],
+    "values": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "level": 2
+  },
+  {
+    "key": "PLANEBENDER",
+    "id": "planebender",
+    "title": "Planebender",
+    "card": "",
+    "battle": false,
+    "group": "AetherEffect",
+    "singleUse": true,
+    "costs": [
+      6,
+      10,
+      14,
+      18
+    ],
+    "values": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "level": 2
+  },
+  {
+    "key": "ARM",
+    "id": "arm",
+    "title": "Arm",
+    "card": "Wound - Arm",
+    "battle": true,
+    "group": "WoundEffect",
+    "singleUse": false
+  },
+  {
+    "key": "LEFT_LEG",
+    "id": "left_leg",
+    "title": "Left Leg",
+    "card": "Wound - Left Leg",
+    "battle": true,
+    "group": "WoundEffect",
+    "singleUse": false
+  },
+  {
+    "key": "RIGHT_LEG",
+    "id": "right_leg",
+    "title": "Right Leg",
+    "card": "Wound - Right Leg",
+    "battle": true,
+    "group": "WoundEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HEAD",
+    "id": "head",
+    "title": "Head",
+    "card": "Wound - Head",
+    "battle": true,
+    "group": "WoundEffect",
+    "singleUse": false
+  },
+  {
+    "key": "EYE",
+    "id": "eye",
+    "title": "Eye",
+    "card": "Wound - Eye",
+    "battle": false,
+    "group": "WoundEffect",
+    "singleUse": false
+  },
+  {
+    "key": "AGGRESSION",
+    "id": "wrathful_aggression",
+    "title": "Aggression",
+    "card": "Wrathful - Aggression",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "EFFICIENCY",
+    "id": "wrathful_efficiency",
+    "title": "Efficiency",
+    "card": "Wrathful - Efficiency",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "FEASTING",
+    "id": "wrathful_feasting",
+    "title": "Feasting",
+    "card": "Wrathful - Feasting",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "FERVOR",
+    "id": "wrathful_fervor",
+    "title": "Fervor",
+    "card": "Wrathful - Fervor",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "FORESIGHT",
+    "id": "wrathful_foresight",
+    "title": "Foresight",
+    "card": "Wrathful - Foresight",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "KINGDOM",
+    "id": "wrathful_kingdom",
+    "title": "Kingdom",
+    "card": "Wrathful - Kingdom",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "MACHINATION",
+    "id": "wrathful_machination",
+    "title": "Machination",
+    "card": "Wrathful - Machination",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "RESILIENCE",
+    "id": "wrathful_resilience",
+    "title": "Resilience",
+    "card": "Wrathful - Resilience",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "STRENGTH",
+    "id": "wrathful_strength",
+    "title": "Strength",
+    "card": "Wrathful - Strength",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "TYRANNY",
+    "id": "wrathful_tyranny",
+    "title": "Tyranny",
+    "card": "Wrathful - Tyranny",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "VIGOR",
+    "id": "wrathful_vigor",
+    "title": "Vigor",
+    "card": "Wrathful - Vigor",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "WATCHING",
+    "id": "wrathful_watching",
+    "title": "Watching",
+    "card": "Wrathful - Watching",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "WILDNESS",
+    "id": "wrathful_wildness",
+    "title": "Wildness",
+    "card": "Wrathful - Wildness",
+    "battle": true,
+    "group": "WrathfulEffect",
+    "singleUse": true
+  },
+  {
+    "key": "ASCETICISM",
+    "id": "cursed_asceticism",
+    "title": "Asceticism",
+    "card": "Cursed - Asceticism",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "ASSAULT",
+    "id": "cursed_assault",
+    "title": "Assault",
+    "card": "Cursed - Assault",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "BARGAIN",
+    "id": "cursed_bargain",
+    "title": "Bargain",
+    "card": "Cursed - Bargain",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "BERSERKER",
+    "id": "cursed_berserker",
+    "title": "Berserker",
+    "card": "Cursed - Berserker",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "CRUSADER",
+    "id": "cursed_crusader",
+    "title": "Crusader",
+    "card": "Cursed - Crusader",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "DEMONIC",
+    "id": "cursed_demonic",
+    "title": "Demonic",
+    "card": "Cursed - Demonic",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "DICTATOR",
+    "id": "cursed_dictator",
+    "title": "Dictator",
+    "card": "Cursed - Dictator",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "ETERNAL",
+    "id": "cursed_bloodthirsty",
+    "title": "Bloodthirsty",
+    "card": "Cursed - Eternal",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "GRACEFUL",
+    "id": "cursed_graceful",
+    "title": "Graceful",
+    "card": "Cursed - Graceful",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "INSIGHT",
+    "id": "cursed_insight",
+    "title": "Insight",
+    "card": "Cursed - Insight",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "OVERLORD",
+    "id": "cursed_overlord",
+    "title": "Overlord",
+    "card": "Cursed - Overlord",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "RAMP",
+    "id": "cursed_ramp",
+    "title": "Ramp",
+    "card": "Cursed - Ramp",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "SUMMON",
+    "id": "cursed_summon",
+    "title": "Summon",
+    "card": "Cursed - Summon",
+    "battle": true,
+    "group": "CursedEffect",
+    "singleUse": true
+  },
+  {
+    "key": "HENZIE_CONTAINMENT",
+    "id": "npc_henzie_containment",
+    "title": "Henzie's Containment",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_CONTRABAND",
+    "id": "npc_henzie_contraband",
+    "title": "Henzie's Contraband",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_PRECIOUS",
+    "id": "npc_henzie_precious",
+    "title": "Henzie's Precious",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_EXQUISITE_TRAITS",
+    "id": "npc_henzie_exquisite_traits",
+    "title": "Exquisite Traits",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_GAMECHANGERS",
+    "id": "npc_henzie_gamechangers",
+    "title": "Henzie's Gamechangers",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_MYTHICS",
+    "id": "npc_henzie_mythics",
+    "title": "Henzie's Mythics",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_CHERISHED",
+    "id": "npc_henzie_cherished",
+    "title": "Henzie's Cherished",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_CITY",
+    "id": "npc_henzie_city",
+    "title": "Henzie's City",
+    "card": "Henzie Trait - Henzie's City",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_FIELD",
+    "id": "npc_henzie_field",
+    "title": "Henzie's Field",
+    "card": "Henzie Trait - Henzie's Field",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_DRAMATIC_ENTRANCE",
+    "id": "npc_henzie_dramatic_entrance",
+    "title": "Dramatic Entrance",
+    "card": "Henzie Trait - Dramatic Entrance",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_STREET_SMART",
+    "id": "npc_henzie_street_smart",
+    "title": "Street Smart",
+    "card": "Henzie Trait - Street Smart",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_SO_MODERATE",
+    "id": "npc_henzie_so_moderate",
+    "title": "So Moderate",
+    "card": "Henzie Trait - So Moderate",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_TOMB",
+    "id": "npc_henzie_tomb",
+    "title": "Henzie's Tomb",
+    "card": "Henzie Trait - Henzie's Tomb",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_TORMENTOR",
+    "id": "npc_henzie_tormentor",
+    "title": "Tormentor",
+    "card": "Henzie Trait - Tormentor",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "HENZIE_CONNECTIONS",
+    "id": "npc_henzie_connections",
+    "title": "Henzie's Connections",
+    "card": "Henzie Trait - Henzie's Connections",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_LANDS_OF_LEGENDS",
+    "id": "npc_narset_lands_of_legends",
+    "title": "Lands Of Legends",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_UTENSILS",
+    "id": "npc_narset_utensils",
+    "title": "Narset's Utensils",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_ESCORTS",
+    "id": "npc_narset_escorts",
+    "title": "Narset's Escorts",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_TRAVELOGUE",
+    "id": "npc_narset_travelogue",
+    "title": "Narset's Travelogue",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_FARSIGHT",
+    "id": "npc_narset_farsight",
+    "title": "Farsight",
+    "card": "Narset Trait - Farsight",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_PASSAGE",
+    "id": "npc_narset_passage",
+    "title": "Narset's Passage",
+    "card": "Narset Trait - Narset's Passage",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_TOWER",
+    "id": "npc_narset_tower",
+    "title": "Narset's Tower",
+    "card": "Narset Trait - Narset's Tower",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_VAULT",
+    "id": "npc_narset_vault",
+    "title": "Narset's Vault",
+    "card": "Narset Trait - Narset's Vault",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_WOLF_RUN",
+    "id": "npc_narset_wolf_run",
+    "title": "Narset's Wolf Run",
+    "card": "Narset Trait - Narset's Wolf Run",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_CHAOSWALKER",
+    "id": "npc_chaoswalker",
+    "title": "Chaoswalker",
+    "card": "Narset Trait - Chaoswalker",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_DARKWALKER",
+    "id": "npc_narset_darkwalker",
+    "title": "Darkwalker",
+    "card": "Narset Trait - Darkwalker",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_LIGHTWALKER",
+    "id": "npc_narset_lightwalker",
+    "title": "Lightwalker",
+    "card": "Narset Trait - Lightwalker",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_MATTERWALKER",
+    "id": "npc_narset_matterwalker",
+    "title": "Matterwalker",
+    "card": "Narset Trait - Matterwalker",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "NARSET_MINDWALKER",
+    "id": "npc_narset_mindwalker",
+    "title": "Mindwalker",
+    "card": "Narset Trait - Mindwalker",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_COMPANIONS",
+    "id": "npc_tyvar_companions",
+    "title": "Tyvar's Companions",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_FOLLOWERS",
+    "id": "npc_tyvar_followers",
+    "title": "Tyvar's Followers",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_PETS",
+    "id": "npc_tyvar_pets",
+    "title": "Tyvar's Pets",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_ARMORY",
+    "id": "npc_tyvar_armory",
+    "title": "Tyvar's Armory",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_LOADOUT",
+    "id": "npc_tyvar_loadout",
+    "title": "Tyvar's Loadout",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_RESPITE",
+    "id": "npc_tyvar_respite",
+    "title": "Tyvar's Respite",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_STAPLES",
+    "id": "npc_tyvar_staples",
+    "title": "Tyvar's Staples",
+    "card": "",
+    "battle": false,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_AUGMENTED",
+    "id": "npc_tyvar_augmented_commander",
+    "title": "Augmented Commander",
+    "card": "Tyvar Trait - Augmented Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_BASTION",
+    "id": "npc_tyvar_bastion_commander",
+    "title": "Bastion Commander",
+    "card": "Tyvar Trait - Bastion Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_BLOODSWORN",
+    "id": "npc_tyvar_bloodsworn_commander",
+    "title": "Bloodsworn Commander",
+    "card": "Tyvar Trait - Bloodsworn Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_BRAWLER",
+    "id": "npc_tyvar_brawler_commander",
+    "title": "Brawler Commander",
+    "card": "Tyvar Trait - Brawler Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_CHARLATAN",
+    "id": "npc_tyvar_charlatan_commander",
+    "title": "Charlatan Commander",
+    "card": "Tyvar Trait - Charlatan Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_CHEF",
+    "id": "npc_tyvar_chef_commander",
+    "title": "Master Chef Commander",
+    "card": "Tyvar Trait - Master Chef Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_CRIMINAL",
+    "id": "npc_tyvar_criminal_commander",
+    "title": "Criminal Commander",
+    "card": "Tyvar Trait - Criminal Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_CULTIST",
+    "id": "npc_tyvar_cultist_commander",
+    "title": "Cultist Commander",
+    "card": "Tyvar Trait - Cultist Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_FLAME",
+    "id": "npc_tyvar_flame_commander",
+    "title": "Flame Commander",
+    "card": "Tyvar Trait - Flame Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_SAGE",
+    "id": "npc_tyvar_sage_commander",
+    "title": "Sage Commander",
+    "card": "Tyvar Trait - Sage Commander",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_BEACON",
+    "id": "npc_tyvar_beacon",
+    "title": "Tyvar's Beacon",
+    "card": "Tyvar Trait - Tyvar's Beacon",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_PALACE",
+    "id": "npc_tyvar_palace",
+    "title": "Tyvar's Palace",
+    "card": "Tyvar Trait - Tyvar's Palace",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_SANCTUM",
+    "id": "npc_tyvar_sanctum",
+    "title": "Tyvar's Sanctum",
+    "card": "Tyvar Trait - Tyvar's Sanctum",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "TYVAR_WAR_ROOM",
+    "id": "npc_tyvar_war_room",
+    "title": "Tyvar's War Room",
+    "card": "Tyvar Trait - Tyvar's War Room",
+    "battle": true,
+    "group": "NPCEffect",
+    "singleUse": false
+  },
+  {
+    "key": "EXPERIMENT",
+    "id": "custom:experiment",
+    "title": "Experiment",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "CHOSEN_ONE",
+    "id": "custom:choose_rogue_commander",
+    "title": "Chosen One",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "MANIA",
+    "id": "custom:random_rogue_commander",
+    "title": "Mania",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "RANDOM_START",
+    "id": "custom:random_start",
+    "title": "Random Start",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "RANDOM_REWARDS",
+    "id": "custom:random_rewards",
+    "title": "Random Rewards",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "SEALED",
+    "id": "custom:sealed",
+    "title": "Sealed",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "PATHFINDER",
+    "id": "custom:pathfinder",
+    "title": "Pathfinder",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "RICH",
+    "id": "custom:rich",
+    "title": "Rich",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "USURPER",
+    "id": "custom:usurper",
+    "title": "Usurper",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "BORROWED_HEALTH",
+    "id": "custom:borrowed_health",
+    "title": "Borrowed Health",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "VOID",
+    "id": "custom:void",
+    "title": "Void",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  },
+  {
+    "key": "PATH_OF_THE_BANNED",
+    "id": "custom:path_of_the_banned",
+    "title": "Path of the Banned",
+    "card": "",
+    "battle": false,
+    "group": "CustomRunModification",
+    "singleUse": false
+  }
+]

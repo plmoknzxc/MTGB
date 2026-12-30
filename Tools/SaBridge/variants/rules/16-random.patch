@@ -1,0 +1,194 @@
+--- a/src/track.rs
++++ b/src/track.rs
+@@ -164,6 +164,7 @@
+ 
+ #[derive(Clone, Debug, Default)]
+ pub struct Track {
++    pub(crate) sorceries_this_turn: Vec<(PlayerId, ObjectId)>,
+     pub(crate) last_red_spell_hit: BTreeMap<PlayerId, PlayerId>,
+     pub(crate) active_this_turn: BTreeMap<PlayerId, bool>,
+     pub(crate) active_prior_own_turn: BTreeMap<PlayerId, bool>,
+@@ -303,8 +304,14 @@
+ 
+     /// 发事件时最先调用：记下筛选、计数要回头看的事。
+     pub(crate) fn track_event(&mut self, ev: &Event) {
++        if let Event::SpellCast { player, card, .. } = ev {
++            if self.chars(*card).is(crate::card::CardType::Sorcery) {
++                self.track.sorceries_this_turn.push((*player,*card));
++            }
++        }
+         match ev {
+             Event::StepBegan { step: Step::Untap, .. } if !self.fx_in_extra_phase() => {
++                self.track.sorceries_this_turn.clear();
+                 self.track.last_red_spell_hit.clear();
+                 self.track.last_damage_names = self.track.damage.iter().filter_map(|&(s, target, _, _)| {
+                     let Target::Player(player) = target else { return None };
+--- a/src/effects/objects/mod.rs
++++ b/src/effects/objects/mod.rs
+@@ -305,6 +305,8 @@
+     /// 逼战（701.38）；`stop`：「不再被逼战」
+     Goad { who: Who, duration: Duration, stop: bool },
+     SetCommander { who: Who, replace: bool },
++    SorceryDamageRebound,
++    CopyDeckCreatureOnHeads,
+     BecomeMonarch { who: Who },
+     /// 额外回合；`setup`：那个回合里要做的（登记延迟触发、跳过重置步骤）
+     AddTurn { who: Who, num: Amount, setup: Option<Box<ExtraTurnSetup>> },
+@@ -361,6 +363,8 @@
+     "Debuff",
+     "Goad",
+     "SetCommander",
++    "SorceryDamageRebound",
++    "CopyDeckCreatureOnHeads",
+     "BecomeMonarch",
+     "AddTurn",
+     "AddPhase",
+@@ -901,6 +905,8 @@
+             };
+             ObjEffect::Debuff { who: who(p, own_slot, last_slot, Some(Defined::Itself), api)?, keywords: kws, landwalk, duration: duration(p)? }
+         }
++        "SorceryDamageRebound" => ObjEffect::SorceryDamageRebound,
++        "CopyDeckCreatureOnHeads" => ObjEffect::CopyDeckCreatureOnHeads,
+         "SetCommander" => ObjEffect::SetCommander {
+             who: who(p, own_slot, last_slot, None, api)?,
+             replace: p.flag("ReplaceCommanders"),
+@@ -1361,6 +1367,7 @@
+             ObjEffect::Clone { choose, .. } => choose.is_some(),
+             ObjEffect::CopyPermanent { choose, .. } => choose.is_some(),
+             ObjEffect::CopySpell { new_targets, spec, .. } => *new_targets || matches!(spec.retarget, Some(Retarget::ForEach { choose_one: true, .. })),
++            ObjEffect::SorceryDamageRebound | ObjEffect::CopyDeckCreatureOnHeads => true,
+             ObjEffect::Play(_) | ObjEffect::ChangeTargets { .. } => true,
+             ObjEffect::Protection { from, .. } => matches!(from, ProtectionFrom::Choice { .. }),
+             ObjEffect::PreventDamage { divided, .. } => *divided,
+@@ -1449,6 +1456,7 @@
+                     fix(w);
+                 }
+             }
++            ObjEffect::SorceryDamageRebound | ObjEffect::CopyDeckCreatureOnHeads => {}
+             ObjEffect::SpellEntryCounters { .. } | ObjEffect::AnimateAll { .. } | ObjEffect::AddPhase(_) | ObjEffect::CountersByMap { .. } => {}
+         }
+     }
+--- a/src/effects/objects/exec.rs
++++ b/src/effects/objects/exec.rs
+@@ -701,6 +701,45 @@
+                         lose.extend(self.chars(t).keywords.iter().filter(|k| matches!(k, Keyword::Landwalk(_) | Keyword::LandwalkValid(_))).cloned());
+                     }
+                     self.add_timed(vec![t], lose.into_iter().map(Mod::RemoveKeyword).collect(), until.clone());
++                }
++            }
++            ObjEffect::SorceryDamageRebound => {
++                let players: Vec<_> = self.apnap().into_iter().filter(|&p| self.track.sorceries_this_turn.iter().any(|&(owner,_)| owner == p)).collect();
++                let Some(player) = self.mid_pick_player(you, Some(src), players) else { return Ok(NodeResult::Done) };
++                let casts: Vec<_> = self.track.sorceries_this_turn.iter().filter_map(|&(p,id)| (p == player).then_some(id)).collect();
++                let spell = match casts.as_slice() {
++                    [] => return Ok(NodeResult::Done),
++                    [id] => *id,
++                    _ => {
++                        let options = casts.iter().copied().map(crate::decision::Opt::Source).collect();
++                        let d = Decision::PickOptions { player: you, source: Some(src), purpose: Purpose::ChooseEffect, options, min: 1, max: 1 };
++                        let Some(Action::PickOptions { picks }) = self.mid_ask(d) else { return Ok(NodeResult::Done) };
++                        casts[picks[0]]
++                    }
++                };
++                let total: i32 = self.track.damage.iter().filter_map(|&(s,_,n,_)| (s == spell).then_some(n)).sum();
++                self.deal_damage(src, Target::Player(player), total / 2, false);
++            }
++            ObjEffect::CopyDeckCreatureOnHeads => {
++                // Original physical cards, once each, including cards now in different zones.
++                let pool: Vec<_> = self.objects.iter().filter(|o| o.moved_from.is_none() && !o.token && !o.ext.outsider && o.zone != Zone::Sideboard
++                    && !self.player(o.owner).lost && o.card.is_creature()).map(|o| o.card.clone()).collect();
++                if pool.is_empty() { return Ok(NodeResult::Done); }
++                let selected = pool[self.rng.below(pool.len() as u64) as usize].clone();
++                for player in self.apnap() {
++                    let (twice, sure) = self.stx_coin_mods(player);
++                    let mut heads = sure || self.rng.below(2) == 0;
++                    if twice && !sure && (self.rng.below(2) == 0) != heads {
++                        let options = vec![crate::decision::Opt::Mode(0), crate::decision::Opt::Mode(1)];
++                        let d = Decision::PickOptions { player, source: Some(src), purpose: Purpose::CoinKeep, options, min: 1, max: 1 };
++                        heads = !matches!(self.mid_ask(d), Some(Action::PickOptions { picks }) if picks == [1]);
++                    }
++                    self.emit(crate::events::Event::CoinFlipped { player, won: heads, heads, call: None });
++                    if heads {
++                        let mut copy = item.clone();
++                        copy.controller = player;
++                        self.copy_tokens_of(std::slice::from_ref(&selected), 1, None, false, None, &copy);
++                    }
+                 }
+             }
+             ObjEffect::SetCommander { who, replace } => {
+--- a/src/card/effects/params.rs
++++ b/src/card/effects/params.rs
+@@ -393,6 +393,7 @@
+     Random,
+     /// 随机选时目标个数也随机（`RandomNumTargets$`）：在最少与最多之间
+     RandomNum,
++    RandomOpponentFirst,
+ }
+ 
+ /// 移去指示物。
+@@ -998,6 +999,9 @@
+     }
+     if p.flag("TargetsAtRandom") {
+         prep.rules.push(TargetRuleKind::Random);
++        if p.flag("RandomOpponentFirst") {
++            prep.rules.push(TargetRuleKind::RandomOpponentFirst);
++        }
+         if p.flag("RandomNumTargets") {
+             prep.rules.push(TargetRuleKind::RandomNum);
+         }
+--- a/src/effects/params.rs
++++ b/src/effects/params.rs
+@@ -915,7 +915,7 @@
+                 let stat = if *power { self.chars(o).power.unwrap_or(0) } else { self.mana_value_of(o) as i32 };
+                 stat <= self.player(self.obj(o).controller).graveyard.len() as i32
+             }),
+-            TargetRuleKind::Chooser(_) | TargetRuleKind::Random | TargetRuleKind::RandomNum => true,
++            TargetRuleKind::Chooser(_) | TargetRuleKind::Random | TargetRuleKind::RandomNum | TargetRuleKind::RandomOpponentFirst => true,
+         })
+     }
+ 
+@@ -1007,6 +1007,7 @@
+                 match r {
+                     TargetRuleKind::Random => {
+                         let mut o = options.clone();
++                        self.fxp_random_opponent_first(&ab, i, &mut o);
+                         self.rng.shuffle(&mut o);
+                         let max = self.fxp_random_count(&ab, i, min, max);
+                         o.truncate(max);
+@@ -1036,6 +1037,20 @@
+     }
+ 
+     /// 随机选目标时选几个：个数也随机的在 [min, max] 里随机，否则取最多。
++    fn fxp_random_opponent_first(&mut self, ab: &crate::card::Ability, slot: usize, targets: &mut Vec<Target>) {
++        if !Game::fxp_rules(ab,slot).any(|r| matches!(r,TargetRuleKind::RandomOpponentFirst)) { return; }
++        let mut players: Vec<_> = targets.iter().filter_map(|t| match *t {
++            Target::Object(o) if self.is_opponent(self.active, self.obj(o).controller) => Some(self.obj(o).controller),
++            _ => None,
++        }).collect();
++        players.sort();
++        players.dedup();
++        if !players.is_empty() {
++            let selected = players[self.rng.below(players.len() as u64) as usize];
++            targets.retain(|t| matches!(*t,Target::Object(o) if self.obj(o).controller == selected));
++        }
++    }
++
+     fn fxp_random_count(&mut self, ab: &crate::card::Ability, slot: usize, min: usize, max: usize) -> usize {
+         if Game::fxp_rules(ab, slot).any(|r| matches!(r, TargetRuleKind::RandomNum)) && max > min {
+             min + self.rng.below((max - min + 1) as u64) as usize
+@@ -1204,6 +1219,7 @@
+                 match r {
+                     TargetRuleKind::Random => {
+                         let mut o = options.clone();
++                        self.fxp_random_opponent_first(&ab, i, &mut o);
+                         self.rng.shuffle(&mut o);
+                         let max = self.fxp_random_count(&ab, i, min, max);
+                         o.truncate(max);
+@@ -1256,6 +1272,7 @@
+             match r {
+                 TargetRuleKind::Random => {
+                     let mut o = options.to_vec();
++                    self.fxp_random_opponent_first(ab, slot, &mut o);
+                     self.rng.shuffle(&mut o);
+                     let min = self.slot_bounds(&ab.slots[slot], source, you, None).0.min(max);
+                     let max = self.fxp_random_count(ab, slot, min, max);

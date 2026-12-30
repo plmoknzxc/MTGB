@@ -92,7 +92,7 @@ public sealed class DeckCardDetailsView
             infoTabBackground=Tab("CardInfoTab","卡牌详情",0);
             artTabBackground=Tab("CardArtButton","异画·下载",1);
             settingsTabBackground=Tab("SettingsButton","设置",2,true);
-            var gear=new GameObject("Gear",typeof(RectTransform),typeof(ForgeGearIcon)).GetComponent<ForgeGearIcon>();
+            var gear=new GameObject("Gear",typeof(RectTransform),typeof(DuelGearIcon)).GetComponent<DuelGearIcon>();
             gear.transform.SetParent(settingsTabBackground.transform,false);
             gear.rectTransform.sizeDelta=new Vector2(20,20);
             gear.color=MenuVisualTheme.ArchivePaper;gear.raycastTarget=false;
@@ -450,10 +450,10 @@ public sealed class DeckCardDetailsView
             case CardFeatureRole.SplitPart: en = "Split"; break;
             default:
                 if (feature.faceIndex > 0) en = "Other face";
-                else if (card.forgeSplitType == "Adventure") en = "Adventure";
-                else if (card.forgeSplitType == "Prepare") en = "Prepare";
-                else if (card.forgeSplitType == "Omen") en = "Omen";
-                else if (card.forgeSplitType == "Split") en = "Split";
+                else if (card.printingSplitType == "Adventure") en = "Adventure";
+                else if (card.printingSplitType == "Prepare") en = "Prepare";
+                else if (card.printingSplitType == "Omen") en = "Omen";
+                else if (card.printingSplitType == "Split") en = "Split";
                 else en = "Additional spell";
                 break;
         }

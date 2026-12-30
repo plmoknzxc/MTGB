@@ -28,7 +28,7 @@ public sealed class GameSettingsPanel : MonoBehaviour
     public static GameSettingsPanel Show(Transform parent, System.Action onConcede=null, bool archiveStyle=false, bool battlefield=false, OnlineMatchService puzzleSession=null)
     {
         var canvas=parent.GetComponentInParent<Canvas>().rootCanvas;
-        bool fourSeats=battlefield && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name==ForgeBattlefieldController.FourPlayerSceneName;
+        bool fourSeats=battlefield && UnityEngine.SceneManagement.SceneManager.GetActiveScene().name==BattlefieldController.FourPlayerSceneName;
         if(current!=null && (current.archiveStyle!=archiveStyle || current.battlefield!=battlefield || current.fourSeatSettings!=fourSeats))
         {
             current.gameObject.SetActive(false);

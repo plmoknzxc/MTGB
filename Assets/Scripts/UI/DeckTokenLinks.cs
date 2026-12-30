@@ -174,6 +174,11 @@ public static class DeckTokenLinks
     {
         if(GamePreferences.Language=="en-US")return null;
         // These proper token names come from the localized source-card rules.
+        // Mongrel Pack's generated name omits the usual " Token" suffix.
+        if(name=="Dog")return GamePreferences.Language=="ja-JP"?TranslateJapanese(name):Translate(name);
+        if(name=="Darkstar")return GamePreferences.Language=="ja-JP"?"ダークネイション":"漆黑猎犬";
+        if(name=="Twin")return GamePreferences.Language=="ja-JP"?"双子":"孪生";
+        if(name=="Minor Demon")return GamePreferences.Language=="ja-JP"?"マイナー・デーモン":"次等恶魔";
         if(name=="Cadet")return GamePreferences.Language=="ja-JP"?TranslateJapanese(name):"学员";
         if(name=="Mishra's Warform")return GamePreferences.Language=="ja-JP"?"ミシュラの戦機":"米斯拉的战形械";
         if(!name.EndsWith(" Token",StringComparison.Ordinal))return null;

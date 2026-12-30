@@ -1,0 +1,251 @@
+--- a/src/track.rs
++++ b/src/track.rs
+@@ -164,6 +164,12 @@
+ 
+ #[derive(Clone, Debug, Default)]
+ pub struct Track {
++    pub(crate) active_this_turn: BTreeMap<PlayerId, bool>,
++    pub(crate) active_prior_own_turn: BTreeMap<PlayerId, bool>,
++    pub(crate) last_damage_names: Vec<(PlayerId, String)>,
++    pub(crate) foretell_stamp: BTreeMap<ObjectId, u32>,
++    pub(crate) damage_sources: std::collections::BTreeSet<ObjectId>,
++    pub(crate) pending_fights: Vec<(ObjectId, ObjectId, crate::state::PendingTrigger)>,
+     /// 查过几次状态动作（「到下次查状态动作为止」按它判到期）
+     pub sba_checks: u64,
+     /// 本回合开始时的对象编号：编号不小于它的对象都是本回合进入所在区的（换区、产生都拿新编号）
+@@ -296,6 +302,31 @@
+ 
+     /// 发事件时最先调用：记下筛选、计数要回头看的事。
+     pub(crate) fn track_event(&mut self, ev: &Event) {
++        match ev {
++            Event::StepBegan { step: Step::Untap, .. } if !self.fx_in_extra_phase() => {
++                self.track.last_damage_names = self.track.damage.iter().filter_map(|&(s, target, _, _)| {
++                    let Target::Player(player) = target else { return None };
++                    Some((player, self.obj(s).def.name.clone()))
++                }).collect();
++                self.track.active_prior_own_turn.append(&mut self.track.active_this_turn);
++                for p in self.turn_team() {
++                    self.track.active_this_turn.insert(p, false);
++                }
++            }
++            Event::SpellCast { player, .. } if self.is_turn_of(*player) => {
++                self.track.active_this_turn.insert(*player, true);
++            }
++            Event::ZoneChanged { to_zone: Zone::Battlefield, to, .. } if !self.obj(*to).token => {
++                let p = self.obj(*to).controller;
++                if self.is_turn_of(p) {
++                    self.track.active_this_turn.insert(p, true);
++                }
++            }
++            Event::Damage { source, amount, .. } if *amount > 0 => {
++                self.track.damage_sources.insert(*source);
++            }
++            _ => {}
++        }
+         if let Event::StepBegan { step, active, .. } = ev {
+             self.track.step_stamp += 1;
+             match step {
+--- a/src/keywords/effects.rs
++++ b/src/keywords/effects.rs
+@@ -340,6 +340,8 @@
+             match what {
+                 KwEffect::Foretell => {
+                     self.obj_mut(id).ext.foretold_turn = Some(turn);
++                    let stamp = self.track.turns_taken.get(&self.obj(id).owner).copied().unwrap_or(0);
++                    self.track.foretell_stamp.insert(id, stamp);
+                     if let Some(k) = granted_foretell {
+                         let timestamp = self.next_timestamp();
+                         self.effects.push(ContinuousEffect { source: self.resolving_source(), timestamp, affected: vec![id], mods: vec![Mod::AddKeyword(k)], until_end_of_turn: false });
+--- a/src/card/count/history.rs
++++ b/src/card/count/history.rs
+@@ -120,6 +120,8 @@
+     PlayersQty { set: PSet, qty: PQty, agg: PAgg },
+     /// 触发它的咒语：被增幅的次数、目标数、目标里符合条件的数
+     TriggeredSpellKicked,
++    TriggeredSpellX,
++    TurnsAfterForetell,
+     TriggeredSpellTargets(Option<ValidExpr>),
+     /// 触发它的咒语施放时选了几次模式（可重复选的模式每次都算）
+     TriggeredSpellModes,
+@@ -328,6 +330,7 @@
+     LifeLt(Amount),
+     /// 在他上一个回合／当前回合攻击过你
+     AttackedYouLastTurn,
++    QuietPriorTurn,
+     AttackedYouThisTurn,
+     /// A player attacked directly, excluding attacks aimed at planeswalkers and battles.
+     AttackedByYouThisTurn,
+@@ -440,6 +443,7 @@
+         "RememberedWithSharedCardType" => Some(Cnt::RememberedShareType),
+         "RegeneratedThisTurn" => Some(Cnt::Regenerated),
+         "UnlockedDoors" => Some(Cnt::UnlockedDoors),
++        "TurnsAfterForetell" => Some(Cnt::TurnsAfterForetell),
+         "MaxDistinctOnStack" => Some(Cnt::MaxDistinctOnStack),
+         "MaxSameStoredRolls" => Some(Cnt::MaxSameStoredRolls),
+         "TriggerRememberAmount" => Some(Cnt::TriggerAmount),
+@@ -758,6 +762,7 @@
+         "TriggerCount" if rest == "ScryBottom" => return Ok(Some(cnt(Cnt::ScryBottom))),
+         // 被攻击的牌手（Defenders 只收这次战斗真被攻击的，取其中的牌手）
+         "TriggeredPlayersAttackedTarget" | "TriggeredPlayersDefenders" if rest == "Amount" => return Ok(Some(cnt(Cnt::PlayersAttackedInTrigger))),
++        "TriggeredSpellAbility" if rest == "X" => return Ok(Some(cnt(Cnt::TriggeredSpellX))),
+         "TriggeredSpellAbility" if rest == "TimesKicked" => return Ok(Some(cnt(Cnt::TriggeredSpellKicked))),
+         "TriggeredSpellAbility" if rest == "NumTimesChoseMode" => return Ok(Some(cnt(Cnt::TriggeredSpellModes))),
+         "TriggeredSpellAbility>TargetedObjects" if rest == "Amount" => return Ok(Some(cnt(Cnt::TriggeredSpellTargets(None)))),
+@@ -870,6 +875,7 @@
+         "IsCorrupted" => PProp::Corrupted,
+         "hasFewerCreaturesInPlayThanYou" => PProp::FewerCreaturesThanYou,
+         "withMoreCreaturesThanYou" => PProp::MoreCreaturesThanYou,
++        "quietPriorTurn" => PProp::QuietPriorTurn,
+         "attackedYouTheirLastTurn" => PProp::AttackedYouLastTurn,
+         "attackedYouTheirCurrentTurn" => PProp::AttackedYouThisTurn,
+         "BeenAttackedThisCombat" => PProp::AttackedThisCombat,
+--- a/src/count/history.rs
++++ b/src/count/history.rs
+@@ -693,6 +693,20 @@
+                     PAgg::Lowest => vals.iter().copied().min().unwrap_or(0),
+                 }
+             }
++            Cnt::TriggeredSpellX => ctx.card.map_or(0, |c| self.obj(c).x as i32),
++            Cnt::TurnsAfterForetell => {
++                let mut id = source;
++                // Card entering from a foretold spell: permanent -> stack -> exile.
++                for _ in 0..3 {
++                    if let Some(&stamp) = self.track.foretell_stamp.get(&id) {
++                        return self.track.turns_taken.get(&self.obj(id).owner).copied().unwrap_or(0).saturating_sub(stamp) as i32;
++                    }
++                    let Some(prev) = self.obj(id).moved_from else { break };
++                    if !matches!(self.last_zone(prev), Zone::Stack | Zone::Exile) { break; }
++                    id = prev;
++                }
++                0
++            }
+             Cnt::TriggeredSpellKicked => ctx.card.map_or(0, |c| self.obj(c).kicked as i32),
+             Cnt::TriggeredSpellModes => ctx.card.and_then(|c| self.memory(c)).and_then(|m| m.stored.get(crate::casting::announce::MODES_CHOSEN).copied()).unwrap_or(0),
+             Cnt::TriggeredSpellTargets(v) => {
+@@ -995,6 +1009,7 @@
+                 lands(p) >= lands(you) + n
+             }
+             PProp::LifeLt(a) => self.player(p).life < self.eval_amount(a, source, you, x, ctx),
++            PProp::QuietPriorTurn => !self.track.active_prior_own_turn.get(&p).copied().unwrap_or(false),
+             PProp::AttackedYouLastTurn => self.track.attacked_last_turn.get(&p).is_some_and(|v| v.iter().any(|&a| self.attacked_player_last_turn(a, you))),
+             PProp::AttackedYouThisTurn => self.active == p && self.track.attacks.iter().any(|&(_, t)| self.defending_player(t) == you),
+             PProp::AttackedByYouThisTurn => self.active == you && self.track.attacks.iter().any(|&(_, t)| t == Target::Player(p)),
+--- a/src/card/filter/props.rs
++++ b/src/card/filter/props.rs
+@@ -146,6 +146,8 @@
+     DamagedSource,
+     /// 本回合造成过伤害（对任何东西／对你／对你的对手）
+     DealtDamage(DealtTo),
++    HasNotDealtDamage,
++    NameDamagedYouLastTurn,
+     /// 被来源放逐的（ExiledWith）；`effect`：看效果对象的来源
+     ExiledWithSource { effect: bool },
+     FaceDown,
+@@ -499,6 +501,8 @@
+         "ThisTurnEntered" => FProp::EnteredThisTurn(None),
+         "wasDealtDamageThisTurn" => FProp::WasDealtDamage,
+         "Damaged" => FProp::DamagedSource,
++        "hasNotDealtDamage" => FProp::HasNotDealtDamage,
++        "nameDamagedYouLastTurn" => FProp::NameDamagedYouLastTurn,
+         "dealtDamageThisTurn" => FProp::DealtDamage(DealtTo::Any),
+         "dealtDamageToYouThisTurn" => FProp::DealtDamage(DealtTo::You),
+         "dealtDamageToOppThisTurn" => FProp::DealtDamage(DealtTo::Opponent),
+--- a/src/filter/props.rs
++++ b/src/filter/props.rs
+@@ -184,6 +184,8 @@
+             FProp::Delved => o.zone == Zone::Exile && self.track.delved.get(&id) == Some(&source),
+             FProp::AttackedLastTurn => self.track.attacked_last_turn.get(&o.controller).is_some_and(|v| v.contains(&id)),
+             FProp::BlockedThisTurn => self.track.blocks.iter().any(|(b, _)| *b == id),
++            FProp::HasNotDealtDamage => !self.track.damage_sources.contains(&id),
++            FProp::NameDamagedYouLastTurn => self.track.last_damage_names.iter().any(|(p, name)| *p == you && *name == o.def.name),
+             FProp::HasXCost => o.def.mana_cost.x > 0,
+             FProp::SharesCreatureType(w) => {
+                 let others: Vec<ObjectId> = match w {
+--- a/src/effects/objects/mod.rs
++++ b/src/effects/objects/mod.rs
+@@ -292,7 +292,7 @@
+     },
+     /// 复制堆叠上的咒语，可以选新目标
+     CopySpell { who: Who, amount: Amount, new_targets: bool, controller: Option<Who>, spec: Box<CopySpellSpec> },
+-    Fight { first: Option<Who>, second: Option<Who> },
++    Fight { first: Option<Who>, second: Option<Who>, on_win: Option<Box<crate::card::Ability>> },
+     /// 获得保护：点名的（`who`）或群体的（`all`）永久物，以及符合 `players` 的牌手
+     Protection { who: Who, all: Option<ValidExpr>, players: Option<ValidExpr>, from: ProtectionFrom, duration: Duration },
+     /// 防止接下来的 N 点伤害（护盾，本回合）。`divided`：总数由你分给几个目标（601.2d）；`combat`：只防战斗伤害；
+@@ -798,7 +798,11 @@
+             if first.is_none() && second.is_none() {
+                 return Err(bad("Fight 没有作用对象"));
+             }
+-            ObjEffect::Fight { first, second }
++            let on_win = if let Some(key) = p.take("OnWin") {
++                let body = svars.get(&key).ok_or_else(|| bad("Fight OnWin missing effect"))?;
++                Some(Box::new(crate::card::ability::compile(body, svars)?))
++            } else { None };
++            ObjEffect::Fight { first, second, on_win }
+         }
+         "Protection" | "ProtectionAll" => {
+             let all = p.take("ValidCards").map(|v| ValidExpr::parse(&v)).transpose()?;
+@@ -1298,7 +1302,7 @@
+     /// 互斗的两方（701.12）：(先写的那只, 后写的那只)，没写的是来源自己。AI 读牌面用。
+     pub fn fights(&self) -> Option<(Option<&Who>, Option<&Who>)> {
+         match self {
+-            ObjEffect::Fight { first, second } => Some((first.as_ref(), second.as_ref())),
++            ObjEffect::Fight { first, second, .. } => Some((first.as_ref(), second.as_ref())),
+             _ => None,
+         }
+     }
+@@ -1387,7 +1391,7 @@
+                 fix_opt(copy_of);
+                 fix(target);
+             }
+-            ObjEffect::Fight { first, second } => {
++            ObjEffect::Fight { first, second, .. } => {
+                 fix_opt(first);
+                 fix_opt(second);
+             }
+--- a/src/effects/objects/exec.rs
++++ b/src/effects/objects/exec.rs
+@@ -533,7 +533,7 @@
+                 }
+                 return self.copy_spell_step(&spells, times, you, *new_targets, &spec.mods, answer);
+             }
+-            ObjEffect::Fight { first, second } => {
++            ObjEffect::Fight { first, second, on_win } => {
+                 let mut objs: Vec<ObjectId> = first.iter().flat_map(|w| self.who_objects(w, item)).collect();
+                 objs.extend(second.iter().flat_map(|w| self.who_objects(w, item)));
+                 objs.retain(|&o| self.is_on_battlefield(o) && self.is_creature(o));
+@@ -546,6 +546,16 @@
+                         self.deal_damage(a, Target::Object(b), pa, false);
+                         self.deal_damage(b, Target::Object(a), pb, false);
+                         self.emit(crate::events::Event::Fought { a, b });
++                        if let Some(ab) = on_win {
++                            let trigger = crate::state::PendingTrigger {
++                                source: src,
++                                controller: you,
++                                ability: std::sync::Arc::new((**ab).clone()),
++                                optional: false,
++                                ctx: crate::state::TriggerCtx { card: Some(a), ..Default::default() },
++                            };
++                            self.track.pending_fights.push((a, b, trigger));
++                        }
+                     }
+                 }
+             }
+--- a/src/sba.rs
++++ b/src/sba.rs
+@@ -13,6 +13,15 @@
+         // 牌的形态那一块（鹏洛客、章节、神授……）先查：神授的要先变回生物，免得被当成没结附的灵气
+         while self.game_over.is_none() && self.awaiting.is_none() && !self.mid_halted() && (self.form_state_actions() || self.state_based_actions_once() || self.kw_state_actions() || self.dungeon_state_actions() || self.commander_state_actions() || self.scheme_state_actions() || self.planar_state_actions() || self.objective_state_actions()) {
+             self.refresh();
++        }
++        // Reflexive fight results depend on which objects actually died, after
++        // prevention, indestructible, regeneration and simultaneous lethal damage.
++        if self.awaiting.is_none() && !self.mid_halted() && !self.track.pending_fights.is_empty() {
++            for (a,b,trigger) in std::mem::take(&mut self.track.pending_fights) {
++                if self.is_on_battlefield(a) && self.obj(b).moved_to.is_some_and(|next| self.last_zone(next) == Zone::Graveyard) {
++                    self.pending_triggers.push(trigger);
++                }
++            }
+         }
+     }
+ 

@@ -14,15 +14,15 @@ public static class CardNameFontComparisonValidation
     {
         if (!Application.isPlaying || UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "IntegratedBattlefield")
             throw new InvalidOperationException("Open IntegratedBattlefield in Play mode before comparing card names.");
-        var controller = UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
+        var controller = UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         if (controller == null) throw new InvalidOperationException("Battlefield controller is missing.");
         Directory.CreateDirectory(Output);
         controller.StartCoroutine(Capture(controller));
     }
 
-    static IEnumerator Capture(ForgeBattlefieldController controller)
+    static IEnumerator Capture(BattlefieldController controller)
     {
-        var sample = JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Sample));
+        var sample = JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Sample));
         GamePreferences.SetLanguage("zh-CN");
         string originalFontKey=TemplateCardFace.ChineseNameFontKey;
         foreach (var variant in new[] { ("NameWeiCN", "mashan"), ("NameWenKaiCN", "wenkai") })
@@ -32,14 +32,14 @@ public static class CardNameFontComparisonValidation
             yield return null;
             controller.Present(sample, sample.seat, false, null, null, "");
             var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-            typeof(ForgeBattlefieldController).GetField("battlefieldZoom", flags)?.SetValue(controller, 1f);
-            typeof(ForgeBattlefieldController).GetField("battlefieldPan", flags)?.SetValue(controller, Vector2.zero);
-            typeof(ForgeBattlefieldController).GetMethod("ApplyBattlefieldView", flags)?.Invoke(controller, null);
+            typeof(BattlefieldController).GetField("battlefieldZoom", flags)?.SetValue(controller, 1f);
+            typeof(BattlefieldController).GetField("battlefieldPan", flags)?.SetValue(controller, Vector2.zero);
+            typeof(BattlefieldController).GetMethod("ApplyBattlefieldView", flags)?.Invoke(controller, null);
             var inspect = GameObject.Find("InspectPanel");
             if (inspect != null) inspect.SetActive(false);
             yield return new WaitForSecondsRealtime(1f);
             foreach (var card in UnityEngine.Object.FindObjectsByType<BattlefieldWorldCard>(FindObjectsSortMode.None))
-                if (card.Anchor != null) card.Anchor.GetComponent<ForgeBattlefieldCardPointer>()?.ResetHover();
+                if (card.Anchor != null) card.Anchor.GetComponent<BattlefieldCardPointer>()?.ResetHover();
             inspect = GameObject.Find("InspectPanel");
             if (inspect != null) inspect.SetActive(false);
             yield return new WaitForEndOfFrame();

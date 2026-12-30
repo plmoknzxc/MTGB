@@ -23,7 +23,7 @@ public static class DeckRelatedTokenArt
         var result = new List<Art>();
         if (card == null) return result;
         EnsureLoaded();
-        if (!card.forgeAmbiguous && entries.TryGetValue(card.PrintingKey, out var source)
+        if (!card.printingAmbiguous && entries.TryGetValue(card.PrintingKey, out var source)
             && source.name == card.cardName)
         {
             foreach (var token in source.tokens)
@@ -43,7 +43,7 @@ public static class DeckRelatedTokenArt
     // mistaking a referenced Storm Crow token for the Storm keyword.
     public static IEnumerable<string> GetTokenNames(CardDefinition card)
     {
-        if(card==null||card.forgeAmbiguous)yield break;
+        if(card==null||card.printingAmbiguous)yield break;
         EnsureLoaded();
         if(entries.TryGetValue(card.PrintingKey,out var source)&&source.name==card.cardName)
             foreach(var token in source.tokens)yield return token.name;

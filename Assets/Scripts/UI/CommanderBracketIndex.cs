@@ -144,34 +144,84 @@ internal sealed class CommanderBracketIndex
 
 internal sealed class CommanderBracketReview
 {
-    internal static readonly HashSet<string> GameChangers = new(StringComparer.OrdinalIgnoreCase)
+    // https://magic.wizards.com/en/news/announcements/commander-brackets-beta-update-december-14-2026
+    internal enum Category { Disruption, Tutor, Resource, FastMana, Combo }
+    internal static readonly Dictionary<string,Category> GameChangers = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Ad Nauseam", "Ancient Tomb", "Aura Shards", "Biorhythm", "Bolas's Citadel",
-        "Braids, Cabal Minion", "Chrome Mox", "Coalition Victory", "Consecrated Sphinx",
-        "Crop Rotation", "Cyclonic Rift", "Demonic Tutor", "Drannith Magistrate",
-        "Enlightened Tutor", "Farewell", "Field of the Dead", "Fierce Guardianship",
-        "Force of Will", "Gaea's Cradle", "Gamble", "Gifts Ungiven", "Glacial Chasm",
-        "Grand Arbiter Augustin IV", "Grim Monolith", "Humility", "Imperial Seal",
-        "Intuition", "Jeska's Will", "Lion's Eye Diamond", "Mana Vault",
-        "Mishra's Workshop", "Mox Diamond", "Mystical Tutor", "Narset, Parter of Veils",
-        "Natural Order", "Necropotence", "Notion Thief", "Opposition Agent", "Orcish Bowmasters",
-        "Panoptic Mirror", "Rhystic Study", "Seedborn Muse", "Serra's Sanctum",
-        "Smothering Tithe", "Survival of the Fittest", "Teferi's Protection", "Tergrid, God of Fright",
-        "Thassa's Oracle", "The One Ring", "The Tabernacle at Pendrell Vale",
-        "Underworld Breach", "Vampiric Tutor", "Worldly Tutor"
+        { "Aura Shards", Category.Disruption },
+        { "Braids, Cabal Minion", Category.Disruption },
+        { "Cyclonic Rift", Category.Disruption },
+        { "Drannith Magistrate", Category.Disruption },
+        { "Farewell", Category.Disruption },
+        { "Fierce Guardianship", Category.Disruption },
+        { "Force of Will", Category.Disruption },
+        { "Glacial Chasm", Category.Disruption },
+        { "Grand Arbiter Augustin IV", Category.Disruption },
+        { "Humility", Category.Disruption },
+        { "Narset, Parter of Veils", Category.Disruption },
+        { "Notion Thief", Category.Disruption },
+        { "Opposition Agent", Category.Disruption },
+        { "Orcish Bowmasters", Category.Disruption },
+        { "Teferi's Protection", Category.Disruption },
+        { "Tergrid, God of Fright", Category.Disruption },
+        { "The Tabernacle at Pendrell Vale", Category.Disruption },
+        { "Crop Rotation", Category.Tutor },
+        { "Demonic Consultation", Category.Tutor },
+        { "Demonic Tutor", Category.Tutor },
+        { "Enlightened Tutor", Category.Tutor },
+        { "Entomb", Category.Tutor },
+        { "Gamble", Category.Tutor },
+        { "Gifts Ungiven", Category.Tutor },
+        { "Imperial Seal", Category.Tutor },
+        { "Intuition", Category.Tutor },
+        { "Mystical Tutor", Category.Tutor },
+        { "Natural Order", Category.Tutor },
+        { "Survival of the Fittest", Category.Tutor },
+        { "Tainted Pact", Category.Tutor },
+        { "Vampiric Tutor", Category.Tutor },
+        { "Worldly Tutor", Category.Tutor },
+        { "Bolas's Citadel", Category.Resource },
+        { "Field of the Dead", Category.Resource },
+        { "Griselbrand", Category.Resource },
+        { "Jeska's Will", Category.Resource },
+        { "Mana Drain", Category.Resource },
+        { "Necropotence", Category.Resource },
+        { "Rhystic Study", Category.Resource },
+        { "Seedborn Muse", Category.Resource },
+        { "Smothering Tithe", Category.Resource },
+        { "Sylvan Primordial", Category.Resource },
+        { "The One Ring", Category.Resource },
+        { "Ancient Tomb", Category.FastMana },
+        { "Chrome Mox", Category.FastMana },
+        { "Gaea's Cradle", Category.FastMana },
+        { "Gemstone Caverns", Category.FastMana },
+        { "Grim Monolith", Category.FastMana },
+        { "Lion's Eye Diamond", Category.FastMana },
+        { "Mana Vault", Category.FastMana },
+        { "Mishra's Workshop", Category.FastMana },
+        { "Mox Amber", Category.FastMana },
+        { "Mox Diamond", Category.FastMana },
+        { "Mox Opal", Category.FastMana },
+        { "Serra's Sanctum", Category.FastMana },
+        { "Ad Nauseam", Category.Combo },
+        { "Displacer Kitten", Category.Combo },
+        { "Thassa's Oracle", Category.Combo },
+        { "Underworld Breach", Category.Combo },
     };
     internal static string GameChangerName(string name)
     {
         if (string.IsNullOrEmpty(name)) return null;
         string front = CommanderBracketIndex.Front(name);
-        return GameChangers.Contains(front) ? front : null;
+        return GameChangers.ContainsKey(front) ? front : null;
     }
-    internal static int GameChangerLimit(int bracket) => bracket switch { 1 or 2 => 0, 3 => 3, _ => -1 };
+    internal static int GameChangerLimit(int bracket) => bracket switch { 1 or 2 => 0, 3 => 3, 4 => 6, _ => -1 };
+    internal static int FastManaLimit(int bracket) => bracket switch { 1 or 2 or 3 => 0, 4 => 3, _ => -1 };
+    internal static bool IsRestricted(int bracket) => GameChangerLimit(bracket) >= 0;
     private static CommanderBracketIndex index;
     internal readonly Dictionary<string,CardDefinition> cards = new(StringComparer.OrdinalIgnoreCase);
     internal readonly Dictionary<string,int> changers = new(StringComparer.OrdinalIgnoreCase);
     internal readonly List<CommanderBracketIndex.Finding> findings = new();
-    internal int changerCount;
+    internal int changerCount, fastManaCount;
     internal static CommanderBracketReview Evaluate(DeckDefinition deck,IReadOnlyList<CardDefinition> catalog,int bracket)
     {
         var result=new CommanderBracketReview();
@@ -184,10 +234,11 @@ internal sealed class CommanderBracketReview
             if (card == null || card.customContent || string.IsNullOrEmpty(card.cardName)) return;
             string key = CommanderBracketIndex.Front(card.cardName);
             result.cards[key] = card;
-            if (GameChangers.Contains(key)) {
+            if (GameChangers.TryGetValue(key, out var category)) {
                 result.changers.TryGetValue(key,out int existing);
                 result.changers[key]=existing+entry.count;
                 result.changerCount+=entry.count;
+                if (category == Category.FastMana) result.fastManaCount+=entry.count;
             }
             quantities.TryGetValue(key,out int total);
             quantities[key]=total+entry.count;
@@ -209,26 +260,34 @@ internal sealed class CommanderBracketReview
 
     internal const string LandDenialLabel = "大规模毁地或锁地";
 
+    internal static string FindingViolation(CommanderBracketIndex.Finding f, int bracket)
+    {
+        if (!IsRestricted(bracket)) return null;
+        return f.kind switch {
+            CommanderBracketIndex.Kind.Land => LandDenialLabel,
+            CommanderBracketIndex.Kind.MultipleTurns or CommanderBracketIndex.Kind.TurnLoop when bracket<=3 => "多个额外回合",
+            CommanderBracketIndex.Kind.Infinite or CommanderBracketIndex.Kind.Win when bracket<=3 && f.cards.Length==2 => "两卡终局组合",
+            _ => null
+        };
+    }
+
     internal string Violation(int bracket)
     {
-        if (bracket is < 1 or > 3) return null;
+        if (!IsRestricted(bracket)) return null;
         int limit=GameChangerLimit(bracket);
         if (changerCount>limit) return $"变局牌有 {changerCount} 张，此分级最多允许 {limit} 张。";
+        int fastLimit=FastManaLimit(bracket);
+        if (fastManaCount>fastLimit) {
+            var names = changers.Keys.Where(n=>GameChangers[n]==Category.FastMana).Select(n=>GamePreferences.CardName(cards[n]));
+            return $"永久物快费变局牌有 {fastManaCount} 张，最多允许 {fastLimit} 张。"+string.Join("、", names);
+        }
         foreach (var f in findings) {
-            string cause = f.kind switch {
-                CommanderBracketIndex.Kind.Land => LandDenialLabel,
-                CommanderBracketIndex.Kind.MultipleTurns or CommanderBracketIndex.Kind.TurnLoop => "连续额外回合",
-                CommanderBracketIndex.Kind.Turn when bracket==1 => "额外回合",
-                CommanderBracketIndex.Kind.Infinite or CommanderBracketIndex.Kind.Win when bracket<=2 && f.cards.Length==2 => "两卡终局组合",
-                _ => null
-            };
+            string cause = FindingViolation(f,bracket);
             if (cause != null) return cause+"："+string.Join("、",f.cards.Select(n=>GamePreferences.CardName(cards[n])))+"。";
         }
         return null;
     }
 
     internal bool NeedsReview(int bracket) =>
-        (bracket == 3 && findings.Any(f => f.cards.Length == 2 &&
-            (f.kind == CommanderBracketIndex.Kind.Infinite || f.kind == CommanderBracketIndex.Kind.Win))) ||
-        (bracket is 2 or 3 && findings.Count(f => f.kind == CommanderBracketIndex.Kind.Turn) > 1);
+        bracket is >= 1 and <= 3 && findings.Count(f => f.kind == CommanderBracketIndex.Kind.Turn) > 1;
 }

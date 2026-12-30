@@ -1,0 +1,220 @@
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -269,7 +269,11 @@
+ 
+     /// 在命令区起作用的牌：先锋化身、面朝上的阴谋、面朝上的时空与现象（它们的异能都在命令区）。
+     pub(crate) fn seat_sources(&self) -> Vec<ObjectId> {
+-        self.command_cards().into_iter().filter(|&id| commandish(&self.obj(id).def)).collect()
++        // Starting hand modifiers are applied explicitly. The other campaign
++        // effects begin after dealing and mulligans, including hand visibility.
++        self.command_cards().into_iter().filter(|&id| {
++            commandish(&self.obj(id).def) && !(self.kw.dealing && self.expedition_trait(id))
++        }).collect()
+     }
+ 
+     /// 触发的额外来源：命令区里有「在命令区触发」的指挥官（显赫）。
+--- a/src/decision.rs
++++ b/src/decision.rs
+@@ -227,6 +227,8 @@
+     AssignGroup,
+     /// 从掷出的几个结果里选一个（选项 Mode 里是点数）
+     DiceResult,
++    /// Keep one distinct planar face after rolling extra planar dice.
++    PlanarResult,
+     /// 掷骰后改点：来源是付费改点的那个永久物，选项 Mode 里是改后的点数（加 1、减 1），不选＝不改
+     DieModify,
+     /// 扇区（太空雕塑家）：选项 Mode 0 阿尔法、1 贝塔、2 伽马；来源是要分扇区的生物，或选扇区的那个永久物
+--- a/src/card/replacement/events.rs
++++ b/src/card/replacement/events.rs
+@@ -52,8 +52,8 @@
+     Explore { explorer: Option<ValidExpr> },
+     /// 牌手得到指示物（改数量）
+     PlayerCounters { player: Option<ValidExpr>, kind: Option<CounterKind> },
+-    /// 模拟器支持的赛制里不会发生的事（组装奇械、多掷几颗时空骰），永不套用
+-    Absent,
++    /// Roll one additional planar die and ignore one of the results.
++    ExtraPlanarDie { player: Option<ValidExpr> },
+     /// 时空行走（改成别的事）；`die_only`：只管掷时空骰掷出来的（ValidCause$ PlanarDie）
+     Planeswalk { player: Option<ValidExpr>, die_only: bool },
+     /// 时空骰掷出的空白都算混沌（混沌以太）
+@@ -76,14 +76,6 @@
+ pub fn compile_replacement(name: &str, p: &mut Params, svars: &BTreeMap<String, String>) -> Result<Option<ReplacementDef>, Unsupported> {
+     // 出现条件限定为自己（`PresentDefined$ Self`）等改写，替代效果也要
+     crate::card::trigger::params::prepare(p, "Replacement")?;
+-    // 「改为多掷几颗时空骰」没做：当作不会发生
+-    if name == "RollPlanarDice" {
+-        for k in ["ActiveZones", "ValidCause", "ValidPlayer", "ReplaceWith", "Description"] {
+-            p.take(k);
+-        }
+-        std::mem::replace(p, Params::parse("")?).finish(&format!("替代 {name}"))?;
+-        return Ok(Some(ReplacementDef { event: ReplEvent::Trx(Box::new(TrxReplEvent::Absent)), action: ReplAction::Prevent, zones: vec![Zone::Battlefield], condition: None, prevention: false }));
+-    }
+     if name == "AssembleContraption" {
+         let zones = crate::card::ability::parse_zones_opt(p.take("ActiveZones"))?.unwrap_or_else(|| vec![Zone::Battlefield]);
+         let cause = p.take("ValidCause").map(|v| ValidExpr::parse(&v)).transpose()?;
+@@ -133,6 +125,30 @@
+         "RemoveCounter" => TrxReplEvent::RemoveCounter { card: valid(p, "ValidCard")?, kind: p.take("ValidCounterType").map(|k| CounterKind::parse(&k)) },
+         "Mill" => TrxReplEvent::Mill { player: valid(p, "ValidPlayer")? },
+         "Destroy" => TrxReplEvent::Destroy { card: valid(p, "ValidCard")?, regen: p.flag("Regeneration") },
++        "RollPlanarDice" => {
++            // Ichor Elixir has the intrinsic form. The campaign relic spells
++            // out the two edits to the number rolled and the number ignored.
++            if let Some(name) = p.take("ReplaceWith") {
++                let mut body = Params::parse(svars.get(&name).ok_or_else(|| bad("缺少时空骰替代"))?)?;
++                let sub = body.take("SubAbility").and_then(|n| svars.get(&n)).ok_or_else(|| bad("缺少忽略骰面"))?;
++                let mut ignore = Params::parse(sub)?;
++                for (q, var) in [(&mut body, "Number"), (&mut ignore, "Ignore")] {
++                    let value = format!("ReplaceCount${var}/Plus.1");
++                    if q.take("DB").as_deref() != Some("ReplaceEffect") || q.take("VarName").as_deref() != Some(var)
++                        || q.take("VarValue").as_deref() != Some(value.as_str()) {
++                        return Err(bad("不支持的时空骰替代"));
++                    }
++                }
++                body.finish("时空骰替代")?;
++                ignore.finish("忽略时空骰")?;
++            }
++            let player = valid(p, "ValidPlayer")?;
++            let zones = crate::card::ability::parse_zones_opt(p.take("ActiveZones"))?.unwrap_or_else(|| vec![Zone::Battlefield]);
++            p.take("Description");
++            std::mem::replace(p, Params::parse("")?).finish("替代 RollPlanarDice")?;
++            return Ok(Some(ReplacementDef { event: ReplEvent::Trx(Box::new(TrxReplEvent::ExtraPlanarDie { player })),
++                action: ReplAction::Modify(Amount::Fixed(1)), zones, condition: None, prevention: false }));
++        }
+         "RollDice" if p.peek("ValidSides").is_none() => {
+             // 只认「多掷一颗、去掉最小的」
+             let body = p.peek("ReplaceWith").and_then(|n| svars.get(n)).cloned().unwrap_or_default();
+--- a/src/replacement/events.rs
++++ b/src/replacement/events.rs
+@@ -212,6 +212,11 @@
+         !self.trx_repls(None, |e, _, _| matches!(e, TrxReplEvent::PlanarBlankIsChaos)).is_empty()
+     }
+ 
++    pub(crate) fn extra_planar_dice(&self, p: PlayerId) -> Vec<ObjectId> {
++        self.trx_repls(None, |e, src, you| matches!(e, TrxReplEvent::ExtraPlanarDie { player } if self.trx_pm(player, p, you, src)))
++            .into_iter().map(|(src, _, _)| src).collect()
++    }
++
+     /// 「如果将时空行走，改为……」：套用了就返回 true（照替代做了，不再时空行走）。
+     pub(crate) fn trx_replace_planeswalk(&mut self, p: PlayerId, cause: crate::seat::planechase::WalkCause) -> bool {
+         let die = cause == crate::seat::planechase::WalkCause::Die;
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -430,6 +430,7 @@
+     Planeswalk,
+     /// 混沌降临（901.9a）
+     ChaosEnsues,
++    RollPlanarDie,
+     /// 翻时空套牌的几种做法（跨时空通道、诺恩种核、空间融合、无限阶梯、沃土、悟道池），见 crate::seat::planechase
+     PlanarOp(crate::seat::planechase::PlanarOp),
+     /// 打开游乐设施（701.49）：从游乐设施牌库顶翻开 amount 张放进战场
+@@ -553,7 +554,7 @@
+         match self {
+             SeatEffect::As { node, .. } => Ability { slots: vec![], nodes: vec![(**node).clone()], modes: None }.needs_decisions(),
+             SeatEffect::MayEach { .. } | SeatEffect::MayBy { .. } => true,
+-            SeatEffect::PlayAsBasicLand | SeatEffect::Abandon { .. } | SeatEffect::Planeswalk | SeatEffect::ChaosEnsues | SeatEffect::OpenAttraction { .. } | SeatEffect::ClaimThePrize => false,
++            SeatEffect::PlayAsBasicLand | SeatEffect::Abandon { .. } | SeatEffect::Planeswalk | SeatEffect::RollPlanarDie | SeatEffect::ChaosEnsues | SeatEffect::OpenAttraction { .. } | SeatEffect::ClaimThePrize => false,
+             SeatEffect::PlanarOp(op) => op.asks(),
+             SeatEffect::Poison { .. } | SeatEffect::TakeInitiative { .. } | SeatEffect::SpeedUp | SeatEffect::ChangeSpeed { .. } | SeatEffect::Station | SeatEffect::ControlPlayer { .. } | SeatEffect::Melee => false,
+             SeatEffect::Myriad => true,
+@@ -611,7 +612,7 @@
+                 }
+             }
+             SeatEffect::AssembleContraption { target: None, .. } | SeatEffect::AdvanceCrank => {}
+-            SeatEffect::RingTempts | SeatEffect::SpeedUp | SeatEffect::Station | SeatEffect::Melee | SeatEffect::Myriad | SeatEffect::PlayAsBasicLand | SeatEffect::Abandon { .. } | SeatEffect::SetInMotion { .. } | SeatEffect::Planeswalk | SeatEffect::ChaosEnsues | SeatEffect::PlanarOp(_) | SeatEffect::OpenAttraction { .. } | SeatEffect::ClaimThePrize => {}
++            SeatEffect::RingTempts | SeatEffect::SpeedUp | SeatEffect::Station | SeatEffect::Melee | SeatEffect::Myriad | SeatEffect::PlayAsBasicLand | SeatEffect::Abandon { .. } | SeatEffect::SetInMotion { .. } | SeatEffect::Planeswalk | SeatEffect::RollPlanarDie | SeatEffect::ChaosEnsues | SeatEffect::PlanarOp(_) | SeatEffect::OpenAttraction { .. } | SeatEffect::ClaimThePrize => {}
+         }
+     }
+ 
+@@ -641,7 +642,7 @@
+ pub const UNDERCITY: &str = "undercity";
+ 
+ pub fn handles(api: &str) -> bool {
+-    matches!(api, "Poison" | "Clash" | "Vote" | "Venture" | "TakeInitiative" | "RingTemptsYou" | "ControlPlayer" | "PlayLandVariant" | "ChangeSpeed" | "Abandon" | "SetInMotion" | "Planeswalk" | "ChaosEnsues" | "PlanarOp" | "OpenAttraction" | "ClaimThePrize" | "Table" | "AssembleContraption" | "AdvanceCrank" | "PutSticker" | "CombineAugment")
++    matches!(api, "Poison" | "Clash" | "Vote" | "Venture" | "TakeInitiative" | "RingTemptsYou" | "ControlPlayer" | "PlayLandVariant" | "ChangeSpeed" | "Abandon" | "SetInMotion" | "Planeswalk" | "ChaosEnsues" | "RollPlanarDice" | "PlanarOp" | "OpenAttraction" | "ClaimThePrize" | "Table" | "AssembleContraption" | "AdvanceCrank" | "PutSticker" | "CombineAugment")
+ }
+ 
+ /// 包一层「由这些牌手各做一次」（`TokenOwner$` 不是你时）。
+@@ -887,6 +888,7 @@
+             SeatEffect::Planeswalk
+         }
+         "ChaosEnsues" => SeatEffect::ChaosEnsues,
++        "RollPlanarDice" => SeatEffect::RollPlanarDie,
+         "PlanarOp" => {
+             use crate::seat::planechase::PlanarOp;
+             let n = p.take("Amount").and_then(|a| a.parse::<u32>().ok()).unwrap_or(1);
+--- a/src/card/effects/flow_rare.rs
++++ b/src/card/effects/flow_rare.rs
+@@ -445,7 +445,6 @@
+             | "Unattach"
+             | "BlankLine"
+             | "Planeswalk"
+-            | "RollPlanarDice"
+             | "Learn"
+             | "ChangeText"
+             | "ControlSpell"
+@@ -527,7 +526,7 @@
+     }
+     Ok(match api {
+         // 时空牌库相关旧占位与 BlankLine（界面空行）
+-        "BlankLine" | "Planeswalk" | "RollPlanarDice" | "ChaosEnsues" => Effect::Noop,
++        "BlankLine" | "Planeswalk" | "ChaosEnsues" => Effect::Noop,
+         "MustBlock" => {
+             if p.peek("BlockAllDefined").is_some() || p.peek("Choices").is_some() {
+                 return Err(bad("MustBlock 挡住全部／由人选"));
+--- a/src/seat/effects.rs
++++ b/src/seat/effects.rs
+@@ -61,6 +61,11 @@
+             SeatEffect::SetInMotion { again, replace_next } => return self.exec_set_in_motion(item, *again, *replace_next),
+             SeatEffect::Planeswalk => return self.exec_planeswalk(item),
+             SeatEffect::ChaosEnsues => return self.exec_chaos_ensues(item),
++            SeatEffect::RollPlanarDie => {
++                // Fractured Powerstone rolls as an effect, not a special action.
++                self.roll_planar_face(item.controller);
++                return Ok(NodeResult::Done);
++            }
+             SeatEffect::PlanarOp(op) => return self.exec_planar_op(item, *op, answer),
+             SeatEffect::OpenAttraction { amount } => {
+                 let n = self.amount(amount, item);
+--- a/src/seat/planechase.rs
++++ b/src/seat/planechase.rs
+@@ -488,12 +488,34 @@
+             pc.rolls_turn = turn;
+         }
+         pc.rolls += 1;
+-        let mut face = match self.rng.below(6) {
+-            0 => PlanarFace::Chaos,
+-            1 => PlanarFace::Planeswalk,
+-            _ => PlanarFace::Blank,
+-        };
+-        // 「时空骰掷出的空白都算混沌」（混沌以太）
++        self.roll_planar_face(p);
++    }
++
++    pub(crate) fn roll_planar_face(&mut self, p: PlayerId) {
++        use crate::decision::{Action, Decision, Opt, Purpose};
++        if self.pc().is_none() { return; }
++        let extra = self.extra_planar_dice(p);
++        let mut faces = Vec::new();
++        for _ in 0..=extra.len() {
++            let face = match self.rng.below(6) {
++                0 => PlanarFace::Chaos,
++                1 => PlanarFace::Planeswalk,
++                _ => PlanarFace::Blank,
++            };
++            if !faces.contains(&face) { faces.push(face); }
++        }
++        // Ignore all but one. Ignored rolls generate no events or die cost.
++        let mut face = faces[0];
++        if faces.len() > 1 {
++            let options = faces.iter().map(|f| Opt::Mode(match f {
++                PlanarFace::Blank => 0, PlanarFace::Chaos => 1, PlanarFace::Planeswalk => 2,
++            })).collect();
++            let prompt = Decision::PickOptions { player:p, source:extra.first().copied(),
++                purpose:Purpose::PlanarResult, options, min:1, max:1 };
++            if let Some(Action::PickOptions { picks }) = self.mid_ask(prompt) {
++                if let Some(i) = picks.first() { face = faces[*i]; }
++            }
++        }
+         if face == PlanarFace::Blank && self.trx_blank_is_chaos(p) {
+             face = PlanarFace::Chaos;
+         }

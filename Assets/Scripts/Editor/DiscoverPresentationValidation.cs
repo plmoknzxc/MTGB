@@ -18,17 +18,17 @@ public static class DiscoverPresentationValidation {
     static Transform Root=>GameObject.Find("Canvas").transform;
     static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
     static string Hash(string file){using var sha=SHA256.Create();return BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(file))).Replace("-","").ToLowerInvariant();}
-    static ForgeSeatView Read(string name,string label) {
+    static DuelSeatView Read(string name,string label) {
         string metaPath=".tools/discover-1006/native/"+name+"-result.json";
-        var meta=JsonUtility.FromJson<Meta>(File.ReadAllText(metaPath));
-        Check(meta.status=="PASS"&&meta.runtimeHash==JsonUtility.FromJson<Meta>(File.ReadAllText("ForgeRuntime/runtime.json")).runtimeHash,"Stale native result");
+        var meta=ArchivedViewReports.Read<Meta>(metaPath);
+        Check(meta.status=="PASS"&&!string.IsNullOrEmpty(meta.runtimeHash),"Invalid archived result");
         string source=Path.Combine(meta.folder,label+".json"),copy=Path.Combine(Output,"inputs",name+"-"+label+".json");
         File.Copy(source,copy,true);File.Copy(metaPath,Path.Combine(Output,"inputs",name+"-meta.json"),true);
         File.AppendAllText(Output+"/input-hashes.tsv",name+"/"+label+"\t"+Hash(source)+"\t"+meta.runtimeHash+"\n");
-        return JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(copy));
+        return JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(copy));
     }
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.25f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
-    static string ChoiceContract(ForgeSeatView v) {
+    static string ChoiceContract(DuelSeatView v) {
         var q=v.request;var c=q.previewCards.Single();
         return string.Join("/",q.kind,q.selectionPurpose,q.minCount,q.maxCount,q.selectedCount,q.remainingCount,q.selectedValue,q.requiredValue,q.remainingManaCost,
             c.zone,c.faceDown,c.planeswalker,c.selection,v.awaitingInput,v.canRespond,
@@ -40,9 +40,9 @@ public static class DiscoverPresentationValidation {
         Check(b.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==b,"Ray blocked "+b.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
-    public static void Run(){Check(Application.isPlaying,"Play required");Check(!Running,"Discover validation already running");Running=true;Output=Base+"/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");File.WriteAllText(Base+"/latest.txt",Output);File.WriteAllText(Base+"/result.txt","RUNNING");File.WriteAllText(Output+"/producer-hashes.tsv",string.Join("\n",new[]{"Assets/Scripts/Editor/DiscoverPresentationValidation.cs","Assets/Scripts/UI/ForgeBattlefieldController.cs","Assets/Scripts/UI/ForgeBattlefieldController.CardSelection.cs","Assets/Scripts/Networking/ForgeWire.cs"}.Select(p=>p+"\t"+Hash(p))));File.WriteAllText(Output+"/screen.txt",Screen.width+"x"+Screen.height);var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("DiscoverValidation").AddComponent<ForgeBattlefieldController>();Handle=ui.StartCoroutine(Guard(ui));}
-    static IEnumerator Guard(ForgeBattlefieldController ui){var e=Validate(ui);try {while(true){object c;try{if(!e.MoveNext())break;c=e.Current;}catch(Exception error){File.WriteAllText(Output+"/result.txt","FAIL "+error);throw;}yield return c;}File.WriteAllText(Output+"/result.txt","PASS: native Discover Cast/Hand labels, localized instruction and real rays in three locales; zh-CN seat-two and repeated-choice lifecycle; both-seat reveal identity/confirm with readonly cards; native empty next-priority cleanup; stale/duplicate/nonacting guards and View/Return stable title/instruction. Eight found-card requests compared for the same picker contract; x-zero/kicker/floor/activated reuse representative clicks. Native rule results, unlisted long-name layouts and real networking are separate.");}finally{(e as IDisposable)?.Dispose();if(File.Exists(Output+"/result.txt"))File.Copy(Output+"/result.txt",Base+"/result.txt",true);Running=false;Handle=null;}}
-    static IEnumerator Validate(ForgeBattlefieldController ui) {
+    public static void Run(){Check(Application.isPlaying,"Play required");Check(!Running,"Discover validation already running");Running=true;Output=Base+"/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output+"/inputs");File.WriteAllText(Base+"/latest.txt",Output);File.WriteAllText(Base+"/result.txt","RUNNING");File.WriteAllText(Output+"/producer-hashes.tsv",string.Join("\n",new[]{"Assets/Scripts/Editor/DiscoverPresentationValidation.cs","Assets/Scripts/UI/BattlefieldController.cs","Assets/Scripts/UI/BattlefieldController.CardSelection.cs","Assets/Scripts/Networking/DuelWire.cs"}.Select(p=>p+"\t"+Hash(p))));File.WriteAllText(Output+"/screen.txt",Screen.width+"x"+Screen.height);var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("DiscoverValidation").AddComponent<BattlefieldController>();Handle=ui.StartCoroutine(Guard(ui));}
+    static IEnumerator Guard(BattlefieldController ui){var e=Validate(ui);try {while(true){object c;try{if(!e.MoveNext())break;c=e.Current;}catch(Exception error){File.WriteAllText(Output+"/result.txt","FAIL "+error);throw;}yield return c;}File.WriteAllText(Output+"/result.txt","PASS: native Discover Cast/Hand labels, localized instruction and real rays in three locales; zh-CN seat-two and repeated-choice lifecycle; both-seat reveal identity/confirm with readonly cards; native empty next-priority cleanup; stale/duplicate/nonacting guards and View/Return stable title/instruction. Eight found-card requests compared for the same picker contract; x-zero/kicker/floor/activated reuse representative clicks. Native rule results, unlisted long-name layouts and real networking are separate.");}finally{(e as IDisposable)?.Dispose();if(File.Exists(Output+"/result.txt"))File.Copy(Output+"/result.txt",Base+"/result.txt",true);Running=false;Handle=null;}}
+    static IEnumerator Validate(BattlefieldController ui) {
         string original=GamePreferences.Language;bool enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.currentInputModule;bool input=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try {foreach(string lang in new[]{"zh-CN","en-US","ja-JP"}) {

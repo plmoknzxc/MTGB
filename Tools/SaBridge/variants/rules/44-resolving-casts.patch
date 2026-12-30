@@ -1,0 +1,239 @@
+--- a/src/effects/objects/play.rs
++++ b/src/effects/objects/play.rs
+@@ -340,7 +340,7 @@
+                 if pl.copy && zones.contains(&Zone::Gone) {
+                     cs.extend(self.objects.iter().filter(|o| o.zone == Zone::Gone).map(|o| o.id));
+                 }
+-                cs.into_iter().filter(|&c| self.play_face(pl, c, item.source, you).is_some()).collect()
++                cs
+             }
+             PlayFrom::ChosenName => {
+                 let name = self.memory(item.source).and_then(|m| m.named.last().cloned());
+@@ -354,13 +354,7 @@
+             let o = self.obj(c);
+             if (pl.zone_regardless || (pl.copy && o.zone == Zone::Gone) || matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile | Zone::Library | Zone::Command | Zone::Sideboard))
+                 && !self.is_phased_out(c)
+-                && (!self.chars(c).is(CardType::Land) || pl.controlled_by.is_some() || (pl.lands && self.may_play_land_now(pl.caster.as_ref().and_then(|w| self.first_player(w, item)).unwrap_or(you), c)))
+-                && self.play_face(pl, c, item.source, you).is_some()
+-                // 「不能施放」照样管结算中施放（世间导径施放过后「本回合不能再施放咒语」，万知堂也不能再施放）
+-                && (self.chars(c).is(CardType::Land) || {
+-                    let caster = pl.caster.as_ref().and_then(|w| self.first_player(w, item)).unwrap_or(you);
+-                    self.play_ways(pl, c, item.source, you).into_iter().any(|f| !self.cast_forbidden_way(caster, c, &crate::decision::Choices { face: f, ..Default::default() }))
+-                })
++                && !self.legal_play_ways(pl, c, item.source, you, pl.caster.as_ref().and_then(|w| self.first_player(w, item)).unwrap_or(you)).is_empty()
+                 && limit.map_or(true, |l| self.mana_value_of(c) <= l)
+                 && !out.contains(&c)
+             {
+@@ -375,18 +369,26 @@
+         self.is_turn_of(you) && self.player(you).lands_played < self.land_plays_allowed(you) && !self.tail_cant_play_land(you, card)
+     }
+ 
+-    /// 这张牌这样施放时用哪一面：`Some(None)` 正面，`Some(Some(i))` 第 i 面，`None` 哪一面都不符合。
+-    ///
+-    /// 「施放一个神器、瞬间或法术咒语」问的是要施放的那个咒语（601.3e、715.3）：冒险牌的冒险、分割牌的一半、
+-    /// 双面牌的另一面符合也行（Bilbo 从坟场施放碎骨巨人的「践踏」）。正面符合就照正面；正面不符合才找别的面。
+-    fn play_face(&self, pl: &Play, card: ObjectId, source: ObjectId, you: PlayerId) -> Option<Option<usize>> {
+-        self.play_ways(pl, card, source, you).first().copied()
++    // Check the actual face (712.11) both when offering the card and when
++    // processing it. An earlier play can use up the last land drop.
++    fn legal_play_ways(&self, pl: &Play, card: ObjectId, source: ObjectId, you: PlayerId, caster: PlayerId) -> Vec<Option<usize>> {
++        let mut ways = self.play_ways(pl, card, source, you);
++        ways.retain(|&face| {
++            let o = self.obj(card);
++            let def = face.map_or(&o.def, |i| &o.card.faces[i]);
++            if def.types.has(CardType::Land) {
++                (pl.lands || pl.controlled_by.is_some()) && self.may_play_land_now(caster, card)
++            } else {
++                !self.cast_forbidden_way(caster, card, &crate::decision::Choices { face, ..Default::default() })
++            }
++        });
++        ways
+     }
+ 
+     /// 这张牌这样施放时能用的每一面（正面在前）：`None` 正面，`Some(i)` 第 i 面。
+     ///
+     /// 「你可以施放那张牌」施放的是那张牌的任一面（712.11b、715.3a）：模态双面牌的背面、冒险、预兆也可以选，
+-    /// 只要符合条件、不是地（Bring to Light 找到谎言神瓦尔基，可以施放背面提拔）。面朝下施放只有一种。
++    /// 先按牌面筛选，能否下地或施放由 legal_play_ways 分别判断。
+     fn play_ways(&self, pl: &Play, card: ObjectId, source: ObjectId, you: PlayerId) -> Vec<Option<usize>> {
+         let zone_valid = match &pl.from {
+             PlayFrom::Zone { valid, .. } => Some(valid),
+@@ -406,12 +408,9 @@
+         if pl.face_down || !matches!(o.card.layout, Layout::Adventure | Layout::Omen | Layout::Modal) {
+             return out;
+         }
+-        let front_ok = !out.is_empty();
+         out.extend((0..o.card.faces.len()).filter(|&i| {
+             let def = &o.card.faces[i];
+-            // 背面是地的照正面施放（地不能施放）；正面也不符合时才退回按那一面判（老样子）
+-            (!front_ok || !def.types.has(CardType::Land))
+-                && zone_valid.map_or(true, |v| self.face_matches(v, def, card, source, you))
++            zone_valid.map_or(true, |v| self.face_matches(v, def, card, source, you))
+                 && pl.spell.as_ref().map_or(true, |v| self.face_matches(v, def, card, source, you))
+         })
+         .map(Some));
+@@ -549,13 +548,12 @@
+             let face = if let Some(f) = self.fx.scratch.face {
+                 f
+             } else {
+-                let ways = self.play_ways(pl, card, item.source, you);
++                let ways = self.legal_play_ways(pl, card, item.source, you, you);
+                 let f = match ways.len() {
+-                    0 if self.obj(card).card.layout == crate::card::Layout::Split => {
++                    0 => {
+                         self.next_play_card();
+                         continue;
+                     }
+-                    0 => None,
+                     1 => ways[0],
+                     // 只有真问过才读回答（后面的回答是给目标、模式的）
+                     _ => match answer.take() {
+@@ -577,10 +575,8 @@
+             let face_choices = crate::decision::Choices { face, ..Default::default() };
+             let def = if face.is_some() { self.cast_def(card, &face_choices) } else { self.obj(card).def.clone() };
+             // 地：照规则下这张地（只在他的回合、还有下地次数时，305.2–305.3），不是施放
+-            if self.chars(card).is(CardType::Land) {
+-                if self.may_play_land_now(you, card) {
+-                    self.play_land(you, card, false);
+-                }
++            if def.types.has(CardType::Land) {
++                self.play_land(you, card, face.is_some());
+                 self.next_play_card();
+                 continue;
+             }
+@@ -591,8 +587,9 @@
+                     let list = crate::card::effects::flow_rare::mode_options(m, &(0..m.choices.len()).collect::<Vec<_>>());
+                     match answer.take() {
+                         Some(Action::PickOptions { picks }) => {
++                            let (min, max) = self.mode_bounds(m, card, you);
+                             let chosen: Vec<usize> = picks.iter().filter_map(|&i| list.get(i).copied()).collect();
+-                            if !crate::card::effects::flow_rare::modes_ok(m, &chosen) {
++                            if chosen.len() != picks.len() || !(min..=max).contains(&picks.len()) || !crate::card::effects::flow_rare::modes_ok(m, &chosen) {
+                                 return Err(EngineError::Illegal("模式选得不对".into()));
+                             }
+                             self.fx.scratch.modes = Some(chosen)
+@@ -613,14 +610,16 @@
+                 let slot = &ab.slots[self.fx.scratch.targets.len()];
+                 let options = self.legal_targets_after(&ab, self.fx.scratch.targets.len(), card, you, None, &self.fx.scratch.targets);
+                 let (min, max) = self.slot_bounds(slot, card, you, None);
+-                let max = max.min(options.len());
+-                if options.len() < min {
++                let cap = self.fxp_divided_cap(&ab, self.fx.scratch.targets.len(), card, you, &TriggerCtx::default());
++                let max = max.min(options.len()).min(cap.unwrap_or(usize::MAX));
++                if max < min {
+                     break;
+                 }
+                 let pick = match answer.take() {
+                     Some(Action::PickTargets { targets }) => {
+                         self.check_slot_shape(slot, &targets)?;
+-                        if targets.len() < min || targets.len() > max || targets.iter().any(|t| !options.contains(t)) {
++                        if targets.len() < min || targets.len() > max || targets.iter().any(|t| !options.contains(t))
++                            || !self.fxp_slot_ok(&ab, self.fx.scratch.targets.len(), &targets, card, you, None) {
+                             return Err(EngineError::Illegal("目标选得不对".into()));
+                         }
+                         targets
+@@ -633,7 +632,7 @@
+             }
+             if self.fx.scratch.targets.len() == ab.slots.len() {
+                 // 付费：有要付的就问施放者付不付（付不起就不施放）
+-                let (cost, x) = self.play_cost(pl, you, card, &def, &modes);
++                let (cost, x) = self.play_cost(pl, you, card, &def, &modes)?;
+                 let has_x = cost.mana.x > 0;
+                 let mut spell_x = self.fx.scratch.paid.unwrap_or(0);
+                 // 这笔费用是这个咒语的（601.2h）：来源是要施放的牌，不是让你施放它的那张。
+@@ -719,7 +718,7 @@
+     }
+ 
+     /// 这样施放这张牌要付的费用，以及费用里 X 的值（「按它的法术力值付生命」）。
+-    fn play_cost(&self, pl: &Play, you: PlayerId, card: ObjectId, def: &crate::card::CardDef, modes: &[usize]) -> (Cost, u32) {
++    fn play_cost(&self, pl: &Play, you: PlayerId, card: ObjectId, def: &crate::card::CardDef, modes: &[usize]) -> Result<(Cost, u32), EngineError> {
+         let mv = def.mana_cost.mana_value();
+         let mut cost = match (&pl.alt_cost, pl.free) {
+             (_, true) => Cost::default(),
+@@ -732,13 +731,16 @@
+             // 付它的法术力费用施放：X 留着，付费时由施放者选（不付法术力费用时 X 只能是 0，107.3）
+             (None, false) => Cost { mana: def.mana_cost.clone(), ..Cost::default() },
+         };
+-        // 附加费用不是法术力费用，「不支付法术力费用」也照付（601.2b、118.8d）：分级、狂欢选的模式各自的费用，必付的附加费用
+-        if self.chars(card).keywords.iter().any(|k| matches!(k, crate::card::Keyword::Spree | crate::card::Keyword::Tiered)) || !def.ext.mode_costs.is_empty() {
+-            for c in modes.iter().filter_map(|&m| def.ext.mode_costs.get(m)) {
+-                cost.mana = cost.mana.plus(&c.mana);
+-                cost.parts.extend(c.parts.iter().cloned());
+-            }
+-        }
++        // Reuse the normal cast path for per-mode and per-target charges
++        // (escalate, strive, spree and tiered) even when the base cost is waived.
++        let choices = crate::decision::Choices {
++            alt: pl.free.then_some(crate::decision::AltCast::Free),
++            face: self.fx.scratch.face.flatten(),
++            modes: modes.to_vec(),
++            targets: self.fx.scratch.targets.clone(),
++            ..Default::default()
++        };
++        self.kw_extra_cost(card, def, &choices, &mut cost.mana, &mut cost.parts)?;
+         if let [c] = def.ext.additional.as_slice() {
+             cost.mana = cost.mana.plus(&c.mana);
+             cost.parts.extend(c.parts.iter().cloned());
+@@ -749,7 +751,6 @@
+             cost.mana = cost.mana.plus(&self.commander_tax(card, self.obj(card).zone));
+         }
+         // 费用改变照套（601.2f）：结算中施放也是施放，「不支付法术力费用」时加费、三定法球的下限都还要付；施放者是 `you` 而非牌原拥有者
+-        let choices = crate::decision::Choices { alt: pl.free.then_some(crate::decision::AltCast::Free), ..Default::default() };
+         let _casting = crate::track::CastingGuard::enter(card, you, self.obj(card).zone);
+         let delta = self.spell_cost_changes(you, card, &choices, def, &mut cost.mana, &mut cost.parts);
+         cost.mana = if delta < 0 { cost.mana.reduce_generic((-delta) as u32) } else { ManaCost { generic: cost.mana.generic + delta as u32, ..cost.mana } };
+@@ -760,7 +761,31 @@
+         if let Some(any_type) = pl.any_mana {
+             crate::statics::stx_any_mana(&mut cost.mana, any_type);
+         }
+-        (cost, mv)
++        Ok((cost, mv))
++    }
++
++    /// A decision can be about a second card played during resolution.
++    /// Keep the selected face available until that card leaves the queue.
++    pub fn resolving_cast_face(&self, card: ObjectId) -> Option<Option<usize>> {
++        let s = &self.fx.scratch;
++        if self.resolving.is_some() && s.player.is_some() && s.objects.first() == Some(&card) { s.face } else { None }
++    }
++
++    /// Optional keyword costs follow the spell's required payment.
++    pub fn resolving_cast_extra(&self, card: ObjectId) -> Option<&'static str> {
++        self.resolving_cast_face(card)?;
++        let s = &self.fx.scratch;
++        s.paid?;
++        Some(if s.kicked.is_none() { "增幅" } else { "额外费用" })
++    }
++
++    /// Legal printed mode indices including repeatable choices and pawprint budgets.
++    pub fn resolving_mode_sets(&self, card: ObjectId) -> Option<Vec<Vec<usize>>> {
++        let face = self.resolving_cast_face(card)?;
++        let def = self.cast_def(card, &crate::decision::Choices { face, ..Default::default() });
++        let modes = def.spell.as_ref()?.modes.as_ref()?;
++        let (min, max) = self.mode_bounds(modes, card, self.fx.scratch.player?);
++        Some(crate::card::effects::flow_rare::mode_sets(modes, min, max))
+     }
+ 
+     fn next_play_card(&mut self) {
+@@ -850,6 +875,8 @@
+             ctx: TriggerCtx { serial, ..TriggerCtx::default() },
+             optional: false,
+         });
++        // Deferred effects and divided damage also apply to nested spells.
++        self.fxp_choose_deferred_now(serial);
+         // Static spell keywords can depend on the current spell's ordinal.
+         // Include it before refreshing, for both ordinary and nested casts.
+         self.mem.turn.cast.push(on_stack);
+--- a/src/filter/targets.rs
++++ b/src/filter/targets.rs
+@@ -165,7 +165,9 @@
+             Purpose::CastTargets => {
+                 let (Some(card), Some(r)) = (*source, &self.resolving) else { return true };
+                 let modes = self.fx.scratch.modes.clone().unwrap_or_default();
+-                let Some(ab) = self.spell_ability(&self.obj(card).def, &modes) else { return true };
++                let face = self.resolving_cast_face(card).flatten();
++                let def = self.cast_def(card, &crate::decision::Choices { face, ..Default::default() });
++                let Some(ab) = self.spell_ability(&def, &modes) else { return true };
+                 let you = self.fx.scratch.player.unwrap_or(r.item.controller);
+                 check(&ab, self.fx.scratch.targets.len(), card, you, None)
+             }

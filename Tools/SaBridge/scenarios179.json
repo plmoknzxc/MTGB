@@ -1,0 +1,304 @@
+{
+  "Ambush Wolf": [
+    "1b78fa86ce045ca23254cee369a9371fe523e26ea5064edc8fdc9b2386801849",
+    [
+      "opt:e:exile"
+    ]
+  ],
+  "Artful Maneuver": [
+    "00b53d749ae56c874173775e9ea98b6c0da0852d9d9660f26dcd247ee6f4a4ed",
+    [
+      "rebound:h:buff"
+    ]
+  ],
+  "Astral Steel": [
+    "03c6a895aad32125640a216634790bb995206d750180849c3a3f3095a95942ac",
+    [
+      "storm:h:buff"
+    ]
+  ],
+  "Biblioplex Assistant": [
+    "13fc4fde32b9231f8add54864df2e2f466f3695684860be716dc2be76bd05fea",
+    [
+      "opt:e:top"
+    ]
+  ],
+  "Brain Freeze": [
+    "49e6807134eef7a0bf486b59abc2a854848879abbb9ec7bbd24236728c83df2e",
+    [
+      "storm:b:mill"
+    ]
+  ],
+  "Chatterstorm": [
+    "f1a52112c34f7569ed5d708846b8ce499e679f8c96351c6b563d0abb8b4ee68b",
+    [
+      "storm:s:tk1.g_1_1_squirrel"
+    ]
+  ],
+  "Chittering Rats": [
+    "312bbe99c8f4503ce5badc722585e451181f950841b90f21d90d23bc21c7b723",
+    [
+      "hand:e:top"
+    ]
+  ],
+  "Death Bomb": [
+    "4d2cbcea4af2e6af6f7ab7b91da4af4c8227d10a4204cd91e726d1d5a8378eb1",
+    [
+      "sacrifice:x:kill"
+    ]
+  ],
+  "Defang": [
+    "4eb6a763729e49d860ee70dbd3b400c1b5f5562dd32b4746e72f301ab0d2ba51",
+    [
+      "prevent:h:all"
+    ]
+  ],
+  "Demonic Torment": [
+    "bbc9a42eea62b1b2fa6f92ebe2beadc75698b7abfd27791b2bf0f28711ca1d4d",
+    [
+      "prevent:h:combat"
+    ]
+  ],
+  "Devastate": [
+    "486fca7c615f090576d2073e875f9b4833c50e39f70d7e5f93dbf84042e09fbf",
+    [
+      "sweep:l:burn"
+    ]
+  ],
+  "Empty the Warrens": [
+    "42e238ecf3aaf70be286b71a25bc73987c4db4605951fa2dac3887ebfb2eb6a7",
+    [
+      "storm:s:tk2.r_1_1_goblin"
+    ]
+  ],
+  "Ephemerate": [
+    "64cd0c7754cdb120f921f9dadd2ec3623c7aac8a14ebdb49c79597eec7637100",
+    [
+      "rebound:h:blink"
+    ]
+  ],
+  "Flock Impostor": [
+    "db514ce313197d478de142bb0002146e5895517996d227f945fcd24f2a0d580f",
+    [
+      "opt:e:bounce"
+    ]
+  ],
+  "Fuel the Flames": [
+    "0d6db0960c808f35e080ea7050107ad623df78369fdacaf1535c291d0be70699",
+    [
+      "sweep:s:cycle"
+    ]
+  ],
+  "Fuming Effigy": [
+    "ece4727e88d21b2c2fac03132f5e0c7b058ef20ecd4ae7d38dde130a7ab1b834",
+    [
+      "leaveyard:s:burn"
+    ]
+  ],
+  "Grapeshot": [
+    "23ada1ada9537dfd7387b2c004fa3cd1866100b0b7479f26416777b37887cc33",
+    [
+      "storm:b:burn"
+    ]
+  ],
+  "Great Teacher's Decree": [
+    "7b62d4b3eb41bb2dfd599bc65e4276645d67eb63050df8d3311a269893de9a7e",
+    [
+      "rebound:s:anthem"
+    ]
+  ],
+  "Hunting Pack": [
+    "e9335e9cbbe808537ba13d8e0231dac4054ea4e0bd4742f919d5e3d8f0944251",
+    [
+      "storm:s:tk1.g_4_4_beast"
+    ]
+  ],
+  "Inevitable Defeat": [
+    "edffec286a285f7238e9eb9f332fcfa7cbea522c8462fa34c2b4f5282b7dc5ab",
+    [
+      "drain:x:exile"
+    ]
+  ],
+  "Kazandu Stomper": [
+    "d76bec28daf3e31542b9cbeab0ececc49537104d104e2328997699d1711076a5",
+    [
+      "lands:e:upto"
+    ]
+  ],
+  "Launch Party": [
+    "e488f686114123e48bbcc40ba9f145de08bec84d62bcb6b6e97ca0f3ed946717",
+    [
+      "sacrifice:x:kill"
+    ]
+  ],
+  "Meldweb Curator": [
+    "da29da29e95ab22cac550c3fd6748be54fe9096663cc244e24ca993b4ebf9c02",
+    [
+      "opt:e:top"
+    ]
+  ],
+  "Monastery Messenger": [
+    "1336d03235505d156d12fbfd0f74fd1f25dc7bb4617ea1c2131f182e94c373ea",
+    [
+      "opt:e:top"
+    ]
+  ],
+  "Muzzle": [
+    "3ad99345b1391345660ffad4670e457118b8a2c9aa72abc139983f31b16e816a",
+    [
+      "prevent:h:all"
+    ]
+  ],
+  "Noggle Bridgebreaker": [
+    "249da15daba8c74ca26c361dfa71c038f48de0b9ec0cf8de5145a3c5e41f7b28",
+    [
+      "lands:e:return"
+    ]
+  ],
+  "Ojutai's Summons": [
+    "b1940bdfc253a854bb5a576b95da708dd9e452032ba3ea9f5833e26f6bf5532b",
+    [
+      "rebound:s:tk1.u_2_2_djinn_monk_flying"
+    ]
+  ],
+  "Prey's Vengeance": [
+    "3c3cdbcbfedd36cdaaa45821515129381493d844ca06430e0df0825be8b0d17b",
+    [
+      "rebound:h:buff"
+    ]
+  ],
+  "Prying Questions": [
+    "02587d65dc95f48f245d39f67fc5b93f919094e597710d9b07cdf12596f6739d",
+    [
+      "hand:b:lose"
+    ]
+  ],
+  "Scattershot": [
+    "f477a261831bcafabca1bfbc403d1b1ac5053dec86f2f951abacb0a2a6d29fbe",
+    [
+      "storm:h:damage"
+    ]
+  ],
+  "Skullcap Snail": [
+    "67d3c8434a2d9b81d2806332aa6d768856749d94a5413b13127f0d26600e46b4",
+    [
+      "hand:e:exile"
+    ]
+  ],
+  "Soul-Guide Gryff": [
+    "1c84390a3ce5a9ce7ec0ab6cd7ca5d1979b5a97a771f168268758286d7e407b0",
+    [
+      "opt:e:exile"
+    ]
+  ],
+  "Spirit Mascot": [
+    "8797ca427f29724baa5113d3f3d535a17913ec1d0b244ce216c751069c1b379c",
+    [
+      "leaveyard:s:counter"
+    ]
+  ],
+  "Sprouting Vines": [
+    "f6a4608d0d21ef53ee938d6b2df232dae319039b9d1923b154923a61d22e3daf",
+    [
+      "storm:s:fetch"
+    ]
+  ],
+  "Staggershock": [
+    "bb78ca363a3bbf599ee0c88bf5f7950785f8d146d1f33391853508577ae0e4d9",
+    [
+      "rebound:b:burn"
+    ]
+  ],
+  "Startled Relic Sloth": [
+    "921626033ff3fb33c7fbc12d7fde23716bfb4f65b1c37e55c58555dcea3588e8",
+    [
+      "opt:combat:exile"
+    ]
+  ],
+  "Stonebound Mentor": [
+    "dee95fed32b60be057e5d651a557b3182cd1069da72e9b1ab18a3972243e065c",
+    [
+      "leaveyard:s:scry1"
+    ]
+  ],
+  "Sweltering Suns": [
+    "a0c1f49b85edc1c8194bc4d8c9473f93c4395a5b2478e5e965854629103c8a63",
+    [
+      "sweep:s:cycle"
+    ]
+  ],
+  "Tazeem Raptor": [
+    "1b33352f2026aa92cf7ae7fc483ca4644083e9ec7b671d39118c4332b1db306a",
+    [
+      "lands:e:may"
+    ]
+  ],
+  "Temporal Fissure": [
+    "8d9cdcc8116ed72dc3eceb15bb49f1a19e7cfe6e108cbb1b2b3137615a161862",
+    [
+      "storm:x:bounce"
+    ]
+  ],
+  "Temporal Isolation": [
+    "552582cd170dd3cad8384bdfb42133fb19ecc06ab8204aaa387f5b52e3dd98ed",
+    [
+      "prevent:h:shadow"
+    ]
+  ],
+  "Tendrils of Agony": [
+    "f171090ee21744faa840aab74616b166b8993ce2144ef4e28c045b21781b0c45",
+    [
+      "storm:b:drain"
+    ]
+  ],
+  "Trumpeting Herd": [
+    "4e0bf69da03df3291cacc742a7ffc9981a4eb8a791f727823d3fc26f2ef060f6",
+    [
+      "rebound:s:tk1.g_3_3_elephant"
+    ]
+  ],
+  "Virulent Swipe": [
+    "ef23d6738d483fcfbe01d12cc7f1ff88fd62376f4a30f438ae5ab161f584946a",
+    [
+      "rebound:h:touch"
+    ]
+  ],
+  "Void Squall": [
+    "8d319ad8481a2b3ac78e31176e350c974eec4c29e15607def4efe278c1eff352",
+    [
+      "rebound:x:bounce"
+    ]
+  ],
+  "Volcanic Awakening": [
+    "5021f598b8a8a0eb2d1a0782e50ba62b63f11fc95e0482856e49f711f1ea37e3",
+    [
+      "storm:l:destroy"
+    ]
+  ],
+  "Volcanic Fallout": [
+    "35b4a55d81a2b7b4a389abdd9c7c373b6c4f28c5ba0d48f2c46c66bbd5230edf",
+    [
+      "sweep:s:burn"
+    ]
+  ],
+  "Weather the Storm": [
+    "785b1a2f25055d810f8bc36661b075e5c28ecc722c9a8d039535e76b1e3079a3",
+    [
+      "storm:s:gain"
+    ]
+  ],
+  "Wormfang Newt": [
+    "5e05ea684e2bd77af76d4c1b373ceb41782417e8fbccd531a10a395c336cf9c2",
+    [
+      "lands:e:exile",
+      "lands:leave:return"
+    ]
+  ],
+  "Wormfang Turtle": [
+    "cc1ae7603d539ef38a835fca94f58bb5772a08b351d8eb4e819fd7941f0de5a9",
+    [
+      "lands:e:exile",
+      "lands:leave:return"
+    ]
+  ]
+}

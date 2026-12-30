@@ -7,7 +7,7 @@ public sealed partial class OnlineMatchService
     private static void ApplySeriesRemovals(OnlineRoomState room)
     {
         var removals=room.match.MatchRemovals;
-        var ownership=room.config.useAnte?room.match.MatchOwnership:Array.Empty<ForgeMatchOwnership>();
+        var ownership=room.config.useAnte?room.match.MatchOwnership:Array.Empty<DuelMatchOwnership>();
         if((removals==null||removals.Length==0)&&(ownership==null||ownership.Length==0))return;
         // Build both complete results before mutating either player.
         var changes=OnlineSeriesDeckChanges.Apply(room.members[1].deck,room.members[2].deck,removals,ownership);

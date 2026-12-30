@@ -26,7 +26,7 @@ public static class OpenFontPresentationValidation
         if(!Application.isPlaying)throw new Exception("Play mode required");if(running)return;running=true;
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"runtime-checks.log","");File.WriteAllText(Output+"runtime-result.txt","RUNNING");
         result=new Result{status="RUNNING",scope="Eight real catalog printings, three locale switches, production TemplateCardFace.Bind, glyphs/wrapping/font weights/mana symbols/preference scan/rebind; no game effect or network claim."};
-        var runner=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("OpenFontValidationRunner").AddComponent<ForgeBattlefieldController>();
+        var runner=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("OpenFontValidationRunner").AddComponent<BattlefieldController>();
         runner.StartCoroutine(Guard());
     }
     static IEnumerator Guard()
@@ -43,7 +43,7 @@ public static class OpenFontPresentationValidation
     }
     static void Bind(TemplateCardFace face,CardDefinition card,Sprite art)
     {
-        var adventure=card.forgeSplitType=="Adventure"?card.features.FirstOrDefault(f=>f.cardName!=card.cardName):null;
+        var adventure=card.printingSplitType=="Adventure"?card.features.FirstOrDefault(f=>f.cardName!=card.cardName):null;
         bool walker=card.HasType(CardType.Planeswalker),saga=(card.subtypes??"").Split(' ').Contains("Saga");
         bool fourRows=walker&&(System.Text.RegularExpressions.Regex.Matches(card.description??"",@"(?:^|\n)\s*\[?[+−-]?\d+\]?:").Count>=4||(card.description??"").Length>400);
         string colors=string.Concat("WUBRG".Where(c=>(card.manaCost??"").Contains(c.ToString())));
@@ -108,7 +108,7 @@ public static class OpenFontPresentationValidation
     static IEnumerator Validate()
     {
         while(!GamePreferences.Ready)yield return null;
-        var catalog=ForgeCardCatalog.Load(ForgeCardCatalog.Root,new List<string>(),System.Threading.CancellationToken.None,null,false);
+        var catalog=CardCatalogStore.Load(CardDataFiles.Root,new List<string>(),System.Threading.CancellationToken.None);
         var cards=Names.Select(name=>catalog.First(c=>c.cardName==name&&File.Exists("CardImages/"+c.PrintingKey+".jpg"))).ToArray();
         var arts=new List<Sprite>();
         foreach(var card in cards){var texture=new Texture2D(2,2,TextureFormat.RGBA32,true){filterMode=FilterMode.Trilinear};Check(texture.LoadImage(File.ReadAllBytes("CardImages/"+card.PrintingKey+".jpg")),"Exact printing art "+card.PrintingKey);arts.Add(Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),Vector2.one*.5f));}

@@ -1,0 +1,1 @@
+from brook_static_protocol import check

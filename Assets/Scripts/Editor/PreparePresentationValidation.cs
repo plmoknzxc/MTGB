@@ -11,11 +11,11 @@ public static class PreparePresentationValidation
 {
     const string Output=".tools/prepare-ui";
     static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/Prepare/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/Prepare/"+name+".json"));
     public static void Run() {
         Check(Application.isPlaying,"Play Mode required");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("PrepareValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("PrepareValidation").AddComponent<BattlefieldController>();
         Directory.CreateDirectory(Output);File.WriteAllText(Output+"/result.txt","RUNNING");ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator run) {
@@ -26,7 +26,7 @@ public static class PreparePresentationValidation
             yield return next;
         }
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui) {
+    static IEnumerator Validate(BattlefieldController ui) {
         var ready=Read("ready");var source=ready.players[0].battlefield.Single(c=>c.name=="Emeritus of Woe");
         Check(source.preparedSpell?.name=="Demonic Tutor","Prepared payload lost by Unity JSON decoder");
         int chosen=-1;ui.Present(ready,1,true,i=>chosen=i,null,"");yield return new WaitForSecondsRealtime(.5f);
@@ -57,7 +57,7 @@ public static class PreparePresentationValidation
         File.WriteAllText(Output+"/result.txt","RESOLVED");
         ui.Present(Read("resolved"),1,true,i=>{},null,"");yield return new WaitForSecondsRealtime(.2f);
         Check(GameObject.Find("Card_"+source.preparedSpell.id)==null,"Spent preparation still visible");
-        var number=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText("Tools/Validation/Reports/AdvancedInteractions/x-number.json"));
+        var number=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText("Tools/Validation/Reports/AdvancedInteractions/x-number.json"));
         int sent=-1;ui.Present(number,1,true,i=>sent=i,null,"");yield return new WaitForSecondsRealtime(.2f);
         var menu=GameObject.Find("CardAbilityChoices");Check(menu!=null,"No X picker");
         Check(menu.transform.Find("IncreaseFive").GetComponentInChildren<Text>().text=="+5","Wrong quick step");

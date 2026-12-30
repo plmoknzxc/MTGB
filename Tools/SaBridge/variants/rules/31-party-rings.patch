@@ -1,0 +1,37 @@
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -78,6 +78,7 @@
+         }
+         // 「如果它是你的指挥官，开局前选一种颜色」
+         self.choose_commander_colors();
++        if self.rings_enabled() { self.choose_factions(); }
+         self.conspiracy_numbers();
+         // 洗牌之前先展示行侣（103.2b，keywords/companion.rs），再做「从牌库里展示这张牌」的效果，然后洗牌抓起手
+         if !self.begin_companions(opening_hand) {
+@@ -472,6 +473,7 @@
+     fn advance_step(&mut self) {
+         // 每个步骤结束时法术力池清空（500.4）
+         self.empty_mana_pools();
++        if self.step == Step::Draw && self.rings_enabled() { self.after_ring_draw(); }
+         if self.step == Step::EndCombat {
+             self.combat = None;
+             self.kw.river.clear();
+@@ -682,6 +684,7 @@
+             o.regen_shields = 0;
+         }
+         self.flow3.regen_hooks.clear();
++        if self.rings_enabled() { self.cleanup_ring(); }
+         self.effects.retain(|e| !e.until_end_of_turn);
+         // 到回合结束的操控权、复制在这一步一起结束（第 2 层重算会发换操控者事件）：先重算，
+         // 「失去操控时」之类的触发才赶得上本步给优先权（命令射线），不会拖到下个回合的维持步骤
+--- a/src/combat/mod.rs
++++ b/src/combat/mod.rs
+@@ -325,7 +325,7 @@
+     }
+ 
+     pub fn can_block(&self, blocker: ObjectId, attacker: ObjectId) -> bool {
+-        if self.diving(attacker) { return false; }
++        if self.diving(attacker) || self.freed_by_ring(attacker) { return false; }
+         let a = self.chars(attacker);
+         let b = self.chars(blocker);
+         if a.has(&Keyword::Flying) && !b.has(&Keyword::Flying) && !b.has(&Keyword::Reach) && !self.stx_block_as_if_reach(blocker, attacker) {

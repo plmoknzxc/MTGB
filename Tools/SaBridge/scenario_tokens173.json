@@ -1,0 +1,142 @@
+{
+ "b_2_2_zombie": [
+  "Army of the Damned",
+  "Zombie Token"
+ ],
+ "b_2_2_zombie_decayed": [
+  "Ghoulish Procession",
+  "Zombie Token"
+ ],
+ "b_5_5_demon_flying": [
+  "Bloodsoaked Altar",
+  "Demon Token"
+ ],
+ "bg_1_1_pest_dies_gain_life": [
+  "Pest Summoning",
+  "Pest Token"
+ ],
+ "c_0_1_eldrazi_spawn_sac": [
+  "Brood Birthing",
+  "Eldrazi Spawn Token"
+ ],
+ "c_1_1_a_servo": [
+  "Countless Gears Renegade",
+  "Servo Token"
+ ],
+ "c_1_1_a_thopter_flying": [
+  "Efficient Construction",
+  "Thopter Token"
+ ],
+ "c_1_1_spirit": [
+  "Akki Ember-Keeper",
+  "Spirit Token"
+ ],
+ "c_a_blood_draw": [
+  "Blood Servitor",
+  "Blood Token"
+ ],
+ "c_a_food_sac": [
+  "Butterbur, Bree Innkeeper",
+  "Food Token"
+ ],
+ "c_a_lander_search": [
+  "Beamsaw Prospector",
+  "Lander Token"
+ ],
+ "c_a_map_explore": [
+  "Cartographer's Companion",
+  "Map Token"
+ ],
+ "c_a_powerstone_mana": [
+  "Argothian Opportunist",
+  "Powerstone Token"
+ ],
+ "c_a_treasure_sac": [
+  "Axgard Artisan",
+  "Treasure Token"
+ ],
+ "g_1_1_elf_warrior": [
+  "Dwynen's Elite",
+  "Elf Warrior Token"
+ ],
+ "g_1_1_insect": [
+  "Iridescent Hornbeetle",
+  "Insect Token"
+ ],
+ "g_1_1_saproling": [
+  "Bramble Elemental",
+  "Saproling Token"
+ ],
+ "g_3_3_beast": [
+  "Curious Herd",
+  "Beast Token"
+ ],
+ "g_4_4_beast": [
+  "Beast Attack",
+  "Beast Token"
+ ],
+ "gw_1_1_kithkin": [
+  "Goldmeadow Nomad",
+  "Kithkin Token"
+ ],
+ "r_1_1_devil_dies_ping": [
+  "Dance with Devils",
+  "Devil Token"
+ ],
+ "r_1_1_goblin": [
+  "Goblin Gathering",
+  "Goblin Token"
+ ],
+ "r_1_1_mercenary_pump_sorcery": [
+  "Form a Posse",
+  "Mercenary Token"
+ ],
+ "r_2_2_dragon_flying_firebreathing": [
+  "Brood Keeper",
+  "Dragon Token"
+ ],
+ "r_3_1_elemental_haste": [
+  "Feral Lightning",
+  "Elemental Token"
+ ],
+ "r_5_5_dragon_flying": [
+  "Dragonmaster Outcast",
+  "Dragon Token"
+ ],
+ "rw_1_1_soldier_haste": [
+  "Blaze Commando",
+  "Soldier Token"
+ ],
+ "u_1_1_faerie_flying": [
+  "Data, Professor of Humanities",
+  "Faerie Token"
+ ],
+ "u_1_1_fish_unblockable": [
+  "Expendable Lackey",
+  "Fish Token"
+ ],
+ "ur_1_1_elemental": [
+  "Prismari Pianist",
+  "Elemental Token"
+ ],
+ "w_1_1_bird_flying": [
+  "Falconer Adept",
+  "Bird Token"
+ ],
+ "w_1_1_human_soldier": [
+  "Nightsquad Commando",
+  "Human Soldier Token"
+ ],
+ "w_1_1_soldier": [
+  "Baird, Argivian Recruiter",
+  "Soldier Token"
+ ],
+ "w_1_1_spirit_flying": [
+  "Clarion Spirit",
+  "Spirit Token"
+ ],
+ "w_2_2_knight_vigilance": [
+  "Sunspire Gatekeepers",
+  "Knight Token"
+ ]
+}

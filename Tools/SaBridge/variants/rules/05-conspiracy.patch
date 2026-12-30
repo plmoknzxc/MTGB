@@ -1,0 +1,349 @@
+--- a/src/seat/mod.rs
++++ b/src/seat/mod.rs
+@@ -22,6 +22,7 @@
+ pub(crate) mod ring;
+ /// 魔王：阴谋牌库、启动与放弃阴谋
+ pub mod scheme;
++pub mod conspiracy;
+ pub(crate) mod team;
+ 
+ 
+@@ -68,6 +69,9 @@
+     pub(crate) enter_as_copy: Option<(ObjectId, Arc<crate::card::CardDef>)>,
+     /// 放进过命令区的牌（指挥官、先锋化身、地城）；离开后留着旧编号，读的时候按区过滤
+     pub command: Vec<ObjectId>,
++    pub(crate) agendas: BTreeMap<ObjectId, (Arc<CardDef>, Vec<String>)>,
++    pub(crate) backup_hands: Option<(PlayerId, Vec<Vec<ObjectId>>)>,
++    pub(crate) five_hand: std::collections::BTreeSet<PlayerId>,
+     /// 各牌手的指挥官：最初放进命令区的那个编号（之后按换区链追）
+     pub commanders: Vec<(PlayerId, ObjectId)>,
+     /// 指挥官赛制的规则；None＝不是指挥官对局
+@@ -196,7 +200,7 @@
+ 
+ /// 整张牌只待在命令区、异能都在那里起作用的：先锋化身、阴谋、时空、现象。
+ pub(crate) fn commandish(def: &CardDef) -> bool {
+-    def.types.has_subtype("Vanguard") || scheme::is_scheme(def) || planechase::is_planar(def) || identity::is_identity(def)
++    def.types.has_subtype("Vanguard") || def.types.has_subtype("Conspiracy") || scheme::is_scheme(def) || planechase::is_planar(def) || identity::is_identity(def)
+ }
+ 
+ impl Game {
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -66,6 +66,7 @@
+         self.cnt_note_starting_library();
+         self.seat_remove_ante_cards();
+         // 魔王对局总是魔王先开始（904.7）；冒险里带邪计的首领也照这条
++        let first = self.conspiracy_first(first);
+         let first = self.scheme_lead().unwrap_or(first);
+         // 身份局主公先开始
+         let first = self.treachery_leader().unwrap_or(first);
+@@ -77,6 +78,7 @@
+         }
+         // 「如果它是你的指挥官，开局前选一种颜色」
+         self.choose_commander_colors();
++        self.conspiracy_numbers();
+         // 洗牌之前先展示行侣（103.2b，keywords/companion.rs），再做「从牌库里展示这张牌」的效果，然后洗牌抓起手
+         if !self.begin_companions(opening_hand) {
+             self.after_companions(opening_hand);
+@@ -89,11 +91,12 @@
+         for p in 0..self.players.len() {
+             let p = PlayerId(p as u8);
+             // 先锋化身改起手张数
+-            let n = (opening_hand as i32 + self.hand_size_mod(p)).max(0);
++            let n = (self.conspiracy_opening_count(p, opening_hand) + self.hand_size_mod(p)).max(0);
+             self.shuffle_for_opening_hand(p, n as usize);
+             for _ in 0..n {
+                 self.draw(p);
+             }
++            self.conspiracy_backup(p);
+         }
+         self.pending_triggers.clear();
+         if !self.begin_mulligans(opening_hand) {
+@@ -227,6 +230,10 @@
+                 }
+                 Action::Cast { card, choices } => {
+                     self.cast(player, card, choices)?;
++                    self.passes = 0;
++                }
++                Action::Activate { source, index: 0, choices } if self.agenda_hidden(source) && choices == Default::default() => {
++                    self.reveal_agenda(player, source)?;
+                     self.passes = 0;
+                 }
+                 Action::Activate { source, index, choices } => {
+--- a/src/interact.rs
++++ b/src/interact.rs
+@@ -499,7 +499,8 @@
+             let st = self.mulligan.as_mut().expect("在调度");
+             *st.taken.entry(player).or_insert(0) += 1;
+             let taken = st.taken[&player];
+-            let opening = st.opening_hand as i32;
++            let nominal = st.opening_hand;
++            let opening = self.conspiracy_opening_count(player, nominal);
+             let n = (opening + self.hand_size_mod(player)).max(0);
+             // 调度重抓也平滑（opening_hand.rs）
+             self.shuffle_for_opening_hand(player, n as usize);
+--- a/src/view.rs
++++ b/src/view.rs
+@@ -112,7 +112,9 @@
+     pub fn card_view_for(&self, id: ObjectId, viewer: PlayerId) -> CardView {
+         let mut v = self.card_view(id);
+         let o = self.obj(id);
+-        if o.form.face_down && (self.knows(viewer, id) || self.stx_may_look(id, viewer)) {
++        if self.agenda_hidden(id) {
++            v.real_name = self.agenda_for(id, viewer).map(|(name, _)| name);
++        } else if o.form.face_down && (self.knows(viewer, id) || self.stx_may_look(id, viewer)) {
+             v.real_name = Some(o.card.name.clone());
+         }
+         v
+--- a/src/casting/actions.rs
++++ b/src/casting/actions.rs
+@@ -378,6 +378,13 @@
+         // 操控者替被操控的牌手行动时，列的是被操控那位的动作
+         let player = self.acting_player(player);
+         out.push(Action::Pass);
++        if self.kw.cast_window.is_none() {
++            for &source in self.seat.agendas.keys() {
++                if self.obj(source).owner == player && self.obj(source).zone == Zone::Command && keep(source) {
++                    out.push(Action::Activate { source, index: 0, choices: Default::default() });
++                }
++            }
++        }
+         let p = self.player(player);
+         // 手里的，加上允许从坟场、放逐区、牌库顶下的
+         let mut land_pool: Vec<ObjectId> = p.hand.iter().chain(p.graveyard.iter()).chain(p.exile.iter()).chain(p.library.last()).copied().collect();
+--- /dev/null
++++ b/src/seat/conspiracy.rs
+@@ -0,0 +1,233 @@
++//! Conspiracies in the command zone (905). While an agenda is face down,
++//! the public object and its card definitions are both anonymous. The private
++//! definition and choice live only on the authoritative game.
++use crate::card::{CardDef, Supertype};
++use crate::decision::{Action, Decision, EngineError, Opt, Purpose};
++use crate::events::Event;
++use crate::ids::{ObjectId, PlayerId};
++use crate::state::{Game, Zone};
++use std::sync::Arc;
++
++fn rule(def: &CardDef) -> &str {
++    def.source
++        .as_deref()
++        .unwrap_or("")
++        .lines()
++        .find_map(|s| s.strip_prefix("SVar:ConspiracySetup:"))
++        .unwrap_or("")
++        .trim()
++}
++
++impl Game {
++    /// Register the complete main deck and unused draft pool (sideboard)
++    /// first. The SA name index allows naming cards outside that deck.
++    pub fn add_conspiracy(
++        &mut self,
++        owner: PlayerId,
++        def: Arc<CardDef>,
++        names: Vec<String>,
++    ) -> Result<ObjectId, EngineError> {
++        if self.turn != 0
++            || owner.index() >= self.players.len()
++            || !def.types.has_subtype("Conspiracy")
++        {
++            return Err(EngineError::Illegal(
++                "Conspiracies must be registered before play".into(),
++            ));
++        }
++        let count = match rule(&def) {
++            "HiddenAgenda" => 1,
++            "DoubleAgenda" => 2,
++            _ => 0,
++        };
++        if names.len() != count
++            || (count == 2 && names[0] == names[1])
++            || names
++                .iter()
++                .any(|n| n.is_empty() || !self.name_allowed(None, n))
++        {
++            return Err(EngineError::Illegal("Invalid agenda choice".into()));
++        }
++        if count > 0 {
++            let blank = Arc::new(
++                CardDef::parse_face("Name:\nManaCost:no cost\nTypes:Conspiracy")
++                    .expect("blank conspiracy"),
++            );
++            let id = self.put_in_command(owner, blank);
++            self.obj_mut(id).form.face_down = true;
++            self.seat.agendas.insert(id, (def, names));
++            return Ok(id);
++        }
++        let def = match rule(&def) {
++            "NoBasicsFive" => {
++                if self
++                    .player(owner)
++                    .library
++                    .iter()
++                    .any(|&c| self.obj(c).card.types.has_supertype(Supertype::Basic))
++                {
++                    return Err(EngineError::Illegal(
++                        "A basic land is in the starting deck".into(),
++                    ));
++                }
++                self.seat.five_hand.insert(owner);
++                def
++            }
++            "FullPool" if !self.player(owner).sideboard.is_empty() => {
++                // This condition checks the starting pool once. Subsequent
++                // Wish effects cannot turn a failed check into a success.
++                let mut disabled = (*def).clone();
++                disabled.statics.clear();
++                Arc::new(disabled)
++            }
++            _ => def,
++        };
++        Ok(self.put_in_command(owner, def))
++    }
++    pub fn conspiracy_minimum(&self, owner: PlayerId, usual: usize) -> usize {
++        let n = self
++            .command_cards_of(owner)
++            .into_iter()
++            .filter(|&c| rule(&self.obj(c).def) == "MinimumMinusFive")
++            .count();
++        usual.saturating_sub(5 * n)
++    }
++    pub fn conspiracy_deck_legal(&self, owner: PlayerId, usual: usize) -> bool {
++        self.player(owner).library.len() >= self.conspiracy_minimum(owner, usual)
++            && (!self.seat.five_hand.contains(&owner)
++                || !self
++                    .player(owner)
++                    .library
++                    .iter()
++                    .any(|&c| self.obj(c).card.types.has_supertype(Supertype::Basic)))
++    }
++    pub fn agenda_hidden(&self, id: ObjectId) -> bool {
++        self.seat.agendas.contains_key(&id)
++    }
++    /// Owner while hidden, everyone once revealed.
++    pub fn agenda_for(&self, id: ObjectId, viewer: PlayerId) -> Option<(String, Vec<String>)> {
++        if id.index() >= self.objects.len() {
++            return None;
++        }
++        let o = self.obj(id);
++        if o.zone != Zone::Command || !o.card.types.has_subtype("Conspiracy") {
++            return None;
++        }
++        if let Some((def, names)) = self.seat.agendas.get(&id) {
++            return (viewer == o.owner).then(|| (def.name.clone(), names.clone()));
++        }
++        Some((
++            o.card.name.clone(),
++            self.memory(id).map(|m| m.named.clone()).unwrap_or_default(),
++        ))
++    }
++    /// The engine routes this special action before activating any ability.
++    /// Normal priority, turn control, object checks and rollback still apply.
++    pub(crate) fn reveal_agenda(&mut self, p: PlayerId, id: ObjectId) -> Result<(), EngineError> {
++        if self.obj(id).owner != p || self.obj(id).zone != Zone::Command || !self.agenda_hidden(id)
++        {
++            return Err(EngineError::Illegal("Cannot reveal this agenda".into()));
++        }
++        let (def, names) = self.seat.agendas.remove(&id).unwrap();
++        self.obj_mut(id).card = def.clone();
++        self.obj_mut(id).form.face_down = false;
++        self.set_face(id, def);
++        self.memory_mut(id).named = names;
++        self.emit(Event::Revealed {
++            player: p,
++            cards: vec![id],
++        });
++        Ok(())
++    }
++    pub(crate) fn conspiracy_first(&mut self, first: PlayerId) -> PlayerId {
++        let mut pool = self
++            .command_cards()
++            .into_iter()
++            .filter(|&id| rule(&self.obj(id).def) == "StartingPlayer")
++            .map(|id| self.obj(id).owner)
++            .collect::<Vec<_>>();
++        pool.sort();
++        pool.dedup();
++        match pool.len() {
++            0 => first,
++            1 => pool[0],
++            n => pool[self.rng.below(n as u64) as usize],
++        }
++    }
++    pub(crate) fn conspiracy_numbers(&mut self) {
++        for id in self.command_cards() {
++            if rule(&self.obj(id).def) != "OneToThree" {
++                continue;
++            }
++            let player = self.obj(id).owner;
++            if let Some(Action::PickNumber { n }) = self.mid_ask(Decision::PickNumber {
++                player,
++                source: Some(id),
++                purpose: Purpose::ChooseNumber,
++                min: 1,
++                max: 3,
++            }) {
++                self.memory_mut(id).chosen_number = Some(n);
++            }
++        }
++    }
++    pub fn conspiracy_number(&self, id: ObjectId) -> Option<i32> {
++        self.memory(id).and_then(|m| m.chosen_number)
++    }
++    pub fn backup_plan_hands(&self, p: PlayerId) -> Option<Vec<Vec<ObjectId>>> {
++        self.seat
++            .backup_hands
++            .as_ref()
++            .filter(|(owner, _)| *owner == p)
++            .map(|(_, hands)| hands.clone())
++    }
++    pub(crate) fn conspiracy_backup(&mut self, player: PlayerId) {
++        let plans = self
++            .command_cards_of(player)
++            .into_iter()
++            .filter(|&id| rule(&self.obj(id).def) == "BackupPlan")
++            .collect::<Vec<_>>();
++        if plans.is_empty() {
++            return;
++        }
++        let mut hands = vec![self.player(player).hand.clone()];
++        for _ in &plans {
++            let start = self.player(player).hand.len();
++            for _ in 0..7 {
++                self.draw(player);
++            }
++            hands.push(self.player(player).hand[start..].to_vec());
++        }
++        self.seat.backup_hands = Some((player, hands.clone()));
++        let options = (0..hands.len()).map(Opt::Mode).collect();
++        let selected = match self.mid_ask(Decision::PickOptions {
++            player,
++            source: Some(plans[0]),
++            purpose: Purpose::ChoosePile,
++            options,
++            min: 1,
++            max: 1,
++        }) {
++            Some(Action::PickOptions { picks }) => picks[0],
++            _ => 0,
++        };
++        self.seat.backup_hands = None;
++        self.player_mut(player).hand = hands[selected].clone();
++        for (i, hand) in hands.into_iter().enumerate() {
++            if i != selected {
++                for id in hand {
++                    self.obj_mut(id).zone = Zone::Library;
++                    self.player_mut(player).library.push(id)
++                }
++            }
++        }
++        self.shuffle_library(player);
++    }
++    pub(crate) fn conspiracy_opening_count(&self, p: PlayerId, base: usize) -> i32 {
++        if self.seat.five_hand.contains(&p) {
++            5
++        } else {
++            base as i32
++        }
++    }
++}

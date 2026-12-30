@@ -108,7 +108,7 @@ public sealed class BattlefieldUiTransition : MonoBehaviour
     void Apply()
     {
         // Drag owns the live card pose. Hover owns its child artwork as before.
-        var pointer = GetComponent<ForgeBattlefieldCardPointer>();
+        var pointer = GetComponent<BattlefieldCardPointer>();
         if (pointer != null && pointer.IsCastingDrag) dragged = true;
         else {
             if (dragged) {

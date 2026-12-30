@@ -9,7 +9,7 @@ public static class SpecializeCardArt
     [Serializable] private sealed class Index { public Entry[] entries; }
     private static Entry[] entries;
 
-    public static bool TryGetKey(ForgeCardView card, out string key)
+    public static bool TryGetKey(DuelCardView card, out string key)
     {
         key = null;
         if (card == null || card.faceDown || !(card.stateName ?? "").StartsWith("Specialize", StringComparison.Ordinal)) return false;

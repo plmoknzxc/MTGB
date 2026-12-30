@@ -13,7 +13,7 @@ public static class CardNoticeLayoutValidation1014 {
  sealed class Host:MonoBehaviour{} public static bool Running;static List<string> checks=new();
  static object Get(object o,string n)=>o.GetType().GetField(n,Hidden).GetValue(o);
  static object Call(object o,string n,params object[] a)=>o.GetType().GetMethod(n,Hidden|BindingFlags.Public).Invoke(o,a);
- static ForgeSeatView Read(string n)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Out+"/ui-"+n+".json"));
+ static DuelSeatView Read(string n)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Out+"/ui-"+n+".json"));
  static void Check(bool ok,string n){if(!ok)throw new Exception(n);checks.Add("PASS "+n);}
  static void Capture(string n){var t=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(Out+"/"+n+".png",t.EncodeToPNG());UnityEngine.Object.Destroy(t);}
  public static void Run()=>Run(".tools/card-notice-layout-1014");
@@ -21,7 +21,7 @@ public static class CardNoticeLayoutValidation1014 {
  static IEnumerator Guard(IEnumerator e){float initialScale=GamePreferences.TextScale;while(true){bool more;object next;try{more=e.MoveNext();next=more?e.Current:null;}catch(Exception ex){checks.Add("FAIL "+ex);more=false;next=null;}if(!more)break;yield return next;}GamePreferences.SetScale(initialScale);File.WriteAllLines(Out+"/ui-result.txt",checks);Running=false;}
  static IEnumerator Exercise(){
   while(!GamePreferences.Ready)yield return null;
-  var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("CardNoticeBoard").AddComponent<ForgeBattlefieldController>();ui.enabled=false;ui.GetType().GetField("service",Hidden).SetValue(ui,null);int calls=0;
+  var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("CardNoticeBoard").AddComponent<BattlefieldController>();ui.enabled=false;ui.GetType().GetField("service",Hidden).SetValue(ui,null);int calls=0;
   foreach(float scale in new[]{1f,1.3f}) {
    Call(ui,"ResetNotices");GamePreferences.SetScale(scale);var forest=Read("forestcycling");
    RectTransform Window()=>(RectTransform)Get(ui,"cardNoticeWindow");
@@ -37,7 +37,7 @@ public static class CardNoticeLayoutValidation1014 {
    Check(description.preferredHeight<=description.rectTransform.rect.height+1,"Description fits user scale "+scale);
    var singleScroll=original.GetComponentInChildren<ScrollRect>();
    Check(singleScroll.content.rect.height<=singleScroll.viewport.rect.height+1,"Single card fits without excess scrolling "+scale);
-   Vector2 old=original.anchoredPosition;var header=original.Find("Header").GetComponent<ForgeCardNoticeDrag>();
+   Vector2 old=original.anchoredPosition;var header=original.Find("Header").GetComponent<DuelCardNoticeDrag>();
    var e=new PointerEventData(EventSystem.current){button=PointerEventData.InputButton.Left,position=RectTransformUtility.WorldToScreenPoint(null,header.transform.position)};
    header.OnPointerDown(e);e.position+=new Vector2(120,60);header.OnDrag(e);Check(original.anchoredPosition!=old,"Header drag "+scale);Vector2 moved=original.anchoredPosition;
    var mill=Read("mill");foreach(var n in mill.notices){n.id+=10000;n.kind="card-reveal";}
@@ -58,11 +58,11 @@ public static class CardNoticeLayoutValidation1014 {
    ui.Present(mill,2,false,i=>calls++,null,"");yield return null;
    Check(Window()==null,"Repeating a snapshot does not reopen the reveal "+scale);
    Check(calls==0,"Reading, moving and closing send no game action "+scale);
-   var cost=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(".tools/cost-unification-1014/exile-2.json"));cost.notices=Array.Empty<ForgeNotice>();ui.Present(cost,cost.request.seat,true,i=>calls++,null,"");yield return null;
+   var cost=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(".tools/cost-unification-1014/exile-2.json"));cost.notices=Array.Empty<DuelNotice>();ui.Present(cost,cost.request.seat,true,i=>calls++,null,"");yield return null;
    var hint=(RectTransform)Get(ui,"choiceHintPanel");ui.ViewBattlefield();Check(hint.GetComponent<CanvasGroup>().alpha==0,"Shared payment hint hides with View battlefield "+scale);ui.RestoreBattlefieldWindows();Check(hint.GetComponent<CanvasGroup>().alpha==1,"Payment hint restoration preserves text "+scale);
    Check(calls==0,"Hiding payment hint does not submit/cancel cost "+scale);
    Call(ui,"ResetNotices");var stress=Read("forestcycling");var large=stress.notices.First(n=>n.kind=="card-move"&&n.toZone=="Hand");large.kind="card-reveal";stress.notices=new[]{large};large.id+=20000;
-   large.cards=Enumerable.Range(0,30).Select(i=>{var c=JsonUtility.FromJson<ForgeCardView>(JsonUtility.ToJson(large.cards[0]));c.id+=i*10000;return c;}).ToArray();
+   large.cards=Enumerable.Range(0,30).Select(i=>{var c=JsonUtility.FromJson<DuelCardView>(JsonUtility.ToJson(large.cards[0]));c.id+=i*10000;return c;}).ToArray();
    ui.Present(stress,2,false,i=>calls++,null,"");yield return null;
    var many=Window();var scrolling=many.GetComponentInChildren<ScrollRect>();
    Check(many.rect.height<=640&&scrolling.content.rect.height>scrolling.viewport.rect.height,"Large group capped with scrollable content "+scale);

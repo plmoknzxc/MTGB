@@ -22,7 +22,7 @@ public sealed partial class BattlefieldWorldCard
         }
         return total;
     }
-    void BindSagaChapters(ForgeCardView value)
+    void BindSagaChapters(DuelCardView value)
     {
         compactSaga=false;sagaSegmentCount=0;
         foreach(var label in sagaNumbers)label.text="";
@@ -33,11 +33,11 @@ public sealed partial class BattlefieldWorldCard
         // A shared effect does not merge the chapter positions on the card.
         var chapters=SagaChapterLine.Matches(rules).Cast<Match>().SelectMany(m=>Regex.Matches(m.Groups[1].Value,@"[IVXLCDM]+").Cast<Match>().Select(n=>n.Value)).Distinct().OrderBy(ChapterNumber).ToList();
         if(chapters.Count==0)return;
-        int lore=(value.counters??Array.Empty<ForgeCardCounter>()).Where(c=>c.kind=="LORE").Sum(c=>c.count);
+        int lore=(value.counters??Array.Empty<DuelCardCounter>()).Where(c=>c.kind=="LORE").Sum(c=>c.count);
         compactSaga=true;sagaSegmentCount=chapters.Count;
         // Remove only the lore-counter entry now represented by this badge;
         // damage, other counters and other status entries remain untouched.
-        var loreEntries=(value.counters??Array.Empty<ForgeCardCounter>()).Where(c=>c.kind=="LORE").Select(c=>(c.label??c.kind)+" "+c.count).ToHashSet();
+        var loreEntries=(value.counters??Array.Empty<DuelCardCounter>()).Where(c=>c.kind=="LORE").Select(c=>(c.label??c.kind)+" "+c.count).ToHashSet();
         status.text=string.Join(" · ",(status.text??"").Split('·').Select(s=>s.Trim()).Where(s=>!loreEntries.Contains(s)));
         float span=Mathf.Min(.48f,aspect-.52f),gap=.018f,height=(span-gap*(chapters.Count-1))/chapters.Count;
         for(int i=0;i<chapters.Count;i++){

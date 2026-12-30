@@ -10,13 +10,13 @@ public static class ComponentCardFaceDemo
 {
     static string Root=".tools/component-card-1007/demo/";
     static long stamp;
-    static ForgeBattlefieldController ui;
+    static BattlefieldController ui;
     public static bool Running { get; private set; }
     public static void Start(string root=".tools/component-card-1007/demo/")
     {
         if(!Application.isPlaying)throw new InvalidOperationException("Play mode required");
         if(Running)Stop();Root=root.EndsWith("/")?root:root+"/";
-        ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ComponentFaceDemo").AddComponent<ForgeBattlefieldController>();
+        ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ComponentFaceDemo").AddComponent<BattlefieldController>();
         Directory.CreateDirectory(Root);stamp=0;Running=true;
         AssemblyReloadEvents.beforeAssemblyReload-=Stop;AssemblyReloadEvents.beforeAssemblyReload+=Stop;
         EditorApplication.playModeStateChanged-=ModeChanged;EditorApplication.playModeStateChanged+=ModeChanged;
@@ -35,8 +35,8 @@ public static class ComponentCardFaceDemo
         if(!Application.isPlaying||ui==null){Stop();return;}
         string path=Root+"view.json";if(!File.Exists(path))return;
         long next=File.GetLastWriteTimeUtc(path).Ticks;if(next==stamp)return;
-        ForgeSeatView state;
-        try{state=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));}
+        DuelSeatView state;
+        try{state=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));}
         catch(IOException){return;}
         stamp=next;
         ui.Present(state,1,state.awaitingInput,index=>{

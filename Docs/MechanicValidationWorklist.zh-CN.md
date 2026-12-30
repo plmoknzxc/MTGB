@@ -1,3 +1,5 @@
+> 历史资料 · 本页保留原批次的命令、路径及验证范围。当前运行与测试入口见 [SA 对局](../Tools/SaBridge/README.md) 和 [房间验证](SaRoomValidation.zh-CN.md)。
+
 # 机制 goal：明确剩余工作表
 
 ## 2026-10-26局部后续：F01法禁换主将组合边界

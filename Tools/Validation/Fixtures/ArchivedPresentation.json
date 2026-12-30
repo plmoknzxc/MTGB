@@ -1,0 +1,1100 @@
+{
+  "uiJobs": [
+    {
+      "id": "choices",
+      "type": "AbilityChoicePresentationValidation",
+      "method": "Run",
+      "result": ".tools/ability-choices/result.txt",
+      "inputs": []
+    },
+    {
+      "id": "selection",
+      "type": "CardSelectionPresentationValidation",
+      "method": "Run",
+      "result": ".tools/card-selection-presentation/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/AdvancedInteractions",
+        "Tools/Validation/Reports/CardSelection"
+      ]
+    },
+    {
+      "id": "advanced",
+      "type": "AdvancedInteractionPresentationValidation",
+      "method": "Run",
+      "result": ".tools/advanced-interactions/presentation-result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/AdvancedInteractions",
+        "Tools/Validation/Reports/StackInteractions"
+      ]
+    },
+    {
+      "id": "stack",
+      "type": "StackInteractionValidation",
+      "method": "Run",
+      "result": "Tools/Validation/Reports/StackInteractions/ui-result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/StackInteractions"
+      ]
+    },
+    {
+      "id": "target",
+      "type": "TargetPresentationValidation",
+      "method": "Run",
+      "result": "Tools/Validation/Reports/TargetPresentation/result.txt",
+      "inputs": []
+    },
+    {
+      "id": "prepare",
+      "type": "PreparePresentationValidation",
+      "method": "Run",
+      "result": ".tools/prepare-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/Prepare",
+        "Tools/Validation/Reports/AdvancedInteractions"
+      ]
+    },
+    {
+      "id": "empower",
+      "type": "EmpowerPresentationValidation",
+      "method": "Run",
+      "result": ".tools/empower-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/Empower"
+      ]
+    },
+    {
+      "id": "fra",
+      "type": "FraMechanicsPresentationValidation",
+      "method": "Run",
+      "result": ".tools/fra-mechanics-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/FraMechanics"
+      ]
+    },
+    {
+      "id": "tap-payment",
+      "type": "TapPaymentPresentationValidation",
+      "method": "Run",
+      "result": ".tools/tap-payment-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/TapPayment"
+      ]
+    },
+    {
+      "id": "common",
+      "type": "CommonMechanicPresentationValidation",
+      "method": "Run",
+      "result": ".tools/common-mechanics-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/CommonMechanics"
+      ]
+    },
+    {
+      "id": "generic-choices",
+      "type": "GenericChoicePresentationValidation",
+      "method": "Run",
+      "result": ".tools/generic-choices-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/GenericChoices"
+      ]
+    },
+    {
+      "id": "starting-hands",
+      "type": "StartingHandPresentationValidation",
+      "method": "Run",
+      "result": ".tools/starting-hand-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/OpeningContracts",
+        "Tools/Validation/Reports/MulliganRounds"
+      ]
+    },
+    {
+      "id": "player-control",
+      "type": "PlayerControlPresentationValidation",
+      "method": "Run",
+      "result": ".tools/player-control-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/PlayerControl"
+      ]
+    },
+    {
+      "id": "card-names",
+      "type": "CardNamePresentationValidation",
+      "method": "Run",
+      "result": ".tools/card-names-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/CardNames"
+      ]
+    },
+    {
+      "id": "digital",
+      "type": "DigitalMechanicPresentationValidation",
+      "method": "Run",
+      "result": ".tools/digital-mechanics-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/DigitalMechanics",
+        "Tools/Validation/Reports/CardNames"
+      ]
+    },
+    {
+      "id": "piles",
+      "type": "PilePresentationValidation",
+      "method": "Run",
+      "result": ".tools/piles-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/Piles"
+      ]
+    },
+    {
+      "id": "random",
+      "type": "RandomPresentationValidation",
+      "method": "Run",
+      "result": ".tools/random-mechanics-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/RandomMechanics"
+      ]
+    },
+    {
+      "id": "random-boundaries",
+      "type": "RandomBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/random-boundaries-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/RandomBoundaries"
+      ]
+    },
+    {
+      "id": "mana-results",
+      "type": "ManaResultPresentationValidation",
+      "method": "Run",
+      "result": ".tools/mana-result-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/RandomMechanics",
+        "Tools/Validation/Reports/PlayerControl",
+        "Tools/Validation/Reports/CombatAllocation",
+        "Tools/Validation/Reports/ManaPoolPayments"
+      ]
+    },
+    {
+      "id": "payment-dock",
+      "type": "PaymentDockPresentationValidation",
+      "method": "Run",
+      "result": ".tools/resolution-ui-1005/payment/ui-result.txt",
+      "inputs": []
+    },
+    {
+      "id": "library-costs",
+      "type": "LibraryCostPresentationValidation",
+      "method": "Run",
+      "result": ".tools/library-costs-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/LibraryCosts"
+      ]
+    },
+    {
+      "id": "replacements",
+      "type": "ReplacementPresentationValidation",
+      "method": "Run",
+      "result": ".tools/replacements-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/Replacements"
+      ]
+    },
+    {
+      "id": "damage-draw",
+      "type": "DamageDrawPresentationValidation",
+      "method": "Run",
+      "result": ".tools/damage-draw-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/DamageDraw"
+      ]
+    },
+    {
+      "id": "combat-allocation",
+      "type": "CombatAllocationPresentationValidation",
+      "method": "Run",
+      "result": ".tools/combat-allocation-ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/CombatAllocation"
+      ]
+    },
+    {
+      "id": "opponent-hand",
+      "type": "OpponentHandPresentationValidation",
+      "method": "Run",
+      "result": ".tools/direct-hand-review-1004/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/Thoughtseize",
+        "Tools/Validation/Reports/CardSelection"
+      ]
+    },
+    {
+      "id": "mode-cards",
+      "type": "ModeCardPresentationValidation",
+      "method": "Run",
+      "result": ".tools/mode-polish-review-1004/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/ModeChoices"
+      ]
+    },
+    {
+      "id": "stack-choices",
+      "type": "StackChoicePresentationValidation",
+      "method": "Run",
+      "result": ".tools/stack-choice-review-1004/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/ModeChoices"
+      ]
+    },
+    {
+      "id": "cast-choice-families",
+      "type": "CastChoiceFamilyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/cast-choice-families-ui-1004/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/CastChoiceFamilies"
+      ]
+    },
+    {
+      "id": "stack-list",
+      "type": "StackListPresentationValidation",
+      "method": "Run",
+      "result": ".tools/stack-list-ui-1004/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/StackInteractions",
+        "Tools/Validation/Reports/ModeChoices"
+      ]
+    },
+    {
+      "id": "stack-fan-font",
+      "type": "StackFanFontPresentationValidation",
+      "method": "Run",
+      "result": ".tools/stack-fan-review-1004/ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/StackInteractions",
+        "Tools/Validation/Reports/ModeChoices"
+      ]
+    },
+    {
+      "id": "choice-art-aspect",
+      "type": "ChoiceArtAspectValidation",
+      "method": "Run",
+      "result": ".tools/choice-art-top-review-1004/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/CombatAllocation",
+        "Tools/Validation/Reports/AdvancedInteractions",
+        "Tools/Validation/Reports/CastingChoices",
+        "Tools/Validation/Reports/StackInteractions",
+        "Tools/Validation/Reports/Prepare",
+        "Tools/Validation/Reports/ModeChoices"
+      ]
+    },
+    {
+      "id": "resolution-library-top",
+      "type": "ResolutionDockPresentationValidation",
+      "method": "Run",
+      "result": ".tools/resolution-dock-1005/ui-result.txt",
+      "inputs": []
+    },
+    {
+      "id": "known-hand-browser",
+      "type": "KnownHandBrowserPresentationValidation",
+      "method": "Run",
+      "result": ".tools/resolution-dock-1005/hand-browser-result.txt",
+      "inputs": []
+    },
+    {
+      "id": "temporary-copies",
+      "type": "TemporaryCopyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/temporary-copy-1006/ui/result.txt",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "characteristic-changes",
+      "type": "CharacteristicChangePresentationValidation",
+      "method": "Run",
+      "result": ".tools/characteristic-colors-1006/ui/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/ModifiedCharacteristics"
+      ]
+    },
+    {
+      "id": "mana-variants",
+      "type": "ManaVariantPresentationValidation",
+      "method": "Run",
+      "result": ".tools/mana-variants-1006/ui/result.txt",
+      "inputs": [
+        ".tools/mana-variants-1006/native"
+      ]
+    },
+    {
+      "id": "phyrexian-payments",
+      "type": "PhyrexianPaymentPresentationValidation",
+      "method": "Run",
+      "result": ".tools/mana-variants-1006/phyrexian-ui/result.txt",
+      "inputs": [
+        ".tools/mana-variants-1006/native"
+      ]
+    },
+    {
+      "id": "phyrexian-modifiers",
+      "type": "PhyrexianModifierPresentationValidation",
+      "method": "Run",
+      "result": ".tools/phyrexian-modifiers-1006/ui/result.txt",
+      "inputs": [
+        ".tools/phyrexian-modifiers-1006"
+      ]
+    },
+    {
+      "id": "snow-pool",
+      "type": "SnowPoolPresentationValidation",
+      "method": "Run",
+      "result": ".tools/snow-pool-1006/ui/result.txt",
+      "inputs": [
+        ".tools/snow-pool-1006/native"
+      ]
+    },
+    {
+      "id": "cost-interactions",
+      "type": "CostInteractionPresentationValidation",
+      "method": "Run",
+      "result": ".tools/cost-interactions-1006/ui/result.txt",
+      "inputs": [
+        ".tools/cost-interactions-1006/native"
+      ]
+    },
+    {
+      "id": "discover",
+      "type": "DiscoverPresentationValidation",
+      "method": "Run",
+      "result": ".tools/discover-1006/ui/result.txt",
+      "inputs": [
+        ".tools/discover-1006/native"
+      ]
+    },
+    {
+      "id": "state-branches",
+      "type": "StateBranchPresentationValidation",
+      "method": "Run",
+      "result": ".tools/state-branches-1006/ui/20261005T2344421965468Z/result.txt",
+      "inputs": [
+        ".tools/state-branches-1006/native"
+      ]
+    },
+    {
+      "id": "variable-branches",
+      "type": "VariableBranchPresentationValidation",
+      "method": "Run",
+      "result": ".tools/variable-branches-1006/ui/20261006T0048367334637Z/result.txt",
+      "inputs": [
+        ".tools/variable-branches-1006/native"
+      ]
+    },
+    {
+      "id": "target-branches",
+      "type": "TargetBranchPresentationValidation",
+      "method": "Run",
+      "result": ".tools/target-branches-1006/ui/20261006T0113554204631Z/result.txt",
+      "inputs": [
+        ".tools/target-branches-1006/native"
+      ]
+    },
+    {
+      "id": "exert-branches",
+      "type": "ExertBranchPresentationValidation",
+      "method": "Run",
+      "result": ".tools/exert-branches-1006/ui/20261006T0147485127662Z/result.txt",
+      "inputs": [
+        ".tools/exert-branches-1006/native"
+      ]
+    },
+    {
+      "id": "number-auction",
+      "type": "NumberAuctionPresentationValidation",
+      "method": "Run",
+      "result": ".tools/number-auction-1006/ui/20261006T0236220864847Z/result.txt",
+      "inputs": [
+        ".tools/number-auction-1006/native"
+      ]
+    },
+    {
+      "id": "quantity-allocation",
+      "type": "QuantityAllocationPresentationValidation",
+      "method": "Run",
+      "result": ".tools/quantity-allocation-1006/ui/20261006T0242457833280Z/result.txt",
+      "inputs": [
+        ".tools/quantity-allocation-1006/native"
+      ]
+    },
+    {
+      "id": "ability-text",
+      "type": "AbilityTextPresentationValidation",
+      "method": "Run",
+      "result": ".tools/ability-text-1006/20261006T0301180171152Z/result.txt",
+      "inputs": [
+        ".tools/number-auction-1006/native",
+        ".tools/quantity-allocation-1006/native"
+      ]
+    },
+    {
+      "id": "player-status",
+      "type": "PlayerStatusPresentationValidation",
+      "method": "Run",
+      "result": ".tools/player-status-1006/ui/20261006T0324399098554Z/result.txt",
+      "inputs": [
+        ".tools/player-status-1006/native"
+      ]
+    },
+    {
+      "id": "effect-source",
+      "type": "EffectSourcePresentationValidation",
+      "method": "Run",
+      "result": ".tools/effect-source-1006/ui/20261006T0337011857208Z/result.txt",
+      "inputs": [
+        ".tools/quantity-allocation-1006/native",
+        ".tools/effect-source-1006/projection"
+      ]
+    },
+    {
+      "id": "trigger-order",
+      "type": "TriggerOrderingPresentationValidation",
+      "method": "Run",
+      "result": ".tools/trigger-order-1006/ui/20261006T0402172241137Z/result.txt",
+      "inputs": [
+        ".tools/trigger-order-1006/native"
+      ]
+    },
+    {
+      "id": "saga-chapters",
+      "type": "SagaChapterPresentationValidation",
+      "method": "Run",
+      "result": ".tools/saga-chapters-1006/ui/20261006T0412198720087Z/result.txt",
+      "inputs": [
+        ".tools/saga-chapters-1006/native"
+      ]
+    },
+    {
+      "id": "delayed-expiry",
+      "type": "DelayedExpiryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/delayed-expiry-1006/ui/20261006T0428292046029Z/result.txt",
+      "inputs": [
+        ".tools/delayed-expiry-1006/native"
+      ]
+    },
+    {
+      "id": "storm-copy",
+      "type": "StormCopyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/storm-copy-1006/ui/20261006T0435044424005Z/result.txt",
+      "inputs": [
+        ".tools/storm-copy-1006/native"
+      ]
+    },
+    {
+      "id": "royal-state",
+      "type": "RoyalStatePresentationValidation",
+      "method": "Run",
+      "result": ".tools/royal-state-1006/ui/20261006T0449062946926Z/result.txt",
+      "inputs": [
+        ".tools/royal-state-1006/native"
+      ]
+    },
+    {
+      "id": "royal-ability",
+      "type": "RoyalAbilityPresentationValidation",
+      "method": "Run",
+      "result": ".tools/royal-boundaries-1006/ui/20261006T0510248116629Z/result.txt",
+      "inputs": [
+        ".tools/royal-boundaries-1006/native",
+        ".tools/monarch-old-endstep-1006/native",
+        ".tools/royal-boundaries-1006/projection"
+      ]
+    },
+    {
+      "id": "ring-combat",
+      "type": "RingCombatPresentationValidation",
+      "method": "Run",
+      "result": ".tools/ring-combat-1006/ui/20261006T0543549359709Z/result.txt",
+      "inputs": [
+        ".tools/ring-combat-1006/native",
+        ".tools/ring-combat-1006/change-native"
+      ]
+    },
+    {
+      "id": "stack-count",
+      "type": "StackCountPresentationValidation",
+      "method": "Run",
+      "result": ".tools/stack-count-1006/ui/20261006T0606243825899Z/result.txt",
+      "inputs": [
+        ".tools/ring-combat-1006/native"
+      ]
+    },
+    {
+      "id": "dungeon-paths",
+      "type": "DungeonPathPresentationValidation",
+      "method": "Run",
+      "result": ".tools/dungeon-paths-1006/ui/20261006T0611526669615Z/result.txt",
+      "inputs": [
+        ".tools/dungeon-paths-1006/native",
+        ".tools/dungeon-paths-1006/expiry-native",
+        ".tools/dungeon-paths-1006/reentry-native",
+        ".tools/dungeon-paths-1006/pool-native"
+      ]
+    },
+    {
+      "id": "dungeon-restrictions",
+      "type": "DungeonRestrictionPresentationValidation",
+      "method": "Run",
+      "result": ".tools/dungeon-paths-1006/restriction-ui/20261006T0642406343166Z/result.txt",
+      "inputs": [
+        ".tools/dungeon-paths-1006/expiry-native",
+        ".tools/dungeon-paths-1006/reentry-native",
+        ".tools/undercity-paths-1006/native"
+      ]
+    },
+    {
+      "id": "dungeon-completion",
+      "type": "DungeonCompletionPresentationValidation",
+      "method": "Run",
+      "result": ".tools/undercity-paths-1006/ui/20261006T0643549998258Z/result.txt",
+      "inputs": [
+        ".tools/undercity-paths-1006/native",
+        ".tools/undercity-paths-1006/expiry-native"
+      ]
+    },
+    {
+      "id": "multi-emblems",
+      "type": "MultiEmblemPresentationValidation",
+      "method": "Run",
+      "result": ".tools/multi-emblems-1006/ui/20261006T0718411318015Z/result.txt",
+      "inputs": [
+        ".tools/multi-emblems-1006/native"
+      ]
+    },
+    {
+      "id": "nested-player-control",
+      "type": "NestedPlayerControlPresentationValidation",
+      "method": "Run",
+      "result": ".tools/nested-control-1006/ui/20261006T0739272895430Z/result.txt",
+      "inputs": [
+        ".tools/nested-control-1006/native"
+      ]
+    },
+    {
+      "id": "restricted-mana",
+      "type": "RestrictedManaPresentationValidation",
+      "method": "Run",
+      "result": ".tools/restricted-mana-1006/ui/result.txt",
+      "inputs": [
+        ".tools/restricted-mana-1006/native"
+      ]
+    },
+    {
+      "id": "arena-mana-confirm",
+      "type": "ArenaManaPresentationValidation",
+      "method": "Run",
+      "result": ".tools/arena-mana-1006/ui/20261006T0943172102348Z/result.txt",
+      "inputs": [
+        ".tools/arena-mana-1006/native"
+      ]
+    },
+    {
+      "id": "mana-lifecycle-confirm",
+      "type": "ManaLifecyclePresentationValidation",
+      "method": "Run",
+      "result": ".tools/mana-lifecycle-1006/ui/20261006T1015391959092Z/result.txt",
+      "inputs": [
+        ".tools/mana-lifecycle-1006/native"
+      ]
+    },
+    {
+      "id": "mana-spent-effects",
+      "type": "ManaSpentEffectsPresentationValidation",
+      "method": "Run",
+      "result": ".tools/mana-spent-effects-1006/ui/result.txt",
+      "inputs": [
+        ".tools/mana-spent-effects-1006/native"
+      ]
+    },
+    {
+      "id": "draw-boundaries",
+      "type": "DrawBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/draw-boundaries-1007/ui/20261006T2015453317623Z/result.txt",
+      "inputs": [
+        ".tools/draw-boundaries-1007/native"
+      ]
+    },
+    {
+      "id": "dice-combinations",
+      "type": "DiceCombinationPresentationValidation",
+      "method": "Run",
+      "result": ".tools/dice-combinations-1007/ui/20261006T2043053720470Z/result.txt",
+      "inputs": [
+        ".tools/dice-combinations-1007/native"
+      ]
+    },
+    {
+      "id": "search-boundaries",
+      "type": "SearchBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/search-boundaries-1007/ui/20261006T2103263597842Z/result.txt",
+      "inputs": [
+        ".tools/search-boundaries-1007/native"
+      ]
+    },
+    {
+      "id": "pile-boundaries",
+      "type": "PileBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/pile-boundaries-1007/ui/20261006T2131172583877Z/result.txt",
+      "inputs": [
+        ".tools/pile-boundaries-1007/native"
+      ]
+    },
+    {
+      "id": "library-order-boundaries",
+      "type": "LibraryOrderBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/library-order-1007/ui/20261006T2154395246890Z/result.txt",
+      "inputs": [
+        ".tools/library-order-1007/native"
+      ]
+    },
+    {
+      "id": "opening-boundaries",
+      "type": "OpeningBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/opening-boundaries-1007/ui/20261006T2207582450396Z/result.txt",
+      "inputs": [
+        ".tools/opening-boundaries-1007/native"
+      ]
+    },
+    {
+      "id": "multipart-cost-boundaries",
+      "type": "MultipartCostPresentationValidation",
+      "method": "Run",
+      "result": ".tools/multipart-cost-1007/ui/result.txt",
+      "inputs": [
+        ".tools/multipart-cost-1007/native"
+      ]
+    },
+    {
+      "id": "mixed-tap-costs",
+      "type": "MixedTapCostPresentationValidation",
+      "method": "Run",
+      "result": ".tools/mixed-tap-costs-1007/ui/result.txt",
+      "inputs": [
+        ".tools/mixed-tap-costs-1007/native"
+      ]
+    },
+    {
+      "id": "mana-source-refunds",
+      "type": "PaymentDockPresentationValidation",
+      "method": "RunSourceRefunds",
+      "result": ".tools/mana-source-refunds-1007/ui/result.txt",
+      "inputs": [
+        ".tools/mana-source-refunds-1007/native"
+      ]
+    },
+    {
+      "id": "convoke-generic-icon",
+      "type": "ConvokeGenericPresentationValidation",
+      "method": "Run",
+      "result": ".tools/convoke-generic-1007/ui/result.txt",
+      "inputs": [
+        ".tools/convoke-generic-1007/native"
+      ]
+    },
+    {
+      "id": "group-safety",
+      "type": "GroupSafetyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/group-safety-1007/ui/result.txt",
+      "inputs": [
+        ".tools/group-safety-1007"
+      ]
+    },
+    {
+      "id": "noncreature-copies",
+      "type": "NoncreatureCopyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/noncreature-copies-1007/ui/result.txt",
+      "inputs": [
+        ".tools/noncreature-copies-1007/native"
+      ]
+    },
+    {
+      "id": "attachment-branches",
+      "type": "AttachmentPresentationValidation",
+      "method": "Run",
+      "result": ".tools/attachments-1007/ui/result.txt",
+      "inputs": [
+        ".tools/attachments-1007/native"
+      ]
+    },
+    {
+      "id": "continuous-state",
+      "type": "ContinuousStatePresentationValidation",
+      "method": "Run",
+      "result": ".tools/continuous-state-1007/ui/result.txt",
+      "inputs": [
+        ".tools/continuous-state-1007/native"
+      ]
+    },
+    {
+      "id": "facedown-lifecycle",
+      "type": "FaceDownLifecyclePresentationValidation",
+      "method": "Run",
+      "result": ".tools/facedown-lifecycle-1007/ui/result.txt",
+      "inputs": [
+        ".tools/facedown-lifecycle-1007/native"
+      ]
+    },
+    {
+      "id": "bending-lifecycle",
+      "type": "BendingLifecyclePresentationValidation",
+      "method": "Run",
+      "result": ".tools/bending-lifecycle-1007/ui/result.txt",
+      "inputs": [
+        ".tools/bending-lifecycle-1007/native"
+      ]
+    },
+    {
+      "id": "zone-browser-boundaries",
+      "type": "ZoneBrowserPresentationValidation",
+      "method": "Run",
+      "result": ".tools/zone-browser-1007/ui/result-all.txt",
+      "inputs": [
+        ".tools/zone-browser-1007/native"
+      ]
+    },
+    {
+      "id": "permission-lifecycle",
+      "type": "PermissionLifecyclePresentationValidation",
+      "method": "Run",
+      "result": ".tools/permission-lifecycle-1007/ui/result.txt",
+      "inputs": [
+        ".tools/permission-lifecycle-1007/native"
+      ]
+    },
+    {
+      "id": "knowledge-lifecycle",
+      "type": "KnowledgeLifecyclePresentationValidation",
+      "method": "Run",
+      "result": ".tools/knowledge-lifecycle-1007/ui/result.txt",
+      "inputs": [
+        ".tools/knowledge-lifecycle-1007/native"
+      ]
+    },
+    {
+      "id": "combat-keywords",
+      "type": "CombatKeywordPresentationValidation",
+      "method": "Run",
+      "result": ".tools/combat-keywords-1007/ui/result.txt",
+      "inputs": [
+        ".tools/combat-keywords-1007/native"
+      ]
+    },
+    {
+      "id": "component-card-face",
+      "type": "ComponentCardFaceValidation",
+      "method": "Run",
+      "result": ".tools/component-card-1007/ui/result.txt",
+      "inputs": [
+        ".tools/component-card-1007/native"
+      ]
+    },
+    {
+      "id": "template-card-faces",
+      "type": "TemplateCardFaceValidation",
+      "method": "Run",
+      "result": ".tools/component-card-1008/ui/result.txt",
+      "inputs": [
+        ".tools/component-card-1008/native"
+      ]
+    },
+    {
+      "id": "attack-bands",
+      "type": "AttackBandPresentationValidation",
+      "method": "Run",
+      "result": ".tools/attack-bands-1008/ui/result.txt",
+      "inputs": [
+        ".tools/attack-bands-1008/native"
+      ]
+    },
+    {
+      "id": "combat-damage-boundaries",
+      "type": "CombatDamageBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/combat-damage-boundaries-1008/ui/result.txt",
+      "inputs": [
+        ".tools/combat-damage-boundaries-1008/native"
+      ]
+    },
+    {
+      "id": "combat-phase-boundaries",
+      "type": "CombatPhaseBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/combat-phase-boundaries-1008/ui/result.txt",
+      "inputs": [
+        ".tools/combat-phase-boundaries-1008/native"
+      ]
+    },
+    {
+      "id": "counter-cost-boundaries",
+      "type": "CounterCostPresentationValidation",
+      "method": "Run",
+      "result": ".tools/counter-cost-boundary-1008/ui/result.txt",
+      "inputs": [
+        ".tools/cost-primitives-1008/native"
+      ]
+    },
+    {
+      "id": "stack-exile-cost",
+      "type": "StackExileCostPresentationValidation",
+      "method": "Run",
+      "result": ".tools/stack-exile-cost-1008/ui/20261008T0555073084124Z/result.txt",
+      "inputs": [
+        ".tools/stack-exile-cost-1008/native"
+      ]
+    },
+    {
+      "id": "stack-restore-list-increment",
+      "type": "StackRestoreListIncrementValidation",
+      "method": "Run",
+      "result": ".tools/stack-target-restore-1008/ui/20261008T0629269834333Z/result.txt",
+      "inputs": [
+        ".tools/stack-target-restore-1008/native"
+      ]
+    },
+    {
+      "id": "reveal-cost-rollback-increment",
+      "type": "RevealCostRollbackPresentationValidation",
+      "method": "Run",
+      "result": ".tools/reveal-cost-rollback-1008/ui/20261008T0657057729387Z/result.txt",
+      "inputs": [
+        ".tools/reveal-cost-rollback-1008/native"
+      ]
+    },
+    {
+      "id": "behold-exile-increment",
+      "type": "BeholdExilePresentationValidation",
+      "method": "Run",
+      "result": ".tools/behold-exile-1008/ui-combined/result.txt",
+      "inputs": [
+        ".tools/behold-exile-1008/native"
+      ]
+    },
+    {
+      "id": "opal-commander-increment",
+      "type": "OpalCommanderPresentationValidation",
+      "method": "Run",
+      "result": ".tools/opal-commander-1009/ui/result.txt",
+      "inputs": [
+        ".tools/restricted-mana-1006/native"
+      ]
+    },
+    {
+      "id": "chosen-type-cost-increment",
+      "type": "ChosenTypeCostPresentationValidation",
+      "method": "Run",
+      "result": ".tools/chosen-type-cost-1009/ui/20261008T1959472781462Z/result.txt",
+      "inputs": [
+        ".tools/plain-behold-boundary-1008/native"
+      ]
+    },
+    {
+      "id": "foundry-recast-increment",
+      "type": "FoundryRecastPresentationValidation",
+      "method": "Run",
+      "result": ".tools/foundry-recast-1009/ui-result.txt",
+      "inputs": [
+        ".tools/mana-spent-effects-1006/native"
+      ]
+    },
+    {
+      "id": "delayed-trigger-copy-increment",
+      "type": "DelayedCopyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/delayed-trigger-copy-1009/ui/20261008T2048320863812Z/result.txt",
+      "inputs": [
+        ".tools/delayed-expiry-1006/native"
+      ]
+    },
+    {
+      "id": "delayed-lifecycle-increment",
+      "type": "DelayedLifecyclePresentationValidation",
+      "method": "Run",
+      "result": ".tools/delayed-lifecycle-1009/ui/20261008T2120345192086Z/result.txt",
+      "inputs": [
+        ".tools/delayed-expiry-1006/native"
+      ]
+    },
+    {
+      "id": "copy-exceptions-increment",
+      "type": "CopyExceptionPresentationValidation",
+      "method": "Run",
+      "result": ".tools/copy-exceptions-1009/ui-aggregate.json",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "copy-traits-increment",
+      "type": "CopyTraitPresentationValidation",
+      "method": "Run",
+      "result": ".tools/copy-traits-1009/ui-aggregate.json",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "copy-name-duration-increment",
+      "type": "CopyIdentityPresentationValidation",
+      "method": "Run",
+      "result": ".tools/copy-name-duration-1009/ui-aggregate.json",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "copy-states-increment",
+      "type": "CopyStatePresentationValidation",
+      "method": "Run",
+      "result": ".tools/copy-states-1009/ui-aggregate.json",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "copy-state-remainder-increment",
+      "type": "CopyStateRemainderPresentationValidation",
+      "method": "Run",
+      "result": ".tools/copy-state-remainder-1009/ui-aggregate.json",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "merged-source-display-increment",
+      "type": "MergedSourcePresentationValidation",
+      "method": "Run",
+      "result": ".tools/merged-source-display-1009/ui-aggregate.json",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "split-copy-increment",
+      "type": "SplitCopyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/split-copy-1009/ui-aggregate.json",
+      "inputs": [
+        ".tools/temporary-copy-1006/native"
+      ]
+    },
+    {
+      "id": "keyword-sources-increment",
+      "type": "KeywordSourcesPresentationValidation",
+      "method": "Run",
+      "result": ".tools/keyword-sources-1009/ui-result.txt",
+      "inputs": [
+        ".tools/dungeon-paths-1006/expiry-native"
+      ]
+    },
+    {
+      "id": "cost-order-format-increment",
+      "type": "CostOrderPresentationValidation",
+      "method": "Run",
+      "result": ".tools/cost-order-format-1009/ui/20261009T0152374909747Z/result.txt",
+      "inputs": [
+        ".tools/multipart-cost-1007/native"
+      ]
+    },
+    {
+      "id": "marker-fields-increment",
+      "type": "MarkerFieldsPresentationValidation",
+      "method": "Run",
+      "result": ".tools/marker-fields-1009/ui/20261009T0210131029442Z/result.txt",
+      "inputs": [
+        ".tools/dungeon-paths-1006/expiry-native",
+        "Tools/Validation/Reports/CastingChoices",
+        ".tools/permission-lifecycle-1007/native"
+      ]
+    },
+    {
+      "id": "chapter-boundaries-increment",
+      "type": "ChapterBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/chapter-boundaries-1009/ui/20261009T0234581351687Z/result.txt",
+      "inputs": [
+        ".tools/saga-chapters-1006/native",
+        ".tools/trigger-order-1006/native"
+      ]
+    },
+    {
+      "id": "known-phrases-increment",
+      "type": "KnownPhrasePresentationValidation",
+      "method": "Run",
+      "result": ".tools/known-phrases-1009/result.txt",
+      "inputs": [
+        ".tools/facedown-lifecycle-1007/native",
+        ".tools/bending-lifecycle-1007/native",
+        ".tools/saga-chapters-1006/native"
+      ]
+    },
+    {
+      "id": "intensity-copy-increment",
+      "type": "IntensityCopyPresentationValidation",
+      "method": "Run",
+      "result": ".tools/intensity-copy-1009/ui/20261009T0324105432900Z/result.txt",
+      "inputs": [
+        ".tools/state-branches-1006/native",
+        ".tools/trigger-order-1006/native"
+      ]
+    },
+    {
+      "id": "recruit-blight-boundary-increment",
+      "type": "RecruitBlightBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/recruit-blight-boundaries-1009/ui/20261009T0343336508277Z/result.txt",
+      "inputs": [
+        ".tools/state-branches-1006/native"
+      ]
+    },
+    {
+      "id": "blight-stack-language-increment",
+      "type": "BlightStackPresentationValidation",
+      "method": "Run",
+      "result": ".tools/recruit-blight-boundaries-1009/stack-ui/20261009T0357059652922Z/result.txt",
+      "inputs": [
+        ".tools/state-branches-1006/native"
+      ]
+    },
+    {
+      "id": "name-ban-boundary-increment",
+      "type": "NameBanBoundaryPresentationValidation",
+      "method": "Run",
+      "result": ".tools/name-ban-union-1009/ui/20261009T0539087719903Z/result.txt",
+      "inputs": [
+        "Tools/Validation/Reports/CardNames",
+        "Tools/Validation/Reports/GenericChoices",
+        ".tools/cost-interactions-1006/native"
+      ]
+    },
+    {
+      "id": "horizontal-field-and-mana",
+      "type": "HorizontalBattlefieldPresentationValidation",
+      "method": "Run",
+      "result": ".tools/horizontal-pool-1010/ui/result.txt",
+      "inputs": [
+        ".tools/horizontal-pool-1010/native"
+      ]
+    }
+  ]
+}

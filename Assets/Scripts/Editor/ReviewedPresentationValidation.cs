@@ -73,7 +73,7 @@ public static class ReviewedPresentationValidation
                 }
             }
             report.complete=true;
-            File.WriteAllText("Tools/ForgeBridge/Reports/ReviewedPresentationCurrentEvidence.json",JsonUtility.ToJson(report,true));
+            File.WriteAllText("Tools/CardData/Reports/ReviewedPresentationCurrentEvidence.json",JsonUtility.ToJson(report,true));
             return "Reviewed "+report.entries.Count+" original candidates; token mechanics routed="+report.entries.Count(r=>r.mechanicRouteVerified);
         }
         finally {field.SetValue(null,previous);UnityEngine.Object.DestroyImmediate(host);}

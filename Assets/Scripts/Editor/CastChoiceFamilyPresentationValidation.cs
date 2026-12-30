@@ -13,18 +13,18 @@ public static class CastChoiceFamilyPresentationValidation
     const string Output=".tools/cast-choice-families-ui-1004";
     static bool running;
     static void Check(bool b,string reason){if(!b)throw new Exception(reason);}
-    public static void Run(){Check(Application.isPlaying,"Requires Play Mode");if(running)return;Directory.CreateDirectory(Output);var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();if(ui==null)ui=new GameObject("CastChoiceFamilyValidation").AddComponent<ForgeBattlefieldController>();running=true;ui.StartCoroutine(Guard(ui));}
-    static IEnumerator Guard(ForgeBattlefieldController ui){var it=Validate(ui);string locale=GamePreferences.Language;File.WriteAllText(Output+"/result.txt","RUNNING");try{while(true){object next;try{if(!it.MoveNext())break;next=it.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt","PASS: 25 native stack snapshots x three locales; paid/unpaid casting methods, counts, repeated original mode identity, X=0/3, no added bullets/leading blank, localized overload effect, fixed font/full content height, chosen hover and art. Snapshot UI, not network or all cards.");}finally{running=false;GamePreferences.SetLanguage(locale);}}
+    public static void Run(){Check(Application.isPlaying,"Requires Play Mode");if(running)return;Directory.CreateDirectory(Output);var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();if(ui==null)ui=new GameObject("CastChoiceFamilyValidation").AddComponent<BattlefieldController>();running=true;ui.StartCoroutine(Guard(ui));}
+    static IEnumerator Guard(BattlefieldController ui){var it=Validate(ui);string locale=GamePreferences.Language;File.WriteAllText(Output+"/result.txt","RUNNING");try{while(true){object next;try{if(!it.MoveNext())break;next=it.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt","PASS: 25 native stack snapshots x three locales; paid/unpaid casting methods, counts, repeated original mode identity, X=0/3, no added bullets/leading blank, localized overload effect, fixed font/full content height, chosen hover and art. Snapshot UI, not network or all cards.");}finally{running=false;GamePreferences.SetLanguage(locale);}}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.32f);yield return new WaitForEndOfFrame();Canvas.ForceUpdateCanvases();}
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         var flags=BindingFlags.NonPublic|BindingFlags.Instance;
-        var nameMethod=typeof(ForgeBattlefieldController).GetMethod("CastingChoiceName",flags);
+        var nameMethod=typeof(BattlefieldController).GetMethod("CastingChoiceName",flags);
         foreach(string locale in new[]{"zh-CN","en-US","ja-JP"}) {
             GamePreferences.SetLanguage(locale);float until=Time.realtimeSinceStartup+15;while(!GamePreferences.Ready&&Time.realtimeSinceStartup<until)yield return null;Check(GamePreferences.Ready,"Locale not ready");
             foreach(string scenario in new[]{"multikicker","multikicker-base","buyback","buyback-base","bargain","bargain-base","gift","gift-base","overload","overload-base","dash","dash-base","escalate","escalate-base","conspire","conspire-base","casualty","casualty-base","squad","squad-base","confluence","xconfluence","xconfluence-base","profit","profit-base"}) {
                 string input="Tools/Validation/Reports/CastChoiceFamilies/"+scenario+"-stack-seat1.json";
-                var v=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(input));ui.Present(null,1,false,null,null,"");ui.Present(v,1,false,null,null,"");yield return Frame();
+                var v=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(input));ui.Present(null,1,false,null,null,"");ui.Present(v,1,false,null,null,"");yield return Frame();
                 var e=v.stackItems.First(s=>s.kind=="spell");var tile=GameObject.Find("StackCard_"+Array.IndexOf(v.stackItems,e));Check(tile!=null,"No stack card "+scenario);
                 bool chosen=(e.chosenModes?.Length??0)>0||(e.castingChoices?.Length??0)>0;var face=tile.transform.Find("ChosenSpellFace");Check(face!=null&&face.gameObject.activeSelf==chosen||face==null&&!chosen,"Choice face gate "+scenario);
                 if(chosen) {

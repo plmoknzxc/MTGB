@@ -52,14 +52,29 @@ public static class DeckArrangementValidation
         while(!(bool)Get("dataReady"))yield return null;
         var original=(DeckDefinition)Get("currentDeck");bool dirty=(bool)Get("hasUnsavedDeckChanges");float oldScale=GamePreferences.TextScale;
         var catalog=(List<CardDefinition>)Get("cards");
-        CardDefinition Card(string name)=>catalog.First(c=>c.cardName==name&&!c.forgeAmbiguous);
+        CardDefinition Card(string name)=>catalog.First(c=>c.cardName==name&&!c.printingAmbiguous);
         var forest=Card("Forest");var negate=Card("Negate");var duress=Card("Duress");var island=Card("Island");var swamp=Card("Swamp");
-        var otherNegate=catalog.First(c=>c.cardName=="Negate"&&!c.forgeAmbiguous&&c.PrintingKey!=negate.PrintingKey);
+        var otherNegate=catalog.First(c=>c.cardName=="Negate"&&!c.printingAmbiguous&&c.PrintingKey!=negate.PrintingKey);
         var deck=new DeckDefinition{name="Arrangement validation",format="none",cards=new(){Entry(forest,3),Entry(negate,2),Entry(duress,1),Entry(island,1),Entry(swamp,1)},sideboard=new(){Entry(otherNegate,1),Entry(duress,2)}};
         try
         {
             Call("ShowDeckBuilder");Set("currentDeck",deck);Set("hasUnsavedDeckChanges",false);Call("RefreshDeckGrids");yield return null;yield return null;Canvas.ForceUpdateCanvases();
             var dropdown=(Dropdown)Get("deckArrangement");
+            var formatSelector=(Dropdown)Get("deckFormatDropdown");
+            var palette=formatSelector.template.GetComponentInChildren<Toggle>(true).colors;
+            foreach(string field in new[]{"deckArrangement","deckSortDropdown","deckVariantDropdown","deckBanlistDropdown","deckBracketDropdown"})
+            {
+                var selector=(Dropdown)Get(field);
+                var template=selector.template;
+                var bounds=template.rect;
+                DropdownChevron.Apply(selector);
+                var colors=template.GetComponentInChildren<Toggle>(true).colors;
+                Check(template.GetComponent<Image>().color==formatSelector.template.GetComponent<Image>().color &&
+                    colors.normalColor==palette.normalColor && colors.highlightedColor==palette.highlightedColor &&
+                    colors.selectedColor==palette.selectedColor && colors.pressedColor==palette.pressedColor,
+                    field+" inherits the menu popup palette after preference refresh");
+                if(selector.gameObject.activeSelf)Check(template.rect==bounds,field+" retains fitted popup bounds");
+            }
             Check(dropdown.value==0&&dropdown.captionText.text=="合并排列","Default caption and merged mode");
             Check(Tiles("mainDeckContent").Length==5&&Tiles("sideboardContent").Length==2,"Merged mode has one tile per printing");
             Click(dropdown);yield return null;Canvas.ForceUpdateCanvases();
@@ -70,6 +85,17 @@ public static class DeckArrangementValidation
             Check(!(bool)Get("hasUnsavedDeckChanges")&&deck.mainOrder.Count==0,"View toggle alone does not mutate or dirty deck");
             Check(Tiles("mainDeckContent").Length==8&&Tiles("sideboardContent").Length==3,"Single mode expands both sections to actual quantities");
             Check(Tiles("mainDeckContent").Concat(Tiles("sideboardContent")).All(t=>!t.transform.Find("CountBackground").gameObject.activeSelf),"Single mode hides all grouped quantity badges");
+            foreach(string format in new[]{"commander","duelcommander","brawl"})
+            {
+                deck.format=format;
+                Call("RefreshDeckGrids");yield return null;
+                Check(!dropdown.gameObject.activeSelf && Tiles("mainDeckContent").Length==5 &&
+                    Tiles("sideboardContent").Length==2,format+" hides arrangement and groups repeated printings");
+            }
+            deck.format="none";
+            Call("RefreshDeckGrids");yield return null;Canvas.ForceUpdateCanvases();
+            Check(dropdown.gameObject.activeSelf && dropdown.value==1 && Tiles("mainDeckContent").Length==8 &&
+                deck.mainOrder.Count==0,"Leaving Commander restores the previous view without rewriting the deck");
             var main=Tiles("mainDeckContent");Click(main[1]);yield return null;
             Check(main.Count(t=>t.QuantityControlsVisible)==1,"Only clicked physical copy opens quantity controls");Call("CloseQuantityControls");
             var pointer=Pointer(main[4]);pointer.position+=Vector2.right*10;
@@ -126,12 +152,21 @@ public static class DeckArrangementValidation
             Call("SetDeckViewSort",Enum.Parse(sortedMode,"Original"));yield return null;
             ((Dropdown)Get("deckSortDropdown")).value=1;yield return null;Canvas.ForceUpdateCanvases();
             Check(deck.mainOrder.SequenceEqual(preserved),"Cost sorting is a view and leaves persisted order intact");
-            var sorted=Tiles("mainDeckContent");var sortedSource=sorted.First(t=>t.Card==forest);var sortedTarget=sorted.First(t=>t.Card==duress);
-            int sourceIndex=sortedSource.CopyOrderIndex,targetIndex=sortedTarget.CopyOrderIndex;
-            var afterSortDrag=preserved.ToList();string moved=afterSortDrag[sourceIndex];afterSortDrag.RemoveAt(sourceIndex);int insert=targetIndex+(sourceIndex>targetIndex?1:0);afterSortDrag.Insert(insert,moved);
+            var sorted=Tiles("mainDeckContent");var sortedSource=sorted.First(t=>t.Card==forest);
+            // The first Forest is already immediately after Duress in mana-value order.
+            var sameSlot=Pointer(sorted.First(t=>t.Card==duress));sameSlot.position+=Vector2.right*10;
+            ExecuteEvents.Execute(sortedSource.gameObject,sameSlot,ExecuteEvents.beginDragHandler);ExecuteEvents.Execute(sortedSource.gameObject,sameSlot,ExecuteEvents.endDragHandler);yield return null;
+            Check(deck.mainOrder.SequenceEqual(preserved),"Dropping a sorted copy back in its visible slot leaves saved order intact");
+            var sortedTarget=sorted.First(t=>t.Card==negate);
+            // The first manual drag commits the displayed order, then moves one copy in that order.
+            Check(sorted.All(t=>preserved[t.CopyOrderIndex]==t.Card.PrintingKey),"Sorted copies point to the correct saved printings");
+            var afterSortDrag=sorted.Where(t=>t!=sortedSource).ToList();
+            afterSortDrag.Insert(afterSortDrag.IndexOf(sortedTarget)+1,sortedSource);
+            var expectedKeys=afterSortDrag.Select(t=>t.Card.PrintingKey).ToArray();
             var sortedPointer=Pointer(sortedTarget);sortedPointer.position+=Vector2.right*10;
             ExecuteEvents.Execute(sortedSource.gameObject,sortedPointer,ExecuteEvents.beginDragHandler);ExecuteEvents.Execute(sortedSource.gameObject,sortedPointer,ExecuteEvents.endDragHandler);yield return null;
-            Check(deck.mainOrder.SequenceEqual(afterSortDrag),"Dragging from sorted view maps to exact canonical physical slots");
+            Check(deck.mainOrder.SequenceEqual(expectedKeys) && Tiles("mainDeckContent").Select(t=>t.Card.PrintingKey).SequenceEqual(expectedKeys),
+                "Dragging in a sorted view saves the displayed order with just the selected copy moved");
             dropdown.value=0;yield return null;Canvas.ForceUpdateCanvases();
             var grouped=Tiles("mainDeckContent");var groupedSource=grouped.First(t=>t.Card==forest);var groupedTarget=grouped.First(t=>t.Card==swamp);
             var groupedPointer=Pointer(groupedTarget);groupedPointer.position+=Vector2.right*10;

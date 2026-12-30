@@ -1,0 +1,1 @@
+from river_static_protocol import check

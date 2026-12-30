@@ -1,0 +1,43 @@
+--- a/src/engine.rs
++++ b/src/engine.rs
+@@ -478,7 +478,7 @@
+     fn advance_step(&mut self) {
+         // 每个步骤结束时法术力池清空（500.4）
+         self.empty_mana_pools();
+-        if self.step == Step::Draw && self.rings_enabled() { self.after_ring_draw(); }
++        if self.step == Step::Draw && self.rings_enabled() && !self.skips_first_draw(self.active) { self.after_ring_draw(); }
+         if self.step == Step::EndCombat {
+             self.combat = None;
+             self.kw.river.clear();
+@@ -566,6 +566,9 @@
+         self.priority = None;
+         let active = self.active;
+         // 「跳过你的抓牌步骤」一类（614.1b）；「跳过你的下一个……」（效果长尾）
++        // 103.8: skip the step itself. Do not consume a pending skip-next
++        // effect, offer priority or emit StepBegan for a nonexistent draw.
++        if step == Step::Draw && self.skips_first_draw(active) { return; }
+         if self.tail_take_skip(step, active) || self.step_skipped(step, active) || self.step_replaced(step, active) {
+             return;
+         }
+@@ -614,7 +617,7 @@
+                 for p in self.turn_team() {
+                     // 抓牌步骤这一张也是「抓牌」事件：先套「一次抓几张」的替代（量子设谜者改成抓两张，
+                     // 那两张各自走 draw() 照样能挖掘）；没被改掉才问挖掘、照常抓（同 Pipeline::draw_cards）
+-                    if !self.skips_first_draw(p) && self.trx_draw_cards(p, 1) == 1 && !self.dredge_prompt(p) {
++                    if self.trx_draw_cards(p, 1) == 1 && !self.dredge_prompt(p) {
+                         self.draw(p);
+                     }
+                 }
+--- a/src/seat/team.rs
++++ b/src/seat/team.rs
+@@ -92,7 +92,9 @@
+             t.dedup();
+             t
+         };
+-        if !self.seat.teams.is_empty() && teams.len() == 2 {
++        // Only Two-Headed Giant shares a life total. In particular, the
++        // Archenemy starts a multiplayer game and takes a normal draw.
++        if self.seat.shared_life && teams.len() == 2 {
+             return self.same_team(p, self.first_player);
+         }
+         p == self.first_player && self.players.len() == 2

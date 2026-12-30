@@ -1,0 +1,293 @@
+--- a/src/card/seat.rs
++++ b/src/card/seat.rs
+@@ -908,7 +908,7 @@
+         }
+         "Table" => {
+             let op = p.take("Op").unwrap_or_default();
+-            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree") {
++            if !matches!(op.as_str(), "Ante" | "EveryoneAntes" | "Rebirth" | "ExchangeAnte" | "RedeemAnte" | "OfferAnte" | "ExchangeExile" | "ExchangeHand" | "ExchangeArtifact" | "Booster" | "RemoveForever" | "TeamSacrifice" | "BestOfThree" | "RollDifference" | "Funk" | "SparkEntry" | "SparkUpkeep" | "Strategy" | "BanNamed" | "DrawAll" | "ReturnAll") {
+                 return Err(Unsupported(format!("Table {op}")));
+             }
+             SeatEffect::Table { op, who: who(p, Defined::You)? }
+@@ -1073,6 +1073,8 @@
+ /// 卡面上这一块的东西。
+ #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+ pub struct SeatDef {
++    #[serde(skip)]
++    pub table_rule: Option<String>,
+     pub partner: Vec<PartnerKind>,
+     /// 行侣（702.139）对起始套牌的要求
+     pub companion: Option<CompanionRule>,
+--- a/src/card/mod.rs
++++ b/src/card/mod.rs
+@@ -386,6 +386,7 @@
+         let mut kw_statics = Vec::new();
+         let mut kw_acc = crate::card::keyword::rare::KwAcc::default();
+         let mut seat_def = crate::card::seat::SeatDef::default();
++        seat_def.table_rule = svars.get("TableRule").cloned();
+         let mut seat_triggers = Vec::new();
+         let mut seat_activated = Vec::new();
+         seat_def.text_identity = crate::card::seat::text_identity(&raw.oracle);
+--- a/src/pipeline.rs
++++ b/src/pipeline.rs
+@@ -468,6 +468,9 @@
+             if let Some(n) = time {
+                 self.add_entering_counters(id, CounterKind::Named("TIME".into()), n);
+             }
++        }
++        if !lost && self.obj(id).def.seat.table_rule.is_some() {
++            self.table_on_entry(id);
+         }
+         self.form_entered(id);
+         self.choose_battle_protector(id);
+@@ -677,6 +680,10 @@
+         // 「接下来 n 点改为对……造成」（选择与流程第三轮，effects::flow3）
+         // 几条「接下来 1 点」各套一次（Shaman en-Kor 起动两次转走 2 点）：每次套掉一条，剩下的再找下一条
+         let mut amount = amount;
++        if amount > 0 && self.table_has(source, "DamageDie") {
++            let p = self.obj(source).controller;
++            amount = amount.saturating_add(self.table_dice(p, 1)[0]);
++        }
+         while redirectable && amount > 0 {
+             let left = self.flow3_split_damage(source, target, amount, combat);
+             if left == amount {
+--- a/src/keywords/dice_modify.rs
++++ b/src/keywords/dice_modify.rs
+@@ -129,7 +129,22 @@
+         limit.map_or(true, |l| used < l) && self.can_pay_parts(player, c, &cost, &[], 0)
+     }
+ 
+-    fn finish_rolls(&mut self, player: PlayerId, sides: i32, results: Vec<i32>) -> Vec<i32> {
++    fn finish_rolls(&mut self, player: PlayerId, sides: i32, mut results: Vec<i32>) -> Vec<i32> {
++        // Select a subset after viewing all results. The retained batch emits once.
++        if !results.is_empty() {
++            for c in self.permanents_of(player) {
++                if !self.table_has(c, "Reroll") || self.kw.die_mod_uses.get(&c).is_some_and(|(t, _)| *t == self.turn) { continue; }
++                let cost = crate::mana::ManaCost::parse("1").unwrap();
++                let Some(plan) = self.plan_payment(player, &cost, &[]) else { continue };
++                let options = results.iter().map(|&r| Opt::Mode(r.max(0) as usize)).collect();
++                if let Some(Action::PickOptions {picks}) = self.mid_ask(Decision::PickOptions {player,source:Some(c),purpose:Purpose::DieModify,options,min:0,max:results.len()}) {
++                    if picks.is_empty() { continue; }
++                    self.pay_mana(player, &cost, &plan);
++                    self.kw.die_mod_uses.insert(c,(self.turn,1));
++                    for i in picks {results[i] = self.dev_roll(sides as u32);}
++                }
++            }
++        }
+         for &r in &results {
+             self.emit(Event::DiceRolled { player, sides, result: r });
+         }
+--- a/src/seat/table.rs
++++ b/src/seat/table.rs
+@@ -1,6 +1,202 @@
+ //! Table-only supplemental effects. No collection objects or cross-match writes.
+ //! Ante cards occupy a separate public list, not a player's command, exile or wish list.
+ use crate::card::{CardDef, Who};
++use crate::card::{CardType, CounterKind};
++impl Game {
++    pub(crate) fn table_has(&self, c: ObjectId, rule: &str) -> bool {
++        self.obj(c).def.seat.table_rule.as_deref() == Some(rule) && !self.chars(c).abilities_removed
++    }
++    pub(crate) fn table_dice(&mut self, p: PlayerId, n: usize) -> Vec<i32> {
++        let adv = self.trx_dice_advantage(p);
++        let mut rs: Vec<_> = (0..(n + adv)).map(|_| self.dev_roll(6)).collect();
++        if adv > 0 {
++            rs.sort_unstable();
++            rs.drain(..adv);
++        }
++        self.modify_rolls_now(p, 6, rs)
++    }
++    fn table_secret(&mut self, p: PlayerId, src: ObjectId) -> usize {
++        let options = vec![Opt::Text("Whack".into()), Opt::Text("Doodle".into())];
++        match self.mid_ask(Decision::PickOptions {
++            player: p,
++            source: Some(src),
++            purpose: Purpose::ChooseEffect,
++            options,
++            min: 1,
++            max: 1,
++        }) {
++            Some(Action::PickOptions { picks }) => picks[0],
++            _ => 0,
++        }
++    }
++    pub(crate) fn table_on_entry(&mut self, id: ObjectId) {
++        let p = self.obj(id).controller;
++        match self.obj(id).def.seat.table_rule.as_deref() {
++            Some("Shoe") => {
++                let n = match self.mid_ask(Decision::PickNumber {
++                    player: p,
++                    source: Some(id),
++                    purpose: Purpose::ChooseNumber,
++                    min: 0,
++                    max: 2,
++                }) {
++                    Some(Action::PickNumber { n }) => n,
++                    _ => 0,
++                };
++                self.add_entering_counters(id, CounterKind::Named("SHOE".into()), n);
++            }
++            Some("Funk") => {
++                let n = self.table_dice(p, 1)[0];
++                self.add_entering_counters(id, CounterKind::Named("FUNK".into()), n);
++            }
++            Some("DicePT") => {
++                let a = self.table_dice(p, 1)[0];
++                let b = self.table_dice(p, 1)[0];
++                Arc::make_mut(&mut self.obj_mut(id).def).pt = Some((a, b));
++            }
++            Some("Whack") => {
++                let others = self
++                    .alive()
++                    .into_iter()
++                    .filter(|&q| self.is_opponent(p, q))
++                    .collect();
++                let Some(q) = self.mid_pick_player(p, Some(id), others) else {
++                    return;
++                };
++                let a = self.table_secret(p, id);
++                let b = self.table_secret(q, id);
++                let j = if a == b { a } else { 2 };
++                let def = Arc::make_mut(&mut self.obj_mut(id).def);
++                if let Some(ab) = def.activated.get(j).cloned() {
++                    def.activated = vec![ab];
++                }
++            }
++            _ => (),
++        }
++    }
++    fn table_more(&mut self, op: &str, item: &StackItem) {
++        let src = item.source;
++        let p = item.controller;
++        match op {
++            "RollDifference" => {
++                let v = self.table_dice(p, 2);
++                self.mem.noted_numbers.insert(src, (v[0] - v[1]).abs());
++            }
++            "Funk" => {
++                let kind = CounterKind::Named("FUNK".into());
++                if self.obj(src).counters.get(&kind).copied().unwrap_or(0) > 0 {
++                    self.remove_counters(src, kind, 1);
++                } else {
++                    self.sacrifice(src);
++                }
++            }
++            "SparkEntry" => {
++                let sum: i32 = self.table_dice(p, 2).iter().sum();
++                self.mem.noted_numbers.remove(&src);
++                match sum {
++                    2 | 3 | 12 => self.sacrifice(src),
++                    7 | 11 => (),
++                    _ => {
++                        self.mem.noted_numbers.insert(src, sum);
++                    }
++                }
++            }
++            "SparkUpkeep" => {
++                if let Some(n) = self.mem.noted_numbers.get(&src).copied() {
++                    let sum: i32 = self.table_dice(p, 2).iter().sum();
++                    if sum == 7 {
++                        self.sacrifice(src);
++                    } else if sum == n {
++                        self.mem.noted_numbers.remove(&src);
++                    }
++                }
++            }
++            "Strategy" => {
++                let mut left = 1;
++                for _ in 0..1024 {
++                    if left == 0 {
++                        break;
++                    }
++                    left -= 1;
++                    let n = self.table_dice(p, 1)[0];
++                    match n {
++                        2 | 3 => {
++                            let ty = if n == 2 {
++                                CardType::Artifact
++                            } else {
++                                CardType::Land
++                            };
++                            for c in self.battlefield.clone() {
++                                if self.chars(c).types.has(ty) {
++                                    self.destroy(c);
++                                }
++                            }
++                        }
++                        4 => {
++                            for c in self.battlefield.clone() {
++                                if self.is_creature(c) {
++                                    self.deal_damage(src, Target::Object(c), 3, false);
++                                }
++                            }
++                            for q in self.alive() {
++                                self.deal_damage(src, Target::Player(q), 3, false);
++                            }
++                        }
++                        5 => {
++                            for q in self.alive() {
++                                for c in self.player(q).hand.clone() {
++                                    self.discard_card(q, c);
++                                }
++                            }
++                            for q in self.alive() {
++                                self.draw_cards(q, 7);
++                            }
++                        }
++                        6 => left += 2,
++                        _ => (),
++                    }
++                }
++            }
++            "BanNamed" => {
++                let Some(name) = self.memory(src).and_then(|m| m.named.first()).cloned() else {
++                    return;
++                };
++                let cards: Vec<_> = self
++                    .objects
++                    .iter()
++                    .enumerate()
++                    .filter_map(|(i, c)| {
++                        (!c.token && c.zone != Zone::Gone && c.card.name == name)
++                            .then_some(ObjectId(i as u32))
++                    })
++                    .collect();
++                for c in cards {
++                    self.seat.table.ante.retain(|&id| id != c);
++                    self.stack.retain(|s| s.card != Some(c));
++                    self.move_card_raw(c, Zone::Gone);
++                }
++            }
++            "DrawAll" => {
++                for q in self.alive() {
++                    for c in self.player(q).library.clone() {
++                        self.move_object(c, Zone::Hand, Default::default());
++                    }
++                }
++            }
++            "ReturnAll" => {
++                for q in self.alive() {
++                    let mut cards = self.player(q).hand.clone();
++                    cards.extend_from_slice(&self.player(q).graveyard);
++                    for c in cards {
++                        self.move_object(c, Zone::Library, Default::default());
++                    }
++                    self.shuffle_library(q);
++                }
++            }
++            _ => unreachable!(),
++        }
++    }
++}
+ use crate::decision::{Action, Decision, Opt, Purpose};
+ use crate::events::Event;
+ use crate::ids::{ObjectId, PlayerId};
+@@ -293,7 +489,7 @@
+                     self.deal_damage(src, Target::Player(p), 5, false);
+                 }
+             }
+-            _ => unreachable!(),
++            op => self.table_more(op,item),
+         }
+     }
+ }

@@ -24,18 +24,18 @@ public static class ManaLifecyclePresentationValidation
     public static void Run()
     {
         Check(Application.isPlaying&&!Running,"Play required");Running=true;Output=".tools/mana-lifecycle-1006/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output);File.WriteAllText(".tools/mana-lifecycle-1006/ui/latest.txt",Output);File.WriteAllText(Output+"/result.txt","RUNNING");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ManaLifecycleValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ManaLifecycleValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         string lang=GamePreferences.Language;var task=Validate(ui);
         try{while(true){object next;try{if(!task.MoveNext())break;next=task.Current;}catch(Exception e){File.WriteAllText(Output+"/result.txt","FAIL "+e);throw;}yield return next;}File.WriteAllText(Output+"/result.txt","PASS: actual native sacrifice/optional-trigger/three-life confirmation in zh-CN/en-US/ja-JP; precise localized source text, compact bounded prompt, exact Yes/No rays, stale/duplicate/nonacting guards, view/return fixed fonts. Increment of existing InputConfirm family; native effects and transport separate.");}finally{GamePreferences.SetLanguage(lang);Running=false;}
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         var m=JsonUtility.FromJson<Meta>(File.ReadAllText(".tools/mana-lifecycle-1006/native/nonspell-upkeep-result.json"));Check(m.status=="PASS","Native result missing");
-        var prompts=Directory.GetFiles(m.folder,"*-seat1.json").Select(p=>(path:p,view:JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(p)))).Where(p=>p.view.request?.kind=="InputConfirm").GroupBy(p=>p.view.request.message).Select(g=>g.First()).ToList();
-        var life=JsonUtility.FromJson<Meta>(File.ReadAllText(".tools/mana-lifecycle-1006/native/graveyard-source-result.json"));Check(life.status=="PASS","Life proof missing");prompts.Add(Directory.GetFiles(life.folder,"*-seat1.json").Select(p=>(path:p,view:JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(p)))).First(p=>p.view.request?.kind=="InputConfirm"));Check(prompts.Count==3,"Need sacrifice/trigger/life actual requests");
+        var prompts=Directory.GetFiles(m.folder,"*-seat1.json").Select(p=>(path:p,view:JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(p)))).Where(p=>p.view.request?.kind=="InputConfirm").GroupBy(p=>p.view.request.message).Select(g=>g.First()).ToList();
+        var life=JsonUtility.FromJson<Meta>(File.ReadAllText(".tools/mana-lifecycle-1006/native/graveyard-source-result.json"));Check(life.status=="PASS","Life proof missing");prompts.Add(Directory.GetFiles(life.folder,"*-seat1.json").Select(p=>(path:p,view:JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(p)))).First(p=>p.view.request?.kind=="InputConfirm"));Check(prompts.Count==3,"Need sacrifice/trigger/life actual requests");
         for(int i=0;i<prompts.Count;i++)File.Copy(prompts[i].path,Output+"/native-confirm-"+i+".json");
         bool enabled=ui.enabled;ui.enabled=false;var input=EventSystem.current.currentInputModule;bool inputEnabled=input!=null&&input.enabled;if(input!=null)input.enabled=false;
         try{foreach(string language in new[]{"zh-CN","en-US","ja-JP"}) {

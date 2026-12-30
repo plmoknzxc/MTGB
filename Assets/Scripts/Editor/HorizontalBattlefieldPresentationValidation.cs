@@ -21,9 +21,9 @@ public static class HorizontalBattlefieldPresentationValidation
         Output=".tools/horizontal-pool-1010/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(Output);
         File.WriteAllText(".tools/horizontal-pool-1010/ui-latest.txt",Output);
         File.Copy("Assets/Scripts/Editor/HorizontalBattlefieldPresentationValidation.cs",Output+"/driver.cs");File.WriteAllText(Output+"/result.txt","RUNNING");checks=0;runField=verifyField;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("HorizontalValidation").AddComponent<ForgeBattlefieldController>();ui.StartCoroutine(Guard(ui));
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("HorizontalValidation").AddComponent<BattlefieldController>();ui.StartCoroutine(Guard(ui));
     }
-    static IEnumerator Guard(ForgeBattlefieldController ui)
+    static IEnumerator Guard(BattlefieldController ui)
     {
         var e=Validate(ui);try {
             while(true){object next;try{if(!e.MoveNext())break;next=e.Current;}catch(Exception error){File.WriteAllText(Output+"/result.txt","FAIL "+error);throw;}yield return next;}
@@ -46,15 +46,15 @@ public static class HorizontalBattlefieldPresentationValidation
         }
         var area=scroll.viewport.rect;return points.All(p=>p.x>=area.xMin-.51f&&p.x<=area.xMax+.51f&&p.y>=area.yMin-.51f&&p.y<=area.yMax+.51f);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui)
+    static IEnumerator Validate(BattlefieldController ui)
     {
         bool enabled=ui.enabled;ui.enabled=false;var module=EventSystem.current.currentInputModule;bool physical=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         string language=GamePreferences.Language;float scale=GamePreferences.TextScale;
         try {
-            var packet=BattlefieldStressPresentationValidation.Fixture();packet.stackItems=Array.Empty<ForgeStackItem>();packet.stack=Array.Empty<string>();packet.stackCount=0;
+            var packet=BattlefieldStressPresentationValidation.Fixture();packet.stackItems=Array.Empty<DuelStackItem>();packet.stack=Array.Empty<string>();packet.stackCount=0;
             ui.Present(packet,1,true,_=>{},null,"");yield return new WaitForSecondsRealtime(1);
             var canvas=GameObject.Find("Canvas").transform;
-            foreach(var pointer in canvas.GetComponentsInChildren<ForgeBattlefieldCardPointer>()){pointer.ResetHover();pointer.enabled=false;}
+            foreach(var pointer in canvas.GetComponentsInChildren<BattlefieldCardPointer>()){pointer.ResetHover();pointer.enabled=false;}
             canvas.Find("InspectPanel").gameObject.SetActive(false);
             var lanes=canvas.GetComponentsInChildren<BattlefieldHorizontalScroll>().Where(s=>s.name.StartsWith("Dense_")).ToArray();
             if(runField) {
@@ -100,7 +100,7 @@ public static class HorizontalBattlefieldPresentationValidation
             // mana exist; exact options differ, cancellation restores the bucket.
             foreach(string file in Directory.GetFiles(".tools/horizontal-pool-1010/native-ui","*.json")) {
                 File.WriteAllText(Output+"/current-snapshot.txt",file);File.Copy(file,Output+"/snapshot-"+Path.GetFileName(file),true);
-                var v=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(file));int calls=0,last=-1;
+                var v=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(file));int calls=0,last=-1;
                 ui.Present(null,1,false,null,null,"");
                 ui.Present(v,1,true,i=>{calls++;last=i;},null,"");yield return Frame();
                 var pool=canvas.Find("ManaPoolChips").GetComponent<BattlefieldHorizontalScroll>();
@@ -120,8 +120,8 @@ public static class HorizontalBattlefieldPresentationValidation
             }
             ui.Present(packet,1,true,_=>{},null,"");yield return Frame();
             foreach(var lane in lanes)lane.horizontalNormalizedPosition=0;
-            var entries=new List<ForgeManaPoolEntry>();foreach(bool snow in new[]{false,true})foreach(string color in new[]{"W","U","B","R","G","C"})entries.Add(new ForgeManaPoolEntry{id="mana:"+(snow?"S:":"")+color,symbol=color,count=100,snow=snow});
-            entries.Add(new ForgeManaPoolEntry{id="mana:R:restricted:fixture",symbol="R",count=2,restricted=true,sourceName="Cavern of Souls"});
+            var entries=new List<DuelManaPoolEntry>();foreach(bool snow in new[]{false,true})foreach(string color in new[]{"W","U","B","R","G","C"})entries.Add(new DuelManaPoolEntry{id="mana:"+(snow?"S:":"")+color,symbol=color,count=100,snow=snow});
+            entries.Add(new DuelManaPoolEntry{id="mana:R:restricted:fixture",symbol="R",count=2,restricted=true,sourceName="Cavern of Souls"});
             foreach(var player in packet.players)player.manaPoolEntries=entries.ToArray();ui.Present(packet,1,true,_=>{},null,"");yield return Frame();
             foreach(string name in new[]{"ManaPoolChips","PublicManaPool"}) {
                 var pool=canvas.Find(name).GetComponent<BattlefieldHorizontalScroll>();Check(pool.viewport.rect.width<=300,"Short mana pool");Check(pool.content.rect.width>pool.viewport.rect.width&&!pool.vertical,"Mana horizontal overflow");
@@ -139,8 +139,8 @@ public static class HorizontalBattlefieldPresentationValidation
                 }
                 // Explicit display fixture for the shared multi-object chooser.
                 // Rule effects/legality remain covered by the original native jobs.
-                var choice=JsonUtility.FromJson<ForgeSeatView>(JsonUtility.ToJson(packet));
-                choice.request=new ForgeRequest{requestId=90001,contextId=70001,seat=1,kind="ChooseOptions",minCount=0,maxCount=2,message="Choose options",options=Enumerable.Range(0,12).Select(i=>new ForgeOption{id="select:"+i,label="Option "+i}).Concat(new[]{new ForgeOption{id="confirm-cards",label="Confirm"},new ForgeOption{id="reset-cards",label="Reset"}}).ToArray()};choice.awaitingInput=true;
+                var choice=JsonUtility.FromJson<DuelSeatView>(JsonUtility.ToJson(packet));
+                choice.request=new DuelRequest{requestId=90001,contextId=70001,seat=1,kind="ChooseOptions",minCount=0,maxCount=2,message="Choose options",options=Enumerable.Range(0,12).Select(i=>new DuelOption{id="select:"+i,label="Option "+i}).Concat(new[]{new DuelOption{id="confirm-cards",label="Confirm"},new DuelOption{id="reset-cards",label="Reset"}}).ToArray()};choice.awaitingInput=true;
                 int calls=0,last=-1;ui.Present(choice,1,true,i=>{calls++;last=i;},null,"");yield return Frame();
                 var selector=canvas.Find("CardAbilityChoices").GetComponentInChildren<BattlefieldHorizontalScroll>();
                 Check(selector!=null&&selector.horizontal&&!selector.vertical,"Generic options horizontal");

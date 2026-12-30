@@ -13,6 +13,7 @@ public static class BattleTextDiagnostics
     {
         public string utc, language, channel, printingKey, cardName, source, display;
         public string originalName,currentArtPrintingKey,ruleText,ruleSourceName,ruleSourcePrintingKey;
+        public int sourceCardId;
         public bool copy,merged,truncated;
     }
     const int MaxPending = 128, MaxRemembered = 512, MaxText = 2048;
@@ -43,10 +44,19 @@ public static class BattleTextDiagnostics
         string clean = Regex.Replace(text, @"\{[^}]*\}|<[^>]*>", "");
         try { return Prose.IsMatch(clean); } catch (RegexMatchTimeoutException) { return true; }
     }
-    public static bool IsUntranslatedDisplay(string text)=>!string.IsNullOrEmpty(text)
-        &&(HasEnglishProse(text)||Instruction.IsMatch(text))&&!GamePreferences.IsCardIdentity(text);
+    public static bool IsUntranslatedDisplay(string text)
+    {
+        if(string.IsNullOrEmpty(text))return false;
+        // An English card name can be only one word. Report it only when the
+        // active catalog actually provides a localized name for that identity.
+        if(text[0]<'\u0080' && GamePreferences.IsCardIdentity(text)) {
+            string name=Regex.Replace(text,@" \([0-9]+\)$","");
+            return GamePreferences.Language!="en-US" && GamePreferences.CardFaceName(name)!=name;
+        }
+        return (HasEnglishProse(text)||Instruction.IsMatch(text))&&!GamePreferences.IsCardIdentity(text);
+    }
 
-    public static void Record(string channel, string source, string display, ForgeCardView card = null, bool final = false, string recipe = null, ForgeCardView origin = null)
+    public static void Record(string channel, string source, string display, DuelCardView card = null, bool final = false, string recipe = null, DuelCardView origin = null)
     {
 #if UNITY_SERVER
         return;
@@ -62,7 +72,7 @@ public static class BattleTextDiagnostics
         while (order.Count > MaxRemembered) remembered.Remove(order.Dequeue());
         if (pending.Count == MaxPending) pending.Dequeue();
         pending.Enqueue(JsonUtility.ToJson(new Entry { utc = DateTime.UtcNow.ToString("O"), language = GamePreferences.Language,
-            channel = channel, printingKey = card?.printingKey ?? "", cardName = Clip(card?.name), source = source, display = display,
+            channel = channel, printingKey = card?.printingKey ?? "", cardName = Clip(card?.name), sourceCardId=card?.id??0, source = source, display = display,
             originalName=Clip(card?.originalName),currentArtPrintingKey=card?.currentArtPrintingKey??"",copy=card?.copy==true,merged=card?.merged==true,
             ruleText=recipe,ruleSourceName=Clip(origin?.name),ruleSourcePrintingKey=origin?.printingKey??"",truncated=truncated }) + "\n");
 #endif

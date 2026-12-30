@@ -24,6 +24,7 @@ public sealed partial class OnlineMatchService
         room.series.Forfeit(winner,reason);
         room.playDrawChooserSeat=0;
         foreach(var member in room.members.Values)member.ready=member.isAi;
+        if(room.draftParent!=null){ CloseDraftTable(room,true); return; }
         foreach(var member in room.members.Values.Where(m=>!m.connected && !room.KeepsSealedSeat(m)).ToArray())room.members.Remove(member.seat);
         EnsureRoomHost(room);
         RemoveOrphanedAi(room);

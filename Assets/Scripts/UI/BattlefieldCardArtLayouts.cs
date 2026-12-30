@@ -30,7 +30,7 @@ public sealed class BattlefieldCardArtLayouts : ScriptableObject
         return null;
     }
 
-    public static Rect IllustrationPixels(ForgeCardView value, Sprite art, string visibleType, Entry layout,
+    public static Rect IllustrationPixels(DuelCardView value, Sprite art, string visibleType, Entry layout,
         float aspect, out bool rotated, out bool sideIllustration)
     {
         var r=art.textureRect;

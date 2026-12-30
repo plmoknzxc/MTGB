@@ -9,8 +9,8 @@ public sealed class BattlefieldRedesignLayout : MonoBehaviour
     [SerializeField] private bool previewWhenOffline = true;
 
 #if UNITY_EDITOR
-    public ForgeSeatView ReadEditorPreview() => editorPreview == null ? null
-        : ServerSnapshotJson.Deserialize<ForgeSeatView>(editorPreview.text);
+    public DuelSeatView ReadEditorPreview() => editorPreview == null ? null
+        : ServerSnapshotJson.Deserialize<DuelSeatView>(editorPreview.text);
 #endif
 
     // The scene contains editable HUD templates. Reveal them only after a seat
@@ -29,15 +29,15 @@ public sealed class BattlefieldRedesignLayout : MonoBehaviour
         var owner = FindFirstObjectByType<OnlineMatchService>();
         if (owner != null && (owner.IsInMatch || owner.IsPreparingMatch || owner.EndReview != null))
         {
-            ForgeBattlefieldController.Open(owner);
+            BattlefieldController.Open(owner);
             yield break;
         }
 #if UNITY_EDITOR
         if (previewWhenOffline && editorPreview != null)
         {
             while (!GamePreferences.Ready) yield return null;
-            var controller = FindFirstObjectByType<ForgeBattlefieldController>();
-            if (controller == null) controller = new GameObject("ForgeBattlefield").AddComponent<ForgeBattlefieldController>();
+            var controller = FindFirstObjectByType<BattlefieldController>();
+            if (controller == null) controller = new GameObject("DuelBattlefield").AddComponent<BattlefieldController>();
             var state = ReadEditorPreview();
             // Offline review is read-only. Native callbacks are bound when a real match attaches.
             controller.Present(state, state.seat, false, null, null, "战场预览");

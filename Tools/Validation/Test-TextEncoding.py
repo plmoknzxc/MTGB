@@ -18,10 +18,9 @@ assert violations('RedirectStandardOutput = true')
 assert violations('RedirectStandardInput = true, StandardOutputEncoding = Encoding.UTF8')
 assert not violations('RedirectStandardOutput = true; Utf8ProcessIO.Configure(info);')
 failures=[]
-for base in (root/'Assets/Scripts',root/'Tools/ForgeProof/UnityProject/Assets'):
-    for path in base.rglob('*.cs'):
-        for error in violations(path.read_text(encoding='utf-8-sig')):
-            failures.append(f'{path.relative_to(root)}: {error}')
+for path in (root / 'Assets/Scripts').rglob('*.cs'):
+    for error in violations(path.read_text(encoding='utf-8-sig')):
+        failures.append(f'{path.relative_to(root)}: {error}')
 if failures:
     raise SystemExit('\n'.join(failures))
 print('PASS: redirected C# text pipes declare encodings; no Encoding.Default in project scripts; guard catches missing declarations.')

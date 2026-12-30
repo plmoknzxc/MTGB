@@ -60,6 +60,8 @@ public sealed partial class MainMenuController
 
     private void OpenLimitedModes()
     {
+        var service=OnlineMatchService.Instance;
+        if(service!=null && service.ResumePracticeRoom()){OpenLocalSealedRoom(service);return;}
         var root = ShowLocalPage("LocalLimited","LimitedModes","限制赛","返回玩法选择",OpenLocalPlayPage);
         var nav = MenuVisualTheme.ArchiveSection(root,"Modes","限制玩法",-500,149,386,284,MenuVisualTheme.LibraryAccent);
         var sealedSection = MenuVisualTheme.ArchiveSection(root,"Products","现开补充包",212,-4,966,590,MenuVisualTheme.LibraryAccent);
@@ -118,29 +120,45 @@ public sealed partial class MainMenuController
     {
         var pool = service.LocalPracticePool;
         var root = ShowLocalPage("LocalSealedRoom", "SealedRoom", "本地" + SealedPool.RoomName(pool.format,pool.boosterSets,pool.draftDoublePick), "离开房间", () => {
-            service.LeavePracticeRoom();
+            service.ParkPracticeRoom();
             OpenLocalPlayPage();
         });
         var section = MenuVisualTheme.ArchiveSection(root, "Deck", "本次牌池", 0, 0, 850, 430, MenuVisualTheme.LibraryAccent);
-        var packs = ReplayWidgets.Label(section, SealedPool.PackSummary(pool.boosterSets,pool.format), 0, 92, 770, 98, 23);
+        bool commander=pool.format==LimitedDraft.Commander;
+        var packs = ReplayWidgets.Label(section, (commander ? $"{pool.draftSeats} 人轮抽 · 4 人对战 · " :
+            LimitedDraft.IsRochester(pool.format) ? $"{pool.draftSeats} 人桌 · " : "") +
+            SealedPool.PackSummary(pool.boosterSets,pool.format,pool.draftSeats), 0, 92, 770, 98, 23);
         packs.resizeTextForBestFit = true;
         packs.resizeTextMinSize = 17;
         packs.resizeTextMaxSize = 23;
         var info = ReplayWidgets.Label(section, "", 0, 15, 770, 64, 23);
-        void RefreshCounts() => info.text = $"主牌 {DeckRepository.GetTotalCount(service.PracticeDeck, false)} 张　·　备牌 {DeckRepository.GetTotalCount(service.PracticeDeck, true)} 张";
+        void RefreshCounts()
+        {
+            var deck=service.PracticeDeck;
+            string leaders=commander ? $"主将 {deck.commanders.Count} 张　·　" : "";
+            string reserve=commander ? "未使用" : "备牌";
+            info.text=$"{leaders}主牌 {DeckRepository.GetTotalCount(deck,false)} 张　·　{reserve} {DeckRepository.GetTotalCount(deck,true)} 张";
+        }
         RefreshCounts();
-        if (pool.format == LimitedDraft.Omniscience) MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(section,"玩法规则",0,-49,172,() => GiantRulesDialog.Show(root,pool.format,false)));
+        if (commander || pool.format == LimitedDraft.Omniscience || LimitedDraft.IsRochester(pool.format))
+            MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(section,"玩法规则",0,-49,172,() =>
+                GiantRulesDialog.Show(root,pool.format,false,pool.draftSeats,pool.boosterSets?.FirstOrDefault())));
         var edit = ReplayWidgets.Button(section, "调整牌组", -151, -110, 266, () =>
             SealedDeckBuilder.Show(pool, service.PracticeDeck, "使用这副牌组", deck => {
                 service.SetPracticeDeck(deck);
                 RefreshCounts();
             }, () => root != null && service.LocalPracticePool == pool));
-        var start = ReplayWidgets.Button(section, "开始对局", 151, -110, 266, () => {
+        var start = ReplayWidgets.Button(section, commander ? "开始四人对战" : "开始对局", 151, -110, 266, () => {
             try { service.StartLocalSealed(pool, service.PracticeDeck); CloseLocalPage(); }
             catch (Exception ex) { info.text = ex.Message; }
         });
         MenuVisualTheme.StyleDeckTool(edit);
         MenuVisualTheme.StyleDeckTool(start, true);
+        var disband=ReplayWidgets.Button(root,"解散房间",0,-299,210,()=>{
+            service.LeavePracticeRoom();
+            OpenLimitedModes();
+        });
+        MenuVisualTheme.StyleDeckTool(disband);
     }
 
     private static string LocalGiantTitle() => AiText("双头巨人","Two-Headed Giant","双頭巨人戦");
@@ -182,7 +200,8 @@ public sealed partial class MainMenuController
     private void OpenLocalDuelSetup(bool fourSeats = false)
     {
         bool giant = false;
-        var decks = DeckRepository.LoadAll().ToArray();
+        RefreshDeckFiles();
+        var decks = dataReady ? this.decks.ToArray() : DeckRepository.LoadAll().ToArray();
         var root = ShowLocalPage("LocalAiSetup", "LocalPlayPage", fourSeats ? LocalFourTitle() : LocalDuelTitle(),
             AiText("返回玩法选择","Back to modes","モード選択に戻る"), OpenLocalPlayPage);
         root.GetComponentInChildren<Button>().name = "LocalPlayBack";
@@ -363,21 +382,45 @@ public sealed partial class MainMenuController
         check.color = MenuVisualTheme.Stone;
         check.gameObject.SetActive(!fourSeats);
 
-        var status = ReplayWidgets.Label(root, "", -200, -402, 1240, 80, 21);
+        var status = ReplayWidgets.Label(root, "", -340, -402, 960, 80, 21);
         status.name = "LocalPlayStatus";
         status.color = MenuVisualTheme.Warning;
         bool checking = false;
+        SaTableSetup table = null;
         Button begin = null;
+        Button edit = null;
+        edit = ReplayWidgets.Button(root, LocalTablePicker.Title, 328, -402, 308, () => {
+            if (checking || decks.Length == 0) return;
+            var chosen = fourSeats ? new[]{own,other,third,fourth} : new[]{own,other};
+            new LocalTablePicker(root, chosen.Select(d => decks[d.value]).ToArray(), table, result => {
+                table = result;
+                edit.GetComponentInChildren<Text>().text = LocalTablePicker.Title + (table == null ? "" : $" · {table.Count}");
+                if (table?.Archenemy > 0 && !giant) first.value = table.Archenemy;
+                Refresh();
+            });
+        });
+        edit.name = "LocalTableDecks";
+        ((RectTransform)edit.transform).sizeDelta = new Vector2(308, 68);
+        MenuVisualTheme.StyleDeckTool(edit);
         begin = ReplayWidgets.Button(root, AiText("开始对局","Start match","対戦開始"), 665, -402, 310, async () => {
             if (checking) return;
             try {
                 var config = new OnlineRoomConfig { formatId = ChosenFormat(), noCommanderBanlist = formats[format.value]=="commander" && banlist.value==1, startingLife = int.Parse(life.text),
-                    firstPlayerSeat = first.value, skipDeckCheck = skipCheck.value == 1, noShuffle = shuffle.value == 1, planechase = planes.value == 1, twoHeadedGiant = giant };
+                    firstPlayerSeat = first.value, skipDeckCheck = skipCheck.value == 1, noShuffle = shuffle.value == 1,
+                    planechase = planes.value == 1 || table?.HasPlanes == true, twoHeadedGiant = giant, localTable = table };
+                if (table != null && (giant || fourSeats && eventPicker.value != 0))
+                    throw new ArgumentException(SaTableSetup.Unavailable);
+                if (table?.Archenemy > 0) {
+                    config.firstPlayerSeat = table.Archenemy;
+                    if (!fourSeats && config.startingLife != 20)
+                        throw new ArgumentException(AiText("魔王对局请将初始生命设为 20。","Set starting life to 20 for Archenemy.","魔王戦の初期ライフは20にしてください。"));
+                }
                 if (fourSeats) {
                     checking = true;
                     Refresh();
                     if (!giant) config.commanderEvent = OnlineLobbyPanel.EventKeys[eventPicker.value];
-                    config.firstPlayerSeat = first.value==0 ? UnityEngine.Random.Range(1,5) : giant && first.value == 2 ? 3 : first.value;
+                    if (table == null || table.Archenemy == 0)
+                        config.firstPlayerSeat = first.value==0 ? UnityEngine.Random.Range(1,5) : giant && first.value == 2 ? 3 : first.value;
                     await OnlineMatchService.EnsureInstance().StartLocalFourSeatMatch(
                         new[]{decks[own.value],decks[other.value],decks[third.value],decks[fourth.value]},config,
                         () => root!=null && root.gameObject.activeInHierarchy, mySeat.value + 1);
@@ -398,6 +441,9 @@ public sealed partial class MainMenuController
         void Refresh()
         {
             bool hasVariant=formats[format.value]=="commander";
+            bool customPlanes = table?.HasPlanes == true;
+            planesRow.gameObject.SetActive(!customPlanes);
+            edit.interactable = !checking && decks.Length > 0 && (table != null || !giant && (!fourSeats || eventPicker.value == 0));
             commanderRow.gameObject.SetActive(hasVariant);
             variant.interactable=!checking && variants.Length>1;
             banlist.interactable=!checking;
@@ -422,6 +468,11 @@ public sealed partial class MainMenuController
             } else {
                 foreach (var d in new[]{own,other,format,first,shuffle,planes,skipCheck}) d.interactable = !checking;
                 life.interactable = !checking;
+            }
+            if (!giant && table?.Archenemy > 0) {
+                first.SetValueWithoutNotify(table.Archenemy);
+                first.RefreshShownValue();
+                first.interactable = false;
             }
             status.text = checking ? AiText("正在检查牌组…","Checking decks…","デッキを確認中…") : decks.Length == 0 ? AiText("请先在卡组编辑中保存卡组。","Save a deck in the deck editor first.","先にデッキ編集で保存してください。")
                 : !valid ? AiText("请输入1～200的初始生命。","Enter starting life from 1 to 200.","初期ライフを1～200で入力してください。") : "";

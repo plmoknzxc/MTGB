@@ -10,6 +10,9 @@ public sealed partial class MainMenuController
     private Button detailsCollapseButton, sideboardCollapseButton;
     private RectTransform detailChevron, sideChevron, detailSeam, sidePlate;
     private CanvasGroup sideAreaGroup, sideHeadingGroup;
+    private GridLayoutGroup collectionGrid, mainGrid, sideGrid;
+    private RectTransform sideViewport;
+    private (Vector2 size, float details, float side, float sideHeight, float header, float title, bool detailsClosed, bool sideClosed) lastDeckLayout;
     private DeckHoverArtPopup deckArtHover;
     private DeckHoverArtPopup detailsArtHover;
 
@@ -19,6 +22,10 @@ public sealed partial class MainMenuController
         RectTransform FindArea(string name)=>System.Array.Find(deckLayoutRoot.GetComponentsInChildren<RectTransform>(true),r=>r.name==name);
         deckArea=FindArea("DeckBackplate");collectionArea=FindArea("CollectionBackplate");mainArea=FindArea("MainDeckScroll");sideArea=FindArea("SideboardScroll");
         if(deckArea==null||mainArea==null||sideArea==null)return;
+        collectionGrid=collectionContent.GetComponent<GridLayoutGroup>();
+        mainGrid=mainDeckContent.GetComponent<GridLayoutGroup>();
+        sideGrid=sideboardContent.GetComponent<GridLayoutGroup>();
+        sideViewport=sideArea.GetComponent<ScrollRect>().viewport;
         sidePlate=MenuVisualTheme.Detail(deckLayoutRoot,"SideboardBackplate",MenuVisualTheme.SideSurface).rectTransform;
         sidePlate.SetSiblingIndex(deckArea.GetSiblingIndex());
         MenuVisualTheme.SectionTop(sidePlate,MenuVisualTheme.SideAccent);
@@ -61,46 +68,58 @@ public sealed partial class MainMenuController
     private void UpdateDeckCollapseLayout()
     {
         if(deckArea==null||!IsDeckBuilderVisible())return;
+        UpdateFloatingDeckHover();
         float step=Mathf.Min(Time.unscaledDeltaTime,.05f)/.28f;
         detailsCollapseProgress=Mathf.MoveTowards(detailsCollapseProgress,detailsCollapsed?1:0,step);
         sideboardCollapseProgress=Mathf.MoveTowards(sideboardCollapseProgress,sideboardCollapsed?1:0,step);
         float d=Mathf.SmoothStep(0,1,detailsCollapseProgress),s=Mathf.SmoothStep(0,1,sideboardCollapseProgress);
-        float w=deckLayoutRoot.rect.width,h=deckLayoutRoot.rect.height;
+        Vector2 size=deckLayoutRoot.rect.size;
+        float w=size.x,h=size.y;
         float margin=w*.0135f, gap=Mathf.Clamp(w*.0115f,12,24);
         float detailWidth=Mathf.Clamp(w*.174f,260,380), libraryWidth=Mathf.Clamp(w*.215f,310,460);
         float left=Mathf.Lerp(margin+detailWidth+gap,margin+40,d);
         float libraryLeft=w-margin-libraryWidth, right=libraryLeft-gap;
         float top=h-100, baseY=h*.02f;
-        DeckRegion(collectionArea,libraryLeft,baseY,libraryWidth,top-baseY);
         float headerHeight=LayoutDeckHeader(right-left-36,48);
         float titleHeight=deckHeaderRowHeight>0?deckHeaderRowHeight:headerHeight;
-        DeckRegion(mainDeckCountText.rectTransform,left+18,top-titleHeight-7,right-left-36,titleHeight);
         float workspaceHeight=top-baseY;
-        var sideGrid=sideboardContent.GetComponent<GridLayoutGroup>();
-        var viewport=sideArea.GetComponent<ScrollRect>().viewport;
-        float viewportInsets=viewport.offsetMin.y-viewport.offsetMax.y;
+        float viewportInsets=sideViewport.offsetMin.y-sideViewport.offsetMax.y;
         float sideHeight=Mathf.Clamp(sideGrid.cellSize.y+sideGrid.padding.vertical+viewportInsets+5,workspaceHeight*.22f,workspaceHeight*.40f);
-        float sideHeadingY=baseY+sideHeight+4;
-        float sideTop=Mathf.Lerp(sideHeadingY,baseY,s)+48;
-        float mainBase=sideTop+12;
-        DeckRegion(sidePlate,left,baseY,right-left,sideTop-baseY);
-        DeckRegion(deckArea,left,mainBase,right-left,top-mainBase);
-        DeckRegion(mainArea,left+12,mainBase+8,right-left-24,top-headerHeight-24-mainBase);
-        // Slide the sideboard out intact, rather than scaling its cards during the transition.
-        DeckRegion(sideArea,left+12,baseY-s*(sideHeight+baseY),right-left-24,sideHeight);
-        sideAreaGroup.alpha=1-s;sideAreaGroup.blocksRaycasts=sideAreaGroup.interactable=!sideboardCollapsed;
-        DeckRegion(sideboardCountText.rectTransform,left+12,Mathf.Lerp(sideHeadingY,baseY,s),right-left-62,42);
-        sideHeadingGroup.alpha=1;
-        DeckRegion((RectTransform)sideboardCollapseButton.transform,right-49,Mathf.Lerp(sideHeadingY,baseY,s),42,42);
-        sideChevron.localRotation=Quaternion.Euler(0,0,180*s);
-        DeckRegion((RectTransform)detailsCollapseButton.transform,Mathf.Lerp(margin+detailWidth-InspectorToolInset-InspectorToolSize,margin,d),
-            top-InspectorToolInset-InspectorToolSize,InspectorToolSize,InspectorToolSize);
-        detailChevron.localRotation=Quaternion.Euler(0,0,-90+180*d);
-        DeckRegion(detailSeam,Mathf.Lerp(margin+detailWidth,margin-3,d),baseY,1,top-baseY);
-        FitCardGrid(collectionContent,2);
-        FitCardGrid(mainDeckContent);
-        FitCardGrid(sideboardContent);
+        var layout=(size,d,s,sideHeight,headerHeight,titleHeight,detailsCollapsed,sideboardCollapsed);
+        if (lastDeckLayout != layout)
+        {
+            lastDeckLayout=layout;
+            DeckRegion(collectionArea,libraryLeft,baseY,libraryWidth,top-baseY);
+            DeckRegion(mainDeckCountText.rectTransform,left+18,top-titleHeight-7,right-left-36,titleHeight);
+            float sideHeadingY=baseY+sideHeight+4;
+            float sideTop=Mathf.Lerp(sideHeadingY,baseY,s)+48;
+            float mainBase=sideTop+12;
+            DeckRegion(sidePlate,left,baseY,right-left,sideTop-baseY);
+            DeckRegion(deckArea,left,mainBase,right-left,top-mainBase);
+            DeckRegion(mainArea,left+12,mainBase+8,right-left-24,top-headerHeight-24-mainBase);
+            // Slide the sideboard out intact, rather than scaling its cards during the transition.
+            DeckRegion(sideArea,left+12,baseY-s*(sideHeight+baseY),right-left-24,sideHeight);
+            sideAreaGroup.alpha=1-s;sideAreaGroup.blocksRaycasts=sideAreaGroup.interactable=!sideboardCollapsed;
+            DeckRegion(sideboardCountText.rectTransform,left+12,Mathf.Lerp(sideHeadingY,baseY,s),right-left-62,42);
+            sideHeadingGroup.alpha=1;
+            DeckRegion((RectTransform)sideboardCollapseButton.transform,right-49,Mathf.Lerp(sideHeadingY,baseY,s),42,42);
+            sideChevron.localRotation=Quaternion.Euler(0,0,180*s);
+            DeckRegion((RectTransform)detailsCollapseButton.transform,Mathf.Lerp(margin+detailWidth-InspectorToolInset-InspectorToolSize,margin,d),
+                top-InspectorToolInset-InspectorToolSize,InspectorToolSize,InspectorToolSize);
+            detailChevron.localRotation=Quaternion.Euler(0,0,-90+180*d);
+            DeckRegion(detailSeam,Mathf.Lerp(margin+detailWidth,margin-3,d),baseY,1,top-baseY);
+            DeckRegion(previewPanelRect,Mathf.Lerp(margin,-detailWidth-6,d),baseY,detailWidth,top-baseY);
+            cardPreviewGroup.alpha=1-d;
+            cardPreviewGroup.blocksRaycasts=cardPreviewGroup.interactable=!detailsCollapsed;
+        }
+        // Scrollbars can change the content width one layout pass after the panels settle.
+        FitCardGrid(collectionContent,collectionGrid,2);
+        FitCardGrid(mainDeckContent,mainGrid);
+        FitCardGrid(sideboardContent,sideGrid);
+    }
 
+    private void UpdateFloatingDeckHover()
+    {
         if(floatingDeckDetails)
         {
             bool over=deckArtHover!=null&&Mouse.current!=null&&RectTransformUtility.RectangleContainsScreenPoint(deckArtHover.Rect,
@@ -108,14 +127,10 @@ public sealed partial class MainMenuController
             if(draggedTile!=null||(!over&&hoveredTile==null&&Time.unscaledTime>=floatingCloseAt))floatingDeckDetails=false;
         }
         if(!floatingDeckDetails&&deckArtHover!=null&&deckArtHover.gameObject.activeSelf)deckArtHover.Hide();
-        DeckRegion(previewPanelRect,Mathf.Lerp(margin,-detailWidth-6,d),baseY,detailWidth,top-baseY);
-        cardPreviewGroup.alpha=1-d;
-        cardPreviewGroup.blocksRaycasts=cardPreviewGroup.interactable=!detailsCollapsed;
     }
 
-    private static void FitCardGrid(RectTransform content,int columns=0)
+    private static void FitCardGrid(RectTransform content,GridLayoutGroup grid,int columns=0)
     {
-        var grid=content.GetComponent<GridLayoutGroup>();
         float available=content.rect.width-grid.padding.horizontal;
         if(columns==0) columns=Mathf.Max(1,Mathf.RoundToInt((available+grid.spacing.x)/(202f+grid.spacing.x)));
         if(grid.constraintCount!=columns)grid.constraintCount=columns;

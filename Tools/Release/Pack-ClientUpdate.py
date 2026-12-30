@@ -11,6 +11,21 @@ from pathlib import Path
 
 PATCH_INDEX = "mtgb-patch.json"
 VERSION_FILE = "MTGB_Data/mtgb-version.txt"
+RETIRED = ("ForgeRuntime/runtime.json", "ForgeRuntime/jre/bin/java.exe")
+RECEIPT = "MTGB_Data/mtgb-retire.json"
+BATTLE_FILES = (
+    "MTGB_Data/StreamingAssets/SaRuntime/mtgb-sa.exe",
+    "MTGB_Data/StreamingAssets/SaRuntime/printings.tsv",
+    "MTGB_Data/StreamingAssets/SaRuntime/SA-LICENSE.txt",
+    "MTGB_Data/StreamingAssets/SaRuntime/SA-NOTICE.txt",
+    "MTGB_Data/StreamingAssets/SaRuntime/Rust-Licenses.txt",
+    "MTGB_Data/StreamingAssets/CardData/catalog.mtgbcache",
+    "MTGB_Data/StreamingAssets/CardData/Construction.zip",
+    "MTGB_Data/StreamingAssets/CardData/data.json",
+    "MTGB_Data/StreamingAssets/DeckEditorRules.json",
+    "MTGB_Data/StreamingAssets/CardFlavor.jsonl",
+    "MTGB_Data/StreamingAssets/SealedBoosters.json",
+)
 
 
 def base_inventory(package):
@@ -19,12 +34,12 @@ def base_inventory(package):
             manifest = json.loads(archive.read(PATCH_INDEX))
             if manifest["schema"] != 1:
                 raise ValueError("Unknown patch schema")
-            return manifest["to"], {name: digest for name, _, digest in manifest["files"]}
+            return manifest["to"], {name: (size, digest) for name, size, digest in manifest["files"]}
         version = archive.read(VERSION_FILE).decode("utf-8-sig").strip()
         files = {}
         for entry in archive.infolist():
             with archive.open(entry) as stream:
-                files[entry.filename] = hashlib.file_digest(stream, "sha256").hexdigest()
+                files[entry.filename] = (entry.file_size, hashlib.file_digest(stream, "sha256").hexdigest())
         return version, files
 
 
@@ -35,9 +50,11 @@ def pack(client, destination, mirror_manifest=False, base=None, history=None):
     if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version):
         raise ValueError("Invalid client build version")
     roots = (data / "StreamingAssets/ClientProgramFiles.txt").read_text(encoding="utf-8-sig").splitlines()
+    if "ForgeRuntime" in roots or (client / RECEIPT).exists():
+        raise ValueError("Build the update from a clean SA client")
     for required in ("MTGB.exe", "UnityPlayer.dll", "MTGB_Data/globalgamemanagers", "MTGB_Data/Managed/Assembly-CSharp.dll",
                      "MTGB_Data/StreamingAssets/InstallClientUpdate.ps1", "MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll",
-                     "ForgeRuntime/runtime.json", "ForgeRuntime/jre/bin/java.exe"):
+                     *BATTLE_FILES):
         if not (client / required).is_file():
             raise ValueError(f"Incomplete client build: {required}")
     destination = destination.resolve()
@@ -45,6 +62,12 @@ def pack(client, destination, mirror_manifest=False, base=None, history=None):
         raise ValueError("Choose an output directory outside the installed client")
     destination.mkdir(parents=True, exist_ok=True)
     previous, old_files = base_inventory(base) if base else (None, {})
+    # The updater shipped before the switch requires these files after every
+    # intermediate step. Reuse only the exact installed copies. Never package them.
+    legacy = any(name in old_files for name in RETIRED)
+    if legacy and not all(name in old_files and old_files[name][0] > 0 and
+                          re.fullmatch(r"[a-fA-F0-9]{64}", old_files[name][1]) for name in RETIRED):
+        raise ValueError("The legacy update base is incomplete")
     releases = []
     if base:
         if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", previous) or (
@@ -79,12 +102,20 @@ def pack(client, destination, mirror_manifest=False, base=None, history=None):
                             # Both public 2.0.5 revisions use the same version string. Their only
                             # different managed file is the updater's player assembly.
                             mixed_base = previous == "2.0.5" and relative == "MTGB_Data/Managed/Assembly-CSharp.dll"
-                            if old_files.get(relative) == digest and not mixed_base:
+                            if old_files.get(relative) == (entry.stat().st_size, digest) and not mixed_base:
                                 continue
                         archive.write(entry, relative)
             if base:
-                archive.writestr(PATCH_INDEX, json.dumps({"schema": 1, "from": previous, "to": version,
-                                 "files": inventory}, separators=(",", ":"), ensure_ascii=False))
+                patch = {"schema": 1, "from": previous, "to": version, "files": inventory}
+                if legacy:
+                    patch["legacyBase"] = 1
+                    for name in RETIRED:
+                        inventory.append([name, *old_files[name]])
+                    record = json.dumps({"schema": 1, "metadata": old_files[RETIRED[0]][1],
+                                         "launcher": old_files[RETIRED[1]][1]}, separators=(",", ":")).encode()
+                    inventory.append([RECEIPT, len(record), hashlib.sha256(record).hexdigest()])
+                    archive.writestr(RECEIPT, record)
+                archive.writestr(PATCH_INDEX, json.dumps(patch, separators=(",", ":"), ensure_ascii=False))
         with zipfile.ZipFile(pending) as archive:
             failed = archive.testzip()
             if failed:

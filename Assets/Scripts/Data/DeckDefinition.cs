@@ -9,10 +9,15 @@ public sealed class DeckDefinition
     [NonSerialized] public string sourcePath;
     public string format = "standard";
     public int commanderBracket;
+    public string commanderColors = "";
     public string banlist = "current";
     public List<DeckEntry> commanders = new List<DeckEntry>();
     public List<DeckEntry> cards = new List<DeckEntry>();
     public List<DeckEntry> sideboard = new List<DeckEntry>();
+    // One pair per physical copy in registration order, main before sideboard.
+    // mainOrder/sideboardOrder only affect the visible order, not these marks.
+    public string crypticSpiresColors = "";
+    public DraftRegistration draftSetup;
     // Optional physical-copy order. Empty keeps legacy grouped-entry order.
     public List<string> mainOrder = new List<string>();
     public List<string> sideboardOrder = new List<string>();
@@ -20,6 +25,60 @@ public sealed class DeckDefinition
     public DeckEntry companion;
     public List<DeckEntry> attractions = new List<DeckEntry>();
     public List<DeckEntry> contraptions = new List<DeckEntry>();
+}
+
+public static class SpiresChoices
+{
+    public const string Colors = "WUBRG";
+    public static bool IsSpires(string key) =>
+        string.Equals(key, "2X2/332", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(key, "PLST/2X2-332", StringComparison.OrdinalIgnoreCase);
+
+    public static int Count(List<DeckEntry> cards)
+    {
+        int count = 0;
+        if (cards != null) foreach (var entry in cards)
+            if (entry != null && IsSpiresEntry(entry)) count += entry.count;
+        return count;
+    }
+
+    private static bool IsSpiresEntry(DeckEntry entry) =>
+        (string.Equals(entry.setCode?.Trim(), "2X2", StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(entry.setCode?.Trim(), "PLST", StringComparison.OrdinalIgnoreCase)) && IsSpires(entry.PrintingKey);
+
+    // Insert/remove the last copy in the affected printing group. A different
+    // printing further down the list must keep its own colors.
+    public static void Resize(DeckDefinition deck, DeckEntry changed, bool reserve, int delta)
+    {
+        if (!IsSpiresEntry(changed) || string.IsNullOrEmpty(deck.crypticSpiresColors)) return;
+        int offset = reserve ? Count(deck.cards) : 0;
+        foreach (var entry in reserve ? deck.sideboard : deck.cards)
+        {
+            if (entry == changed) break;
+            if (IsSpiresEntry(entry)) offset += entry.count;
+        }
+        string marks = deck.crypticSpiresColors;
+        int at = 2 * (offset + Math.Max(0, changed.count + Math.Min(0, delta)));
+        if (at >= marks.Length) return;
+        deck.crypticSpiresColors = delta < 0
+            ? marks.Remove(at, Math.Min(-2 * delta, marks.Length - at))
+            : marks.Insert(at, new string('?', 2 * delta));
+    }
+
+    public static int Total(DeckDefinition deck) => Count(deck.cards) + Count(deck.sideboard);
+    public static bool Valid(DeckDefinition deck, out string error)
+    {
+        string marks = deck.crypticSpiresColors ?? "";
+        error = "请为每张隐密尖峰选择两种不同的颜色。";
+        int main = Count(deck.cards);
+        // An unused Limited reserve need not have circles yet.
+        if (marks.Length != main * 2 && marks.Length != (main + Count(deck.sideboard)) * 2) return false;
+        for (int i = 0; i < marks.Length; i += 2)
+            if (marks[i] == marks[i+1] || Colors.IndexOf(marks[i]) < 0 || Colors.IndexOf(marks[i+1]) < 0)
+                return false;
+        error = null;
+        return true;
+    }
 }
 
 public static class DeckCopyOrder

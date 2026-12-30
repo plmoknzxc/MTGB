@@ -1,0 +1,1 @@
+from tide_static_protocol import check

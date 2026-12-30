@@ -83,7 +83,7 @@ public sealed class ReplayExportWorker : MonoBehaviour
         ImageRoots=request.imageRoots?.Where(p=>!string.IsNullOrWhiteSpace(p)&&Path.IsPathFullyQualified(p)).ToArray();
         CardImageLibrary.ClearCache();
         yield return SceneManager.LoadSceneAsync(ReplayPlayback.BattlefieldScene(replay.players.Length));
-        var board=FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ReplayExportBoard").AddComponent<ForgeBattlefieldController>();
+        var board=FindFirstObjectByType<BattlefieldController>()??new GameObject("ReplayExportBoard").AddComponent<BattlefieldController>();
         int last=-1,rate=Time.captureFramerate;
         var camera=Camera.main??new GameObject("ReplayExportCamera").AddComponent<Camera>();
         var table=FindFirstObjectByType<BattlefieldWorldTable>();

@@ -13,7 +13,7 @@ public static class ForceReplayReview1014 {
  static object Get(object o,string n)=>o.GetType().GetField(n,Hidden).GetValue(o);
  static object Call(object o,string n,params object[] a)=>o.GetType().GetMethod(n,Hidden).Invoke(o,a);
  static void Check(bool ok,string n){if(!ok)throw new Exception(n);checks.Add("PASS "+n);}
- static ForgeSeatView Read(int id)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Out+"/force-"+id+".json"));
+ static DuelSeatView Read(int id)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Out+"/force-"+id+".json"));
  public static void Run(){Running=true;checks.Clear();new GameObject("ForceReplayReviewProbe").AddComponent<Host>().StartCoroutine(Guard(Exercise()));}
  static IEnumerator Guard(IEnumerator e){while(true){bool more;object next;try{more=e.MoveNext();next=more?e.Current:null;}catch(Exception ex){checks.Add("FAIL "+ex);more=false;next=null;}if(!more)break;yield return next;}File.WriteAllLines(Out+"/ui-result.txt",checks);Running=false;}
  static void Capture(string name){var tex=ScreenCapture.CaptureScreenshotAsTexture();File.WriteAllBytes(Out+"/"+name+".png",tex.EncodeToPNG());UnityEngine.Object.Destroy(tex);}
@@ -27,7 +27,7 @@ public static class ForceReplayReview1014 {
   string outside=Path.GetFullPath(Out+"/keep-outside.mtgbr");File.WriteAllText(outside,"owned outside fixture");bool rejected=false;try{ReplayRepository.Delete(outside);}catch(InvalidDataException){rejected=true;}Check(rejected&&File.Exists(outside),"Replay delete rejects file outside repository");
   file=Path.Combine(ReplayRepository.Root,"__delete_probe_"+Guid.NewGuid().ToString("N")+".mtgbr");File.WriteAllText(file,"pending owned fixture");browser.RefreshFiles();browser.Select(file);ReplayRepository.Delete(file);yield return new WaitForSecondsRealtime(.4f);Check(Get(browser,"selectedPath")==null&&Get(browser,"selected")==null&&((Text)Get(browser,"details")).text=="选择一场对局","Delete during async loading cannot restore deleted selection");
   yield return new WaitForEndOfFrame();Capture("replay-delete");UnityEngine.Object.Destroy(browser.gameObject);yield return null;
-  var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("ForceReviewBoard").AddComponent<ForgeBattlefieldController>();ui.enabled=false;
+  var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("ForceReviewBoard").AddComponent<BattlefieldController>();ui.enabled=false;
   foreach(int id in new[]{801,802,803}){
    var v=Read(id);ui.Present(v,v.seat,true,i=>{},null,"");yield return new WaitForSecondsRealtime(.8f);
    foreach(var t in UnityEngine.Object.FindObjectsByType<Text>(FindObjectsSortMode.None))if(t.text.Contains("请从联机大厅")||t.text=="返回主菜单")t.transform.parent.gameObject.SetActive(false);
@@ -36,7 +36,7 @@ public static class ForceReplayReview1014 {
    yield return new WaitForEndOfFrame();Capture(id==801?"force-02-select-target":id==802?"force-03-target-selected":"force-04-select-blue-cost");
   }
   var cost=Read(803);int sent=-1;ui.Present(cost,cost.seat,true,i=>sent=i,null,"");int choice=Array.FindIndex(cost.request.options,o=>o.id=="card:36");Check((bool)Call(ui,"TryStageHandChoice",choice,cost.request.requestId),"Blue cost card selection is staged locally");Check(sent<0,"Staging blue cost makes no premature request");yield return new WaitForSecondsRealtime(.3f);yield return new WaitForEndOfFrame();Capture("force-05-cost-selected");Call(ui,"CommitHandChoice",cost.request.requestId);Check(sent==choice,"Confirm submits exact blue card 36 once");
-  var complete=Read(805);var service=OnlineMatchService.EnsureInstance();service.GetType().GetField("<ForgeView>k__BackingField",Hidden).SetValue(service,new OnlinePlayerViewState{forge=complete});ui.GetType().GetField("service",Hidden).SetValue(ui,service);int confirmed=-1;ui.Present(complete,complete.seat,true,i=>confirmed=i,null,"");Call(ui,"UpdateAutomaticControl");Check(confirmed>=0&&complete.request.options[confirmed].id=="ok","Native completed cost auto-acknowledges without a second payment dialog");ui.GetType().GetField("service",Hidden).SetValue(ui,null);service.GetType().GetField("<ForgeView>k__BackingField",Hidden).SetValue(service,null);
+  var complete=Read(805);var service=OnlineMatchService.EnsureInstance();service.GetType().GetField("<DuelView>k__BackingField",Hidden).SetValue(service,new OnlinePlayerViewState{forge=complete});ui.GetType().GetField("service",Hidden).SetValue(ui,service);int confirmed=-1;ui.Present(complete,complete.seat,true,i=>confirmed=i,null,"");Call(ui,"UpdateAutomaticControl");Check(confirmed>=0&&complete.request.options[confirmed].id=="ok","Native completed cost auto-acknowledges without a second payment dialog");ui.GetType().GetField("service",Hidden).SetValue(ui,null);service.GetType().GetField("<DuelView>k__BackingField",Hidden).SetValue(service,null);
   var after=Read(806);ui.Present(after,after.seat,false,null,null,"");yield return new WaitForSecondsRealtime(.8f);Check(after.players.Any(p=>p.exileCards.Any(c=>c.id==36)),"Paid blue card in authoritative exile");Check(after.stackItems.Any(s=>s.source?.name=="Force of Negation"),"Force spell is now on native stack");yield return new WaitForEndOfFrame();Capture("force-06-cast-complete");
  }
 }

@@ -15,7 +15,7 @@ public static class TemplateCardTypographyValidation
     [Serializable] class Pointer { public string folder; }
     static string native;
     static int checks;
-    static ForgeSeatView Read(string name)=>JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(native+"/"+name+".json"));
+    static DuelSeatView Read(string name)=>JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(native+"/"+name+".json"));
     static void Check(bool ok,string message){if(!ok)throw new Exception(message);checks++;File.AppendAllText(Output+"checks.log",message+" PASS\n");}
     static IEnumerator Frame(){yield return new WaitForSecondsRealtime(.4f);Canvas.ForceUpdateCanvases();yield return new WaitForEndOfFrame();}
     static IEnumerator Shot(string name){yield return new WaitForEndOfFrame();ScreenCapture.CaptureScreenshot(Output+name+".png");yield return Frame();}
@@ -24,7 +24,7 @@ public static class TemplateCardTypographyValidation
         Output=output;
         ComponentCardFaceDemo.Stop();Directory.CreateDirectory(Output);File.WriteAllText(Output+"checks.log","");File.WriteAllText(Output+"result.txt","RUNNING");checks=0;
         native=JsonUtility.FromJson<Pointer>(File.ReadAllText(".tools/component-card-1008/native-result.json")).folder;
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>()??new GameObject("TypographyValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>()??new GameObject("TypographyValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard());
     }
     static IEnumerator Guard()
@@ -35,8 +35,8 @@ public static class TemplateCardTypographyValidation
     }
     static IEnumerator Validate()
     {
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        var present=typeof(ForgeBattlefieldController).GetMethod("PresentComponentFace",BindingFlags.Instance|BindingFlags.NonPublic);
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        var present=typeof(BattlefieldController).GetMethod("PresentComponentFace",BindingFlags.Instance|BindingFlags.NonPublic);
         var before=Read("before-hand");var stacked=Read("stack-giant");
         var cards=new[]{before.players[0].hand.First(c=>c.name=="Bonecrusher Giant"),before.players[0].hand.First(c=>c.name=="Elvish Visionary")};
         GamePreferences.SetLanguage("zh-CN");yield return Frame();ui.Present(null,1,false,null,null,"");yield return Frame();ui.Present(stacked,1,false,null,null,"");yield return Frame();

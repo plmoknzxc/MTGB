@@ -1,6 +1,13 @@
 {
   "entries": [
     {
+      "kind": "SUMMONING_SICKNESS",
+      "x": 412,
+      "y": 658,
+      "width": 80,
+      "height": 80
+    },
+    {
       "kind": "COMMANDER",
       "x": 330,
       "y": 576,

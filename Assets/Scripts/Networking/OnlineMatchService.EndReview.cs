@@ -17,7 +17,8 @@ public sealed partial class OnlineMatchService
     private readonly System.Collections.Generic.Dictionary<string,bool> replaySaveChoices=new();
     private readonly System.Collections.Generic.HashSet<string> savingReplays=new();
     private Action leaveAfterReplaySave;
-    internal bool IsSealedPlayer => !IsSpectator && SealedPool.Supports(LobbyState?.config?.formatId);
+    internal bool IsSealedPlayer => !IsSpectator && (SealedPool.Supports(LobbyState?.config?.formatId)
+        || LobbyState?.config?.commanderDraft == true);
 
     private void BeginEndReview(OnlineMatchEndedMessage ended)
     {
@@ -105,15 +106,15 @@ public sealed partial class OnlineMatchService
     {
         if(EndReview==null)return;
         bool sealedPlayer = IsSealedPlayer;
-        if (sealedPlayer) leaveRoom = false;
+        if (sealedPlayer || LobbyState?.tableSeat>0) leaveRoom = false;
         if(!IsLocalAiMatch&&leaveRoom&&!CanLeaveRoom){EndReplayStatus="本场比赛尚未结束，请前往换备继续比赛。";return;}
         if(!sealedPlayer && WaitForChosenSave(()=>LeaveEndReview(leaveRoom)))return;
         if(IsLocalAiMatch){LeaveLocalAiReview();return;}
         if(!leaveRoom)SendToServer<object>(OnlineProtocol.LeaveReview,null);
         ClearEndReview();
-        ForgeView = null;
+        DuelView = null;
         if (leaveRoom) Disconnect();
-        if(!sealedPlayer && !leaveRoom && !IsSpectator && LobbyState?.series?.betweenGames==true && ForgeBattlefieldController.IsBattlefieldSceneActive)
+        if(!sealedPlayer && !leaveRoom && !IsSpectator && LobbyState?.series?.betweenGames==true && BattlefieldController.IsBattlefieldSceneActive)
         { OnlineLobbyPanel.OpenSideboarding();return; }
         SceneManager.LoadScene(MainSceneName);
     }

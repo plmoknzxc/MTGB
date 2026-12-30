@@ -3,14 +3,42 @@ name: MTGB source checks
 on:
   push:
     paths:
+      - 'Docs/References/Arena-2026-10-03-0816/**'
+      - 'design-demos/battlefield-redesign-2026-10-24/**'
       - 'Assets/Scripts/**'
-      - 'Tools/ForgeBridge/**'
+      - 'Tools/CardData/**'
+      - 'Tools/Localization/**'
+      - 'Assets/Localization/**'
+      - 'ThirdParty/CardData/**'
+      - 'Tools/Server/**'
+      - 'Tools/Release/**'
+      - 'Assets/Scenes/**'
+      - 'Tools/SaBridge/**'
+      - 'Assets/StreamingAssets/CardData/**'
+      - 'Assets/StreamingAssets/CardFlavor.jsonl'
+      - 'Assets/StreamingAssets/DeckEditorRules.json'
+      - 'Assets/StreamingAssets/SaRuntime/**'
+      - '.gitattributes'
       - 'Tools/Validation/**'
       - '.github/workflows/build.yml'
   pull_request:
     paths:
+      - 'Docs/References/Arena-2026-10-03-0816/**'
+      - 'design-demos/battlefield-redesign-2026-10-24/**'
       - 'Assets/Scripts/**'
-      - 'Tools/ForgeBridge/**'
+      - 'Tools/CardData/**'
+      - 'Tools/Localization/**'
+      - 'Assets/Localization/**'
+      - 'ThirdParty/CardData/**'
+      - 'Tools/Server/**'
+      - 'Tools/Release/**'
+      - 'Assets/Scenes/**'
+      - 'Tools/SaBridge/**'
+      - 'Assets/StreamingAssets/CardData/**'
+      - 'Assets/StreamingAssets/CardFlavor.jsonl'
+      - 'Assets/StreamingAssets/DeckEditorRules.json'
+      - 'Assets/StreamingAssets/SaRuntime/**'
+      - '.gitattributes'
       - 'Tools/Validation/**'
       - '.github/workflows/build.yml'
   workflow_dispatch:
@@ -28,16 +56,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-      - name: Validate patch and evidence tooling
+      - name: Validate SA coverage, registration and compatibility checks
         run: >-
-          python -X utf8 -m unittest -v
-          Tools/Validation/TestNativePatches.py
-          Tools/Validation/TestInteractionContract.py
-          Tools/Validation/TestMechanicCoverage.py
-          Tools/Validation/TestPresentationCoverage.py
+          python -B -X utf8 -m unittest -v
+          Tools/Validation/TestSaMigration.py
+          Tools/SaBridge/tests/test_validation_matrix.py
+          Tools/SaBridge/tests/test_profile_checkpoint.py
+          Tools/SaBridge/tests/test_suite_runner.py
+      - name: Check worker, printing map, deck rules and data sources
+        run: |
+          python -B -X utf8 Tools/SaBridge/MechanicCoverage.py
+          python -B -X utf8 Tools/Localization/ImportForgeInterface.py --check
+          python -B -X utf8 Tools/CardData/Build-DeckEditorRules.py --check
+          python -B -X utf8 Tools/CardData/Build-KeywordGlossary.py --check
+          python -B -X utf8 Tools/CardData/Export-ExpeditionCatalog.py --check
       - name: Check process text encodings
         run: python -X utf8 Tools/Validation/Test-TextEncoding.py
 
-# Full Windows/Linux player builds require the Unity Editor and the pinned
-# ForgeRuntime, which is intentionally excluded from Git. These source guards
-# do not certify a player build or rerun real-game mechanic coverage.
+# Unity player/server builds and gameplay regression suites are checked separately.

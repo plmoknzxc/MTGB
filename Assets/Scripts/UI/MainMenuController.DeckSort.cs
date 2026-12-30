@@ -14,9 +14,13 @@ public sealed partial class MainMenuController
     private readonly Dictionary<(DeckEntry entry,int copy),int> deckShuffleOrder=new();
     private DeckDefinition shuffledDeck;
     private Button deckCurve,deckShuffle,deckBracketList;
+    private Text deckCurveLabel,deckShuffleLabel,deckBracketListLabel;
     private Dropdown deckArrangement,deckSortDropdown;
-    private bool singleDeckCards;
-    private (float,float,int,string,string,string,string,string,string,int,int,int,string,string) deckHeaderLayoutKey;
+    private bool commanderHeader;
+    private bool preferSingleDeckCards;
+    // Commander always groups copies, without changing the view preference for other formats.
+    private bool singleDeckCards => preferSingleDeckCards && !IsCommandZoneEditor;
+    private (float,float,int,string,string,string,string,string,string,string,string,int,int,int,string,string) deckHeaderLayoutKey;
     private float deckHeaderLayoutHeight,deckHeaderRowHeight;
 
     private void CreateDeckSortControls()
@@ -29,20 +33,23 @@ public sealed partial class MainMenuController
         }
         deckCurve=Add("DeckCurve",ShowDeckCurve);
         deckBracketList=Add("CommanderBracketList",OpenBracketTools);
+        deckCurveLabel=deckCurve.GetComponentInChildren<Text>(true);
+        deckBracketListLabel=deckBracketList.GetComponentInChildren<Text>(true);
         deckArrangement=Instantiate(deckFormatDropdown,mainDeckCountText.transform,false);
         deckArrangement.name="DeckArrangementDropdown";
         deckArrangement.onValueChanged=new Dropdown.DropdownEvent();
         deckArrangement.captionText.GetComponent<PreferenceText>().Literal=true;
         deckArrangement.itemText.GetComponent<PreferenceText>().Literal=true;
         deckArrangement.onValueChanged.AddListener(index=>{
-            bool single=index==1;if(singleDeckCards==single)return;
-            CloseQuantityControls();singleDeckCards=single;RefreshDeckGrids();
+            bool single=index==1;if(IsCommandZoneEditor||preferSingleDeckCards==single)return;
+            CloseQuantityControls();preferSingleDeckCards=single;RefreshDeckGrids();
         });
         deckSortDropdown=Instantiate(deckArrangement,mainDeckCountText.transform,false);
         deckSortDropdown.name="DeckSortDropdown";
         deckSortDropdown.onValueChanged=new Dropdown.DropdownEvent();
         deckSortDropdown.onValueChanged.AddListener(index=>SetDeckViewSort((DeckViewSort)index));
         deckShuffle=Add("DeckShuffle",()=>SetDeckViewSort(DeckViewSort.Shuffle));
+        deckShuffleLabel=deckShuffle.GetComponentInChildren<Text>(true);
         RefreshDeckSortControls();
     }
     private void RefreshBracketButton()
@@ -53,29 +60,46 @@ public sealed partial class MainMenuController
         if(!show)return;
         var label=deckBracketList.GetComponentInChildren<Text>();
         label.GetComponent<PreferenceText>().Literal=true;
-        label.text=BracketListCaption();
-        MenuVisualTheme.StyleDeckTool(deckBracketList);
         bool violation=bracketError!=null;
-        if(!violation && !review.NeedsReview(currentDeck.commanderBracket))return;
+        bool highlight=violation || review.NeedsReview(currentDeck.commanderBracket);
+        label.text=violation ? DeckCompanion.Text("! 分级违规","! Bracket violation","! 制限違反")
+            : highlight ? DeckCompanion.Text("! 分级待查","! Review bracket","! 要確認") : BracketListCaption();
+        MenuVisualTheme.StyleDeckTool(deckBracketList);
+        DeckHighlightPulse.Set(deckBracketList,highlight,violation ? new Color32(255,68,65,255) : new Color32(244,150,25,255));
+        if(!highlight)return;
+        deckBracketList.GetComponent<Image>().color=violation ? new Color32(255,148,141,255) : new Color32(255,207,107,255);
+        label.color=Color.white;
         var colors=deckBracketList.colors;
-        colors.normalColor=violation ? new Color(.60f,.16f,.18f) : new Color(.45f,.30f,.12f);
-        colors.highlightedColor=colors.selectedColor=violation ? new Color(.76f,.23f,.25f) : new Color(.56f,.38f,.17f);
+        colors.normalColor=violation ? new Color32(144,23,40,255) : new Color32(138,74,10,255);
+        colors.highlightedColor=colors.selectedColor=violation ? new Color32(207,44,53,255) : new Color32(190,107,12,255);
         deckBracketList.colors=colors;
+        deckBracketList.targetGraphic.CrossFadeColor(colors.normalColor,0,true,true);
     }
     private void RefreshDeckSortControls()
     {
         if(deckSortDropdown==null)return;
+        if(commanderHeader!=IsCommandZoneEditor){
+            commanderHeader=IsCommandZoneEditor;
+            int size=commanderHeader?18:16;
+            foreach(var label in new[]{deckFormatDropdown.captionText,deckVariantDropdown.captionText,
+                deckBanlistDropdown.captionText,deckBracketDropdown.captionText,deckBracketListLabel,
+                deckSortDropdown.captionText,deckShuffleLabel,deckCurveLabel})
+                PreferenceText.SetSize(label,size);
+        }
         void Label(Button button,string value,bool active){
             var label=button.GetComponentInChildren<Text>();var binding=label.GetComponent<PreferenceText>();binding.Literal=true;label.text=value;
             MenuVisualTheme.StyleDeckTool(button,active);
         }
-        Label(deckCurve,DeckCompanion.Text("查看曲线","Mana curve","マナカーブ"),false);
+        Label(deckCurve,DeckCompanion.Text(IsCommandZoneEditor?"曲线":"查看曲线","Mana curve","マナカーブ"),false);
         RefreshBracketButton();
-        deckArrangement.ClearOptions();
-        deckArrangement.AddOptions(new List<string>{DeckCompanion.Text("合并排列","Merged copies","まとめて表示"),DeckCompanion.Text("单张排列","Individual cards","1枚ずつ表示")});
-        deckArrangement.SetValueWithoutNotify(singleDeckCards?1:0);
-        deckArrangement.RefreshShownValue();
-        deckArrangement.interactable=currentDeck!=null;
+        deckArrangement.gameObject.SetActive(!IsCommandZoneEditor);
+        if(!IsCommandZoneEditor){
+            deckArrangement.ClearOptions();
+            deckArrangement.AddOptions(new List<string>{DeckCompanion.Text("合并排列","Merged copies","まとめて表示"),DeckCompanion.Text("单张排列","Individual cards","1枚ずつ表示")});
+            deckArrangement.SetValueWithoutNotify(singleDeckCards?1:0);
+            deckArrangement.RefreshShownValue();
+            deckArrangement.interactable=currentDeck!=null;
+        }
         if(deckViewSort==DeckViewSort.Shuffle && !ReferenceEquals(shuffledDeck,currentDeck))deckViewSort=DeckViewSort.Original;
         var sortOptions=new List<string>{
             DeckCompanion.Text("原顺序","Original order","元の順序"),
@@ -90,85 +114,102 @@ public sealed partial class MainMenuController
         deckSortDropdown.interactable=currentDeck!=null;
         Label(deckShuffle,DeckCompanion.Text("打乱","Shuffle","混ぜる"),deckViewSort==DeckViewSort.Shuffle&&ReferenceEquals(shuffledDeck,currentDeck));
     }
-    // Keep deck information above the view controls, wrapping the latter as needed.
+    // Keep the menu options descriptive, even when the closed toolbar uses short captions.
     private float LayoutDeckHeader(float width,float minimumRowHeight)
     {
         if(mainDeckCountText==null||deckFormatDropdown==null||deckSortDropdown==null)return minimumRowHeight;
-        const float gap=8, rowGap=3;
-        var curve=deckCurve.GetComponentInChildren<Text>();var sort=deckSortDropdown.captionText;var shuffle=deckShuffle.GetComponentInChildren<Text>();
+        const float gap=6, rowGap=3, captionPadding=35;
+        var curve=deckCurveLabel;var sort=deckSortDropdown.captionText;var shuffle=deckShuffleLabel;
         bool bracketVisible=deckBracketDropdown.gameObject.activeSelf;
-        var listLabel=deckBracketList.GetComponentInChildren<Text>(true);
+        var listLabel=deckBracketListLabel;
         bool variantVisible=deckVariantDropdown.gameObject.activeSelf;
-        string formatCaption=deckFormatDropdown.captionText.text+(variantVisible?deckVariantDropdown.captionText.text+deckBanlistDropdown.captionText.text:"");
-        var key=(width,minimumRowHeight,GamePreferences.Revision,mainDeckCountText.text,formatCaption,curve.text,deckArrangement.captionText.text,sort.text,shuffle.text,mainDeckCountText.fontSize,deckFormatDropdown.captionText.fontSize,sort.fontSize,bracketVisible?deckBracketDropdown.captionText.text:null,bracketVisible?listLabel.text:null);
+        bool arrangementVisible=deckArrangement.gameObject.activeSelf;
+        var key=(width,minimumRowHeight,GamePreferences.Revision,mainDeckCountText.text,deckFormatDropdown.captionText.text,
+            variantVisible?deckVariantDropdown.captionText.text:null,variantVisible?deckBanlistDropdown.captionText.text:null,
+            curve.text,arrangementVisible?deckArrangement.captionText.text:null,sort.text,shuffle.text,mainDeckCountText.fontSize,deckFormatDropdown.captionText.fontSize,sort.fontSize,
+            bracket:bracketVisible?deckBracketDropdown.captionText.text:null,bracketVisible?listLabel.text:null);
         if(key==deckHeaderLayoutKey)return deckHeaderLayoutHeight;
         float rowHeight=deckHeaderRowHeight=Mathf.Ceil(Mathf.Max(minimumRowHeight,38,mainDeckCountText.fontSize*1.25f+6,sort.fontSize*1.25f+6,deckFormatDropdown.captionText.fontSize*1.25f+6));
+        float Measure(Text label,string text) => Mathf.Ceil(label.cachedTextGeneratorForLayout.GetPreferredWidth(
+            text,label.GetGenerationSettings(Vector2.zero))/label.pixelsPerUnit);
+        float DropdownWidth(Dropdown dropdown) =>
+            dropdown.options.Max(option=>Measure(dropdown.captionText,option.text))+captionPadding;
         float shuffleWidth=Mathf.Ceil(Mathf.Max(56,shuffle.preferredWidth+20));
-        float curveWidth=Mathf.Ceil(Mathf.Max(72,curve.preferredWidth+20));
-        float DropdownWidth(Dropdown dropdown){
-            var label=dropdown.captionText;
-            var settings=label.GetGenerationSettings(Vector2.zero);
-            return Mathf.Ceil(dropdown.options.Max(option=>label.cachedTextGeneratorForLayout.GetPreferredWidth(option.text,settings)/label.pixelsPerUnit)+46);
-        }
-        float arrangementWidth=DropdownWidth(deckArrangement),sortWidth=DropdownWidth(deckSortDropdown);
+        float curveWidth=Mathf.Ceil(Mathf.Max(60,curve.preferredWidth+20));
         float countWidth=Mathf.Ceil(mainDeckCountText.preferredWidth);
-        float formatWidth=Mathf.Ceil(Mathf.Max(96,deckFormatDropdown.captionText.preferredWidth+46));
-        float bracketWidth=Mathf.Ceil(deckBracketDropdown.captionText.preferredWidth+48);
-        var tools=new (RectTransform rect,float width)[] {
-            ((RectTransform)deckArrangement.transform,arrangementWidth), ((RectTransform)deckSortDropdown.transform,sortWidth), ((RectTransform)deckShuffle.transform,shuffleWidth)
-        };
+        float formatWidth=Mathf.Ceil(deckFormatDropdown.captionText.preferredWidth)+captionPadding;
+        float variantWidth=variantVisible?DropdownWidth(deckVariantDropdown):0;
+        float banlistWidth=variantVisible?Mathf.Ceil(deckBanlistDropdown.captionText.preferredWidth)+captionPadding:0;
+        float statusWidth=bracketVisible?Mathf.Max(Mathf.Ceil(listLabel.preferredWidth),
+            Measure(listLabel,DeckCompanion.Text("! 分级违规","! Bracket violation","! 制限違反")))+20:0;
+        bool compact=variantVisible && GamePreferences.Language=="zh-CN";
+        float arrangementWidth=arrangementVisible?DropdownWidth(deckArrangement):0;
+        float sortWidth=DropdownWidth(deckSortDropdown);
+        float toolsWidth=sortWidth+shuffleWidth+curveWidth+gap*2+(arrangementVisible?arrangementWidth+gap:0);
+        float formatGroup=formatWidth+(variantVisible?variantWidth+banlistWidth+gap*2:0);
+        float bracketWidth=0;
+        if(bracketVisible){
+            var caption=deckBracketDropdown.captionText;
+            key.bracket=deckBracketDropdown.options[deckBracketDropdown.value].text;
+            if(compact)key.bracket=key.bracket.Replace(" · ","·");
+            bracketWidth=Measure(caption,key.bracket)+captionPadding;
+            float available=width-countWidth-formatGroup-toolsWidth-statusWidth-gap*4;
+            if(compact && bracketWidth>available && deckBracketDropdown.value>0){
+                key.bracket=deckBracketDropdown.value+"级";
+                bracketWidth=Measure(caption,key.bracket)+captionPadding;
+            }
+            caption.text=key.bracket;
+        }
+        float bracketGroup=bracketVisible?bracketWidth+gap+statusWidth:0;
+        float slack=width-countWidth-formatGroup-bracketGroup-toolsWidth;
+        bool singleRow=slack>=gap*(bracketVisible?3:2);
+        float titleGap=singleRow?Mathf.Clamp(slack/3,gap,16):gap;
+        // Share available room across the visible controls without forcing a second row.
+        float extra=0;
+        if(commanderHeader && singleRow){
+            int controls=4+(variantVisible?2:0)+(bracketVisible?2:0);
+            extra=Mathf.Clamp(Mathf.Floor((slack-titleGap-(bracketVisible?gap:0)-18)/controls),0,14);
+            toolsWidth+=extra*3;
+        }
         int row=0;
-        float x=countWidth+gap;
+        float x=countWidth+titleGap;
         void AddControl(RectTransform rect,float desiredWidth) {
             float w=Mathf.Min(width,desiredWidth);
-            if(x>0 && x+w>width){row++;x=0;}
+            if(x>0 && x+w>width+.01f){row++;x=0;}
             rect.anchorMin=rect.anchorMax=new Vector2(0,1);
             rect.pivot=new Vector2(0,.5f);
             var position=new Vector2(x,-rowHeight*.5f-row*(rowHeight+rowGap));
-            var size=new Vector2(w,rowHeight-8);
+            var size=new Vector2(w,rowHeight-(commanderHeader?4:8));
             if(rect.anchoredPosition!=position)rect.anchoredPosition=position;
             if(rect.sizeDelta!=size)rect.sizeDelta=size;
             x+=w+gap;
         }
-        AddControl((RectTransform)deckFormatDropdown.transform,formatWidth);
+        void AddDropdown(Dropdown dropdown,float w){
+            w+=extra;
+            AddControl((RectTransform)dropdown.transform,w);
+            dropdown.transform.Find("DropdownChevron").GetComponent<DropdownChevron>().SetCompactCaption(dropdown);
+            FitDeckFormatPopup(dropdown,width,w);
+        }
+        AddDropdown(deckFormatDropdown,formatWidth);
         if(variantVisible){
-            float variantWidth=DropdownWidth(deckVariantDropdown);
-            AddControl((RectTransform)deckVariantDropdown.transform,variantWidth);
-            FitDeckFormatPopup(deckVariantDropdown,width,variantWidth);
-            float banlistWidth=Mathf.Ceil(deckBanlistDropdown.captionText.preferredWidth+46);
-            AddControl((RectTransform)deckBanlistDropdown.transform,banlistWidth);
-            FitDeckFormatPopup(deckBanlistDropdown,width,banlistWidth);
+            AddDropdown(deckVariantDropdown,variantWidth);
+            AddDropdown(deckBanlistDropdown,banlistWidth);
         }
         if(bracketVisible){
-            AddControl((RectTransform)deckBracketDropdown.transform,bracketWidth);
-            AddControl((RectTransform)deckBracketList.transform,Mathf.Ceil(listLabel.preferredWidth+24));
-            FitDeckFormatPopup(deckBracketDropdown,width,bracketWidth);
+            if(x+bracketGroup+extra*2>width){row++;x=0;}
+            AddDropdown(deckBracketDropdown,bracketWidth);
+            AddControl((RectTransform)deckBracketList.transform,statusWidth+extra);
         }
-        float toolsWidth=tools.Sum(item=>item.width)+gap*(tools.Length-1);
-        // Keep the curve at the trailing edge. Move sorting as a group when the row is full.
-        var curveRect=(RectTransform)deckCurve.transform;
-        float curveX=width-curveWidth;
-        if(x+toolsWidth+gap<=curveX){
-            x=curveX-gap-toolsWidth;
-            foreach(var tool in tools)AddControl(tool.rect,tool.width);
-            x=curveX;
-            AddControl(curveRect,curveWidth);
-        }else{
-            bool curveFits=x<=curveX;
-            if(curveFits){x=curveX;AddControl(curveRect,curveWidth);}
-            row++;x=0;
-            foreach(var tool in tools)AddControl(tool.rect,tool.width);
-            if(!curveFits){if(x>curveX)row++;x=Mathf.Max(0,curveX);AddControl(curveRect,curveWidth);}
-        }
+        if(singleRow)x=width-toolsWidth;
+        else {row++;x=0;}
+        if(arrangementVisible)AddDropdown(deckArrangement,arrangementWidth);
+        AddDropdown(deckSortDropdown,sortWidth);
+        if(!singleRow && x+shuffleWidth+gap+curveWidth<=width)x=width-shuffleWidth-gap-curveWidth;
+        AddControl((RectTransform)deckShuffle.transform,shuffleWidth+extra);
+        AddControl((RectTransform)deckCurve.transform,curveWidth+extra);
         mainDeckCountText.alignment=TextAnchor.MiddleLeft;
-        FitDeckFormatPopup(deckFormatDropdown,width,formatWidth);
-        FitDeckFormatPopup(deckSortDropdown,width,sortWidth);
-        var popup=deckArrangement.template;
-        popup.anchorMin=popup.anchorMax=Vector2.zero;popup.pivot=new Vector2(0,1);popup.anchoredPosition=new Vector2(0,-6);
-        popup.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,Mathf.Min(width,arrangementWidth));
         deckHeaderLayoutKey=key;
-        int rows=1+row;
-        return deckHeaderLayoutHeight=rowHeight*rows+rowGap*(rows-1);
+        return deckHeaderLayoutHeight=rowHeight*(row+1)+rowGap*row;
     }
     private void SetDeckViewSort(DeckViewSort mode)
     {

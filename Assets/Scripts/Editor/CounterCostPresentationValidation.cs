@@ -18,8 +18,8 @@ public static class CounterCostPresentationValidation
         splitOnly=onlySplit;output=Base+"/ui/"+DateTime.UtcNow.ToString("yyyyMMddTHHmmssfffffffZ");Directory.CreateDirectory(output);
         File.WriteAllText(Base+"/ui-current.txt",output);File.WriteAllText(output+"/result.txt","RUNNING");
         File.Copy("Assets/Scripts/Editor/CounterCostPresentationValidation.cs",output+"/driver.cs");
-        var ui=UnityEngine.Object.FindFirstObjectByType<ForgeBattlefieldController>();
-        if(ui==null)ui=new GameObject("CounterCostValidation").AddComponent<ForgeBattlefieldController>();
+        var ui=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
+        if(ui==null)ui=new GameObject("CounterCostValidation").AddComponent<BattlefieldController>();
         ui.StartCoroutine(Guard(Validate(ui)));
     }
     static IEnumerator Guard(IEnumerator routine){
@@ -35,7 +35,7 @@ public static class CounterCostPresentationValidation
         Check(button.interactable&&hits.Count>0&&hits[0].gameObject.GetComponentInParent<Button>()==button,"Button ray "+button.name);
         ExecuteEvents.ExecuteHierarchy(hits[0].gameObject,pointer,ExecuteEvents.pointerClickHandler);
     }
-    static IEnumerator Validate(ForgeBattlefieldController ui){
+    static IEnumerator Validate(BattlefieldController ui){
         var language=GamePreferences.Language;var enabled=ui.enabled;ui.enabled=false;
         var module=EventSystem.current.GetComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();var moduleEnabled=module!=null&&module.enabled;if(module!=null)module.enabled=false;
         try{
@@ -44,14 +44,14 @@ public static class CounterCostPresentationValidation
             Check(GamePreferences.Ready&&GamePreferences.Language==locale,"Exact locale ready");
             foreach(string test in splitOnly?new[]{"remove-two-counter-split-cancel-0","remove-two-counter-split-cancel-1"}:new[]{"remove-any-counter-cancel-0","remove-two-counter-cancel-0","remove-two-counter-cancel-1","choose-counter-type"}){
                 var path=Base+"/ui-inputs/"+test+".json";File.Copy(path,output+"/"+locale+"-"+test+".json");
-                var view=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(path));bool picker=view.request.kind=="InputSelectCardToRemoveCounter";
+                var view=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(path));bool picker=view.request.kind=="InputSelectCardToRemoveCounter";
                 var offered=picker?view.request.options.Where(o=>!o.disabled&&(o.id=="cancel"||o.id.StartsWith("card:"))).Select(o=>o.id).ToArray():view.request.options.Select(o=>o.id).ToArray();
                 foreach(string id in offered){
                     int calls=0,last=-1,index=Array.FindIndex(view.request.options,o=>o.id==id);Check(index>=0&&!view.request.options[index].disabled,"Exact legal native option");
                     ui.Present(null,1,false,null,null,"");
                     Transform cachedPanel=null;
                     if(splitOnly&&view.request.selectedCount==1){
-                        var initial=JsonUtility.FromJson<ForgeSeatView>(File.ReadAllText(Base+"/ui-inputs/remove-two-counter-split-cancel-0.json"));
+                        var initial=JsonUtility.FromJson<DuelSeatView>(File.ReadAllText(Base+"/ui-inputs/remove-two-counter-split-cancel-0.json"));
                         ui.Present(initial,1,true,i=>{calls++;last=i;},null,"");yield return Frame();cachedPanel=GameObject.Find("CardSelection").transform;
                     }
                     ui.Present(view,1,true,i=>{calls++;last=i;},null,"");yield return Frame();

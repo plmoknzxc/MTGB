@@ -32,12 +32,8 @@ public static partial class ReplayRepository
         lock(previews)if(previews.TryGetValue(key,out var cached)&&cached.Matches(file)
             &&(!includeLegacyDuration||cached.duration>=0))return cached;
         using var input=ReplayPayload.OpenRead(key);
-        if(ForgeReplayLog.IsCommand(input)){
-            using var header=new BinaryReader(input);var game=ForgeReplayLog.ReadHeader(header).game;
-            return Cache(new ReplayPreview{startedUtc=game.startedUtc,players=game.players,gameNumber=game.gameNumber,bestOf=game.bestOf,duration=game.previewDuration});
-        }
-        if(length>MaxFileBytes)throw new InvalidDataException("旧格式录像文件过大。");
-        foreach(byte expected in Magic)if(input.ReadByte()!=expected)throw new InvalidDataException("这不是 MTGB 录像文件。");
+        ReadMagic(input);
+        if(length>MaxFileBytes)throw new InvalidDataException("录像文件过大。");
         using var gzip=new GZipStream(input,CompressionMode.Decompress);
         using var bounded=new ReplayLimitStream(gzip,MaxJsonBytes);
         using var text=new StreamReader(bounded,Encoding.UTF8,true,4096,true);

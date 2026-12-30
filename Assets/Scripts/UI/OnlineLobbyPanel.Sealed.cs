@@ -82,6 +82,7 @@ public sealed partial class OnlineLobbyPanel
         bool drafting=LimitedDraft.IsDraft(service?.LobbyState?.config?.formatId);
         sealedEditorButton.interactable = (editingPool != null || service?.LocalDraftHand != null) && !ready && !submittingRoomDeck;
         SetButtonLabel(sealedEditorButton, selectedDeck == null ? drafting ? (editingPool!=null ? "用所抓牌张组牌" : service.LocalDraftHand!=null ? "进入轮抓" : "等待玩家或 AI 入座") : "打开六包 · 构组主牌" :
+            editingPool?.format==LimitedDraft.Commander ? $"调整牌组　共 {DeckRepository.GetTotalCount(selectedDeck, false)+selectedDeck.commanders.Count} 张（含主将）" :
             $"调整牌组　主牌 {DeckRepository.GetTotalCount(selectedDeck, false)} / 备牌 {DeckRepository.GetTotalCount(selectedDeck, true)}");
     }
 }

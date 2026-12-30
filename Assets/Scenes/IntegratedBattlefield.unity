@@ -3946,7 +3946,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2696baefd3129b44e9b629d773d6d69e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgeGearIcon
+  m_EditorClassIdentifier: Assembly-CSharp::DuelGearIcon
   m_Material: {fileID: 0}
   m_Color: {r: 0.9, g: 0.87, b: 0.78, a: 1}
   m_RaycastTarget: 0
@@ -7316,7 +7316,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d9d101820a56b064dac1aa7aa5884c05, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgePhaseBarFade
+  m_EditorClassIdentifier: Assembly-CSharp::DuelPhaseBarFade
 --- !u!1 &1020618045
 GameObject:
   m_ObjectHideFlags: 0
@@ -7497,7 +7497,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d9d101820a56b064dac1aa7aa5884c05, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgePhaseBarFade
+  m_EditorClassIdentifier: Assembly-CSharp::DuelPhaseBarFade
 --- !u!213 &1051207922
 Sprite:
   m_ObjectHideFlags: 0
@@ -9219,7 +9219,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cc53d22f6b6d1604e895f7371d04dff5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgeUiMotion
+  m_EditorClassIdentifier: Assembly-CSharp::DuelUiMotion
 --- !u!1 &1330552990
 GameObject:
   m_ObjectHideFlags: 0
@@ -11413,7 +11413,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d9d101820a56b064dac1aa7aa5884c05, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgePhaseBarFade
+  m_EditorClassIdentifier: Assembly-CSharp::DuelPhaseBarFade
 --- !u!1 &1566493650
 GameObject:
   m_ObjectHideFlags: 0
@@ -13352,7 +13352,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ee350aee5c8709a4d9da001c9f1bf7da, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgeActionButtonGraphic
+  m_EditorClassIdentifier: Assembly-CSharp::DuelActionButtonGraphic
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
@@ -13716,7 +13716,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d9d101820a56b064dac1aa7aa5884c05, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgePhaseBarFade
+  m_EditorClassIdentifier: Assembly-CSharp::DuelPhaseBarFade
 --- !u!1 &1930284197
 GameObject:
   m_ObjectHideFlags: 0
@@ -15364,7 +15364,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d9d101820a56b064dac1aa7aa5884c05, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ForgePhaseBarFade
+  m_EditorClassIdentifier: Assembly-CSharp::DuelPhaseBarFade
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

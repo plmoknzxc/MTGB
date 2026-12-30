@@ -13,7 +13,7 @@ public static class MTGBValidationRunner
     public static void ScheduleForAutomation() => Begin(false);
     [MenuItem("MTGB/验证/基础运行检查")]
     public static void ValidateFromMenu() => Begin(false);
-    [CliCommand("mtgb_validate_project", "Validate Forge catalog, persistent session and process isolation")]
+    [CliCommand("mtgb_validate_project", "Validate SA catalog, persistent session and process isolation")]
     public static void ValidateFromCli() => Begin(false);
     public static void ValidateFromCommandLine() => Begin(true);
     private static void Begin(bool exit)
@@ -23,8 +23,8 @@ public static class MTGBValidationRunner
         Directory.CreateDirectory("Temp"); File.WriteAllText("Temp/project-validation-result.txt", "RUNNING");
         try
         {
-            ForgeMigrationValidation.ValidateCatalog();
-            ForgeMigrationValidation.ValidateSession();
+            SaSessionValidation.ValidateCatalog();
+            SaSessionValidation.ValidateSession();
             stage = 1; deadline = EditorApplication.timeSinceStartup + 180;
             EditorApplication.update += Tick;
         }
@@ -34,15 +34,15 @@ public static class MTGBValidationRunner
     {
         try
         {
-            if (EditorApplication.timeSinceStartup > deadline) throw new TimeoutException("Forge validation timed out.");
-            if (stage == 1 && !ForgeMigrationValidation.IsRunning)
+            if (EditorApplication.timeSinceStartup > deadline) throw new TimeoutException("SA validation timed out.");
+            if (stage == 1 && !SaSessionValidation.IsRunning)
             {
-                if (ForgeMigrationValidation.LastError != null) throw ForgeMigrationValidation.LastError;
-                ForgeIsolationValidation.Run(); stage = 2;
+                if (SaSessionValidation.LastError != null) throw SaSessionValidation.LastError;
+                DuelIsolationValidation.Run(); stage = 2;
             }
-            else if (stage == 2 && !ForgeIsolationValidation.IsRunning)
+            else if (stage == 2 && !DuelIsolationValidation.IsRunning)
             {
-                if (ForgeIsolationValidation.LastError != null) throw ForgeIsolationValidation.LastError;
+                if (DuelIsolationValidation.LastError != null) throw DuelIsolationValidation.LastError;
                 Finish(null);
             }
         }
@@ -53,7 +53,7 @@ public static class MTGBValidationRunner
         EditorApplication.update -= Tick; running = false;
         File.WriteAllText("Temp/project-validation-result.txt", error?.ToString() ?? "PASS");
         if (error != null) Debug.LogException(error);
-        else Debug.Log("MTGB Forge project validation passed. Run Windows network smoke separately.");
+        else Debug.Log("MTGB SA project validation passed. Run Windows network smoke separately.");
         if (exitWhenDone) EditorApplication.Exit(error == null ? 0 : 1);
     }
 }
