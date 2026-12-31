@@ -17,7 +17,7 @@ public sealed partial class OnlineMatchService
 
     public bool MatchesAcceptedRoomAiDeck(DeckDefinition deck, int seat = 0)
     {
-        if (seat > 0 && LobbyState.config.PlayerCapacity == 4) {
+        if (seat > 0 && LobbyState.config.PlayerCapacity > 2) {
             var bot = LobbyState.players.FirstOrDefault(p => p.seat == seat && p.isAi);
             return deck != null && bot?.aiDeckName == deck.name && bot?.aiDeckFingerprint == AiFingerprintForRoom(deck);
         }
@@ -70,11 +70,11 @@ public sealed partial class OnlineMatchService
         if (!aiPresent) legacyAiName = legacyAiFingerprint = null;
         if (submittedAiFingerprint == null) return;
         if (lobby.aiPending) { sawAiCheck = true; return; }
-        bool fourSeats = lobby.config?.PlayerCapacity == 4;
-        string accepted = fourSeats ? lobby.players?.Find(p => p.seat == submittedAiSeat && p.isAi)?.aiDeckFingerprint : lobby.aiDeckFingerprint;
+        bool multiplayer = lobby.config?.PlayerCapacity > 2;
+        string accepted = multiplayer ? lobby.players?.Find(p => p.seat == submittedAiSeat && p.isAi)?.aiDeckFingerprint : lobby.aiDeckFingerprint;
         if (sawAiCheck || submittedAiFingerprint == accepted)
         {
-            if (!fourSeats && aiPresent && string.IsNullOrEmpty(lobby.aiDeckFingerprint))
+            if (!multiplayer && aiPresent && string.IsNullOrEmpty(lobby.aiDeckFingerprint))
             {
                 legacyAiName = submittedAiName;
                 legacyAiFingerprint = submittedAiFingerprint;

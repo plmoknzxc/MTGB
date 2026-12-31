@@ -21,6 +21,7 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
         public NetworkManager net;
         public OnlineWelcomeMessage welcome;
         public OnlineLobbyState lobby;
+        public readonly List<OnlineChatMessage> chat = new();
         public OnlinePlayerViewState view; public OnlineMatchEndedMessage ended;
         public string rejection,error,confirmedMatch;
         public int wire, errorVersion;
@@ -86,6 +87,8 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
         var p=new Probe{wire=wire};probes.Add(p);
         var go=new GameObject(name);DontDestroyOnLoad(go);
         var transport=go.AddComponent<UnityTransport>();p.net=go.AddComponent<NetworkManager>();
+        // All probes pause together during scene loads and Editor captures.
+        transport.MaxPacketQueueSize = OnlineMatchService.TransportPacketQueueCapacity;
         p.net.NetworkConfig=new NetworkConfig{NetworkTransport=transport,EnableSceneManagement=false,ConnectionApproval=false};
         transport.SetConnectionData(address,port);
         var manifest=OnlineContentManifest.Build();
@@ -97,6 +100,7 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
                 reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);OnlineEnvelopeCodec.Decode(e);
                 if(e.type==OnlineProtocol.DraftHand)p.draft=JsonUtility.FromJson<PrivateDraftUpdate>(e.payload);
                 if(e.type==OnlineProtocol.Welcome)p.welcome=JsonUtility.FromJson<OnlineWelcomeMessage>(e.payload);
+                if(e.type==OnlineProtocol.RoomChat) p.chat.Add(JsonUtility.FromJson<OnlineChatMessage>(e.payload));
                 if(e.type==OnlineProtocol.Lobby) {
                     p.lobby=JsonUtility.FromJson<OnlineLobbyState>(e.payload);
                     if(p.lobby.tableSeat>0)p.tableSnapshots++;
@@ -133,8 +137,8 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
                 return;
             }
             p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId=roomId,roomAction=action,manifest=manifest,
-                supportsStateDelta=!legacySnapshots, supportsDraftAbilities=draftAbilities, supportsDraftAgendas=draftAbilities, supportsPublicTable=true,
-                supportsCommanderDraft=true,supportsDraftPod=true,supportsFourSeats=true,supportsRochesterDraft=true,supportsOmniscienceDraft=true,supportsCubePools=true,supportsMixedDraft=true,supportsDraft=true,supportsExpandedSealed=true,supportsSealed=true,supportsSealedRecipes=true,reconnectToken=token,requestedRoomConfig=config??new OnlineRoomConfig{bestOf=3}});
+                supportsStateDelta=!legacySnapshots, supportsDraftAbilities=draftAbilities, supportsDraftAgendas=draftAbilities, supportsConspiracyTables=draftAbilities, supportsPublicTable=true,
+                supportsCommanderDraft=true,supportsDraftTables=true,supportsCommanderSeats=true,supportsChat=true,supportsDraftPod=true,supportsFourSeats=true,supportsRochesterDraft=true,supportsOmniscienceDraft=true,supportsCubePools=true,supportsMixedDraft=true,supportsDraft=true,supportsExpandedSealed=true,supportsSealed=true,supportsSealedRecipes=true,reconnectToken=token,requestedRoomConfig=config??new OnlineRoomConfig{bestOf=3}});
         };
         Check(p.net.StartClient(),"Probe could not connect");return p;
     }

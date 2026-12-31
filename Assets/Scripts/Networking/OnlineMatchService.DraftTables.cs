@@ -66,7 +66,18 @@ public sealed partial class OnlineMatchService
             Send(clientId,OnlineProtocol.Error,new OnlineErrorMessage{code="draft-table",message=reason});
             BroadcastLobby(room);
         }
+        if(!room.draft.Started && p.seat==room.hostSeat && room.config.GroupedDraft &&
+            cmd.action=="fill" && cmd.revision==p.podRevision) {
+            room.config.requireFullDraft=cmd.id==0;
+            p.podRevision++;
+            BroadcastLobby(room);
+            return;
+        }
         if(cmd.action=="begin" && p.seat==room.hostSeat && !room.draft.Started) {
+            if(room.config.GroupedDraft && cmd.revision!=p.podRevision)return;
+            if(room.config.requireFullDraft && room.members.Values.Count(m=>m.connected && !m.isAi)!=room.draft.Seats) {
+                Reject("未开启 AI 补位，请等待真人坐满或减少席位。"); return;
+            }
             for(int seat=1;seat<=room.draft.Seats;seat++)
                 if(!room.members.ContainsKey(seat))
                     room.members.Add(seat,new OnlineRoomMember {seat=seat,playerCapacity=room.draft.Seats,
@@ -81,12 +92,18 @@ public sealed partial class OnlineMatchService
             return;
         }
         if(cmd.revision!=p.podRevision)return;
-        if(room.config.formatId==LimitedDraft.Commander) {
+        if(room.config.GroupedDraft) {
+            if(cmd.action is "swap" or "accept" or "decline") {
+                if(!pod.Exchange(room,p,cmd)) Reject("座位状态已变化，请重新选择。");
+                else BroadcastLobby(room);
+                return;
+            }
             if(pod.Busy(p) || cmd.action is not ("ready" or "unready"))return;
             if(!p.HasAcceptedDeck){Reject("请先提交牌组。");return;}
+            pod.Withdraw(room,p);
             p.ready=cmd.action=="ready";
             p.podRevision++;
-            if(p.ready) TryStartCommanderTable(room,p.seat);
+            if(p.ready) TryStartDraftGroup(room,p.seat);
             BroadcastLobby(room);
             return;
         }
@@ -136,16 +153,16 @@ public sealed partial class OnlineMatchService
 
     // Groups never change when another table finishes. Keep the submitted
     // limited registration in the parent, including unused picks and colours.
-    private void TryStartCommanderTable(OnlineRoomState room,int seat)
+    private void TryStartDraftGroup(OnlineRoomState room,int seat)
     {
-        int first=(seat-1)/4*4+1;
-        var group=Enumerable.Range(first,4).Select(s=>room.members[s]).ToArray();
+        var group=room.pod.Group(seat).Select(s=>room.members[s]).ToArray();
+        if(room.config.requireFullDraft && group.Any(m=>!m.connected || m.isAi))return;
         var humans=group.Where(m=>!m.isAi && m.connected).ToArray();
         if(humans.Length==0 || group.Any(room.pod.Busy) ||
            humans.Any(m=>m.reviewing || !m.ready || !m.HasAcceptedDeck))return;
         var child=new OnlineRoomState {
-            roomId=room.roomId,draftParent=room,hostSeat=humans[0].seat-first+1,
-            config=CommanderDraftBattleConfig(UnityEngine.Random.Range(1,5))
+            roomId=room.roomId,draftParent=room,hostSeat=Array.IndexOf(group,humans[0])+1,
+            config=DraftBattleConfig(group[0].sealedPool,group.Length)
         };
         child.series.Reset(1);
         void Fail(string message) {
@@ -155,27 +172,27 @@ public sealed partial class OnlineMatchService
                 Send(m.clientId,OnlineProtocol.Error,new OnlineErrorMessage{code="draft-table",message=message});
             }
         }
-        // No side effects on the roster until all four registrations validate.
-        var decks=new DeckDefinition[4];
+        // No side effects on the roster until all registrations validate.
+        var decks=new DeckDefinition[group.Length];
         try {
-            for(int i=0;i<4;i++) {
+            for(int i=0;i<group.Length;i++) {
                 var m=group[i];
                 bool auto=m.isAi || !m.connected;
                 var registered=auto ? m.sealedPool.Suggest() : m.deck;
                 if(!m.sealedPool.Accepts(registered,out string problem)) {
                     Fail($"{m.seat} 号位的牌组需要重新登记。");
-                    Debug.LogWarning($"指挥官轮抓组牌失败 {m.seat}: {problem}");
+                    Debug.LogWarning($"轮抓组牌失败 {m.seat}: {problem}");
                     return;
                 }
-                decks[i]=CommanderDraft.BattleDeck(registered);
+                decks[i]=room.config.ConspiracyDraft ? registered : CommanderDraft.BattleDeck(registered);
             }
         } catch(Exception ex) {
-            Debug.LogWarning("指挥官轮抓组牌失败: "+ex.Message);
-            Fail("无法组建四人牌桌，请重新准备。");
+            Debug.LogWarning("轮抓组牌失败: "+ex.Message);
+            Fail("无法组建轮抓牌桌，请重新准备。");
             return;
         }
         if(room.pod.ReserveGroup(group,child)==null)return;
-        for(int i=0;i<4;i++) {
+        for(int i=0;i<group.Length;i++) {
             var m=group[i];
             var player=SeatAtTable(child,m,i+1,decks[i]);
             // An absent player's seat is reserved for the next game. A returning
@@ -226,6 +243,7 @@ public sealed partial class OnlineMatchService
 
     private void DisconnectPodSeat(OnlineRoomState parent,OnlineRoomMember p)
     {
+        parent.pod.Withdraw(parent,p);
         parent.pod.Cancel(p);
         var child=p.table;
         var proxy=Proxy(p);
@@ -239,14 +257,14 @@ public sealed partial class OnlineMatchService
                 proxy.reconnectWindow.Begin(p.disconnectedAt);
                 BroadcastLobby(child);
             } else {
-                if(child.config.commanderDraft && starts.Any(t=>t.room==child))
+                if(child.config.GroupedBattle && starts.Any(t=>t.room==child))
                     AdmissionNotice(child,"有牌手离线，已取消等待，请重新准备。");
                 CloseDraftTable(child,false);
             }
         }
         if(parent.draft.Started && !parent.draft.Finished) p.reconnectWindow.Begin(p.disconnectedAt);
-        if(child==null && parent.config.formatId==LimitedDraft.Commander && parent.draft.Finished &&
-           parent.members.ContainsKey(p.seat)) TryStartCommanderTable(parent,p.seat);
+        if(child==null && parent.config.GroupedDraft && parent.draft.Finished &&
+           parent.members.ContainsKey(p.seat)) TryStartDraftGroup(parent,p.seat);
     }
 
     private void UpdateParticipants(OnlineRoomState room)
@@ -254,12 +272,14 @@ public sealed partial class OnlineMatchService
         int[] seats=room.members.Values.Where(p=>!p.isAi && (p.connected || p.reconnectWindow.CanResume(Time.realtimeSinceStartupAsDouble)))
             .Select(p=>p.seat-1).ToArray();
         if(seats.Length==0)return;
-        // A 30 s reconnect window can end before a 40 s pick. Commit the
-        // disconnected player's preview before handing later picks to the bot.
+        // A reconnect window may expire before a pick or trade deadline.
+        // Resolve the departing human's trade even without a mark: the bot
+        // taking over later must not invent a bid or accept on their behalf.
         var clock=room.draftClock;
         if (clock!=null)
             for (int seat=0;seat<room.draft.Seats && room.draft.Revision==clock.revision;seat++)
-                if (clock.preferred[seat]!=null && !seats.Contains(seat))
+                if (!seats.Contains(seat) && room.draft.CanChoose(seat) &&
+                    (clock.preferred[seat]!=null || room.draft.View(seat).tradeStage!=TradeStage.None))
                     room.draft.AutoPick(seat,clock.preferred[seat]);
         room.draft.SetParticipants(seats);
         PublishDraft(room);
@@ -267,8 +287,10 @@ public sealed partial class OnlineMatchService
 
     private void PublishDraft(OnlineRoomState room)
     {
-        if(room.draft.Finished)
+        if(room.draft.Finished) {
+            room.pod.AssignTables(room);
             foreach(var m in room.members.Values) m.sealedPool=room.draft.Pool(m.seat-1);
+        }
         SendDraftHands(room);
         BroadcastLobby(room);
     }

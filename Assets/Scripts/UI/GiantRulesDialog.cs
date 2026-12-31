@@ -88,26 +88,37 @@ public sealed class GiantRulesDialog : MonoBehaviour
         }
     }
 
+    internal static void ShowConspiracy(Transform source,int seats,bool requireFull)
+    {
+        string grouping=seats>5 ? $"分成{CommanderDraft.Tables(seats)}。准备前可与另一桌换位。" : $"抓完后，{seats} 人同桌对战。";
+        ShowDraftRows(source,"诡局轮抓规则",
+            ("轮抓席位",$"{seats} 人轮抓，每人三包。"+(requireFull ? "真人坐满后开始。" : "空位由 AI 补齐。")),
+            ("轮抓异能","按提示展示、选色或记下牌名。移出的牌不进牌池。"),
+            ("组牌","主牌至少 40 张，可补充基本地。诡局牌从统帅区开始。"),
+            ("对战分桌",grouping),
+            ("自由混战","每人 20 点生命，其他牌手都是对手。\n不同生物可以攻击不同对手，最后留下的牌手获胜。"));
+    }
+
     private static void ShowCommanderDraft(Transform source, int draftSeats, string setCode)
     {
-        int seats=draftSeats==8 ? 8 : 4;
-        string grouping=seats==8 ? "抓完后，1～4 号与 5～8 号各自成桌。" : "抓完后，四人同桌对战。";
+        int seats=Mathf.Clamp(draftSeats,4,8);
+        string grouping=seats>5 ? $"抓完分为{CommanderDraft.Tables(seats)}，准备前可申请换桌。" : $"抓完后，{seats} 人同桌对战。";
         string partners=setCode switch {
             "CMR" => "两位具有「拍档」的主将可以搭档。",
             "CLB" => "具有「选择身世」的主将可与一张传奇身世结界搭档。",
-            "CMM" => "本系列中，标识颜色至多一种的合法主将均视为具有「拍档」。",
+            "CMM" => "本系列中，标识色为单色或无色的主将均视为具有「拍档」。",
             _ => "双主将须符合所选系列的搭档规则。"
         };
         string extra=setCode=="CLB" ? "无面者" : "虹彩魔笛手";
         string fallback=System.Array.IndexOf(CommanderDraft.Sets,setCode)>=0
-            ? $"可以额外使用至多两张《{extra}》担任主将，组牌时分别选色。"
+            ? $"可额外选用至多两张《{extra}》作主将，分别选色。"
             : "组牌时可额外补入至多两张本系列的可选色主将。";
         var dialog=ShowDraftRows(source, "指挥官轮抽规则",
-            ("轮抽席位", $"{seats} 人轮抽，空席由 AI 补齐。{grouping}"),
-            ("取牌与传包", "每人三包，每包 20 张。每手取两张，再传出余牌。\n三包依次向左、向右、向左传。"),
+            ("轮抽与分桌", $"{seats} 人轮抽，共 {seats*LimitedDraft.Rounds} 包。联机可选 AI 补位。\n{grouping}"),
+            ("取牌与传包", "每人三包，每包 20 张。每手取两张，传出余牌。\n第一、三包向左传，第二包向右传。"),
             ("选择主将", partners+"\n"+fallback),
-            ("组牌", "主牌与主将合计至少 60 张，同名牌可重复使用。\n所有牌须符合主将的标识颜色，可自由补充符合条件的基本地。"),
-            ("四人对战", "各自以 40 点生命开始。受到同一位主将累计 21 点战斗伤害即落败。"));
+            ("组牌", "主牌与主将合计至少 60 张，同名牌可重复使用。\n所有牌须符合主将的标识色，可自由补充符合条件的基本地。"),
+            ("多人对战", "每人以 40 点生命开始，同桌自由混战。\n受到同一位主将累计 21 点战斗伤害即落败。"));
         if (OnlineMatchService.Instance?.HasJoinedLobby==true) dialog.openDraftSeats=seats;
     }
 
@@ -137,7 +148,7 @@ public sealed class GiantRulesDialog : MonoBehaviour
         }
         if (format == LimitedDraft.Omniscience) {
             ShowDraftRows(source, "全知全能轮抓规则",
-                ("轮抓与组牌", "八人同桌，每人三包，每手一张，依次向左、向右、向左传。\n主牌至少40张，可自由加入基本地。"),
+                ("轮抓与组牌", $"{LimitedDraft.TableSeats(format,false,draftSeats)} 人同桌，每人三包，每手一张，依次向左、向右、向左传。\n主牌至少40张，可自由加入基本地。"),
                 ("起手与调度", "起手抓三张，每次调度也抓三张。\n保留手牌后，每调度一次，就将一张手牌置于牌库底。"),
                 ("免费施放", "从手上施放咒语时，可不支付其法术力费用，此时 X 为 0。\n仍须遵守施放时机，并支付额外费用。"),
                 ("徽记产费", "点击「徽记产费」，获得五种颜色的法术力各一点。\n每回合限一次，对手的回合也可启动。"));
@@ -176,7 +187,7 @@ public sealed class GiantRulesDialog : MonoBehaviour
         if (openDraftSeats==0) return;
         var config=OnlineMatchService.Instance?.LobbyState?.config;
         if (config!=null && config.draftSeats!=openDraftSeats && (config.formatId==LimitedDraft.Commander
-            ? config.draftSeats is 4 or 8 : LimitedDraft.IsRochester(config.formatId) && LimitedDraft.ValidSeats(config.draftSeats))) {
+            ? CommanderDraft.ValidSeats(config.draftSeats) : LimitedDraft.IsRochester(config.formatId) && LimitedDraft.ValidSeats(config.draftSeats))) {
             Close();
             Show(owner,config.formatId,false,config.draftSeats,config.sealedBoosters?.Length>0 ? config.sealedBoosters[0] : null);
         }

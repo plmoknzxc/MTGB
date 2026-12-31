@@ -44,8 +44,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private Text connectionBadgeText;
     private Text connectionStatusText;
     private Text statusText;
-    private readonly Text[] seatNames = new Text[4];
-    private readonly Text[] seatStates = new Text[4];
+    private readonly Text[] seatNames = new Text[5];
+    private readonly Text[] seatStates = new Text[5];
     private Image deckNotice, deckNoticeStripe;
     private Text deckNoticeTitle, deckNoticeReason;
     private string deckRejection, aiRejection;
@@ -69,7 +69,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private CanvasGroup connectionPageGroup;
     private CanvasGroup roomPageGroup;
     private DraftPodPanel draftPanel;
-    private string openedDraft;
+    private string openedDraft, openedTrade;
     private CanvasGroup sideboardPageGroup;
     private Coroutine transitionRoutine;
     private readonly List<DeckDefinition> availableDecks = new List<DeckDefinition>();
@@ -95,6 +95,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     private void OnApplicationFocus(bool focused){if(focused)nextDeckScan=0;}
 
     private Canvas battlefieldLobbyCanvas;
+    private static Canvas sideboardOverlay;
+    internal static bool SideboardVisible => sideboardOverlay != null && sideboardOverlay.isActiveAndEnabled;
     private Canvas sideboardReturnCanvas;
     internal static bool HasBattlefieldLobby => FindObjectsByType<OnlineLobbyPanel>(FindObjectsInactive.Include,FindObjectsSortMode.None).Any(p=>p.battlefieldLobbyCanvas!=null);
     internal static void OpenSideboarding()
@@ -106,6 +108,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         var canvas=ReplayWidgets.Canvas("SideboardingCanvas",700);
         var panel=Create(canvas.transform);
         panel.battlefieldLobbyCanvas=canvas;
+        sideboardOverlay=canvas;
         var backButton=panel.GetComponentsInChildren<Button>(true).First(b=>b.name=="BackButton");
         ((RectTransform)backButton.transform).sizeDelta=new Vector2(212,58);
         var back=backButton.GetComponentInChildren<Text>();
@@ -692,9 +695,11 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             firstPlayerSeat = 0,
             bestOf = formatDropdown != null && formatDropdown.value == 1 ? 3 : 1,
             formatId = SetupCardFormat,
+            commanderTableSize = SetupCardFormat == "commander" ? roomSeatCount.value + 3 : 4,
             draftPod = LimitedDraft.IsDraft(SetupCardFormat),
+            requireFullDraft = SetupCardFormat==LimitedDraft.Commander && draftSetup.RequireFull,
             draftDoublePick = LimitedDraft.IsDraft(SetupCardFormat) && draftSetup.DoublePick,
-            draftSeats = LimitedDraft.IsRochester(SetupCardFormat) || SetupCardFormat==LimitedDraft.Commander ? draftSetup.Seats : LimitedDraft.MinSeats,
+            draftSeats = LimitedDraft.IsDraft(SetupCardFormat) ? draftSetup.Seats : LimitedDraft.MinSeats,
             sealedBoosters = LimitedDraft.IsDraft(SetupCardFormat) ? draftSetup.Products : isSealed ? sealedPacks.Selected : null,
             twoHeadedGiant=teamDropdown.value==1,planechase=planarToggle.isOn || publicDecks?.HasPlanes == true,
             publicTable=SaRoomTable.Encode(publicDecks),
@@ -836,7 +841,15 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         SetPageVisible(roomPageGroup, joinedRoom && !betweenGames);
         SetPageVisible(sideboardPageGroup, betweenGames);
         bool inPod=joinedRoom && lobby?.config?.draftPod==true && lobby.pod?.seat>0;
-        if (!joinedRoom || service.LocalDraftHand==null) openedDraft=null;
+        if (!joinedRoom || service.LocalDraftHand==null) openedDraft=openedTrade=null;
+        // Players may have returned to the room while waiting for the last pack.
+        // Bring them back once for the exchange, without stacking pickers.
+        if (joinedRoom && !service.IsSpectator && isActiveAndEnabled && !closing &&
+            service.LocalDraftHand is {finished:false,tradeStage:not TradeStage.None} trade && trade.id!=openedTrade) {
+            openedTrade=openedDraft=trade.id;
+            SyncSealedDeck(service);
+            if (!FindFirstObjectByType<DraftPicker>()) OpenSealedBuilder();
+        }
         if(draftPanel!=null)draftPanel.gameObject.SetActive(inPod);
         if(inPod) {
             SetPageVisible(roomPageGroup,false);
@@ -897,7 +910,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         {
             startMatchButton.interactable = roomHost && allPlayersReady && !betweenGames && !service.RoomAiChangePending;
             SetButtonLabel(startMatchButton, roomHost
-                ? allPlayersReady ? "开始比赛" : capacity == 4 ? "等待四人准备" : "等待双方准备"
+                ? allPlayersReady ? "开始比赛" : capacity > 2 ? $"等待 {capacity} 人准备" : "等待双方准备"
                 : "等待房主开始");
         }
         if (sideboardReadyButton != null)
@@ -936,9 +949,10 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     }
     private void RefreshPlayerSeats(OnlineLobbyState lobby,int localSeat)
     {
+        int capacity = lobby?.config?.PlayerCapacity ?? 2;
         for (int seat = 1; seat <= seatNames.Length; seat++)
         {
-            bool visible=seat <= (lobby?.config?.PlayerCapacity ?? 2);
+            bool visible=seat <= capacity;
             seatNames[seat-1].transform.parent.gameObject.SetActive(visible);
             if (!visible) continue;
             OnlineLobbyPlayer player = lobby?.players?.Find(item => item != null && item.seat == seat);
@@ -960,8 +974,8 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             float width = tile.rectTransform.rect.width;
             float left = -width * .5f + 62;
             float right = width * .5f - 16;
-            Place(seatNames[seat - 1].rectTransform, new Vector2((left + right) * .5f, player == null ? 0 : 14),
-                new Vector2(right - left, 36));
+            Place(seatNames[seat - 1].rectTransform, new Vector2((left + right) * .5f, player == null ? 0 : capacity == 5 ? 12 : 14),
+                new Vector2(right - left, capacity == 5 ? 26 : 36));
         }
     }
 
@@ -1028,8 +1042,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
                 if(!string.IsNullOrEmpty(config.commanderEvent))rules+=" · "+EventName(config.commanderEvent);
                 if (SealedPool.Supports(config.formatId))
                 {
-                    string table = LimitedDraft.IsRochester(config.formatId) || config.formatId==LimitedDraft.Commander ? $"{config.draftSeats} 人桌 · " :
-                        !LimitedDraft.IsDraft(config.formatId) ? "" : config.draftDoublePick ? "四人桌 · " : "八人桌 · ";
+                    string table = LimitedDraft.IsDraft(config.formatId) ? $"{config.draftSeats} 人桌 · " : "";
                     roomRulesText.text = (LimitedDraft.IsDraft(config.formatId) ? format : rules) + "\n" +
                         table + SealedPool.PackSummary(config.sealedBoosters,config.formatId,config.draftSeats) +
                         "\nBO" + config.bestOf + " · " + StartingLifeLabel("", config.startingLife);

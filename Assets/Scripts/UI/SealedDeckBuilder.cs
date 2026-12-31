@@ -15,7 +15,8 @@ public sealed partial class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
     private LimitedCardPreview cardPreview;
     private Text mainCount, poolCount, feedback, emptyPool, reserveHint;
     private GameObject emptyDeck;
-    private Button done;
+    private Button done, clearMain;
+    private DeckDefinition beforeClear;
     private Button spires, conspiracy;
     private string[] conspiracyPool;
     private InputField search;
@@ -126,16 +127,20 @@ public sealed partial class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
         MenuTypography.Scope(root);
         Tool(root, "返回", -881, 482, 110, Close);
         string heading = SealedPool.Title(pool.format, pool.boosterSets, pool.draftDoublePick);
-        var title = ReplayWidgets.Label(root, heading, -405, 482, 810, 58, 34);
+        var title = ReplayWidgets.Label(root, heading, -490, 482, 640, 58, 34);
+        title.resizeTextForBestFit = true;
+        title.resizeTextMinSize = 22;
+        title.resizeTextMaxSize = 34;
         MenuTypography.Use(title, MenuTypography.Face.Heading);
         MenuTypography.OutlineOnArt(title);
         if (conspiracyPool.Length > 0)
         {
-            conspiracy = Tool(root, "诡局牌", 167, 482, 256,
+            conspiracy = Tool(root, "诡局牌", 0, 482, 256,
                 () => new DraftConspiracyPicker(transform, deck, cards, conspiracyPool, pool.BasicLands(), Refresh));
             conspiracy.name = "DraftConspiracies";
         }
-        spires = Tool(root, "隐密尖峰选色", 442, 482, 252, () => SpiresDialog.Show(transform, deck, Refresh, true));
+        spires = Tool(root, "隐密尖峰选色", 272, 482, 252, () => SpiresDialog.Show(transform, deck, Refresh, true));
+        clearMain = Tool(root, "清空主牌", 494, 482, 152, ToggleClearMain);
         Tool(root, "自动组牌", 664, 482, 152, () => {
             deck = IsCommanderDraft && DeckCommander.Has(deck)
                 ? CommanderDraft.Suggest(pool, deck.commanders.Select(e => e.PrintingKey).ToArray(), deck.commanderColors)
@@ -406,9 +411,34 @@ public sealed partial class SealedDeckBuilder : MonoBehaviour, IDeckTileActions
             deck.sideboard.Any(e => e.PrintingKey == key && e.count > 0));
     }
 
-    private void Refresh()
+    private void ToggleClearMain()
+    {
+        if (beforeClear != null) {
+            deck = beforeClear;
+            Refresh();
+            return;
+        }
+        if (deck.cards.Count == 0) return;
+        // Start from the actual pool so added basic lands don't become extra picks.
+        var previous = deck;
+        deck = IsCommanderDraft
+            ? CommanderDraft.Build(pool, Array.Empty<string>(), previous.commanders.Select(e => e.PrintingKey), previous.commanderColors)
+            : pool.Build(Array.Empty<string>());
+        if (previous.draftSetup != null) {
+            deck.draftSetup = previous.draftSetup.Copy();
+            deck.draftSetup.chimera = Array.Empty<string>();
+        }
+        Refresh(previous);
+    }
+
+    private void Refresh() => Refresh(null);
+
+    private void Refresh(DeckDefinition undoClear)
     {
         int count = deck.cards.Sum(e => e.count);
+        beforeClear = undoClear;
+        clearMain.interactable = count > 0 || beforeClear != null;
+        clearMain.GetComponentInChildren<Text>().text = beforeClear == null ? "清空主牌" : "撤销清空";
         mainCount.text = $"主牌  {count}";
         int copies = SpiresChoices.Count(deck.cards);
         spires.gameObject.SetActive(copies > 0);

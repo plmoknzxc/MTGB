@@ -15,7 +15,7 @@ public sealed partial class BattlefieldController
         public int seat,pageIndex;
     }
 
-    private readonly FourWindowPage[] fourWindowPages={new(),new(),new(),new()};
+    private readonly FourWindowPage[] fourWindowPages={new(),new(),new(),new(),new()};
     private const int MaxFourSeatColumns=8, MaxFourSeatRows=4;
     private readonly System.Collections.Generic.Dictionary<int,int> fourSeatCapacities=new();
     private readonly float[] fourWindowColumns={.5f,.5f};
@@ -30,9 +30,10 @@ public sealed partial class BattlefieldController
     private Rect FourTableBounds()
     {
         var viewport=surface.rect;
-        // The life plate and phase controls stay on screen. The stack, hand and
-        // journal float above the table and do not participate in its geometry.
-        return UnityEngine.Rect.MinMaxRect(viewport.xMin+16,viewport.yMin+158,viewport.xMax-16,viewport.yMax-8);
+        // The third lower pane sits directly behind the hand at five seats.
+        // Reserve the resting hand height even while it animates or collapses.
+        float bottom = TableSize == 5 ? 214 : 158;
+        return UnityEngine.Rect.MinMaxRect(viewport.xMin+16,viewport.yMin+bottom,viewport.xMax-16,viewport.yMax-8);
     }
 
     private Rect FourPanViewport(Rect bounds,FourWindowPage page)
@@ -84,6 +85,12 @@ public sealed partial class BattlefieldController
             ?Mathf.Clamp(fourWindowTop*table.height,fourTopMinimum*fit,table.height-fourBottomMinimum*fit)
             :table.height*.5f;
         float x=table.xMin+table.width*column,y=table.yMax-topHeight;
+        if (!upper && TableSize==3) return UnityEngine.Rect.MinMaxRect(table.xMin,table.yMin,table.xMax,y);
+        if (!upper && TableSize==5) {
+            int columnIndex=slot==0 ? 0 : slot==4 ? 1 : 2;
+            float third=table.width/3;
+            return UnityEngine.Rect.MinMaxRect(table.xMin+third*columnIndex,table.yMin,table.xMin+third*(columnIndex+1),y);
+        }
         return UnityEngine.Rect.MinMaxRect(left?table.xMin:x,upper?y:table.yMin,left?x:table.xMax,upper?table.yMax:y);
     }
 
@@ -321,6 +328,9 @@ public sealed partial class BattlefieldController
                 }
             }
         }
+        if(TableSize==5 && !fourWindowEdges.Find("FifthDivider")) {
+            for(int i=1;i<=2;i++) Panel(fourWindowEdges,i==1?"FifthDivider":"FourthDivider",Vector2.zero,Vector2.one,HudRule).GetComponent<Image>().raycastTarget=false;
+        }
         Rect table=FourTableBounds(),top=FourSeatBounds(1),bottom=FourSeatBounds(0);
         Color edge=Color.Lerp(HudEdge,HudText,.26f);edge.a=.82f;
         Color thumb=Color.Lerp(HudEdge,HudText,.72f);
@@ -329,13 +339,20 @@ public sealed partial class BattlefieldController
             joint.enabled=joint.sprite!=null;
         }
         for(int i=0;i<fourHandles.Length;i++){
-            fourHandles[i].gameObject.SetActive(i<3||fourWindowMode);
+            fourHandles[i].gameObject.SetActive((i<3||fourWindowMode) && (TableSize==4 || i!=1 && i<5));
             fourHandles[i].SetPresentation(fourWindowMode,edge,thumb);
         }
         float y=top.yMin;
         void Place(int i,float x,float cy,float w,float h){
             var t=(RectTransform)fourHandles[i].transform;
             t.anchoredPosition=new Vector2(x,cy);t.sizeDelta=new Vector2(w,h);
+        }
+        for(int i=1;i<=2;i++) {
+            var line=(RectTransform)fourWindowEdges.Find(i==1?"FifthDivider":"FourthDivider");
+            if(!line)continue;
+            line.gameObject.SetActive(TableSize==5);
+            line.anchoredPosition=new Vector2(table.xMin+i*table.width/3,bottom.center.y);
+            line.sizeDelta=new Vector2(2,bottom.height);
         }
         Place(0,top.xMax,top.center.y,14,top.height);
         Place(1,bottom.xMax,bottom.center.y,14,bottom.height);

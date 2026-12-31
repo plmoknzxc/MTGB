@@ -314,10 +314,10 @@ pub fn start_session(
     }
     use mtg_engine::seat::CommanderRules;
     let commander_draft = options.commander_draft;
-    if commander_draft && (format != "commander" || decks.len() != 4 || limited || giant ||
+    if commander_draft && (format != "commander" || !(3..=5).contains(&decks.len()) || limited || giant ||
         options.skip_deck_check || use_ante || !party.is_empty() || life != 40 ||
         decks.iter().any(|d| d.sideboard.as_ref().is_some_and(|v| !v.is_empty()))) {
-        return Err("指挥官轮抓需要四名牌手、40 点生命和已登记的主牌与主将".into());
+        return Err("指挥官轮抓每桌需要三至五名牌手、40 点生命和已登记的主牌与主将".into());
     }
     if giant && (limited || matches!(format, "duelcommander" | "brawl") || life != if format == "commander" { 60 } else { 30 }) {
         return Err("双头巨人赛制或起始生命不符".into());
@@ -329,6 +329,9 @@ pub fn start_session(
         _ => None,
     };
     let seats = if giant { 4 } else { modes_live::seats(format,decks) };
+    if format == "commander" && seats != 4 && (!party.is_empty() || decks.iter().any(modes_live::enabled)) {
+        return Err("指挥官活动及附加玩法需要四名牌手".into());
+    }
     if decks.len() != seats || first.0 as usize >= seats {
         return Err("赛制与席位不匹配".into());
     }

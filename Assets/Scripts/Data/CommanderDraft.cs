@@ -4,12 +4,30 @@ using System.IO;
 using System.Linq;
 
 // Registration belongs to the draft pod. Only the active 60+ cards and their
-// commander color choices cross the boundary into a four-player battle.
+// commander color choices are used by the battle at the assigned table.
 internal static class CommanderDraft
 {
     internal const int Minimum = 60, PackSize = 20;
     internal static readonly string[] Sets = { "CMR", "CLB", "CMM" };
-    internal static bool ValidSeats(int seats) => seats is 4 or 8;
+    internal static bool ValidSeats(int seats) => seats is >= 4 and <= 8;
+    internal static int FirstTable(int seats) => seats <= 5 ? seats : (seats + 1) / 2;
+    internal static string Tables(int seats) => seats <= 5 ? $"{seats} 人一桌" : $"{FirstTable(seats)} 人桌 + {seats/2} 人桌";
+
+    // The order describes battle positions only. Never renumber the draft seats or their pools.
+    internal static int[] Arrange(int seats, Func<int,bool> human, Random rng)
+    {
+        if (!LimitedDraft.ValidSeats(seats)) throw new ArgumentOutOfRangeException(nameof(seats));
+        if (seats <= 5) return Enumerable.Range(1,seats).ToArray();
+        var shuffled = Enumerable.Range(1,seats).OrderBy(_ => rng.Next()).ToArray();
+        int split = FirstTable(seats);
+        var result = new int[seats];
+        int index = 0;
+        foreach (int seat in shuffled.OrderByDescending(human)) {
+            result[index/2 + (index%2)*split] = seat;
+            index++;
+        }
+        return result;
+    }
     internal static string SetName(string set) => set switch {
         "CMR" => "指挥官传奇",
         "CLB" => "指挥官传奇：争战博德之门",

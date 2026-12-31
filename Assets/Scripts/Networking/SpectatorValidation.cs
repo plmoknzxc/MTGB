@@ -13,6 +13,7 @@ using UnityEngine;
 public sealed class SpectatorValidation : MonoBehaviour
 {
     static bool four, combat, teamPlanes, unrestrictedTable;
+    static int commanderSeats;
     static string commanderEvent,saOutput;
     int declaredAttacker, defendingSeat, declaredBlocker;
     bool checkedDamage;
@@ -24,6 +25,7 @@ public sealed class SpectatorValidation : MonoBehaviour
         public NetworkManager net;
         public OnlineWelcomeMessage welcome;
         public OnlineLobbyState lobby;
+        public readonly List<OnlineChatMessage> chat = new();
         public OnlinePlayerViewState view;
         public string rejection,error;
         public bool replay;
@@ -55,6 +57,11 @@ public sealed class SpectatorValidation : MonoBehaviour
     }
     public static void RunFour() => StartValidation(true);
     public static void RunFourCombat() => StartValidation(true,true);
+    public static void RunCommanderCombat(int seats)
+    {
+        if(seats is <3 or >5)throw new ArgumentOutOfRangeException(nameof(seats));
+        StartValidation(true,true,seats:seats);
+    }
     public static void RunLoki() => StartValidation(true,false,OnlineRoomConfig.Loki);
     public static void RunHeroes() => StartValidation(true,false,OnlineRoomConfig.Heroes);
     public static void RunArkenstone() => StartValidation(true,false,OnlineRoomConfig.Arkenstone);
@@ -76,11 +83,12 @@ public sealed class SpectatorValidation : MonoBehaviour
     public static void RunSaSchemes() => StartValidation(false,sa:true,withSchemes:true);
     public static void RunSaPublic() => StartValidation(false,sa:true,withVanguard:true);
     public static bool Running => running;
-    static void StartValidation(bool commander,bool checkCombat=false,string mode=null,bool table=false,bool unrestricted=false,bool sa=false,bool withVanguard=false,bool withSchemes=false,bool savedOrder=false,bool diyPermission=false,bool? brawlClear=null,bool ante=false,bool planarAnte=false)
+    static void StartValidation(bool commander,bool checkCombat=false,string mode=null,bool table=false,bool unrestricted=false,bool sa=false,bool withVanguard=false,bool withSchemes=false,bool savedOrder=false,bool diyPermission=false,bool? brawlClear=null,bool ante=false,bool planarAnte=false,int seats=4)
     {
         if(running || OnlineMatchService.Instance?.IsOnline==true)return;
-        four=commander;teamPlanes=table;unrestrictedTable=unrestricted;combat=checkCombat;commanderEvent=mode;running=true;
+        commanderSeats=seats;four=commander;teamPlanes=table;unrestrictedTable=unrestricted;combat=checkCombat;commanderEvent=mode;running=true;
         saOutput=sa ? ".tools/room-browser/"+(commander?"sa-planes":planarAnte?"sa-ante-planar":ante?"sa-ante":brawlClear.HasValue?"sa-brawl":withVanguard?"sa-public":withSchemes?"sa-schemes":savedOrder?"sa-order":diyPermission?"sa-diy-permission":"sa-duel")+"-result.txt" : null;
+        if(seats!=4)saOutput=$".tools/room-browser/commander-{seats}-combat-result.txt";
         Directory.CreateDirectory(".tools/room-browser");File.WriteAllText(Output,"RUNNING");
         var runner=new GameObject("SpectatorValidation").AddComponent<SpectatorValidation>();
         DontDestroyOnLoad(runner);runner.StartCoroutine(runner.Guard(sa?runner.ValidateSaRoom(withVanguard,withSchemes,savedOrder,diyPermission,brawlClear,ante,planarAnte):four?runner.ValidateFour():runner.Validate()));
@@ -120,6 +128,7 @@ public sealed class SpectatorValidation : MonoBehaviour
             p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.MessageName,(sender,reader)=> {
                 reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);OnlineEnvelopeCodec.Decode(e);
                 if(e.type==OnlineProtocol.Welcome)p.welcome=JsonUtility.FromJson<OnlineWelcomeMessage>(e.payload);
+                if(e.type==OnlineProtocol.RoomChat) p.chat.Add(JsonUtility.FromJson<OnlineChatMessage>(e.payload));
                 if(e.type==OnlineProtocol.Lobby)p.lobby=JsonUtility.FromJson<OnlineLobbyState>(e.payload);
                 if(e.type==OnlineProtocol.Error)p.error=e.payload;
                 if(e.type==OnlineProtocol.ActionRejected)p.rejection=e.payload;
@@ -146,7 +155,7 @@ public sealed class SpectatorValidation : MonoBehaviour
                 if(p.view!=null&&(e.type==OnlineProtocol.StartMatch||e.type==OnlineProtocol.ResyncState))
                     p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
-            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="spectator-test",roomAction=action,manifest=manifest,supportsFourSeats=four,supportsCommanderEvents=true,supportsNauctis=true,supportsSeriesParties=true, supportsQuestParties=true,supportsTableVariants=true,supportsPublicTable=true,supportsDraftAgendas=true,reconnectToken=token,requestedRoomConfig=requested??new OnlineRoomConfig{formatId=teamPlanes && !unrestrictedTable ? "modern" : four&&!teamPlanes?"commander":"none",commanderEvent=commanderEvent,twoHeadedGiant=teamPlanes,planechase=teamPlanes,skipDeckCheck=unrestrictedTable}});
+            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="spectator-test",roomAction=action,manifest=manifest,supportsFourSeats=four,supportsCommanderSeats=true,supportsChat=true,supportsCommanderEvents=true,supportsNauctis=true,supportsSeriesParties=true, supportsQuestParties=true,supportsTableVariants=true,supportsPublicTable=true,supportsDraftAgendas=true,reconnectToken=token,requestedRoomConfig=requested??new OnlineRoomConfig{commanderTableSize=commanderSeats,formatId=teamPlanes && !unrestrictedTable ? "modern" : four&&!teamPlanes?"commander":"none",commanderEvent=commanderEvent,twoHeadedGiant=teamPlanes,planechase=teamPlanes,skipDeckCheck=unrestrictedTable}});
         };
         Check(p.net.StartClient(),"Probe could not connect");return p;
     }
@@ -498,15 +507,31 @@ public sealed class SpectatorValidation : MonoBehaviour
         Check(!service.IsOnline && service.StartDedicatedServer(18790),"Could not start isolated loopback room");
         typeof(OnlineMatchService).GetField("serverReplayDirectory",BindingFlags.Instance|BindingFlags.NonPublic)
             .SetValue(service,Path.GetFullPath(".tools/room-browser"));
-        for(int i=0;i<5;i++){
-            var p=Connect("QA "+(i+1),i==0?"create":i==4?"spectate":"join");
+        int count=commanderSeats;
+        bool resumed=false;
+        for(int i=0;i<=count;i++){
+            var p=Connect("QA "+(i+1),i==0?"create":i==count?"spectate":"join");
             yield return Wait(()=>p.welcome!=null||p.error!=null);
-            Check(p.welcome?.seat==i+1 && p.welcome.playerCapacity==4,"Seat "+(i+1)+": "+p.error);
+            Check(p.welcome?.seat==i+1 && p.welcome.playerCapacity==count,"Seat "+(i+1)+": "+p.error);
         }
-        File.WriteAllText(Output,"RUNNING: four player seats and spectator connected");
-        var players=probes.Take(4).ToArray();
-        var spectator=probes[4];
+        File.WriteAllText(Output,$"RUNNING: {count} player seats and spectator connected");
+        var players=probes.Take(count).ToArray();
+        var spectator=probes[count];
         var host=players[0];
+        if (count == 3) {
+            yield return Wait(() => probes.All(p => !string.IsNullOrEmpty(p.lobby?.chatChannel)));
+            string channel = host.lobby.chatChannel;
+            void Say(string text) => host.Send(OnlineProtocol.SendChat, new OnlineChatMessage {
+                channel=channel, body=text, sender="Fake", spectator=true, seat=99 });
+            Say("   ");
+            Say(new string('a', OnlineChatMessage.MaxLength + 1));
+            Say("bad\nline");
+            Say("  准备好了  ");
+            Say("spam");
+            yield return Wait(() => probes.All(p => p.chat.Count > 0));
+            Check(probes.All(p => p.chat.Count == 1 && p.chat[0].body == "准备好了" &&
+                p.chat[0].seat == 1 && !p.chat[0].spectator && p.chat[0].sender == "QA 1"), "lobby chat");
+        }
         var deck=new DeckDefinition{name="Commander validation",format="commander",
             cards=new List<DeckEntry>{new DeckEntry{setCode="10E",collectorNumber="364",count=99}},
             commanders=new List<DeckEntry>{new DeckEntry{setCode="CHK",collectorNumber="19",count=1}}};
@@ -540,15 +565,23 @@ public sealed class SpectatorValidation : MonoBehaviour
             }
         }
         foreach(var p in players)p.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=deck});
-        yield return Wait(()=>host.lobby.players.Count(p=>p.hasDeck)==4||players.Any(p=>p.error!=null),90);
-        Check(host.lobby.players.Count(p=>p.hasDeck)==4,"Deck submission: "+string.Join(", ",players.Select(p=>p.error)));
+        yield return Wait(()=>host.lobby.players.Count(p=>p.hasDeck)==count||players.Any(p=>p.error!=null),90);
+        Check(host.lobby.players.Count(p=>p.hasDeck)==count,"Deck submission: "+string.Join(", ",players.Select(p=>p.error)));
         foreach(var p in players)p.Send(OnlineProtocol.SetReady,new OnlineReadyMessage{ready=true});
-        yield return Wait(()=>host.lobby.players.Count(p=>p.ready)==4);
-        Check(host.lobby.players.Count(p=>p.ready)==4,"All four should be ready");
+        yield return Wait(()=>host.lobby.players.Count(p=>p.ready)==count);
+        Check(host.lobby.players.Count(p=>p.ready)==count,"All players should be ready");
         host.Send(OnlineProtocol.RequestStartMatch,new OnlineReadyMessage());
         File.WriteAllText(Output,"RUNNING: decks accepted, all ready, starting game");
-        yield return Wait(()=>probes.All(p=>p.view?.forge?.players?.Length==4)||host.ended!=null,90);
-        Check(probes.All(p=>p.view?.forge?.players?.Length==4),"Missing opening view: "+host.error+" "+host.ended?.reason);
+        bool Open()=>probes.All(p=>p.synced && p.view?.forge?.players?.Length==count);
+        yield return Wait(()=>Open() || host.ended!=null || probes.Any(p=>p.error!=null),90);
+        Check(Open(),"Missing opening sync: "+host.error+" "+host.ended?.reason);
+        if (count == 3) {
+            spectator.Send(OnlineProtocol.SendChat, new OnlineChatMessage {
+                channel=spectator.lobby.chatChannel, body="观战中", sender="QA 1", seat=1 });
+            yield return Wait(() => probes.All(p => p.chat.Count >= 2));
+            Check(probes.All(p => p.chat.Count == 2 && p.chat[1].spectator && p.chat[1].sender=="QA 4" &&
+                p.chat[1].body=="观战中" && p.chat[1].seat==4), "spectator chat or duplicate delivery");
+        }
         bool quests=commanderEvent==OnlineRoomConfig.Heroes, stone=commanderEvent==OnlineRoomConfig.Arkenstone;
         bool rings=commanderEvent==OnlineRoomConfig.MiddleEarth;
         bool frontier=commanderEvent==OnlineRoomConfig.Frontier;
@@ -581,7 +614,7 @@ public sealed class SpectatorValidation : MonoBehaviour
         bool testedActivity=false, choseRing=false;
         int firstSeat=0, attackTurn=0, attackSeat=0;
         for(int step=0;step<(combat || stone || quests || pizza || ixalan ? 900:100) && host.ended==null;step++){
-            if(combat && step>60)Check(keeps.Count==4,"Missed opening hand confirmation");
+            if(combat && step>60)Check(keeps.Count==count,"Missed opening hand confirmation");
             Probe actor=null;
             yield return Wait(()=>host.ended!=null || (actor=players.FirstOrDefault(p=>p.view.forge.request!=null&&!handled.Contains(p.view.forge.request.requestId)))!=null
                 || players.Any(p=>p.error!=null||p.rejection!=null),15);
@@ -590,6 +623,27 @@ public sealed class SpectatorValidation : MonoBehaviour
             var r=actor.view.forge.request;
             handled.Add(r.requestId);
             int s=actor.welcome.seat;
+            if(count!=4 && !resumed && s==count && r.kind=="InputPassPriority"){
+                var registry=(OnlineRoomRegistry)typeof(OnlineMatchService).GetField("roomRegistry",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(service);
+                var room=registry.Rooms.Single();
+                var old=actor;
+                var prior=old.view;
+                old.net.Shutdown();
+                yield return Wait(()=>!old.net.ShutdownInProgress && !room.members[s].connected);
+                Check(!room.members[s].connected,"Last seat was not disconnected");
+                probes.Remove(old);
+                Destroy(old.net.gameObject);
+                actor=Connect("QA "+s,"join",token:old.welcome.reconnectToken);
+                players[s-1]=actor;
+                yield return Wait(()=>actor.synced || actor.error!=null);
+                Check(actor.synced && actor.welcome?.resumingMatch==true && actor.welcome.seat==s &&
+                    actor.welcome.lastRequestId==old.sequence && actor.view.matchId==prior.matchId &&
+                    actor.view.appliedSequence==prior.appliedSequence && actor.view.viewHash==prior.viewHash &&
+                    actor.view.forge.request?.requestId==r.requestId,"Last seat failed to resume: "+actor.error);
+                actor.sequence=actor.welcome.lastRequestId;
+                r=actor.view.forge.request;
+                resumed=true;
+            }
             if(combat && !checkedDamage && declaredBlocker!=0 && actor.view.forge.phase=="MAIN2") {
                 var board=actor.view.forge.players.SelectMany(p=>p.battlefield).ToArray();
                 Check(board.All(c=>c.id!=declaredAttacker && c.id!=declaredBlocker),"Both 2/2 combatants must leave the battlefield");
@@ -663,8 +717,8 @@ public sealed class SpectatorValidation : MonoBehaviour
                 Check(probes.All(Synced) && factions.Count==4,"Missing factions, shared tracks or Human Knight");
                 testedActivity=true;
             }
-            bool quit=(!(quests || stone || rings || frontier || clans || pizza || ixalan) || testedActivity) && (!combat || checkedDamage) && keeps.Count==4 && r.kind=="InputPassPriority" &&
-                (loki ? checkedTeamInput && s==lokiSeat && actor.view.forge.players[s-1].battlefield.Any(c=>c.name.StartsWith("Illusion")) : s!=4) && conceded.Add(s);
+            bool quit=(!(quests || stone || rings || frontier || clans || pizza || ixalan) || testedActivity) && (!combat || checkedDamage) && keeps.Count==count && r.kind=="InputPassPriority" &&
+                (loki ? checkedTeamInput && s==lokiSeat && actor.view.forge.players[s-1].battlefield.Any(c=>c.name.StartsWith("Illusion")) : s!=count) && conceded.Add(s);
             if(loki&&quit){
                 bool HasTricks(Probe p){
                     var tricks=p.view.forge.players[lokiSeat-1].effectMarkers?.FirstOrDefault(m=>m.lokiTricks!=null)?.lokiTricks;
@@ -794,7 +848,7 @@ public sealed class SpectatorValidation : MonoBehaviour
             bool SawBlock(Probe p)=>p.view.forge.players.SelectMany(a=>a.battlefield)
                 .Any(c=>c.id==declaredBlocker && c.blockedAttackerIds?.Contains(declaredAttacker)==true);
             bool confirmingBlock=false;
-            if(combat && !checkedDamage && keeps.Count==4) {
+            if(combat && !checkedDamage && keeps.Count==count) {
                 option=PickFourCombat(actor,option);
                 confirmingBlock=r.kind=="InputBlock" && declaredBlocker!=0 && r.options[option].id=="ok";
                 if(confirmingBlock) {
@@ -830,9 +884,9 @@ public sealed class SpectatorValidation : MonoBehaviour
         }
         yield return Wait(()=>probes.All(p=>p.ended!=null)&&players.All(p=>p.replay),20);
         int winner=host.ended?.winnerSeat??0;
-        Check(keeps.Count==4 && (loki?winner>0 && winner!=lokiSeat:winner==4) && probes.All(p=>p.ended?.winnerSeat==winner&&!p.ended.aborted),"Unexpected result: keeps="+string.Join(",",keeps)+", conceded="+string.Join(",",conceded)+", end="+host.ended?.reason+", winner="+winner);
+        Check(keeps.Count==count && (loki?winner>0 && winner!=lokiSeat:winner==count) && probes.All(p=>p.ended?.winnerSeat==winner&&!p.ended.aborted),"Unexpected result: keeps="+string.Join(",",keeps)+", conceded="+string.Join(",",conceded)+", end="+host.ended?.reason+", winner="+winner);
         Check(players.All(p=>p.replay)&&!spectator.replay,"Wrong replay recipients");
-        Check(probes.All(p=>p.ended.finalView.forge.players.All(seat=>seat.eliminated==(loki?seat.seat==lokiSeat:seat.seat!=4))),
+        Check(probes.All(p=>p.ended.finalView.forge.players.All(seat=>seat.eliminated==(loki?seat.seat==lokiSeat:seat.seat!=count))),
             "Players and observer disagree about the eliminated seats");
         if(commanderEvent!=null){
             Check(!(quests || stone || rings || frontier || clans || pizza || ixalan) || testedActivity,"Event did not resolve");
@@ -841,6 +895,11 @@ public sealed class SpectatorValidation : MonoBehaviour
             yield break;
         }
         Check(!combat || checkedDamage,"Combat did not resolve");
+        if(count!=4){
+            Check(resumed && defendingSeat==count && probes.All(p=>p.badFrame==null),"Reconnect, combat or view privacy failed: "+string.Join(",",probes.Select(p=>p.badFrame)));
+            File.WriteAllText(Output,$"PASS: {count} UDP players + observer, {(count==3?"lobby and spectator chat, ":"")}{count} decks, ready, private hands/40 life, seat {count} reconnected at priority, blocked {declaredAttacker} with {declaredBlocker}, both died, won by concession. Hashes, observer privacy and replay recipients OK. Requests={handled.Count}");
+            yield break;
+        }
         File.WriteAllText(Output,(combat?$"PASS: attack {declaredAttacker} against seat {defendingSeat}, block {declaredBlocker} visible on all five clients, both creatures died, four players still at 40. ":"")+"PASS: four UDP players + observer, 4 accepted decks, 4 ready, 4 private 7-card hands, 40 life, all four keep, remaining seat 4 wins, replay sent only to players. Requests: "+handled.Count);
     }
     // Selection is a toggle. Repeating the first card deselects it, which
@@ -933,9 +992,9 @@ public sealed class SpectatorValidation : MonoBehaviour
             if(land!=null)return Find("card:"+land.id);
         } else if(r.kind=="InputAttack" && declaredAttacker==0) {
             var offers=r.options.Where(o=>!o.disabled && o.id.StartsWith("attack:") && o.defenderKind=="player").ToArray();
-            var target=v.players.FirstOrDefault(p=>p.seat!=r.seat && p.battlefield.Any(c=>c.creature && !c.tapped) && offers.Any(o=>o.defenderId==p.targetId));
+            var target=v.players.FirstOrDefault(p=>(commanderSeats==4 || p.seat==commanderSeats) && p.seat!=r.seat && p.battlefield.Any(c=>c.creature && !c.tapped) && offers.Any(o=>o.defenderId==p.targetId));
             if(target!=null) {
-                Check(offers.Select(o=>o.defenderId).Distinct().Count()==3,"Expected three opposing player targets");
+                Check(offers.Select(o=>o.defenderId).Distinct().Count()==commanderSeats-1,"Missing opposing player targets");
                 var offer=offers.First(o=>o.defenderId==target.targetId);declaredAttacker=offer.attackerId;defendingSeat=target.seat;
                 return Find(offer.id);
             }

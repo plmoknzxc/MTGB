@@ -28,6 +28,20 @@ pub(super) fn enabled(d: &Deck) -> bool {
 }
 
 pub(crate) fn seats(format: &str, decks: &[Deck]) -> usize {
+    // A Conspiracy table is still a Limited game, even if nobody registered
+    // an agenda. Each player retains a distinct seat from the original draft.
+    if format == "draft" && (3..=5).contains(&decks.len()) {
+        let mut seen = std::collections::HashSet::new();
+        if decks.iter().all(|deck| deck.draft.as_ref().is_some_and(|d|
+            (1..=8).contains(&d.seat) && seen.insert(d.seat))) {
+            return decks.len();
+        }
+        return 2;
+    }
+    // Seat count is independent of Commander Draft's 60-card exception.
+    if format == "commander" && (3..=5).contains(&decks.len()) {
+        return decks.len();
+    }
     if format == "commander"
         || (!matches!(format, "duelcommander" | "brawl") && decks.len() == 4 && decks.iter().any(enabled))
     {

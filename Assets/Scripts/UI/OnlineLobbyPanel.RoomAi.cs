@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 public sealed partial class OnlineLobbyPanel
 {
-    private readonly Image[] seatSelectionMarks = new Image[4];
+    private readonly Image[] seatSelectionMarks = new Image[5];
     private RectTransform seatInspector;
     private Dropdown aiDeckPicker;
     private Button applyAiButton, removeAiButton;
@@ -17,7 +17,7 @@ public sealed partial class OnlineLobbyPanel
     private Dropdown openingPicker;
     private int requestedAiSeat;
     private DeckDefinition requestedAiDeck;
-    private readonly DeckDefinition[] aiDrafts = new DeckDefinition[5];
+    private readonly DeckDefinition[] aiDrafts = new DeckDefinition[6];
     private bool cancelInspectedAi;
     private DeckDefinition previewCheckDeck;
     private string previewCheckFormat;

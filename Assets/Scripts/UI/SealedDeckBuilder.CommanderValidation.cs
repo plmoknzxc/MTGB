@@ -53,6 +53,27 @@ public static class CommanderDraftDeckValidation
             colorSheet = GameObject.Find("CommanderColor");
         }
         try {
+            var ordinary = new LimitedDraft("draft", new[] { "M12" }, false, false, new System.Random(419));
+            for (int i = 0; !ordinary.Finished && i < 90; ++i) Check(ordinary.AutoPick(0), "draft auto-pick");
+            foreach (var source in new[] { SealedPool.Open("sealed-m12"), ordinary.Pool(0) }) {
+                stage = source.format + " clear main";
+                var initial = source.Suggest();
+                string snapshot = JsonUtility.ToJson(initial);
+                DeckDefinition resultDeck = null;
+                builder = SealedDeckBuilder.Show(source, initial, "CommitLimited", d => resultDeck = d);
+                yield return new WaitForSecondsRealtime(.4f);
+                Click(Find("清空主牌"));
+                yield return new WaitForSecondsRealtime(.2f);
+                Check(!Find("CommitLimited").interactable && builder.GetComponentsInChildren<Text>()
+                    .Any(t => t.text == $"备牌  {source.opened.Length}"), "pool count after clear");
+                Click(Find("清空主牌"));
+                yield return new WaitForSecondsRealtime(.2f);
+                Click(Find("CommitLimited"));
+                Check(resultDeck != null && source.Accepts(resultDeck, out _) && JsonUtility.ToJson(resultDeck) == snapshot,
+                    "undo changed registration");
+                yield return null;
+                File.AppendAllText(result, stage + " and undo OK\n");
+            }
             foreach (string set in new[] { "CMR", "CLB", "CMM" }) {
                 stage = set + " draft";
                 var draft = new LimitedDraft(LimitedDraft.Commander, new[] { set }, true, false, new System.Random(419),
@@ -106,7 +127,8 @@ public static class CommanderDraftDeckValidation
                         actions.Add("确认选色");
                     }
                 }
-                actions.AddRange(new[] { "DraftLeaderApply", "自动组牌", "CommitCommanderDraft", "Reopen", "DraftChooseCommanders" });
+                actions.AddRange(new[] { "DraftLeaderApply", "自动组牌", "清空主牌", "撤销清空",
+                    "CommitCommanderDraft", "Reopen", "DraftChooseCommanders" });
                 if (pair[0] == fallback)
                     actions.AddRange(new[] { "DraftLeader_" + fallback.Replace('/', '_'), "CircleG", "确认选色" });
                 actions.AddRange(new[] { "DraftLeaderRemove", "DraftLeaderCancel", "CommitCommanderDraft" });
@@ -125,7 +147,7 @@ public static class CommanderDraftDeckValidation
                         continue;
                     }
                     if (id == "自动组牌") Check(!Find("CommitCommanderDraft").interactable, "undersized deck");
-                    var button = Find(id);
+                    var button = Find(id == "撤销清空" ? "清空主牌" : id);
                     // Scroll a late candidate onto the visible page before using its actual screen center.
                     if (button.GetComponentInParent<ScrollRect>() is ScrollRect scroll) {
                         Canvas.ForceUpdateCanvases();
@@ -137,6 +159,12 @@ public static class CommanderDraftDeckValidation
                         }
                     }
                     Click(button);
+                    if (id is "清空主牌" or "撤销清空") {
+                        bool cleared = id == "清空主牌";
+                        Check(button.GetComponentInChildren<Text>().text == (cleared ? "撤销清空" : "清空主牌"), "clear label");
+                        Check(Find("CommitCommanderDraft").interactable != cleared, "clear/undo submission state");
+                        Check(Find("DraftChooseCommanders").GetComponentInChildren<Text>().text == "更换主将", "lost leaders");
+                    }
                 }
                 Check(submitted != null && pool.Accepts(submitted, out _), "resubmission");
                 Check(submitted.commanders.Select(e => e.PrintingKey).SequenceEqual(pair), "commander copies");

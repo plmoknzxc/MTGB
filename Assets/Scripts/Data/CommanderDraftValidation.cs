@@ -37,11 +37,11 @@ public static class CommanderDraftValidation
                 } else Check(Legendary(17) && Legendary(18), "CMR legendary slots");
                 boosters++;
             }
-            foreach (int seats in new[] { 4, 8 }) {
+            foreach (int seats in new[] { 4, 5, 6, 7, 8 }) {
                 var draft = new LimitedDraft(LimitedDraft.Commander, products, true, true, random, seats);
                 var first = draft.View(0);
                 int other = seats == 4 ? 8 : 4;
-                Check(!draft.TryResize(5) && !draft.TryResize(6) && !draft.TryResize(7) &&
+                Check(!draft.TryResize(3) && !draft.TryResize(9) &&
                     draft.TryResize(other) && draft.TryResize(seats) && first.pack.SequenceEqual(draft.View(0).pack),
                     "resizing and preserving the opener");
                 var humans = seats == 4 ? new[] { 0 } : Enumerable.Range(0, seats).ToArray();
@@ -95,7 +95,7 @@ public static class CommanderDraftValidation
         Check(CommanderDraft.CanPair("CMM", "CMM/2", "CMM/45") && !CommanderDraft.CanPair("CMM", "CMM/3", "CMM/45"),
             "CMM colorless versus five-color identity");
         ValidateManaAndCopies();
-        return $"Commander Draft OK: {boosters} boosters, 6 pods, {decks} registered decks and invalid submissions checked.";
+        return $"Commander Draft OK: {boosters} boosters, 15 pods, {decks} registered decks and invalid submissions checked.";
     }
 
     private static void ValidateManaAndCopies()

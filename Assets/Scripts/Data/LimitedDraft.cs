@@ -15,12 +15,25 @@ internal sealed class DraftHand
     [NonSerialized] public double receivedAt;
     public bool waiting, finished, timed;
     public string[] pack, picked;
+    // Private receipt for a submitted face-down selection, even if the next
+    // server update is already an ability question or the next pack.
+    public int blindRevision;
+    public int[] blindSlots;
+    public string[] blindCards;
     public int viewerSeat, activeSeat, packNumber, draftSeats;
     public DraftRecord[] records;
-    public int extraPicks, informants, agents, decidingSeat;
+    public int extraPicks, informants, agents, decidingSeat, randomRemaining;
+    public bool canRemoveFaceUp, canRemoveFaceDown;
+    public TradeStage tradeStage;
+    public int tradeOwner, tradePartner;
+    public string tradeKey;
+    public DraftRecord[] tradeOffers;
     public string question;
     public string[] options, optionKeys, notices;
 }
+
+internal enum TradeStage { None, Reveal, Offer, Select, Result }
+internal enum DraftRemoval { Keep, FaceUp, FaceDown }
 
 [Serializable]
 internal sealed class DraftRecord
@@ -35,6 +48,8 @@ internal sealed class DraftChoice
     public string id;
     public int revision;
     public int[] slots;
+    // Same order as slots. An absent plan leaves choices to the legacy/automatic flow.
+    public DraftRemoval[] removals;
     public int answer, watchSeat;
     public bool acquire;
 }
@@ -52,6 +67,13 @@ internal sealed partial class LimitedDraft
     internal const string RochesterTitle = "罗彻斯特轮抽";
     internal static bool IsRochester(string id) => id is Rochester or RochesterCube;
     internal static bool IsCube(string id) => id is "cube" or RochesterCube;
+    // Legacy regular draft rooms sent the Rochester default (2) for an eight-seat draft.
+    internal static bool Conspiracy(string format,string[] sets) =>
+        format=="draft" && sets?.Any(SealedPool.IsConspiracy)==true;
+    internal static int TableSeats(string format, bool doublePick, int requested, string[] sets=null) =>
+        Conspiracy(format,sets) && ValidSeats(requested) ? requested :
+        IsRochester(format) || format == Commander ? requested : doublePick ? 4 :
+        requested is >= 4 and <= StandardSeats ? requested : StandardSeats;
     internal static bool ValidSeats(int count) => count >= MinSeats && count <= StandardSeats;
     internal const string CubeName = "The Modern Cube";
     internal const string PeasantCube = "The Peasant Cube 2023 (June)";
@@ -108,7 +130,7 @@ internal sealed partial class LimitedDraft
         else AdvanceReady(-1);
     }
 
-    internal LimitedDraft(string format, string[] products, bool doublePick, bool twoHumans, Random random = null, int draftSeats = MinSeats)
+    internal LimitedDraft(string format, string[] products, bool doublePick, bool twoHumans, Random random = null, int draftSeats = -1)
     {
         if (format == Commander) {
             if (!CommanderDraft.ValidSeats(draftSeats)) throw new ArgumentOutOfRangeException(nameof(draftSeats));
@@ -117,6 +139,7 @@ internal sealed partial class LimitedDraft
         if (doublePick && products?.Any(SealedPool.IsConspiracy) == true) throw new ArgumentException("诡局系列只支持普通轮抓。");
         if (doublePick && format==Omniscience) throw new ArgumentException("全知全能轮抓不支持 Pick 2。");
         if (IsRochester(format)) {
+            if (draftSeats==-1) draftSeats=MinSeats;
             if (doublePick) throw new ArgumentException("罗彻斯特轮抽不能叠加 Pick 2。");
             if (!ValidSeats(draftSeats)) throw new ArgumentOutOfRangeException(nameof(draftSeats));
             records = new List<DraftRecord>();
@@ -126,9 +149,9 @@ internal sealed partial class LimitedDraft
         this.format = format;
         this.products = (string[])products.Clone();
         this.doublePick = doublePick;
-        Seats = IsRochester(format) || format == Commander ? draftSeats : doublePick ? 4 : StandardSeats;
+        Seats = TableSeats(format, doublePick, draftSeats, products);
         // Reserve the same packs when a room changes seats, so resizing cannot reroll the opener.
-        int capacity = (records != null || format == Commander) && twoHumans ? StandardSeats : Seats;
+        int capacity = (!doublePick || format == Commander) && twoHumans ? StandardSeats : Seats;
         editions = new string[Rounds, capacity];
         packs = new List<string>[Rounds, capacity];
         pools = Enumerable.Range(0, capacity).Select(_ => new List<string>()).ToArray();
@@ -192,7 +215,7 @@ internal sealed partial class LimitedDraft
     internal bool TryResize(int count)
     {
         if (!twoHumans || Started || count == Seats) return false;
-        if (format == Commander ? !CommanderDraft.ValidSeats(count) : records == null || !ValidSeats(count)) return false;
+        if (doublePick && format != Commander || !ValidSeats(count) || records == null && count < 4 && !Conspiracy(format,products)) return false;
         Seats=count;
         id=Guid.NewGuid().ToString("N");
         return true;
@@ -223,14 +246,14 @@ internal sealed partial class LimitedDraft
     internal bool CanChoose(int seat, int botSeat = -1)
     {
         if (Finished || seat < 0 || seat >= Seats || seat == botSeat || !Human(seat)) return false;
-        if (decision != null) return decision.seat == seat;
+        if (decision != null) return decision.Pending(seat)!=null;
         return (records == null || seat == ActiveSeat) && choices[seat] == null &&
-            !Blind(seat) && !MustPass(seat) && Hand(seat).Count != 0;
+            !MustPass(seat) && Hand(seat).Count != 0;
     }
 
     internal bool CanPreview(int seat, DraftChoice preferred, int botSeat = -1) =>
         preferred?.id == id && preferred.revision == revision && CanChoose(seat,botSeat) &&
-        (decision != null ? ValidAnswer(preferred,true) : ValidSelection(seat,preferred,true));
+        (decision != null ? ValidAnswer(seat,preferred,true) : ValidSelection(seat,preferred,true));
 
     // A timeout is a single ordinary submission, not a change of seat ownership.
     internal bool AutoPick(int seat, DraftChoice preferred = null, int botSeat = -1)
@@ -239,7 +262,10 @@ internal sealed partial class LimitedDraft
         if (!CanPreview(seat,preferred,botSeat)) preferred=null;
         var choice = new DraftChoice { id=id, revision=revision };
         if (decision != null) {
-            choice.answer=preferred is {answer: > 0} ? preferred.answer : decision.botIndex+1;
+            // Only an explicit, still legal mark may commit a human trade.
+            // Option one skips an unmarked trade or acknowledges its outcome.
+            choice.answer=preferred is {answer: > 0} ? preferred.answer :
+                decision.tradeStage==TradeStage.None ? decision.Pending(seat).botIndex+1 : 1;
             return Pick(seat,choice,botSeat);
         }
 
@@ -250,6 +276,10 @@ internal sealed partial class LimitedDraft
             choice.slots=preferred.slots;
         }
         choice.slots=(choice.slots ?? Array.Empty<int>()).Concat(BotSlots(seat)).Distinct().Take(Required(seat)).ToArray();
+        if (effects!=null && !Blind(seat) && (effects[seat].animus || effects[seat].grinder)) {
+            choice.removals=new DraftRemoval[choice.slots.Length];
+            if (preferred?.removals?.Length>0) preferred.removals.CopyTo(choice.removals,0);
+        }
         return Pick(seat,choice,botSeat);
     }
 
@@ -259,6 +289,14 @@ internal sealed partial class LimitedDraft
             (choice.acquire ? !QueuedDraft || effects[seat].agents==0 || choice.slots.Length!=0 :
                 (!allowPartial && choice.slots.Length < Required(seat)) || choice.slots.Length > Required(seat)+ExtraPicks(seat)) ||
             (choice.watchSeat!=0 && (choice.watchSeat<1 || choice.watchSeat>Seats || effects?[seat].informants is not > 0))) return false;
+        if (choice.removals?.Length>0 && (!QueuedDraft || Blind(seat) || choice.acquire ||
+            choice.removals.Length!=choice.slots.Length ||
+            !choice.removals.All(mode=>mode switch {
+                DraftRemoval.Keep => true,
+                DraftRemoval.FaceUp => effects[seat].animus,
+                DraftRemoval.FaceDown => effects[seat].grinder,
+                _ => false
+            }))) return false;
         return choice.slots.All(i=>i>=0 && i<Hand(seat).Count) && choice.slots.Distinct().Count()==choice.slots.Length;
     }
 
@@ -274,8 +312,21 @@ internal sealed partial class LimitedDraft
         }
         choices[seat] = (int[])choice.slots.Clone();
         if (effects!=null) {
+            var state=effects[seat];
+            state.blindCards=null;
+            state.blindSlots=null;
+            if (Blind(seat) && !choice.acquire) {
+                // Nothing on the wire identifies a card until all positions
+                // are committed. A retry cannot reroll an accepted selection.
+                var order=BlindSlots(seat,Hand(seat).Count);
+                state.blindRevision=revision;
+                state.blindSlots=choices[seat];
+                choices[seat]=state.blindSlots.Select(i=>order[i]).ToArray();
+                state.blindCards=choices[seat].Select(i=>Hand(seat)[i]).ToArray();
+            }
             effects[seat].watch=choice.watchSeat;
             effects[seat].acquire=choice.acquire;
+            effects[seat].removals=choice.removals?.Length>0 ? (DraftRemoval[])choice.removals.Clone() : null;
         }
         AdvanceReady(botSeat);
         return true;
@@ -322,6 +373,7 @@ internal sealed partial class LimitedDraft
     private int[] BotSlots(int seat)
     {
         var hand = Hand(seat);
+        if (Blind(seat)) return BlindSlots(seat,Required(seat));
         int extra=ExtraPicks(seat);
         return Enumerable.Range(0,hand.Count).OrderByDescending(i => BotScore(seat,cards[hand[i]])).Take(Required(seat)+extra).ToArray();
     }

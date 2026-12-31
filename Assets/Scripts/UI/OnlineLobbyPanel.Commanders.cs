@@ -73,21 +73,31 @@ public sealed partial class OnlineLobbyPanel
         bool eventSelected = showBracket && !teamed && roomEventDropdown.value != 0;
         setupEventRules.gameObject.SetActive(eventSelected);
         var eventField = (UnityEngine.RectTransform)roomEventDropdown.transform;
-        eventField.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Horizontal,eventSelected ? 430 : 580);
-        eventField.anchoredPosition = new UnityEngine.Vector2(eventSelected ? -75 : 0,eventField.anchoredPosition.y);
+        bool showSeats = showBracket && !eventSelected && !teamed;
+        roomSeatCountLabel.gameObject.SetActive(showSeats);
+        roomSeatCount.gameObject.SetActive(showSeats);
+        eventField.SetSizeWithCurrentAnchors(UnityEngine.RectTransform.Axis.Horizontal,eventSelected ? 430 : showSeats ? 408 : 580);
+        eventField.anchoredPosition = new UnityEngine.Vector2(eventSelected ? -75 : showSeats ? -86 : 0,eventField.anchoredPosition.y);
         roomBracketLabel.gameObject.SetActive(showBracket);
         roomBracketDropdown.gameObject.SetActive(showBracket);
         teamDropdown.interactable=cardFormatDropdown.interactable && canTeam;
         RefreshPublicDecks(format,teamed,eventSelected);
-        roomSetupHeading.text = drafting ? "建立轮抓大厅" : showBracket || teamed
+        bool selectable = showSeats && !planarToggle.isOn && publicDecks == null;
+        if (!selectable) roomSeatCount.SetValueWithoutNotify(1);
+        roomSeatCount.interactable = selectable && cardFormatDropdown.interactable;
+        int count = roomSeatCount.value + 3;
+        roomSetupHeading.text = drafting ? "建立轮抓大厅" : showSeats
+            ? DeckCompanion.Text($"建立 {count} 人房间",$"Create a {count}-player room",$"{count}人部屋を作成")
+            : showBracket || teamed
             ? DeckCompanion.Text("建立四人房间","Create a four-player room","4人部屋を作成")
             : DeckCompanion.Text("建立双人房间","Create a two-player room","2人部屋を作成");
         bool command=DeckCommander.IsFormat(format),editable=cardFormatDropdown.interactable;
-        if(command || format==LimitedDraft.Commander)lifeInput.SetTextWithoutNotify(format is "commander" or LimitedDraft.Commander?"40":format=="brawl"?"25":"20");
+        bool conspiracy=drafting && format=="draft" && draftSetup?.Conspiracy==true;
+        if(command || conspiracy || format==LimitedDraft.Commander)lifeInput.SetTextWithoutNotify(format is "commander" or LimitedDraft.Commander?"40":format=="brawl"?"25":"20");
         if(showBracket && EventKeys[roomEventDropdown.value]==OnlineRoomConfig.Loki)lifeInput.SetTextWithoutNotify("60");
         if(teamed)lifeInput.SetTextWithoutNotify(OnlineRoomConfig.GiantStartingLife(format).ToString());
-        lifeInput.interactable=editable&&!command&&!teamed&&format!=LimitedDraft.Commander;
-        bool singleGame=teamed || format is "commander" or "brawl" or LimitedDraft.Commander;
+        lifeInput.interactable=editable&&!command&&!conspiracy&&!teamed&&format!=LimitedDraft.Commander;
+        bool singleGame=teamed || conspiracy || format is "commander" or "brawl" or LimitedDraft.Commander;
         if(singleGame)formatDropdown.SetValueWithoutNotify(0);
         formatDropdown.interactable=editable&&!singleGame;
         FixedRoomRule.Refresh(lifeInput);

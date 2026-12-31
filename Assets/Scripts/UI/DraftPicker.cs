@@ -22,7 +22,7 @@ internal sealed partial class DraftPicker : MonoBehaviour
     private double pickEndsAt;
     private int clockSeconds=-1, clockWidth=-1;
     private const int TrackWidth=318;
-    private Button confirm, poolToggle, historyToggle, previous, next;
+    private Button confirm, removeUp, removeDown, poolToggle, historyToggle, previous, next;
     private DraftHand shown;
     private RectTransform detail;
     private DraftDetailPointer detailPointer;
@@ -33,13 +33,16 @@ internal sealed partial class DraftPicker : MonoBehaviour
     private float showAt, hideAt;
     private bool showPool, showHistory, submitted;
     private bool IsOpenDraft => LimitedDraft.IsRochester(shown?.format);
-    private enum PackMotion { Still, Incoming, Outgoing }
+    private enum PackMotion { Still, Incoming, Turning, Outgoing }
+    private DraftHand receipt;
+    private int turnedRevision=-1;
     private PackMotion motion;
     private CanvasGroup packGroup;
     private float motionTime;
     private int page;
     private string[] catalogKeys;
     private readonly List<int> selected = new();
+    private readonly Dictionary<int,DraftRemoval> markedRemovals = new();
     private readonly Dictionary<int,DraftCardButton> cardButtons = new();
     // A timed Commander pick must expose the entire 20-card pack without paging.
     private int Columns => !showPool && shown?.format==LimitedDraft.Commander && shown.pack.Length>16 ? 10 : 8;
@@ -52,16 +55,17 @@ internal sealed partial class DraftPicker : MonoBehaviour
         Predicate<OnlineLobbyPlayer> partner=p=>p.seat==partnerSeat && (p.connected || service.LocalDraftHand?.timed==true);
         Show(() => service.LocalDraftHand,service.SubmitDraftPick,finish,current,
             () => service.LobbyState?.pod?.started==true || service.LobbyState?.players?.Exists(partner)==true,
-            service.PreviewDraftPick);
+            service.PreviewDraftPick, seat => DraftPlayerName(service,seat));
     }
 
     internal static void Show(Func<DraftHand> read, Action<DraftChoice> submit, Action finish, Func<bool> current,
-        Func<bool> partnerConnected=null, Action<DraftChoice> previewPick=null)
+        Func<bool> partnerConnected=null, Action<DraftChoice> previewPick=null, Func<int,string> seatName=null)
     {
         var ui=Create(partnerConnected != null ? "返回房间" : "放弃轮抓");
         ui.read=read; ui.submit=submit; ui.finish=finish; ui.current=current;
         ui.partnerConnected=partnerConnected;
         ui.previewPick=previewPick;
+        ui.seatName=seatName;
         string format=read()?.format;
         if (format == LimitedDraft.Commander || format == LimitedDraft.Omniscience || LimitedDraft.IsRochester(format))
             MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(ui.panel,"玩法规则",344,441,168,() =>
@@ -153,6 +157,11 @@ internal sealed partial class DraftPicker : MonoBehaviour
         foreach (var button in ui.panel.GetComponentsInChildren<Button>()) MenuVisualTheme.StyleDeckTool(button,button==ui.confirm);
         MenuTypography.Use(ui.title,MenuTypography.Face.Heading);
         MenuTypography.OutlineOnArt(ui.title);
+        MenuTypography.OutlineOnArt(ui.progress);
+        MenuTypography.OutlineOnArt(ui.status);
+        MenuTypography.OutlineOnArt(ui.footerHint);
+        MenuTypography.OutlineOnArt(ui.detailHint);
+        MenuTypography.OutlineOnArt(ui.pageNumber);
         return ui;
     }
     private void OnEnable() => GamePreferences.Changed += RefreshCardNames;
@@ -173,6 +182,8 @@ internal sealed partial class DraftPicker : MonoBehaviour
             Inspect(hovered);
         if (inspected != null && inspected != hovered && Time.unscaledTime >= hideAt && !detailPointer.IsInside)
             HideDetail();
+        if (revealQueue.Count>0 || logNames.Count>0)
+            UpdateReveals(Time.unscaledDeltaTime, DraftPointerPosition());
     }
     private void Sync()
     {
@@ -180,7 +191,18 @@ internal sealed partial class DraftPicker : MonoBehaviour
         if(catalogKeys!=null)return;
         var hand=read();
         if(hand==null){Close();return;}
-        if(motion==PackMotion.Outgoing)return;
+        if(motion is PackMotion.Outgoing or PackMotion.Turning)return;
+        if (shown!=null && shown.id==hand.id && shown.randomRemaining>0 && !shown.waiting &&
+            shown.decidingSeat==0 && !showPool && hand.blindRevision==shown.revision &&
+            turnedRevision!=shown.revision && hand.blindCards?.Length>0 && hand.blindSlots?.Length==hand.blindCards.Length) {
+            receipt=hand;
+            turnedRevision=shown.revision;
+            selected.Clear();
+            selected.AddRange(hand.blindSlots);
+            submitted=true;
+            BeginPackMotion(PackMotion.Turning);
+            return;
+        }
         // An automatic pick comes back from the host without a local Confirm.
         if (shown!=null && shown.pickSeconds>0 && shown.id==hand.id && !submitted && !shown.waiting &&
             !IsOpenDraft && !showPool && !actionsOpen && shown.decidingSeat==0 &&
@@ -202,7 +224,7 @@ internal sealed partial class DraftPicker : MonoBehaviour
             pickEndsAt=newHand || shown.pickSeconds<=0 ? deadline : Math.Min(pickEndsAt,deadline);
         }
         if(newHand) {
-            selected.Clear(); page=extra=watch=actionPage=0; pendingOption=-1;
+            selected.Clear(); markedRemovals.Clear(); page=extra=watch=actionPage=0; pendingOption=-1;
             actionsOpen=false;
             RestorePreview(hand);
             if (hand.decidingSeat!=0) showPool=false;
@@ -228,10 +250,15 @@ internal sealed partial class DraftPicker : MonoBehaviour
         if (choice.slots==null || choice.slots.Length>hand.required+hand.extraPicks) return;
         foreach (int index in choice.slots)
             if (index>=0 && index<hand.pack.Length && !selected.Contains(index)) selected.Add(index);
+        if (choice.removals?.Length==selected.Count)
+            for (int i=0;i<selected.Count;i++)
+                if (choice.removals[i]!=DraftRemoval.Keep) markedRemovals[selected[i]]=choice.removals[i];
         extra=Math.Max(0,selected.Count-hand.required);
     }
     private DraftChoice Selection() => new DraftChoice {
-        id=shown.id,revision=shown.revision,slots=selected.ToArray(),watchSeat=watch
+        id=shown.id,revision=shown.revision,slots=selected.ToArray(),watchSeat=watch,
+        removals=shown.canRemoveFaceUp || shown.canRemoveFaceDown
+            ? selected.Select(slot=>markedRemovals.TryGetValue(slot,out var mode) ? mode : DraftRemoval.Keep).ToArray() : null
     };
     private void PreviewSelection()
     {
@@ -246,6 +273,7 @@ internal sealed partial class DraftPicker : MonoBehaviour
         if(showPool || actionsOpen || shown.decidingSeat!=0 || motion!=PackMotion.Still || submitted || shown.waiting || partnerConnected?.Invoke()==false || selected.Count!=RequiredCount) return;
         submitted=true;
         if (IsOpenDraft) Controls();
+        else if (shown.randomRemaining>0) Controls();
         else BeginPackMotion(PackMotion.Outgoing);
         submit(Selection());
     }
@@ -262,11 +290,16 @@ internal sealed partial class DraftPicker : MonoBehaviour
     private void AdvancePackMotion()
     {
         if(motion==PackMotion.Still)return;
-        float duration=motion==PackMotion.Incoming ? .32f : .24f;
+        float duration=motion==PackMotion.Turning ? 1.05f : motion==PackMotion.Incoming ? .32f : .24f;
         motionTime+=Mathf.Min(Time.unscaledDeltaTime,.05f);
         float progress=Mathf.Clamp01(motionTime/duration);
         ApplyPackMotion(progress);
         if(progress<1)return;
+        if (motion==PackMotion.Turning) {
+            receipt=null;
+            BeginPackMotion(PackMotion.Outgoing);
+            return;
+        }
         bool arrived=motion==PackMotion.Incoming;
         motion=PackMotion.Still;
         packGroup.blocksRaycasts=arrived;
@@ -275,6 +308,14 @@ internal sealed partial class DraftPicker : MonoBehaviour
     }
     private void ApplyPackMotion(float progress)
     {
+        if (motion==PackMotion.Turning) {
+            tiles.anchoredPosition=Vector2.zero;
+            packGroup.alpha=1;
+            for (int i=0;i<receipt.blindSlots.Length;i++)
+                if (cardButtons.TryGetValue(receipt.blindSlots[i],out var button))
+                    button.Turn(progress,receipt.blindCards[i]);
+            return;
+        }
         float direction=shown.round==2 ? 1 : -1;
         bool incoming=motion==PackMotion.Incoming;
         float distance=incoming ? -Mathf.Pow(1-progress,3) : progress*progress;
@@ -305,7 +346,9 @@ internal sealed partial class DraftPicker : MonoBehaviour
                     $"{shown.draftSeats} 人桌 · 第 {shown.round} 轮 · 第 {shown.packNumber} 包 · {turn}" + set;
                 historyToggle.GetComponentInChildren<Text>().text=showHistory && !shown.finished ? "回到当前包" : "全桌记录";
                 historyToggle.interactable=!shown.finished || !showHistory;
-            } else progress.text=$"第 {shown.round} 包　·　第 {shown.step} 手　　 "+(shown.round==2?"向右传":"向左传") + set;
+            } else if (shown.tradeStage!=TradeStage.None)
+                progress.text=$"轮抓结束　·　交易掮客　·　{shown.tradeOwner} 号位发起";
+            else progress.text=$"第 {shown.round} 包　·　第 {shown.step} 手　　 "+(shown.round==2?"向右传":"向左传") + set;
             poolToggle.GetComponentInChildren<Text>().text=showPool && !showHistory && !shown.finished ? "回到当前包" : "已抓牌池 · "+shown.picked.Length;
         }
         pager.anchoredPosition=new Vector2(showPool && shown?.finished!=true ? 692 : 395,-427);
@@ -322,14 +365,18 @@ internal sealed partial class DraftPicker : MonoBehaviour
             int slot=page*PageSize+index;
             float x=(index%columns-(columns-1)*.5f)*234*scale;
             float y=(188-(index/columns)*380)*scale;
-            var card=DeckRepository.ResolveCard(SealedPool.Entry(keys[slot]),db);
+            bool blind=catalogKeys==null && !showPool && shown.randomRemaining>0;
+            var card=blind ? null : DeckRepository.ResolveCard(SealedPool.Entry(keys[slot]),db);
             var tile=ReplayWidgets.Panel(tiles,"Card",x,y,228,361,Color.clear);
             tile.localScale=Vector3.one*scale;
             var frame=ReplayWidgets.Panel(tile,"Edge",0,15,228,318,Color.clear).GetComponent<Image>();
             var inset=ReplayWidgets.Panel(frame.transform,"Inset",0,0,220,310,MenuVisualTheme.Ink);
             var face=ReplayWidgets.Panel(inset,"Art",0,0,218,306,MenuVisualTheme.Ink).GetComponent<Image>();
             face.preserveAspect=true;
-            if(CardImageLibrary.TryLoadFullCard(card,out var sprite)){face.sprite=sprite;face.color=Color.white;}
+            if (blind) {
+                if (CardImageLibrary.TryLoadCardBack(out var back)) {face.sprite=back;face.color=Color.white;}
+            }
+            else if(CardImageLibrary.TryLoadFullCard(card,out var sprite)){face.sprite=sprite;face.color=Color.white;}
             else MainMenuController.BindTileArt(face,card);
             if (showHistory) {
                 var record=shown.records[shown.records.Length-1-slot];
@@ -351,14 +398,16 @@ internal sealed partial class DraftPicker : MonoBehaviour
             halo.color=MenuVisualTheme.MainAccent;
             halo.raycastTarget=false;
             var button=tile.gameObject.AddComponent<DraftCardButton>();
-            button.Bind(frame,glow.gameObject,caption,card,SetHover);
+            button.Bind(frame,glow.gameObject,caption,card,blind ? null : SetHover);
+            if (blind) button.Back=face;
             cardButtons[slot]=button;
             button.transition=Selectable.Transition.None;
             button.onClick.AddListener(()=>{
                 if(showPool){Inspect(button);return;}
                 if(shown.waiting||submitted||motion!=PackMotion.Still) return;
-                if(!selected.Remove(slot)){
-                    if(RequiredCount==1)selected.Clear();
+                if(selected.Remove(slot)) markedRemovals.Remove(slot);
+                else {
+                    if(RequiredCount==1){selected.Clear();markedRemovals.Clear();}
                     if(selected.Count>=RequiredCount)return;
                     selected.Add(slot);
                 }
@@ -433,6 +482,7 @@ internal sealed partial class DraftPicker : MonoBehaviour
             clockFill.raycastTarget=false;
             clockFill.rectTransform.pivot=clockFill.rectTransform.anchorMin=clockFill.rectTransform.anchorMax=new Vector2(0,.5f);
             clockLabel=ReplayWidgets.Label(clockTrack,"",114,31,90,44,25,TextAnchor.MiddleRight);
+            MenuTypography.OutlineOnArt(clockLabel);
             clockLabel.resizeTextForBestFit=true; clockLabel.resizeTextMinSize=18; clockLabel.resizeTextMaxSize=25;
             clockTrack.gameObject.SetActive(false);
         }
@@ -461,8 +511,10 @@ internal sealed partial class DraftPicker : MonoBehaviour
     private void Controls()
     {
         UpdatePickClock();
-        foreach(var pair in cardButtons) pair.Value.SetChosen(!showPool && selected.Contains(pair.Key));
-        poolToggle.interactable=motion==PackMotion.Still && (!shown.finished || showHistory);
+        foreach(var pair in cardButtons) pair.Value.SetChosen(!showPool && selected.Contains(pair.Key),
+            markedRemovals.TryGetValue(pair.Key,out var mode) ? mode : DraftRemoval.Keep);
+        UpdateRemovalButtons();
+        poolToggle.interactable=shown.tradeStage==TradeStage.None && motion==PackMotion.Still && (!shown.finished || showHistory);
         if(motion!=PackMotion.Still)previous.interactable=next.interactable=false;
         else {
             previous.interactable=page>0;
@@ -474,6 +526,7 @@ internal sealed partial class DraftPicker : MonoBehaviour
             detailHint.gameObject.SetActive(false);
             status.text=$"你是 {shown.viewerSeat} 号位";
             footerHint.text=pausedForPartner ? "等待另一位玩家重新连接…" :
+                shown.tradeStage!=TradeStage.None ? TradeHint() :
                 shown.waiting ? $"等待 {shown.decidingSeat} 号位处理轮抓异能…" : submitted ? "正在确认…" : "请处理轮抓异能";
             return;
         }
@@ -490,13 +543,28 @@ internal sealed partial class DraftPicker : MonoBehaviour
             return;
         }
         confirm.interactable=motion==PackMotion.Still && !actionsOpen && !showPool && !pausedForPartner && !shown.waiting && !submitted && selected.Count==RequiredCount;
+        if (shown.randomRemaining>0 && !showPool) {
+            confirm.gameObject.SetActive(!shown.waiting);
+            detailHint.gameObject.SetActive(false);
+            status.text=$"已选  {selected.Count} / {RequiredCount}";
+            footerHint.text=pausedForPartner ? "等待另一位玩家重新连接…" :
+                motion==PackMotion.Turning ? "帕兰诺的大恶魔　·　已翻开所选牌" :
+                shown.waiting || submitted ? "已确认，等待传包…" :
+                $"帕兰诺的大恶魔 · 剩 {shown.randomRemaining} 张" +
+                (shown.extraPicks>0 ? extra==0 ? $"　轮抓异能可选至 {shown.required+shown.extraPicks} 张" : $"　放回 {extra} 张管理员" : "　请选择牌背");
+            return;
+        }
         confirm.gameObject.SetActive(!showPool);
         status.text=showPool ? $"已抓 {shown.picked.Length} 张" : $"已选  {selected.Count} / {RequiredCount}";
         footerHint.text=showPool ? (shown.picked.Length==0 ? "取牌后会显示在这里" : "") :
             pausedForPartner ? "等待另一位玩家重新连接…" :
             shown.waiting || submitted ? "已确认，等待其他玩家取牌…" :
+            RequiredCount>1 && selected.Count>0 && (shown.canRemoveFaceUp || shown.canRemoveFaceDown)
+                ? $"本手最多抓 {shown.required+shown.extraPicks} 张　移出只作用于最后选中的牌" :
+            shown.extraPicks>0 ? $"本手最多抓 {shown.required+shown.extraPicks} 张　"+
+                (extra>0 ? $"将放回 {extra} 张管理员" : "在轮抓异能中加选")+
+                (watch>0 ? $"，查看 {watch} 号位" : "") :
             watch>0 ? $"虚幻信使将查看 {watch} 号位的下一张牌" :
-            extra>0 ? $"将放回 {extra} 张齿轮图书管理员" :
             shown.pickSeconds>0 ? selected.Count==RequiredCount ? "时间到后自动确认" :
                 selected.Count>0 ? "时间到后保留已选牌，由 AI 补齐" : $"点选 {RequiredCount} 张牌，超时由 AI 代选" :
             selected.Count==0 ? $"点选 {RequiredCount} 张牌" : "";
@@ -518,24 +586,48 @@ internal sealed class DraftCardButton : Button
     private Text caption;
     private string cardName;
     internal CardDefinition Card {get; private set;}
+    internal Image Back {private get; set;}
+    internal void Turn(float progress,string key)
+    {
+        var t=Mathf.Clamp01(progress*3);
+        // The halo is a sibling of the card, so it does not narrow with the face.
+        if (turning!=(t<1f)) {
+            turning=t<1f;
+            Paint();
+        }
+        edge.rectTransform.localScale=new Vector3(Mathf.Abs(1-2*t),1,1);
+        if (t<.5f || Back==null) return;
+        Card=DeckRepository.ResolveCard(SealedPool.Entry(key),CardDatabaseRepository.LoadAll());
+        Back.sprite=null;
+        if (CardImageLibrary.TryLoadFullCard(Card,out var sprite)) {Back.sprite=sprite;Back.color=Color.white;}
+        else MainMenuController.BindTileArt(Back,Card);
+        Back=null;
+        RefreshName();
+    }
     private Action<DraftCardButton,bool> hover;
-    private bool hovered,chosen;
+    private bool hovered,chosen,turning;
+    private DraftRemoval removal;
     internal void Bind(Image frame,GameObject light,Text label,CardDefinition card,Action<DraftCardButton,bool> onHover)
     {edge=frame;glow=light;caption=label;Card=card;hover=onHover;RefreshName();}
     internal void RefreshName()
     {
-        cardName=GamePreferences.Ready ? GamePreferences.CardName(Card) : "…";
+        cardName=Card==null ? "" : GamePreferences.Ready ? GamePreferences.CardName(Card) : "…";
         Paint();
     }
-    internal void SetChosen(bool value){if(chosen==value)return;chosen=value;Paint();}
+    internal void SetChosen(bool value,DraftRemoval mode=DraftRemoval.Keep)
+    {
+        if(chosen==value && removal==mode)return;
+        chosen=value;removal=mode;Paint();
+    }
     public override void OnPointerEnter(PointerEventData e){base.OnPointerEnter(e);hovered=true;Paint();hover?.Invoke(this,true);}
     public override void OnPointerExit(PointerEventData e){base.OnPointerExit(e);hovered=false;Paint();hover?.Invoke(this,false);}
     private void Paint()
     {
         if(!edge)return;
         edge.color=chosen ? MenuVisualTheme.MainAccent : hovered ? MenuVisualTheme.Silver : Color.clear;
-        caption.text=chosen ? "✓ "+cardName : cardName;
+        caption.text=!chosen ? cardName : (removal==DraftRemoval.FaceUp ? "正面移出 · " :
+            removal==DraftRemoval.FaceDown ? "背面移出 · " : "✓ ")+cardName;
         caption.color=MenuVisualTheme.Paper;
-        glow.SetActive(chosen);
+        glow.SetActive(chosen && !turning);
     }
 }

@@ -13,7 +13,7 @@ internal sealed partial class LimitedDraft
         internal readonly List<string> keys;
         internal int passer, spy, unclaimedPasses;
         internal int guesser;
-        internal bool blindGuess;
+        internal string prediction;
         internal DraftBooster(string set,List<string> keys)
         {
             this.set=set;
@@ -113,8 +113,14 @@ internal sealed partial class LimitedDraft
             Announce(seat,"将列沃德的特务翻回背面，多抓一张并跳过一个后续补充包。");
         }
         ReturnLibrarians(seat,librarians);
+        // Consume only this hand's submitted slots. Extra draws, redirects and
+        // newly acquired removal abilities still need their own decisions.
+        var plan=state.removals;
+        state.removals=null;
+        bool hadAnimus=state.animus, hadGrinder=state.grinder;
         for (int i=0;i<selected.Count;i++)
-            foreach (var request in DraftCard(seat,pack,selected[i],i+1<selected.Count ? selected.Skip(i+1) : null))
+            foreach (var request in DraftCard(seat,pack,selected[i],i+1<selected.Count ? selected.Skip(i+1) : null,
+                i<plan?.Length && (plan[i]!=DraftRemoval.Keep || hadAnimus==state.animus && hadGrinder==state.grinder) ? plan[i] : null))
                 yield return request;
     }
 
@@ -153,7 +159,7 @@ internal sealed partial class LimitedDraft
             queue.RemoveAt(0);
             if (pack.keys.Count!=0) outgoing.Add(pack);
         }
-        bool allOut=effects.All(s=>s.sitOut);
+        bool allOut=effects.Take(Seats).All(s=>s.sitOut);
         foreach (var pack in outgoing) {
             // If everyone acquired a pack, a late Lore Seeker can leave cards
             // nobody may draft. Pass them once around the table and set aside.

@@ -68,6 +68,7 @@ public sealed class SealedPackOpening : MonoBehaviour
         var lights = ReplayWidgets.Rect(stage, "Reveal lights", 0, 0, stage.rect.width, stage.rect.height);
         var heading = ReplayWidgets.Label(stage, SealedPool.Title(pool.format, pool.boosterSets), 0, headingY, 1500, 74, 46, TextAnchor.MiddleCenter);
         MenuTypography.Use(heading, MenuTypography.Face.Heading);
+        MenuTypography.OutlineOnArt(heading);
         var db = CardDatabaseRepository.LoadAll();
         CardImageLibrary.TryLoadCardBack(out var back);
         for (int i = 0; i < packs.Length; i++) {
@@ -88,6 +89,7 @@ public sealed class SealedPackOpening : MonoBehaviour
             label.resizeTextMinSize = 14;
             label.resizeTextMaxSize = 20;
             label.color = MenuVisualTheme.Stone;
+            MenuTypography.OutlineOnArt(label);
             var shadow = ReplayWidgets.Panel(slot, "Shadow", 3, -7, 218, 304, new Color(0,0,0,.32f)).GetComponent<Image>();
             var pivot = ReplayWidgets.Rect(slot, "Flip", 0, 0, 218, 304);
             var face = ReplayWidgets.Panel(pivot, "Card", 0, 0, 218, 304, Color.white);
@@ -108,6 +110,7 @@ public sealed class SealedPackOpening : MonoBehaviour
             caption.resizeTextForBestFit = true;
             caption.resizeTextMinSize = 17;
             caption.resizeTextMaxSize = 23;
+            MenuTypography.OutlineOnArt(caption);
             var pack = packs[i] = new Pack { slot = slot, destination = destination, scale = scale,
                 fanOffset = Mathf.Lerp(-2.5f, 2.5f, (float)i / (packs.Length - 1)), pivot = pivot, face = face, back = cardBack,
                 shadow = shadow, glow = glow, setLabel = label.gameObject.AddComponent<CanvasGroup>(),

@@ -5,7 +5,7 @@ using UnityEngine;
 [Serializable]
 internal sealed class DraftSeatChange
 {
-    public int delta;
+    public int delta, releaseSeat, revision;
 }
 
 [Serializable]
@@ -38,6 +38,7 @@ internal sealed class DraftPickClock
     // Rochester's opening review / consecutive picks into the displayed turn.
     internal static int Duration(DraftHand hand)
     {
+        if (hand.tradeStage is TradeStage.Reveal or TradeStage.Offer or TradeStage.Select) return 60;
         if (hand.decidingSeat!=0) return 30;
         if (LimitedDraft.IsRochester(hand.format))
             return (hand.step==1 ? 20 : 0)+5*hand.required;
@@ -61,13 +62,26 @@ public sealed partial class OnlineMatchService
         SendToServer(OnlineProtocol.DraftPreview,choice);
     }
     internal void AdjustDraftSeats(int delta) => SendToServer(OnlineProtocol.AdjustDraftSeats,new DraftSeatChange{delta=delta});
+    internal void ReleaseDraftSeat(int seat, bool shrink, int revision) =>
+        SendToServer(OnlineProtocol.AdjustDraftSeats,new DraftSeatChange{delta=shrink?-1:0,releaseSeat=seat,revision=revision});
 
     private void HandleDraftSeats(ulong clientId, DraftSeatChange change)
     {
-        if (change == null ||
-            !TryGetMember(clientId,out var room,out var member) || room.draft == null ||
-            (room.config.formatId==LimitedDraft.Commander ? change.delta is not (4 or -4) : change.delta is not (1 or -1)) ||
-            !CanConfigureAi(room,member) || room.pod!=null && room.members.Keys.Any(s=>s>room.draft.Seats+change.delta) || !room.draft.TryResize(room.draft.Seats+change.delta)) return;
+        if (change == null || !TryGetMember(clientId,out var room,out var member) ||
+            room.draft == null || !CanConfigureAi(room,member)) return;
+        // Only an explicit pre-draft release invalidates a reservation. A reconnect
+        // processed first wins, and an old click cannot release the next occupant.
+        if (change.releaseSeat!=0) {
+            if (room.pod==null || change.revision!=member.podRevision ||
+                !room.members.TryGetValue(change.releaseSeat,out var absent) ||
+                absent.connected || absent.isAi || absent.IsSpectator) return;
+            if (change.delta!=0 && (change.delta!=-1 || change.releaseSeat!=room.draft.Seats ||
+                !room.draft.TryResize(room.draft.Seats-1))) return;
+            room.members.Remove(change.releaseSeat);
+            member.podRevision++;
+        } else if ((room.config.formatId==LimitedDraft.Commander ? change.delta is not (1 or -1 or 4 or -4) : change.delta is not (1 or -1)) ||
+            room.pod!=null && room.members.Keys.Any(s=>s>room.draft.Seats+change.delta) ||
+            !room.draft.TryResize(room.draft.Seats+change.delta)) return;
         room.config.draftSeats=room.draft.Seats;
         if(room.pod!=null)foreach(var player in room.members.Values)player.playerCapacity=room.draft.Seats;
         BroadcastLobby(room);

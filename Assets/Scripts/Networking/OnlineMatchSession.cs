@@ -181,7 +181,9 @@ public sealed class OnlineMatchSession : IDisposable
             !localPractice && !SaRoomTable.IsAuthorized(config))
             throw new ArgumentException(SaTableSetup.Unavailable);
         if (campaignDecks == null && puzzle == null && (IsRogue || localPuzzle != null ||
-            !(decks.Length == 4 ? OnlineMatchService.CanUseSaFour(config, decks) :
+            !(config.ConspiracyDraft && config.conspiracyTableSize!=0 ? OnlineMatchService.CanUseSaConspiracy(config,decks) :
+              (config.commanderDraft || config.formatId == "commander" && !config.twoHeadedGiant) ? OnlineMatchService.CanUseSaCommander(config,decks) :
+              decks.Length == 4 ? OnlineMatchService.CanUseSaFour(config, decks) :
               decks.Length == 2 && OnlineMatchService.CanUseSaDuel(config, decks[0], decks[1]))))
             throw new ArgumentException(OnlineMatchService.SaOpeningError());
         ShuffleAuditFile = Path.Combine(Application.persistentDataPath, "ShuffleAudits", "SA", Guid.NewGuid().ToString("N") + ".jsonl.gz");

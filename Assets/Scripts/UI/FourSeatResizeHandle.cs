@@ -13,8 +13,6 @@ public sealed class FourSeatResizeHandle : MonoBehaviour, IPointerEnterHandler, 
     private int handle,dragPointer;
     private bool dragging,over;
     private Vector2 previous;
-    private static readonly Texture2D[] cursors=new Texture2D[4];
-    private static FourSeatResizeHandle cursorOwner;
 
     internal void Bind(BattlefieldController owner,int index,RectTransform line,RectTransform thumb)
     {
@@ -81,14 +79,34 @@ public sealed class FourSeatResizeHandle : MonoBehaviour, IPointerEnterHandler, 
             rule.color=active?Color.Lerp(ruleColor,normal,.7f):ruleColor;
             rule.enabled=active||handle<3;
         }
-        if(!over && !dragging){
-            if(cursorOwner==this){Cursor.SetCursor(null,Vector2.zero,CursorMode.Auto);cursorOwner=null;}
+        int axis=handle<2?0:handle==2?1:handle==3||handle==6?2:3;
+        ResizeCursor.Update(this,axis,over,dragging);
+    }
+}
+
+// A drag keeps its direction even while crossing another window or seat divider.
+internal static class ResizeCursor
+{
+    private static readonly Texture2D[] cursors = new Texture2D[4];
+    private static Component hoverOwner, dragOwner;
+    private static int hoverAxis, dragAxis, currentAxis = -1;
+
+    internal static void Update(Component owner, int axis, bool over, bool dragging)
+    {
+        if (over) { hoverOwner = owner; hoverAxis = axis; }
+        else if (hoverOwner == owner) hoverOwner = null;
+        if (dragging) { dragOwner = owner; dragAxis = axis; }
+        else if (dragOwner == owner) dragOwner = null;
+
+        int next = dragOwner != null ? dragAxis : hoverOwner != null ? hoverAxis : -1;
+        if (currentAxis == next) return;
+        currentAxis = next;
+        if (next < 0) {
+            Cursor.SetCursor(null, Vector2.zero, CursorMode.Auto);
             return;
         }
-        if(cursorOwner!=null && cursorOwner!=this && cursorOwner.dragging)return;
-        int axis=handle<2?0:handle==2?1:handle==3||handle==6?2:3;
-        if(cursors[axis]==null)cursors[axis]=CreateCursor(axis);
-        Cursor.SetCursor(cursors[axis],new Vector2(16,16),CursorMode.Auto);cursorOwner=this;
+        if (cursors[next] == null) cursors[next] = CreateCursor(next);
+        Cursor.SetCursor(cursors[next], new Vector2(16,16), CursorMode.Auto);
     }
 
     private static Texture2D CreateCursor(int axis)

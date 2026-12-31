@@ -51,7 +51,12 @@ public sealed partial class BattlefieldController
     private Button historyInspectClose;
     private readonly List<(RectTransform row, DuelCardView card)> pendingHistoryArt=new();
     private Image historySelectedRow;
-    private enum SidebarPage { Status, History, Detail }
+    private enum SidebarPage { Status, History, Detail, Chat }
+    private Button sidebarChatTab;
+    private RoomChatPanel journalChat;
+    private GameObject chatUnread, foldedChatUnread;
+    private CanvasGroup chatTabGroup;
+    private RawImage[] fourTabRails;
     private SidebarPage sidebarPage;
     private bool sidebarShowOwn=true;
     private bool sidebarHasDetail;
@@ -179,6 +184,71 @@ public sealed partial class BattlefieldController
         SetOverlayLayer(toggleRect,JournalScanLayer+1,true);
     }
 
+    private void SyncJournalChat()
+    {
+        var chat = service != null && !OnlineLobbyPanel.SideboardVisible ? service.Chat : null;
+        if (!ReferenceEquals(chat, journalChat)) {
+            if (journalChat != null) journalChat.BindJournal(null);
+            journalChat = chat;
+            if (chat != null) {
+                if (sidebarChatTab == null) {
+                    sidebarChatTab = CreateSidebarTab("ChatTab", TapPaymentText("聊天","Chat","チャット"),
+                        () => SelectSidebarTab(SidebarPage.Chat));
+                    chatTabGroup = sidebarChatTab.gameObject.AddComponent<CanvasGroup>();
+                    sidebarChatTab.gameObject.AddComponent<ChatWindowDrag>().Bind(ChatWindowDrag.Handle.Tab, DetachChat);
+                    chatUnread = ChatIndicator(sidebarChatTab.transform, new Vector2(.5f,1), new Vector2(36,-10));
+                    foldedChatUnread = ChatIndicator(sidebarToggle.transform, Vector2.one, new Vector2(-7,-7));
+                }
+                chat.BindJournal(journalPages);
+            }
+            if (sidebarChatTab != null) {
+                sidebarChatTab.gameObject.SetActive(chat != null);
+                ShowChatTab(true);
+            }
+            SelectSidebarTab(sidebarPage == SidebarPage.Chat && chat == null ? SidebarPage.Status : sidebarPage);
+        }
+        if (chatUnread == null) return;
+        if (chat != null) chat.ShowJournal(sidebarPage == SidebarPage.Chat && !sidebarCollapsed);
+        bool unread = chat != null && chat.Unread > 0;
+        chatUnread.SetActive(unread);
+        foldedChatUnread.SetActive(unread && sidebarCollapsed);
+    }
+
+    private void ShowChatTab(bool visible)
+    {
+        // Disabling the GameObject here would interrupt the in-progress tab drag.
+        chatTabGroup.alpha = visible ? 1 : 0;
+        chatTabGroup.blocksRaycasts = chatTabGroup.interactable = visible;
+    }
+
+    private RoomChatPanel DetachChat()
+    {
+        if (journalChat == null || journalChat.Floating || sidebarCollapsed) return null;
+        journalChat.Detach(() => {
+            ShowChatTab(true);
+            LayoutBattleSidebar();
+        });
+        ShowChatTab(false);
+        if (sidebarPage == SidebarPage.Chat) SelectSidebarTab(SidebarPage.Status);
+        else LayoutBattleSidebar();
+        return journalChat;
+    }
+
+    private GameObject ChatIndicator(Transform parent, Vector2 anchor, Vector2 position)
+    {
+        var mark = MenuVisualTheme.Detail(parent, "Unread", new Color32(27, 19, 32, 255));
+        mark.sprite = IntegratedUiUtility.Circle(32);
+        var center = new Vector2(.5f,.5f);
+        RedesignPlace(mark.rectTransform, anchor, center, position, new Vector2(14,14));
+        var dot = MenuVisualTheme.Detail(mark.transform, "Ruby", new Color32(237, 88, 99, 255));
+        dot.sprite = mark.sprite;
+        RedesignPlace(dot.rectTransform, center, center, Vector2.zero, new Vector2(10,10));
+        var light = MenuVisualTheme.Detail(mark.transform, "Highlight", new Color32(255, 221, 190, 210));
+        light.sprite = mark.sprite;
+        RedesignPlace(light.rectTransform, center, center, new Vector2(-1.5f,1.5f), new Vector2(3,3));
+        return mark.gameObject;
+    }
+
     private void UpdateBattleSidebarSlide()
     {
         if(battleSidebar==null||sidebarToggle==null)return;
@@ -187,6 +257,7 @@ public sealed partial class BattlefieldController
             LayoutBattleSidebar();
             if(journalCard!=null && sidebarHasDetail)DrawJournalCard(false);
         }
+        SyncJournalChat();
         ApplySidebarDetailPreference();
         UpdateSidebarExpansions();
         sidebarSlideProgress=Mathf.MoveTowards(sidebarSlideProgress,sidebarCollapsed?1:0,Time.unscaledDeltaTime/.25f);
@@ -274,6 +345,8 @@ public sealed partial class BattlefieldController
         PaintJournalTab(sidebarStatusTab,sidebarPage==SidebarPage.Status);
         PaintJournalTab(sidebarHistoryTab,sidebarPage==SidebarPage.History);
         PaintJournalTab(sidebarDetailTab,sidebarPage==SidebarPage.Detail);
+        if (sidebarChatTab != null) PaintJournalTab(sidebarChatTab, sidebarPage == SidebarPage.Chat);
+        if (fourTabRails != null) foreach (var rail in fourTabRails) rail.texture = journalTabStrip.texture;
         if(!IsFourPlayerScene&&sidebarOwnStatusTab!=null&&sidebarOpponentStatusTab!=null){
             PaintJournalTab(sidebarOwnStatusTab,sidebarShowOwn,filter:true);
             PaintJournalTab(sidebarOpponentStatusTab,!sidebarShowOwn,filter:true);
@@ -398,18 +471,22 @@ public sealed partial class BattlefieldController
     {
         if(battleSidebar==null)return;
         battleSidebar.offsetMax=new Vector2(battleSidebar.offsetMax.x,-JournalTopInset);
-        var tabs=GamePreferences.HoverCardDetails?new[]{sidebarStatusTab,sidebarHistoryTab}:new[]{sidebarStatusTab,sidebarHistoryTab,sidebarDetailTab};
+        var tabs = journalChat != null && !journalChat.Floating
+            ? (GamePreferences.HoverCardDetails ? new[]{sidebarStatusTab,sidebarHistoryTab,sidebarChatTab}
+                : new[]{sidebarStatusTab,sidebarHistoryTab,sidebarDetailTab,sidebarChatTab})
+            : (GamePreferences.HoverCardDetails ? new[]{sidebarStatusTab,sidebarHistoryTab}
+                : new[]{sidebarStatusTab,sidebarHistoryTab,sidebarDetailTab});
         float pageBottom=LayoutJournalPages(tabs);
         bool sideStrip=HudTheme!=null&&!IsFourPlayerScene;
         float filtersTop=pageBottom+(HudTheme!=null?4:0);
-        float statusTop=filtersTop+(IsFourPlayerScene?76:sideStrip?49:40);
+        float statusTop=filtersTop+(IsFourPlayerScene?(TableSize==5?110:76):sideStrip?49:40);
         var selectedFourEntries=fourStatusEntries.TryGetValue(fourStatusSelectedSeat,out var fourEntries)?fourEntries:null;
         float pageHeight=sidebarPage==SidebarPage.Detail?float.MaxValue:
             sidebarPage==SidebarPage.History?pageBottom+12+sidebarHistoryMeasuredHeight+12:
             (IsFourPlayerScene?statusTop+SidebarStatusHeight(selectedFourEntries??sidebarOwnEntries)
                 +FourPlayerCounterHeight(fourStatusSelectedSeat)
                 :statusTop+SidebarStatusHeight(sidebarShowOwn?sidebarOwnEntries:sidebarOpponentEntries))+16;
-        float bottom=sidebarPage==SidebarPage.Detail?JournalBottomInset:
+        float bottom=sidebarPage is SidebarPage.Detail or SidebarPage.Chat ? JournalBottomInset :
             Mathf.Max(JournalBottomInset,surface.rect.height-JournalTopInset-Mathf.Max(210,pageHeight));
         battleSidebar.offsetMin=new Vector2(battleSidebar.offsetMin.x,bottom);
         float opponentHeight=SidebarStatusHeight(sidebarOpponentEntries);
@@ -448,18 +525,48 @@ public sealed partial class BattlefieldController
     private float LayoutJournalPages(Button[] tabs)
     {
         if(HudTheme==null){
-            float width=tabs.Length==2?208:140,step=tabs.Length==2?216:145;
-            for(int i=0;i<tabs.Length;i++)
-                RedesignPlace((RectTransform)tabs[i].transform,Vector2.up,Vector2.up,new Vector2(12+i*step,-44),new Vector2(width,36));
+            float width=tabs.Length==4?104:tabs.Length==2?208:140,step=tabs.Length==4?110:tabs.Length==2?216:145;
+            for(int i=0;i<tabs.Length;i++) {
+                var tab = (RectTransform)tabs[i].transform;
+                RedesignPlace(tab,Vector2.up,Vector2.up,new Vector2(12+i*step,-44),new Vector2(width,36));
+                ((RectTransform)tab.Find("Label")).sizeDelta = new Vector2(width-6,30);
+                ((RectTransform)tab.Find("ActiveRule")).sizeDelta = new Vector2(width-12,2);
+            }
             return 84;
         }
         const float top=50,outerInset=4,h=49;
         float w=battleSidebar.rect.width-2*outerInset;
         RedesignPlace(journalTabStrip.rectTransform,Vector2.up,Vector2.up,new Vector2(outerInset,-top),new Vector2(w,h));
-        int row=(tabs.Length==2?3:0)+Mathf.Clamp((int)sidebarPage,0,tabs.Length-1);
+        var selected = sidebarPage switch {
+            SidebarPage.Chat => sidebarChatTab, SidebarPage.Detail => sidebarDetailTab,
+            SidebarPage.History => sidebarHistoryTab, _ => sidebarStatusTab
+        };
+        int active = Mathf.Max(0, Array.IndexOf(tabs,selected));
+        int row=(tabs.Length==2?3:0)+active;
         journalTabStrip.uvRect=new Rect(0,(4-row)/5f,1,1/5f);
         // The artwork is authored on a 434-unit grid with centred 141-unit tabs.
         float widthPerTab=w*(423f/434)/tabs.Length;
+        // The theme only ships two- and three-tab strips. Tile the centre
+        // segment of its active/inactive rows to keep all four ornaments aligned.
+        journalTabStrip.enabled = tabs.Length != 4;
+        if (tabs.Length == 4 && fourTabRails == null) {
+            fourTabRails = new RawImage[4];
+            for (int i=0; i<4; ++i) {
+                var r = Rect(tabs[i].transform,"TabRail",Vector2.zero,Vector2.zero);
+                r.anchorMin=Vector2.zero; r.anchorMax=Vector2.one;
+                r.SetAsFirstSibling();
+                var rail = fourTabRails[i] = r.gameObject.AddComponent<RawImage>();
+                rail.texture = journalTabStrip.texture;
+                rail.color = journalTabStrip.color;
+                rail.raycastTarget = false;
+            }
+        }
+        if (fourTabRails != null) {
+            for(int i=0;i<4;i++) {
+                fourTabRails[i].enabled = tabs.Length==4;
+                fourTabRails[i].uvRect = new Rect(146.5f/434, i==active ? .6f : .8f, 141f/434, .2f);
+            }
+        }
         float x=outerInset+w*(5.5f/434);
         foreach(var tab in tabs){
             var rect=(RectTransform)tab.transform;
@@ -1084,13 +1191,15 @@ public sealed partial class BattlefieldController
         sidebarStatusView.gameObject.SetActive(page==SidebarPage.Status);
         sidebarOwnStatusTab.gameObject.SetActive(page==SidebarPage.Status&&!IsFourPlayerScene);
         sidebarOpponentStatusTab.gameObject.SetActive(page==SidebarPage.Status&&!IsFourPlayerScene);
-        foreach(var tab in fourStatusTabs.Values)tab.gameObject.SetActive(page==SidebarPage.Status);
+        foreach(var pair in fourStatusTabs)pair.Value.gameObject.SetActive(page==SidebarPage.Status && pair.Key<=TableSize);
         sidebarHistoryView.gameObject.SetActive(page==SidebarPage.History);
         if(page==SidebarPage.History)LoadVisibleHistoryArt();
         sidebarDetailView.gameObject.SetActive(page==SidebarPage.Detail);
         var activeView=page==SidebarPage.Status?sidebarStatusView:page==SidebarPage.History?sidebarHistoryView:sidebarDetailView;
-        journalWheel.SetPage(activeView.GetComponent<ScrollRect>());
+        if (journalChat != null) journalChat.ShowJournal(page == SidebarPage.Chat && !sidebarCollapsed);
+        journalWheel.SetPage(page == SidebarPage.Chat ? journalChat.Log : activeView.GetComponent<ScrollRect>());
         UpdateSidebarScrollbars();
+        if (sidebarChatTab != null) PaintJournalTab(sidebarChatTab, page == SidebarPage.Chat);
         var tabs=new[]{sidebarStatusTab,sidebarHistoryTab,sidebarDetailTab};
         for(int i=0;i<tabs.Length;i++){
             var tab=tabs[i];

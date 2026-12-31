@@ -215,14 +215,17 @@ internal sealed partial class LimitedDraft
                 if (h.decidingSeat!=0) {
                     decisions++;
                     string q=h.question;
-                    int other=(actor+1)%8;
-                    var hidden=draft.View(other);
-                    Check(h.decidingSeat==actor+1 && hidden.waiting && hidden.options==null &&
-                        hidden.question==null && hidden.optionKeys==null && hidden.pack.Length==0,"private choice leaked");
+                    int other=h.tradeStage==TradeStage.Offer ? h.tradeOwner-1 : (actor+1)%8;
+                    Check(h.decidingSeat==actor+1,"wrong decision seat");
+                    if (h.tradeStage!=TradeStage.Result) {
+                        var hidden=draft.View(other);
+                        Check(hidden.waiting && hidden.options==null && hidden.question==null &&
+                            hidden.optionKeys==null && hidden.pack.Length==0,"private choice leaked");
+                    }
                     input.answer=h.options.Length+1;
                     Check(!draft.Pick(actor,input),"accepted out of range answer");
                     input.answer=1;
-                    Check(!draft.Pick(other,input),"wrong actor");
+                    if (h.tradeStage!=TradeStage.Result) Check(!draft.Pick(other,input),"wrong actor");
                     input.acquire=true;
                     Check(!draft.Pick(actor,input),"acquisition smuggled into an answer");
                     input.acquire=false;
@@ -240,7 +243,7 @@ internal sealed partial class LimitedDraft
                         queries.Add(q);
                         if (q.Contains("上城帕兰诺")) colors.Add(actor);
                         if (q.StartsWith("运河疏浚械")) passCount++;
-                        if (q.Contains("齿轮探子") || q.Contains("帕兰诺城先锋") || q.Contains("掠食原心") && q.Contains("CN2/52")) input.answer=h.options.Length;
+                        if (q.Contains("齿轮探子") || q.Contains("帕兰诺城先锋")) input.answer=h.options.Length;
                         if (q.StartsWith("交易掮客") && (actor==3 || actor==4) && h.options.Length>1)
                             input.answer=q.Contains("用哪张") ? 3 : 2;
                     }
@@ -298,7 +301,20 @@ internal sealed partial class LimitedDraft
         var db=CardDatabaseRepository.LoadAll();
         foreach (string k in d.packs.Cast<List<string>>().SelectMany(p=>p).Distinct())
             d.cards[k]=DeckRepository.ResolveCard(SealedPool.Entry(k),db);
-        Drain(d,seats,true);
+        int committed=0;
+        Drain(d,seats,true,act:(h,pick)=>{
+            if (h.decidingSeat==0 && h.canRemoveFaceUp) {
+                Check(h.viewerSeat==6,"wrong seat offered Animus");
+                pick.removals=new[]{h.round==1 && h.step==2 ? DraftRemoval.FaceUp : DraftRemoval.Keep};
+            }
+            Check(h.question?.StartsWith("掠食原心")!=true,"second removal prompt after direct pick");
+            if (h.round!=1) return;
+            if (h.step==1 && h.decidingSeat==0) committed++;
+            if (h.question?.Contains("上城帕兰诺")==true)
+                Check(committed==8 && h.step==1 && h.pack.Length==0,"color prompt outside committed hand");
+            if (h.step==2 && h.decidingSeat==0)
+                Check(colors.Count==3,"pack passed before both neighbours answered");
+        });
         DraftNote N(int s,string n)=>d.Pool(s).draftSetup.notes.Single(x=>x.name==n);
         Check(colors.SequenceEqual(new[]{3,4,5}) && N(4,City).colors.SequenceEqual(new[]{"W","U","B"}),"color order");
         Check(N(0,"Lurking Automaton").numbers.Single()==2 && N(0,"Custodi Peacekeeper").numbers.Single()==3 &&
@@ -333,8 +349,51 @@ internal sealed partial class LimitedDraft
             return index+1;
         }
 
-        // CN2/39. The host withholds all three passing hands, rejects
-        // forged slot/acquisition commands and resumes on exactly pick five.
+        // Simultaneous sealed offers: respond out of order, reconnect partway
+        // through and let marked, unmarked and cleared decisions expire.
+        foreach (int scenario in new[]{0,1,2,3,4,5}) {
+            var market=Fixture(1);
+            market.packs[2,0][0]="CNS/61";
+            market.cards["CNS/61"]=d.cards["CNS/61"];
+            market.SetParticipants(seats);
+            for (int r=0;r<Rounds;r++)
+                foreach (int s in seats) Check(market.AutoPick(s),"trade fixture stalled");
+            DraftChoice Reply(int answer)=>new() {id=market.id,revision=market.Revision,answer=answer};
+            Check(market.View(0).tradeStage==TradeStage.Reveal && !market.Finished,"trade before deck construction");
+            if (scenario==0) {
+                Check(market.AutoPick(0) && market.Finished,"unmarked reveal timeout");
+                continue;
+            }
+            Check(market.AutoPick(0,Reply(4)) && market.View(0).tradeKey=="CNS/61","marked reveal timeout");
+            var bid=Reply(2);
+            Check(!market.CanChoose(0) && seats.Skip(1).All(s=>market.CanPreview(s,bid)),"all bidders active");
+            foreach (int s in seats.Skip(2).Reverse()) {
+                Check(market.Pick(s,Reply(scenario==1 ? 1 : 2)) && !market.Pick(s,bid),"duplicate bid");
+                var closed=Wire(market.View(s));
+                Check(closed.waiting && !(closed.options?.Length>0) && !(closed.tradeOffers?.Length>0) &&
+                    !closed.notices.Any(x=>x.Contains("报价")) && market.Revision==bid.revision,"early disclosure");
+            }
+            var last=scenario switch { 4=>bid, 5=>Reply(0), 1=>null, _=>Reply(999) };
+            Check(!market.Pick(0,bid) && market.AutoPick(1,last) && !market.Pick(1,bid),"last bid timeout");
+            if (scenario!=1) {
+                var board=market.View(0);
+                Check(board.tradeStage==TradeStage.Select && seats.All(s=>market.View(s).tradeOffers
+                    .Select(o=>o.seat).SequenceEqual(seats.Skip(scenario==4 ? 1 : 2).Select(n=>n+1))),"simultaneous reveal");
+                Check(!market.Pick(0,bid) && !market.Pick(1,Reply(2)),"old bid or foreign acceptance");
+                Check(scenario switch {
+                    2=>market.AutoPick(0), 3=>market.Pick(0,Reply(2)),
+                    4=>market.AutoPick(0,Reply(2)), _=>market.AutoPick(0,Reply(0))
+                },"acceptance");
+            }
+            int partner=scenario==3 ? 3 : scenario==4 ? 2 : 0;
+            Check(seats.All(s=>market.View(s).tradeStage==TradeStage.Result &&
+                market.View(s).tradePartner==partner),"wrong outcome");
+            market.SetParticipants(new[]{0});
+            Check(market.AutoPick(0) && market.Finished &&
+                market.Pool(partner==0 ? 0 : partner-1).opened.Contains("CNS/61"),"handoff, timeout or duplicate exchange");
+        }
+
+        // The player selects opaque positions. No identities until commitment.
         var blindDraft=Fixture(6);
         const string demon="CN2/39";
         blindDraft.cards[demon]=DeckRepository.ResolveCard(SealedPool.Entry(demon),db);
@@ -344,25 +403,86 @@ internal sealed partial class LimitedDraft
         for (int pick=0;pick<4;pick++) {
             var privateView=Wire(blindDraft.View(0));
             if (pick!=0) {
-                Check(privateView.waiting && privateView.pack.Length==0 && privateView.required==0 &&
+                Check(!privateView.waiting && privateView.pack.Length==6-pick && privateView.pack.All(string.IsNullOrEmpty) && privateView.required==1 &&
                     privateView.optionKeys is not { Length: > 0 } && privateView.options is not { Length: > 0 } &&
-                    privateView.picked.Length==pick,$"blind view or picked history at step {pick}");
-                var forged=new DraftChoice {id=privateView.id,revision=privateView.revision,slots=new[]{0}};
-                Check(!blindDraft.Pick(0,forged),"accepted blind slot");
+                    privateView.randomRemaining==4-pick && privateView.picked.Length==pick,$"blind view or picked history at step {pick}");
+                var forged=new DraftChoice {id=privateView.id,revision=privateView.revision,slots=new[]{privateView.pack.Length}};
+                Check(!blindDraft.Pick(0,forged),"accepted out-of-range blind slot");
                 forged.slots=Array.Empty<int>();
                 forged.acquire=true;
                 Check(!blindDraft.Pick(0,forged),"accepted blind acquisition");
                 Check(JsonUtility.ToJson(privateView)==JsonUtility.ToJson(Wire(blindDraft.View(0))),"reconnect rerolled or leaked");
             }
-            for (int s=pick==0 ? 0 : 1;s<8;s++) {
+            for (int s=0;s<8;s++) {
                 var view=blindDraft.View(s);
                 Check(view.pack.Length==6-pick,"other seats should see their cards");
-                Check(blindDraft.Pick(s,new DraftChoice {id=view.id,revision=view.revision,slots=new[]{0}}),"blind draft stalled");
+                var mark=new DraftChoice {id=view.id,revision=view.revision,slots=new[]{0}};
+                Check(blindDraft.Pick(s,mark),"blind draft stalled");
+                if (s==0 && pick>0) {
+                    var receipt=Wire(blindDraft.View(0));
+                    Check(receipt.waiting && receipt.blindRevision==view.revision && receipt.blindCards.Single()==filler &&
+                        receipt.blindSlots.Single()==0 && receipt.pack.All(string.IsNullOrEmpty) &&
+                        !blindDraft.Pick(0,mark) && !(Wire(blindDraft.View(1)).blindCards?.Length>0),"blind receipt privacy");
+                }
             }
         }
         var restored=blindDraft.View(0);
         Check(!restored.waiting && restored.pack.Length==2 && restored.picked.Length==4,"fourth pick still blind");
         Check(blindDraft.effects[0].demons.Count==0,"countdown not released");
+
+        var combo=Fixture(6);
+        combo.cards["CNS/58"]=DeckRepository.ResolveCard(SealedPool.Entry("CNS/58"),db);
+        combo.packs[0,0][0]="CNS/58";
+        combo.packs[0,7][1]="CN2/60";
+        combo.packs[0,6][2]=demon;
+        combo.SetParticipants(seats);
+        for (int i=0;i<3;i++)
+            foreach (int s in seats)
+                Check(combo.Pick(s,new DraftChoice{id=combo.id,revision=combo.revision,slots=new[]{0},
+                    removals=i==2 && s==0 ? new[]{DraftRemoval.Keep} : null}),"combo setup");
+        var mystery=Wire(combo.View(0));
+        Check(mystery.randomRemaining==3 && mystery.extraPicks==1 && !mystery.canRemoveFaceUp &&
+            mystery.pack.Length==3 && mystery.pack.All(string.IsNullOrEmpty),"blind extra pick");
+        var pair=new DraftChoice{id=combo.id,revision=combo.revision,slots=new[]{2,0},removals=new[]{DraftRemoval.FaceUp,DraftRemoval.Keep}};
+        Check(!combo.CanPreview(0,pair) && !combo.Pick(0,pair),"premature removal");
+        pair.removals=null;
+        Check(combo.CanPreview(0,pair) && combo.Pick(0,pair) && Wire(combo.View(0)).blindSlots.SequenceEqual(pair.slots),"manual blind pair");
+        foreach(int s in seats.Skip(1)) Check(combo.AutoPick(s),"combo partner");
+        for (int i=0;i<2;i++) {
+            var ask=Wire(combo.View(0));
+            Check(ask.question.StartsWith("掠食原心") && ask.pack.Length==0 && string.IsNullOrEmpty(combo.View(1).question) &&
+                combo.Pick(0,new DraftChoice{id=combo.id,revision=combo.revision,answer=2-i}),"blind removal "+i);
+        }
+        Check(combo.View(0).randomRemaining==1 && combo.effects[0].Note(Animus).removed.Length==1 &&
+            combo.View(0).picked.Length==3 && combo.AutoPick(0) && combo.View(0).blindCards.Length==1,"blind timeout");
+
+        // The host binds intent to ordered slots, even for identical copies.
+        var direct=Fixture(5);
+        direct.packs[0,0][0]="CN2/60";
+        direct.packs[0,7][1]="CNS/58";
+        direct.cards["CNS/58"]=DeckRepository.ResolveCard(SealedPool.Entry("CNS/58"),db);
+        Drain(direct,seats,act:(h,pick)=>{
+            Check(h.decidingSeat==0,"unexpected prompt after direct submission");
+            if (h.viewerSeat!=1) return;
+            bool first=h.round==1 && h.step==1;
+            Check(h.canRemoveFaceUp!=first && !h.canRemoveFaceDown,"removal eligibility");
+            var bad=Wire(pick);
+            foreach (var mode in new[]{DraftRemoval.FaceDown,(DraftRemoval)99,DraftRemoval.FaceUp}) {
+                if (!first && mode==DraftRemoval.FaceUp) continue;
+                bad.removals=Enumerable.Repeat(mode,pick.slots.Length).ToArray();
+                Check(!direct.CanPreview(0,bad) && !direct.Pick(0,bad),"illegal removal mode accepted");
+            }
+            bad.removals=new DraftRemoval[pick.slots.Length+1];
+            Check(!direct.Pick(0,bad),"removal slot mismatch");
+            if (first) return;
+            pick.removals=new DraftRemoval[pick.slots.Length];
+            if (h.round==1 && h.step==3) {
+                Check(h.extraPicks==1 && pick.slots.Length==2,"missing extra pick");
+                pick.removals[0]=DraftRemoval.FaceUp;
+                Check(direct.CanPreview(0,Wire(pick)),"mixed preview rejected");
+            }
+        });
+        Check(direct.effects[0].notes[Animus].removed.SequenceEqual(new[]{filler}),"mixed pick did not remove exactly one copy");
 
         // Play the new procedures from actual picks, then round-trip the
         // authority's registration all the way to the worker projection.
@@ -385,7 +505,7 @@ internal sealed partial class LimitedDraft
                 assassins.Add(h.viewerSeat);
                 Check(h.options.Length==6-assassins.Count,"Regicide allowed repeated colors");
             } else if (h.question.StartsWith("高塔幻象")) {
-                Check(h.step==2 && h.optionKeys.Length==(h.viewerSeat==6 ? 3 : 2) && h.viewerSeat is 4 or 6,"phantasm wrong viewer or pack");
+                Check(h.step==1 && h.optionKeys.Length==(h.viewerSeat==6 ? 3 : 2) && h.viewerSeat is 4 or 6,"phantasm wrong viewer or pack");
                 var predicted=h.round==1 && h.viewerSeat==4 ? "CNS/69" : filler;
                 pick.answer=Option(h,x=>x.Contains(predicted));
                 guesses++;
@@ -407,6 +527,38 @@ internal sealed partial class LimitedDraft
         Check(grinds==2 && Memo(0,Grinder).removed.SequenceEqual(new[]{"CNS/66","CNS/69"}) &&
             Memo(0,Grinder).names.SequenceEqual(new[]{"CNS/66","CNS/69"}.Select(k=>extra.cards[k].cardName)) &&
             !extra.View(1).notices.Any(line=>line.Contains("CNS/66")),"private Grinder removal");
+
+        // Guess before passing, then reveal the actual pick even if it is
+        // removed face down. A final Phantasm in an empty pack has no guess.
+        var timing=Fixture(4);
+        timing.packs[0,0][0]="CN2/37";
+        timing.packs[0,0][1]="CNS/54";
+        timing.packs[0,1][0]="CNS/57";
+        timing.packs[0,7][2]="CN2/45";
+        timing.packs[0,6][3]="CN2/37";
+        int locked=0,answeredColors=0,normal=0;
+        Drain(timing,seats,act:(h,pick)=>{
+            if (h.decidingSeat==0) {
+                if (h.round==1 && h.step==1) normal++;
+                if (h.round==1 && h.step==2) {
+                    Check(locked==1 && !h.notices.Any(x=>x.Contains("高塔幻象猜测")),"guess revealed before next pick");
+                    Check(h.agents==0,"unearned acquisition");
+                }
+                if (h.round==1 && h.step>=3) Check(h.agents==0,"removed Agent still usable");
+            } else if (h.question.StartsWith("高塔幻象")) {
+                Check(++locked==1 && normal==8 && h.viewerSeat==1 && h.step==1,"guess not between hands");
+                pick.answer=Option(h,x=>x.Contains("CNS/54"));
+            } else if (h.question.Contains("弑君")) {
+                Check(h.step==3 && h.viewerSeat==++answeredColors,"removed Regicide skipped colors");
+            } else if (h.question.StartsWith("齿轮碾磨兽")) {
+                if (h.round==1) pick.answer=2;
+            }
+        });
+        var seen=timing.View(4).notices;
+        int Index(string text)=>Array.FindIndex(seen,x=>x.Contains(text));
+        Check(locked==1 && answeredColors==3 && timing.effects[0].notes[Phantasm].guessed &&
+            Index("正面朝上抓取「CNS/54」")>=0 && Index("正面朝上抓取「CNS/54」")<Index("背面朝上移出轮抓") &&
+            Index("本包已空")>=0 && timing.effects[1].notes[Grinder].removed.Length==3,"reveal/removal order");
         DeckDefinition BuildOne(int s,string key) {
             var pool=extra.Pool(s);
             var result=Wire(pool.Build(new[]{key}.Concat(Enumerable.Repeat(pool.BasicLands()[0],39))));

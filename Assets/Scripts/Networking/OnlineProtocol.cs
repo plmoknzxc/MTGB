@@ -45,6 +45,8 @@ public static class OnlineProtocol
     public const string Error = "error";
     public const string ReconnectRejected = "reconnect-rejected";
     public const string Heartbeat = "heartbeat";
+    public const string SendChat = "send-chat";
+    public const string RoomChat = "room-chat";
     public const string HeartbeatAck = "heartbeat-ack";
 }
 
@@ -60,6 +62,7 @@ public sealed class OnlineEnvelope
 [Serializable]
 public sealed class OnlineHelloMessage
 {
+    public bool supportsChat;
     public bool supportsStateDelta;
     public bool supportsDraftAbilities;
     public bool supportsVariantNoBanlist, supportsExpandedSealed;
@@ -72,11 +75,11 @@ public sealed class OnlineHelloMessage
     public bool supportsCubePools;
     public bool supportsOmniscienceDraft;
     public bool supportsRochesterDraft;
-    public bool supportsCommanderDraft;
+    public bool supportsCommanderDraft, supportsDraftTables, supportsCommanderSeats;
     public bool supportsSealed;
     public bool supportsSealedRecipes;
     public bool supportsTableVariants;
-    public bool supportsPublicTable, supportsDraftAgendas;
+    public bool supportsPublicTable, supportsDraftAgendas, supportsConspiracyTables;
     public bool supportsNauctis;
     public bool supportsSeriesParties;
     public bool supportsQuestParties;
@@ -94,7 +97,7 @@ public sealed class OnlineWelcomeMessage
     public bool supportsDraftAbilities;
     public bool supportsOmniscienceDraft;
     public bool supportsRochesterDraft;
-    public bool supportsCommanderDraft;
+    public bool supportsCommanderDraft, supportsDraftTables, supportsCommanderSeats;
     public bool supportsVariantNoBanlist, supportsExpandedSealed;
     public string roomFormat;
     public SealedPool sealedPool;
@@ -104,7 +107,7 @@ public sealed class OnlineWelcomeMessage
     public bool supportsSealed;
     public bool supportsSealedRecipes;
     public bool supportsTableVariants;
-    public bool supportsPublicTable, supportsDraftAgendas;
+    public bool supportsPublicTable, supportsDraftAgendas, supportsConspiracyTables;
     public bool supportsNauctis;
     public bool supportsSeriesParties;
     public bool supportsQuestParties;
@@ -138,6 +141,7 @@ public sealed class OnlineLobbyState
 {
     public DraftPodView pod;
     public int tableSeat;
+    public string chatChannel;
     public bool supportsOpeningSeat;
     public bool supportsAiCheckCancellation;
     public bool canAddDraftAi;

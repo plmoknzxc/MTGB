@@ -130,19 +130,19 @@ public sealed partial class OnlineLobbyPanel
         for (int i = 0; i < seatNames.Length; i++)
         {
             var seat = (RectTransform)seatNames[i].transform.parent;
-            bool four=capacity==4;
-            float y=((four?i/2:i)==0?1:-1)*(playerView?50:46);
+            bool four=capacity>2;
+            float y=capacity==5 ? (1-i/2)*(playerView?64:58) : ((four?i/2:i)==0?1:-1)*(playerView?50:46);
             const float gap = 12;
             float cellWidth = four ? (seatsWidth - gap) * .5f : seatsWidth;
-            float cellX = four ? (i % 2 == 0 ? -1 : 1) * (cellWidth + gap) * .5f : 0;
+            float cellX = four && !(capacity%2==1 && i==capacity-1) ? (i % 2 == 0 ? -1 : 1) * (cellWidth + gap) * .5f : 0;
             float badgeWidth = four ? 128 : 164;
             float nameLeft = -cellWidth * .5f + 62;
             float nameRight = cellWidth * .5f - badgeWidth - 20;
             float nameX = (nameLeft + nameRight) * .5f;
-            Place(seat,new Vector2(cellX,y),new Vector2(cellWidth,playerView?84:72));
+            Place(seat,new Vector2(cellX,y),new Vector2(cellWidth,capacity==5 ? (playerView?56:52) : playerView?84:72));
             Place((RectTransform)seat.Find("SeatNumber"),new Vector2(-cellWidth*.5f+31,1),new Vector2(44,42));
-            Place(seatRoles[i].rectTransform,new Vector2(nameX,-18),new Vector2(nameRight-nameLeft,26));
-            Place(seatBadges[i].rectTransform,new Vector2((cellWidth-badgeWidth)*.5f-16,-18),new Vector2(badgeWidth,26));
+            Place(seatRoles[i].rectTransform,new Vector2(nameX,capacity==5?-12:-18),new Vector2(nameRight-nameLeft,26));
+            Place(seatBadges[i].rectTransform,new Vector2((cellWidth-badgeWidth)*.5f-16,capacity==5?-12:-18),new Vector2(badgeWidth,26));
             Place(seatStates[i].rectTransform,Vector2.zero,new Vector2(badgeWidth,26));
         }
         float deckWidth = playerView ? RoomDeckWidth : 648;
@@ -153,8 +153,6 @@ public sealed partial class OnlineLobbyPanel
         if (!playerView)
         {
             PlaceFromTop((RectTransform)statusText.transform.parent, 0, 645, 648, 34);
-            PlaceFromTop((RectTransform)leaveRoomButton.transform, -170, 693, 308, 50);
-            PlaceFromTop((RectTransform)spectatorButton.transform, 170, 693, 308, 50);
         }
     }
 
@@ -204,9 +202,25 @@ public sealed partial class OnlineLobbyPanel
         PlaceFromTop(playerDivider, dividerX, 164, 1, dividerBottom - 164);
         PlaceFromTop(playerFooter, 0, bandTop, RoomSheetWidth, bandHeight);
         PlaceFromTop((RectTransform)statusText.transform.parent, 0, RoomInset + endOfRows + 4, 648, 34);
-        float top = RoomInset + bandTop + 20;
-        PlaceFromTop((RectTransform)leaveRoomButton.transform, (228-RoomSeatsWidth)*.5f, top, 228, 58);
-        PlaceFromTop((RectTransform)spectatorButton.transform, (236-RoomSeatsWidth)*.5f+248, top, 236, 58);
-        return top;
+        return RoomInset + bandTop + 20;
+    }
+
+    private void LayoutRoomActions(bool playerView, float buttonTop)
+    {
+        float top = playerView ? buttonTop : 693;
+        float height = playerView ? 58 : 50;
+        float width = playerView ? RoomSeatsWidth : 648;
+        float gap = playerView ? 20 : 16;
+        float middle = playerView ? 236 : 208;
+        float outer = (width - middle) * .5f - gap;
+        float offset = (width - outer) * .5f;
+        if (!roomChatButton.gameObject.activeSelf && !playerView) {
+            PlaceFromTop((RectTransform)leaveRoomButton.transform, -170, top, 308, height);
+            PlaceFromTop((RectTransform)spectatorButton.transform, 170, top, 308, height);
+            return;
+        }
+        PlaceFromTop((RectTransform)leaveRoomButton.transform, -offset, top, outer, height);
+        PlaceFromTop((RectTransform)spectatorButton.transform, 0, top, middle, height);
+        PlaceFromTop((RectTransform)roomChatButton.transform, offset, top, outer, height);
     }
 }

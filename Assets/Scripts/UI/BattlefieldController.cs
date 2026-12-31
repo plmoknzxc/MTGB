@@ -74,6 +74,7 @@ public sealed partial class BattlefieldController : MonoBehaviour
     private void OnDestroy()
     {
         ResetZoneMotion();
+        if (journalChat != null) journalChat.BindJournal(null);
         if (service != null) service.InteractionStateChanged -= InvalidateInteraction;
     }
 

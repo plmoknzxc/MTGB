@@ -102,7 +102,19 @@ public sealed partial class OnlineMatchService
     }
 
     // Preserve each seat's original pool and registration, including unused cards, across games.
-    private (SealedPool[] pools, DeckDefinition[] decks) practiceRoom, parkedRoom;
+    private (SealedPool[] pools, DeckDefinition[] decks, int[] order, List<DraftResult> history) practiceRoom, parkedRoom;
+    internal int[] PracticeOrder => practiceRoom.order;
+    internal List<DraftResult> PracticeHistory => practiceRoom.history;
+    private int[] PracticeGroup() {
+        int split=CommanderDraft.FirstTable(PracticeOrder.Length);
+        var group=Array.IndexOf(PracticeOrder,1)<split ? PracticeOrder.Take(split) : PracticeOrder.Skip(split);
+        return group.OrderBy(s=>s!=1).ToArray();
+    }
+    internal void ChangePracticeTable(int target) {
+        if(IsInMatch || PracticeOrder==null || target<2 || target>PracticeOrder.Length || PracticeGroup().Contains(target))return;
+        int a=Array.IndexOf(PracticeOrder,1), b=Array.IndexOf(PracticeOrder,target);
+        (PracticeOrder[a],PracticeOrder[b])=(PracticeOrder[b],PracticeOrder[a]);
+    }
     internal SealedPool LocalPracticePool => practiceRoom.pools?[0];
     internal DeckDefinition PracticeDeck => practiceRoom.decks?[0];
     internal void ParkPracticeRoom()
@@ -122,16 +134,17 @@ public sealed partial class OnlineMatchService
     internal void PrepareLocalDraft(LimitedDraft draft)
     {
         var own=draft.Pool(0);
-        if (own.format==LimitedDraft.Commander)
-            PrepareDraftRoom(own,draft.Pool(1),draft.Pool(2),draft.Pool(3));
+        if (own.GroupedDraft)
+            PrepareDraftRoom(Enumerable.Range(0,draft.Seats).Select(i=>i==0?own:draft.Pool(i)).ToArray());
         else PrepareDraftRoom(own,draft.Pool(draft.GuestSeat));
     }
 
     internal void PrepareDraftRoom(params SealedPool[] pools)
     {
-        if (pools.Length==0 || pools.Length!=(pools[0].format==LimitedDraft.Commander ? 4 : 2))
+        if (pools.Length==0 || pools.Length!=(pools[0].GroupedDraft ? pools[0].draftSeats : 2))
             throw new ArgumentException("轮抽对战席位不完整。");
-        practiceRoom=(pools,pools.Select(pool=>pool.Suggest()).ToArray());
+        var order=pools[0].GroupedDraft ? CommanderDraft.Arrange(pools.Length,s=>s==1,new System.Random()) : null;
+        practiceRoom=(pools,pools.Select(pool=>pool.Suggest()).ToArray(),order,new List<DraftResult>());
     }
 
     internal void LeavePracticeRoom() => practiceRoom=default;
@@ -144,23 +157,25 @@ public sealed partial class OnlineMatchService
 
     public void StartLocalSealed(SealedPool pool, DeckDefinition deck)
     {
-        if (pool.format == LimitedDraft.Commander) {
+        if (pool.GroupedDraft) {
             if (IsOnline || IsDisconnecting || IsInMatch || EndReview != null)
                 throw new InvalidOperationException("请先退出当前对局或房间。");
-            if (pool != LocalPracticePool || practiceRoom.pools?.Length != 4)
-                throw new InvalidOperationException("缺少本次指挥官轮抽的牌池。");
-            var decks=new DeckDefinition[4];
+            if (pool != LocalPracticePool || practiceRoom.pools?.Length != pool.draftSeats || PracticeOrder==null)
+                throw new InvalidOperationException("缺少本次轮抓的牌池。");
+            var group=PracticeGroup();
+            var decks=new DeckDefinition[group.Length];
             for (int i=0;i<decks.Length;i++) {
-                var registration=i==0 ? deck : practiceRoom.decks[i];
-                var source=practiceRoom.pools[i];
+                int index=group[i]-1;
+                var registration=i==0 ? deck : practiceRoom.decks[index];
+                var source=practiceRoom.pools[index];
                 if (source.format!=pool.format || source.draftSeats!=pool.draftSeats ||
                     !source.boosterSets.SequenceEqual(pool.boosterSets) || !source.HasValidPackList())
                     throw new ArgumentException($"席位 {i+1} 的轮抽牌池不匹配。");
                 if (!OnlineMessageGuard.ValidateDeckShape(registration,out var error) || !source.Accepts(registration,out error))
                     throw new ArgumentException($"席位 {i+1}：{error}");
-                decks[i]=CommanderDraft.BattleDeck(registration);
+                decks[i]=pool.format==LimitedDraft.Commander ? CommanderDraft.BattleDeck(registration) : registration;
             }
-            LaunchLocalFour(decks,CommanderDraftBattleConfig(UnityEngine.Random.Range(1,5)),1);
+            LaunchLocalFour(decks,DraftBattleConfig(pool,decks.Length),1);
             practiceRoom.decks[0]=CloneDeck(deck);
             return;
         }
@@ -168,12 +183,40 @@ public sealed partial class OnlineMatchService
         var opponentDeck = pool == LocalPracticePool ? practiceRoom.decks[1] : opponentPool.Suggest();
         StartLocalDuel(deck, opponentDeck, true,
             new OnlineRoomConfig { formatId = pool.format, sealedBoosters = pool.boosterSets, draftDoublePick = pool.draftDoublePick, draftSeats = pool.draftSeats, firstPlayerSeat = 0 }, pool, opponentPool);
-        practiceRoom=(new[]{pool,opponentPool},new[]{CloneDeck(deck),opponentDeck});
+        practiceRoom=(new[]{pool,opponentPool},new[]{CloneDeck(deck),opponentDeck},null,null);
     }
 
-    // Only the host derives this battle from four previously validated draft registrations.
-    internal static OnlineRoomConfig CommanderDraftBattleConfig(int firstSeat) => new OnlineRoomConfig {
-        formatId="commander", commanderDraft=true, firstPlayerSeat=firstSeat, startingLife=40, bestOf=1,
+    // Derive the battle from validated registrations. Lobby and battle counts differ.
+    private static OnlineRoomConfig DraftBattleConfig(SealedPool pool,int count)
+    {
+        int first=UnityEngine.Random.Range(1,count+1);
+        if (pool.format==LimitedDraft.Commander) return CommanderDraftBattleConfig(first,count);
+        return new OnlineRoomConfig {
+            formatId=pool.format,sealedBoosters=pool.boosterSets,draftSeats=pool.draftSeats,
+            conspiracyTableSize=count,firstPlayerSeat=first,startingLife=20,bestOf=1,
+            minimumMainDeckSize=SealedPool.Minimum,maximumSideboardSize=OnlineMessageGuard.MaxDeckCards
+        };
+    }
+
+    internal static bool CanUseSaConspiracy(OnlineRoomConfig config,DeckDefinition[] decks)
+    {
+        if (!config.ConspiracyDraft || config.draftPod || config.draftDoublePick || config.commanderDraft ||
+            config.conspiracyTableSize is <2 or >5 || decks.Length!=config.conspiracyTableSize ||
+            !LimitedDraft.ValidSeats(config.draftSeats) || !LimitedDraft.ValidProduct(config.formatId,config.sealedBoosters) ||
+            config.startingLife!=20 || config.bestOf!=1 || config.firstPlayerSeat<1 || config.firstPlayerSeat>decks.Length ||
+            config.twoHeadedGiant || config.planechase || config.skipDeckCheck || config.noShuffle || config.useAnte ||
+            config.localTable!=null || !string.IsNullOrEmpty(config.publicTable) ||
+            config.minimumMainDeckSize!=SealedPool.Minimum || config.maximumSideboardSize!=OnlineMessageGuard.MaxDeckCards) return false;
+        var seen=new HashSet<int>();
+        foreach (var deck in decks) {
+            int seat=deck?.draftSetup?.seat ?? 0;
+            if (seat<1 || seat>config.draftSeats || !seen.Add(seat)) return false;
+        }
+        return CanUseSaDecks(config,true,false,decks);
+    }
+
+    internal static OnlineRoomConfig CommanderDraftBattleConfig(int firstSeat, int count=4) => new OnlineRoomConfig {
+        formatId="commander", commanderDraft=true, commanderTableSize=count, firstPlayerSeat=firstSeat, startingLife=40, bestOf=1,
         minimumMainDeckSize=CommanderDraft.Minimum, maximumSideboardSize=0
     };
 
@@ -220,9 +263,11 @@ public sealed partial class OnlineMatchService
 
     public async Task StartLocalFourSeatMatch(DeckDefinition[] selected, OnlineRoomConfig config, Func<bool> stillOnSetup, int humanSeat = 1)
     {
-        if (selected?.Length != 4 || config?.PlayerCapacity != 4 || config.firstPlayerSeat < 1 || config.firstPlayerSeat > 4)
-            throw new ArgumentException("请为四个席位选择牌组。");
-        if (humanSeat < 1 || humanSeat > 4) throw new ArgumentOutOfRangeException(nameof(humanSeat));
+        int seats = config?.PlayerCapacity ?? 0;
+        if (seats is < 3 or > 5 || selected?.Length != seats || config.firstPlayerSeat < 1 || config.firstPlayerSeat > seats ||
+            config.commanderDraft || config.draftPod || (seats != 4 && !config.AllowsCommanderSize))
+            throw new ArgumentException("请为所选人数配置牌组和先手，附加玩法仅支持四人桌。");
+        if (humanSeat < 1 || humanSeat > seats) throw new ArgumentOutOfRangeException(nameof(humanSeat));
         if (config.twoHeadedGiant && !OnlineRoomConfig.AllowsGiant(config.formatId))
             throw new ArgumentException("此赛制不支持双头巨人。");
         int firstSeat = config.firstPlayerSeat;
@@ -266,7 +311,7 @@ public sealed partial class OnlineMatchService
     private void LaunchLocalFour(DeckDefinition[] decks, OnlineRoomConfig config, int humanSeat)
     {
         int seed = UnityEngine.Random.Range(1,int.MaxValue);
-        var bots = Enumerable.Range(1,4).Where(seat => seat != humanSeat).ToArray();
+        var bots = Enumerable.Range(1,decks.Length).Where(seat => seat != humanSeat).ToArray();
         var session = new OnlineMatchSession(null, decks, seed, config, "local-ai", 1, localPractice:true, aiSeats:bots);
         LaunchLocalGame(decks[humanSeat - 1],decks[bots[0] - 1],config,seed,null,null,session,humanSeat:humanSeat);
     }
@@ -319,8 +364,7 @@ public sealed partial class OnlineMatchService
         if (draft && !LimitedDraft.ValidProduct(format, config.sealedBoosters)) return false;
         if (format == SealedPool.FormatId && !SealedPool.ValidRecipe(config.sealedBoosters)) return false;
         var recipe = SealedPool.Recipe(format, config.sealedBoosters);
-        int seats = LimitedDraft.IsRochester(format) ? config.draftSeats :
-            config.draftDoublePick ? 4 : LimitedDraft.StandardSeats;
+        int seats = LimitedDraft.TableSeats(format,config.draftDoublePick,config.draftSeats,config.sealedBoosters);
         bool Matches(SealedPool pool, DeckDefinition deck) => pool?.format == format &&
             pool.draftDoublePick == config.draftDoublePick && (!draft || pool.draftSeats == seats) &&
             pool.HasValidPackList() && recipe.SequenceEqual(SealedPool.Recipe(format, pool.boosterSets)) &&
@@ -355,7 +399,8 @@ public sealed partial class OnlineMatchService
         bool four = config.formatId == "commander";
         if (config.commanderDraft && (!four || config.skipDeckCheck || config.noShuffle || config.planechase ||
             config.localTable!=null || !string.IsNullOrEmpty(config.commanderEvent) || config.allowCustomContent)) return false;
-        int seats = four ? 4 : 2;
+        int seats = four ? config.commanderTableSize : 2;
+        if (four && (seats is < 3 or > 5 || seats != 4 && !config.AllowsCommanderSize)) return false;
         return decks?.Length == seats && config.PlayerCapacity == seats &&
             config.firstPlayerSeat >= 1 && config.firstPlayerSeat <= seats &&
             (four ? config.startingLife == (config.commanderEvent == OnlineRoomConfig.Loki ? 60 : 40) : config.startingLife is >= 1 and <= 200) &&
@@ -811,7 +856,7 @@ public sealed partial class OnlineMatchService
         if(CurrentPuzzle!=null && !concede && request!=null)RecordPuzzleInput(board,option,order);
         // The last human leaving practice ends the recording at their concession.
         // If that concession decides the game, let SA report the actual winner.
-        if (concede && localPlayerCapacity == 4 && !board.twoHeadedGiant && board.players.Count(p => !p.eliminated && p.seat != LocalSeat) > 1
+        if (concede && localPlayerCapacity > 2 && !board.twoHeadedGiant && board.players.Count(p => !p.eliminated && p.seat != LocalSeat) > 1
             && !(board.commanderEvent == OnlineRoomConfig.Loki && board.lokiSeat == LocalSeat))
             FinishLocalAiMatch(new OnlineMatchEndedMessage { localPlayerConceded=true, reason="你已认输" });
     }
@@ -846,6 +891,11 @@ public sealed partial class OnlineMatchService
     private void FinishLocalAiMatch(OnlineMatchEndedMessage ended)
     {
         ReleasePuzzleCheckpoint();
+        if(!ended.aborted && PracticeOrder!=null && LocalPracticePool?.GroupedDraft==true) {
+            PracticeHistory.Insert(0,new DraftResult {opponents=PracticeGroup().Skip(1).ToArray(),
+                outcome=ended.localPlayerConceded ? -1 : ended.winnerSeat==1 ? 1 : ended.winnerSeat==0 ? 0 : -1, utc=DateTime.UtcNow.Ticks});
+            if(PracticeHistory.Count>DraftPod.Limit)PracticeHistory.RemoveAt(DraftPod.Limit);
+        }
         ended.matchId=localAiSession.MatchId;
         ended.finalView=DuelView;
         ended.ownDeck=CloneDeck(clientRegisteredDeck);

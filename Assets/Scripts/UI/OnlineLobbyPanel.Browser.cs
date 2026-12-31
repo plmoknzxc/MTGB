@@ -20,7 +20,8 @@ public sealed partial class OnlineLobbyPanel
     private Dropdown roomBanlistDropdown;
     private Text roomBanlistLabel;
     private bool variantFormLayout;
-    private Dropdown roomEventDropdown, teamDropdown;
+    private Dropdown roomEventDropdown, teamDropdown, roomSeatCount;
+    private Text roomSeatCountLabel;
     private Toggle planarToggle;
     private Text planarState;
     private Text teamLabel, planarLabel;
@@ -123,6 +124,10 @@ public sealed partial class OnlineLobbyPanel
         roomBanlistLabel=AddText(setup,"CommanderBanlistLabel","禁限牌表",Vector2.zero,new Vector2(150,26),18,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
         roomBanlistDropdown=AddDropdown(setup,"CommanderBanlistDropdown",Vector2.zero,new Vector2(150,50),browserFont,
             CommanderFormatMenu.BanlistOptions.ToList());
+        roomSeatCountLabel=AddText(setup,"CommanderSeatsLabel",DeckCompanion.Text("对战人数","Players","人数"),Vector2.zero,new Vector2(154,26),18,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
+        roomSeatCount=AddDropdown(setup,"CommanderSeats",Vector2.zero,new Vector2(154,50),browserFont,new List<string>{"3","4","5"});
+        roomSeatCount.SetValueWithoutNotify(1);
+        roomSeatCount.onValueChanged.AddListener(_=>RefreshFormatRules());
         roomEventLabel=AddText(setup,"CommanderEventLabel","特殊模式",Vector2.zero,new Vector2(580,26),18,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
         roomEventDropdown=AddDropdown(setup,"CommanderEventDropdown",Vector2.zero,new Vector2(580,50),browserFont,EventKeys.Select(EventName).ToList());
         setupEventRules=AddButton(setup,"EventRules",CommanderPartyRulesDialog.EntryLabel,Vector2.zero,new Vector2(134,50),browserFont,FieldColor);
@@ -155,7 +160,7 @@ public sealed partial class OnlineLobbyPanel
         thumb.sprite = IntegratedUiUtility.SlicedRoundedRect(11); thumb.type = Image.Type.Sliced;
         planarState = AddText(switchRow.transform,"State","",new Vector2(-38,0),new Vector2(140,42),20,browserFont,TextAnchor.MiddleLeft,MenuVisualTheme.ArchivePaper);
         planarState.raycastTarget = false;
-        planarToggle.onValueChanged.AddListener(_=>RefreshPlanarSwitch());
+        planarToggle.onValueChanged.AddListener(_=>RefreshFormatRules());
         SetPlanarSwitch(false);
         teamDropdown.onValueChanged.AddListener(_=>OnSetupFormatChanged());
         roomEventDropdown.onValueChanged.AddListener(_=>RefreshFormatRules());
@@ -261,7 +266,8 @@ public sealed partial class OnlineLobbyPanel
         Field(roomBracketLabel.transform,roomBracketDropdown.transform,1,212,156);
         Field(setup.Find("LifeLabel"),lifeInput.transform,2,-151,278);
         Field(setup.Find("FormatLabel"),formatDropdown.transform,2,151,278);
-        Field(roomEventLabel.transform,roomEventDropdown.transform,3,0,580);
+        Field(roomSeatCountLabel.transform,roomSeatCount.transform,3,213,154);
+        Field(roomEventLabel.transform,roomEventDropdown.transform,3,-86,408);
         PlaceFromTop(setupEventRules.GetComponent<RectTransform>(),223,firstRow+3*rowHeight+labelHeight+labelGap,134,fieldHeight);
         void ModeRow(Text label, RectTransform control, float top)
         {
@@ -346,7 +352,7 @@ public sealed partial class OnlineLobbyPanel
             MenuTypography.Use(title,MenuTypography.Face.Heading);
             string life=room.startingLife>0?StartingLifeLabel(room.commanderEvent,room.startingLife):DeckCompanion.Text("生命未提供","Life unavailable","ライフ情報なし");
             string format=RoomFormatWithBracket(room.format,room.commanderBracket,room.noCommanderBanlist,room.sealedBoosters,room.draftDoublePick);
-            if(LimitedDraft.IsRochester(room.format) || room.format==LimitedDraft.Commander) format+=$" · {room.draftSeats} 人桌";
+            if(LimitedDraft.IsDraft(room.format) && room.draftSeats>0) format+=$" · {room.draftSeats} 人桌";
             format+=TableSuffix(room.twoHeadedGiant,room.planechase,room.archenemySeat,room.vanguard);
             if(!string.IsNullOrEmpty(room.commanderEvent))format+=" · "+EventName(room.commanderEvent);
             string shuffle=room.rulesVersion>=2?ShuffleRuleLabel(room.noShuffle):DeckCompanion.Text("洗切设置未提供","Shuffle setting unavailable","シャッフル設定不明");
@@ -427,6 +433,7 @@ public sealed partial class OnlineLobbyPanel
         skipDeckCheckToggle.SetIsOnWithoutNotify(false);
         publicDecks=null;
         teamDropdown.SetValueWithoutNotify(0);SetPlanarSwitch(false);
+        roomSeatCount.SetValueWithoutNotify(1);
         roomBracketDropdown.SetValueWithoutNotify(0);
         roomEventDropdown.SetValueWithoutNotify(0);
         cardFormatDropdown.RefreshShownValue();

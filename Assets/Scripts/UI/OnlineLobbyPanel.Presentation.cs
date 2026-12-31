@@ -32,9 +32,10 @@ public sealed partial class OnlineLobbyPanel
     }
 
     private Button spectatorButton;
+    private Button roomChatButton;
     private Text spectatorHeading,spectatorCount;
-    private readonly Text[] seatRoles = new Text[4];
-    private readonly Image[] seatBadges = new Image[4];
+    private readonly Text[] seatRoles = new Text[5];
+    private readonly Image[] seatBadges = new Image[5];
     private bool showingCancelStyle;
     private GameObject spectatorPrivacy;
     private static readonly Color LobbySurface = new Color(.13f,.14f,.17f);
@@ -46,6 +47,8 @@ public sealed partial class OnlineLobbyPanel
     private void BuildSpectatorControls()
     {
         var summary=leaveRoomButton.transform.parent;
+        roomChatButton=AddButton(summary,"RoomChatButton","房间聊天",Vector2.zero,new Vector2(228,58),browserFont,LobbySurface);
+        roomChatButton.onClick.AddListener(() => OnlineMatchService.Instance?.Chat?.ToggleRoomChat());
         spectatorButton=AddButton(summary,"SpectatorSeat","前往观战席",new Vector2(170,-338),new Vector2(308,50),browserFont,LobbySurface);
         spectatorButton.onClick.AddListener(()=> {
             var service=OnlineMatchService.Instance;
@@ -236,10 +239,14 @@ public sealed partial class OnlineLobbyPanel
         var heading = prep.Find("Heading").GetComponent<Text>();
         heading.text = spectator ? GamePreferences.T("观战席") : GamePreferences.T("选择出战牌组");
         bool playerView = !spectator && service?.HasJoinedLobby == true;
+        var chat = service != null ? service.Chat : null;
+        roomChatButton.gameObject.SetActive(chat != null);
+        if (chat != null) chat.BindRoomButton(roomChatButton);
         SetRoomRoleLayout(playerView, (RectTransform)summary, prep);
         RefreshSeatInspector(service, playerView, heading);
         if(deckNotice.gameObject.activeSelf)RefreshDeckNotice(playerView);
         float buttonTop = playerView ? LayoutPlayerRoomFooter() : prep.rect.height - 90f;
+        LayoutRoomActions(playerView, buttonTop);
         float deckWidth = playerView ? RoomDeckWidth : 648;
         float buttonGap = playerView ? 20 : 32;
         float buttonWidth = (deckWidth - buttonGap) * .5f;

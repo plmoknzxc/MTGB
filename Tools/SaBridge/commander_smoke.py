@@ -93,10 +93,10 @@ class Match:
 def game(decks, first=1, ai=(), seed=819, *, saved=False, brawl=False, event="", commander_draft=False):
     with tempfile.TemporaryDirectory() as d:
         path = Path(d)/"start.json"
-        four = len(decks) == 4
+        multiplayer = len(decks) >= 3
         path.write_text(json.dumps(dict(session="command",firstPlayerSeat=first,seed=seed,
-                        startingLife=60 if event=="god-of-mischief" else 40 if four else 25 if brawl else 20,
-                        formatId="commander" if four else "brawl" if brawl else "duelcommander",
+                        startingLife=60 if event=="god-of-mischief" else 40 if multiplayer else 25 if brawl else 20,
+                        formatId="commander" if multiplayer else "brawl" if brawl else "duelcommander",
                         aiSeats=ai,decks=decks,noShuffle=saved,commanderEvent=event,
                         sessionOptions=dict(commanderDraft=commander_draft))),encoding="utf8")
         with subprocess.Popen([WORKER,path],stdin=subprocess.PIPE,stdout=subprocess.PIPE,
@@ -261,6 +261,57 @@ def four_way_targets():
                     # Syphon Mind: each opponent discards, caster spends one and draws three.
                     expected = [n + (2 if i == 3 else -1) for i, n in enumerate(before, 1)]
                 assert after == expected, (card, victim, before, after, expected)
+
+
+def constructed_boundaries():
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d)/"invalid.json"
+        for seats, size, event, giant in (
+            (2, 100, "", False), (6, 100, "", False),
+            (3, 60, "", False), (5, 60, "", False),
+            (5, 100, "god-of-mischief", False), (3, 100, "", True),
+        ):
+            deck_list = registered({PLAINS:size-1}, DOG)
+            start = dict(session="command", firstPlayerSeat=1, seed=123, formatId="commander",
+                         startingLife=60 if event else 40, aiSeats=[], decks=[deck_list]*seats,
+                         commanderEvent=event, twoHeadedGiant=giant)
+            path.write_text(json.dumps(start), encoding="utf8")
+            result = subprocess.run([WORKER,path], input="", capture_output=True, encoding="utf8",
+                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), cwd=d, timeout=20)
+            expected = "100" if size == 60 else "双头巨人" if giant else "四名" if event else "席位"
+            assert result.returncode == 1 and expected in result.stderr and "panic" not in result.stderr, (
+                seats, size, event, giant, result.stderr[:200])
+
+
+def constructed_table(seats):
+    # Yargle deals 27 commander damage to each opponent. No concessions.
+    swamp = "10E/372"
+    a = registered({swamp: 99}, "DOM/113")
+    with game([a]*seats, first=seats) as t:
+        assert all(p["life"] == 40 for p in t.view["players"])
+        for i in range(5):
+            t.main(1+i*seats, seats)
+            t.play(swamp)
+        t.choose(key(t.player(seats)["commanders"][0]))
+        for victim in range(seats-1, 0, -1):
+            for hit in range(1, 4):
+                t.advance(lambda: t.request["kind"]=="InputAttack" and t.seat==seats)
+                attacker = next(c for c in t.player(seats)["battlefield"] if c.get("commander"))
+                legal = {int(k.split(":")[-1]) for k in t.options if k.startswith(f"attack:{attacker['id']}:player:")}
+                assert legal == set(range(1, victim+1)), legal
+                t.choose(f"attack:{attacker['id']}:player:{victim}")
+                t.choose("ok")
+                t.advance(lambda: t.frame.get("winnerSeat") or t.view["phase"]=="MAIN2")
+                assert t.player(victim)["life"] == 40-9*hit
+                assert t.player(victim)["eliminated"] == (hit==3)
+        assert t.frame["winnerSeat"] == seats
+    dog = registered({PLAINS:99}, DOG)
+    with game([dog]*seats, first=seats, ai=list(range(1,seats))) as t:
+        t.main(1,seats)
+        t.play(PLAINS)
+        t.choose(key(t.player(seats)["commanders"][0]))
+        t.main(1+seats,seats)
+        assert all(p["commanderCastCounts"] == [1] for p in t.view["players"])
 
 
 def mixed():
@@ -541,6 +592,9 @@ if __name__ == "__main__":
     bounce(False)
     bounce(True)
     damage()
+    constructed_boundaries()
+    for seats in (3, 5):
+        constructed_table(seats)
     mixed()
     four_way_targets()
-    print("PASS commander, tax, redirects, fourth seat, damage, AI and duel")
+    print("PASS commander, tax, redirects, 3-5 seats, size restrictions, damage, AI and duel")

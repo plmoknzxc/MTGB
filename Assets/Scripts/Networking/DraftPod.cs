@@ -16,6 +16,8 @@ public sealed class DraftPodView
     public bool started, finished;
     public DraftTableRow[] tables;
     public DraftResult[] history;
+    public int[] order;
+    public int swapFrom, swapTo;
 }
 
 [Serializable]
@@ -109,10 +111,59 @@ internal sealed class DraftPod : IDisposable
             return t;
         }
     }
+    // Position changes never move a player's seat, credentials, picks, or results.
+    private int[] order;
+    private readonly Dictionary<int,int> offers = new();
+    internal void AssignTables(OnlineRoomState room)
+    {
+        if (order != null || !room.config.GroupedDraft) return;
+        order = CommanderDraft.Arrange(room.draft.Seats, s => !room.members[s].isAi, new Random());
+    }
+    // A swap changes both groups. Never let a message composed for the previous roster cross over.
+    internal string ChatGroup(int seat) =>
+        order != null && Array.IndexOf(order, seat) >= 0 ? string.Join("-", Group(seat)) : null;
+
+    internal int[] Group(int seat)
+    {
+        int split = CommanderDraft.FirstTable(order.Length);
+        return Array.IndexOf(order,seat)<split ? order.Take(split).ToArray() : order.Skip(split).ToArray();
+    }
+    internal void Withdraw(OnlineRoomState room, OnlineRoomMember p)
+    {
+        foreach (var offer in offers.Where(o=>o.Key==p.seat || o.Value==p.seat).ToArray()) {
+            offers.Remove(offer.Key);
+            room.members[offer.Key].podRevision++;
+            room.members[offer.Value].podRevision++;
+        }
+    }
+    internal bool Exchange(OnlineRoomState room, OnlineRoomMember p, DraftTableCommand cmd)
+    {
+        // Command dispatch, ready and admission all run on the server Unity thread.
+        if (order==null || cmd.revision!=p.podRevision || !room.members.TryGetValue(cmd.id,out var other)
+            || !p.connected || p.isAi || p.reviewing || Busy(p) || Group(p.seat).Contains(other.seat)) return false;
+        if (cmd.action=="decline" && (offers.GetValueOrDefault(p.seat)==other.seat ||
+            offers.GetValueOrDefault(other.seat)==p.seat)) { Withdraw(room,p); return true; }
+        if (!other.connected || other.reviewing || Busy(other) || p.ready || other.ready && !other.isAi) return false;
+        if (cmd.action=="swap") {
+            if (offers.Any(o=>o.Key==p.seat || o.Value==p.seat || o.Key==other.seat || o.Value==other.seat)) return false;
+            if (!other.isAi) {
+                offers.Add(p.seat,other.seat);
+                p.podRevision++; other.podRevision++;
+                return true;
+            }
+        } else if (cmd.action!="accept" || offers.GetValueOrDefault(other.seat)!=p.seat) return false;
+        int a=Array.IndexOf(order,p.seat), b=Array.IndexOf(order,other.seat);
+        if(a<0 || b<0)return false;
+        (order[a],order[b])=(order[b],order[a]);
+        offers.Clear();
+        // A changed roster invalidates every previous ready vote and in-flight command.
+        foreach(var m in room.members.Values) { m.ready=false; m.podRevision++; }
+        return true;
+    }
     internal Table ReserveGroup(OnlineRoomMember[] seats,OnlineRoomState child)
     {
         lock(tables) {
-            if(seats.Length!=4 || seats.Any(Busy))return null;
+            if(seats.Length is <2 or >5 || seats.Length!=child.config.PlayerCapacity || seats.Distinct().Count()!=seats.Length || seats.Any(Busy))return null;
             var t=new Table{id=++sequence,group=seats,duel=child,host=seats[0],guest=seats[1]};
             tables.Add(t);
             foreach(var p in seats) { p.ready=false; p.podRevision++; }
@@ -153,6 +204,8 @@ internal sealed class DraftPod : IDisposable
         int page=p.historyPage=Math.Max(0,Math.Min(p.historyPage,pages-1));
         return new DraftPodView {
             seat=p.seat, revision=p.podRevision, started=room.draft.Started, finished=room.draft.Finished,
+            order=order?.ToArray(),swapFrom=offers.FirstOrDefault(x=>x.Value==p.seat).Key,
+            swapTo=offers.GetValueOrDefault(p.seat),
             bots=room.members.Values.Count(FreeBot), wins=s.wins, losses=s.losses, draws=s.draws,
             page=page,pages=pages,history=s.results.Skip(page*PageSize).Take(PageSize).ToArray(),
             tables=tables.Select(x=>new DraftTableRow{id=x.id,host=x.host.seat,guest=x.guest?.seat??0,

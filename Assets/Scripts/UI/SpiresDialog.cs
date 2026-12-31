@@ -25,6 +25,22 @@ internal sealed class SpiresDialog : MonoBehaviour
         return i >= 0 ? Labels[i].ToString() : "选色";
     }
 
+    internal static Button ColorButton(Transform parent, int slot, float x, float y, Action select)
+    {
+        var button = ReplayWidgets.Button(parent, "", x, y, 124, select);
+        button.name = "Circle" + SpiresChoices.Colors[slot];
+        ((RectTransform)button.transform).sizeDelta = new Vector2(124, 112);
+        var symbol = CardSymbolText.Create(button.transform, "Mana", 48, Color.white);
+        symbol.alignment = TMPro.TextAlignmentOptions.Center;
+        symbol.rectTransform.sizeDelta = new Vector2(105, 62);
+        symbol.rectTransform.anchoredPosition = new Vector2(0, 17);
+        symbol.text = CardSymbolText.Format("{" + SpiresChoices.Colors[slot] + "}");
+        var tag = button.GetComponentInChildren<Text>();
+        tag.rectTransform.anchoredPosition = new Vector2(0, -29);
+        tag.text = Labels[slot].ToString();
+        return button;
+    }
+
     internal static void ShowCommander(Transform owner, string name, char selected, Action<char> accept)
     {
         var dialog = Create(owner, "CommanderColor");
@@ -85,16 +101,8 @@ internal sealed class SpiresDialog : MonoBehaviour
         for (int i = 0; i < 5; ++i)
         {
             int slot = i;
-            var button = choices[i] = ReplayWidgets.Button(panel, "", (i-2)*138, -14, 124, () => Toggle(slot));
-            button.name = "Circle" + SpiresChoices.Colors[i];
-            ((RectTransform)button.transform).sizeDelta = new Vector2(124, 112);
-            var symbol = CardSymbolText.Create(button.transform, "Mana", 48, Color.white);
-            symbol.alignment = TMPro.TextAlignmentOptions.Center;
-            symbol.rectTransform.sizeDelta = new Vector2(105, 62);
-            symbol.rectTransform.anchoredPosition = new Vector2(0, 17);
-            symbol.text = CardSymbolText.Format("{" + SpiresChoices.Colors[i] + "}");
-            tags[i] = button.GetComponentInChildren<Text>();
-            tags[i].rectTransform.anchoredPosition = new Vector2(0, -29);
+            choices[i] = ColorButton(panel, slot, (i-2)*138, -14, () => Toggle(slot));
+            tags[i] = choices[i].GetComponentInChildren<Text>();
         }
         previous = ReplayWidgets.Button(panel, "上一张", -269, -128, 142, () => { --index; Refresh(); });
         var cancel = ReplayWidgets.Button(panel, "取消", 82, -128, 136, Close);

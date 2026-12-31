@@ -234,7 +234,7 @@ public sealed partial class BattlefieldController
         for (var node = target; node != null && node != authored; node = node.parent)
             if (node == battleSidebar || node == ownHand || node == otherHand || node == stackContent
                 || node == actionRoot || node == previewRoot || node.name is "CornerCluster" or "GearBox"
-                    or "InspectPanel" or "DuelChoices" or "StackColumn") return true;
+                    or "InspectPanel" or "DuelChoices" or "StackColumn" or "RoomChat") return true;
         return false;
     }
 

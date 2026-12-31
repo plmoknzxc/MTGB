@@ -2,9 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// The iterator and all the pending offers stay on the authority. Only the active seat
-// receives a choice, and every pause advances the revision, including consecutive
-// decisions for the same seat. A reconnect simply receives the current View again.
+// One revision per decision or simultaneous group. Each seat receives only its
+// own outstanding options, even on reconnect. Collected replies stay on the host.
 internal sealed partial class LimitedDraft
 {
     private const string Archdemon="Archdemon of Paliano";
@@ -17,9 +16,10 @@ internal sealed partial class LimitedDraft
         Operative="Leovold's Operative", Seeker="Lore Seeker", Sneak="Whispergear Sneak";
 
     private static bool NotesCount(string name) => name is "Custodi Peacekeeper" or "Garbage Fire" or "Pyretic Hunter" or "Lurking Automaton";
-    private static bool HasDraftAbility(string name) => NotesCount(name) || name is Librarian or Dredger or Spy or Informant
-        or Vanguard or Animus or Broker or City or Tracker or Searcher or "Volatile Chimera"
-        or Agent or Operative or Seeker or Sneak or Archdemon or Grinder or Banneret or Captain or Phantasm or Regicide;
+    private static bool DraftedFaceUp(string name) => name is Archdemon or Librarian or Dredger or Informant
+        or Vanguard or Animus or Broker or Agent or Operative or Sneak or Grinder or Banneret or Captain;
+    private static bool HasDraftAbility(string name) => NotesCount(name) || DraftedFaceUp(name) ||
+        name is Spy or City or Tracker or Searcher or "Volatile Chimera" or Seeker or Phantasm or Regicide;
 
     // Negotiate on the room recipe, never on the random contents of its packs.
     internal static bool NeedsDraftAbilities(string format,string[] products) =>
@@ -32,6 +32,10 @@ internal sealed partial class LimitedDraft
         internal int agents, operatives, sneaks, passes;
         internal int bannerets, captains;
         internal bool grinder;
+        internal int blindRevision;
+        internal int[] blindSlots;
+        internal string[] blindCards;
+        internal DraftRemoval[] removals;
         // Each new copy starts a separate three-card countdown. One random
         // selection advances every copy already face up before that selection.
         internal readonly List<int> demons=new();
@@ -50,6 +54,19 @@ internal sealed partial class LimitedDraft
     private sealed class Decision
     {
         internal int seat, botIndex, index;
+        internal TradeStage tradeStage;
+        internal string tradeKey;
+        internal int tradePartner;
+        internal DraftRecord[] tradeOffers;
+        internal Decision[] simultaneous;
+        internal bool answered;
+
+        internal Decision Pending(int viewer)
+        {
+            var request=simultaneous==null ? this : simultaneous[viewer];
+            return request!=null && request.seat==viewer && !request.answered ? request : null;
+        }
+
         internal string question;
         internal string[] options, keys;
         internal Decision(int seat,string question,string[] options,int botIndex=0,string[] keys=null)
@@ -97,21 +114,30 @@ internal sealed partial class LimitedDraft
     private DraftHand WithDraftAbilities(int seat,DraftHand hand)
     {
         if (effects==null) return hand;
-        hand.notices=effects[seat].log.ToArray();
+        var state=effects[seat];
+        hand.notices=state.log.ToArray();
+        hand.blindRevision=state.blindRevision;
+        hand.blindCards=state.blindCards?.ToArray();
+        hand.blindSlots=state.blindSlots?.ToArray();
+        if (!Finished && Blind(seat)) hand.randomRemaining=effects[seat].demons.Max();
         if (decision!=null) {
-            hand.decidingSeat=decision.seat+1;
-            hand.waiting=decision.seat!=seat;
+            var request=decision.Pending(seat);
+            hand.decidingSeat=(request?.seat ?? decision.seat)+1;
+            hand.waiting=request==null;
+            hand.tradeStage=decision.tradeStage;
+            if (hand.tradeStage!=TradeStage.None) {
+                hand.tradeOwner=decision.seat+1;
+                hand.tradeKey=decision.tradeKey;
+                hand.tradePartner=decision.tradePartner;
+                hand.tradeOffers=decision.tradeOffers;
+            }
             hand.pack=Array.Empty<string>();
             hand.required=0;
             if (!hand.waiting) {
-                hand.question=decision.question;
-                hand.options=(string[])decision.options.Clone();
-                hand.optionKeys=(string[])decision.keys?.Clone();
+                hand.question=request.question;
+                hand.options=(string[])request.options.Clone();
+                hand.optionKeys=(string[])request.keys?.Clone();
             }
-        } else if (!Finished && Blind(seat)) {
-            hand.waiting=true;
-            hand.pack=Array.Empty<string>();
-            hand.required=0;
         } else if (!Finished && MustPass(seat)) {
             // Let the player look and pass through a private, read-only decision.
             hand.waiting=true;
@@ -120,39 +146,49 @@ internal sealed partial class LimitedDraft
         } else if (!Finished && !hand.waiting) {
             hand.extraPicks=ExtraPicks(seat);
             hand.informants=effects[seat].informants;
-            if (QueuedDraft) hand.agents=effects[seat].agents;
+            if (QueuedDraft) {
+                hand.agents=effects[seat].agents;
+                hand.canRemoveFaceUp=!Blind(seat) && state.animus;
+                hand.canRemoveFaceDown=!Blind(seat) && state.grinder;
+            }
         }
+        if (!Finished && Blind(seat) && decision==null)
+            hand.pack=Enumerable.Repeat("",hand.pack.Length).ToArray();
         return hand;
     }
 
-    private bool ValidAnswer(DraftChoice choice,bool allowClear) =>
-        choice.answer>=(allowClear ? 0 : 1) && choice.answer<=decision.options.Length &&
-        !(choice.slots?.Length>0) && choice.watchSeat==0 && !choice.acquire;
+    private bool ValidAnswer(int seat,DraftChoice choice,bool allowClear) =>
+        choice.answer>=(allowClear ? 0 : 1) && choice.answer<=decision.Pending(seat).options.Length &&
+        !(choice.slots?.Length>0) && !(choice.removals?.Length>0) && choice.watchSeat==0 && !choice.acquire;
 
     private bool Answer(int seat,DraftChoice choice,int botSeat)
     {
-        if (decision.seat!=seat || !ValidAnswer(choice,false)) return false;
-        decision.index=choice.answer-1;
-        decision=null;
+        var request=decision.Pending(seat);
+        if (request==null || !ValidAnswer(seat,choice,false)) return false;
+        request.index=choice.answer-1;
+        request.answered=true;
         AdvanceReady(botSeat);
         return true;
     }
 
     private bool ContinueDraft(int botSeat)
     {
-        if (decision!=null) {
-            if (decision.seat!=botSeat && Human(decision.seat)) return false;
-            decision.index=decision.botIndex;
-            decision=null;
-        }
-        while (resolving.MoveNext()) {
-            var request=resolving.Current;
-            if (request.seat!=botSeat && Human(request.seat)) {
-                decision=request;
-                revision++;
+        while (decision!=null || resolving.MoveNext()) {
+            bool fresh=decision==null;
+            decision ??= resolving.Current;
+            bool waiting=false;
+            for (int s=0;s<Seats;s++) {
+                var request=decision.Pending(s);
+                if (request==null) continue;
+                if (s!=botSeat && Human(s)) { waiting=true; continue; }
+                request.index=request.botIndex;
+                request.answered=true;
+            }
+            if (waiting) {
+                if (fresh) revision++;
                 return false;
             }
-            request.index=request.botIndex;
+            decision=null;
         }
         resolving.Dispose();
         resolving=null;
@@ -184,24 +220,7 @@ internal sealed partial class LimitedDraft
         for (int s=0;s<Seats;s++) {
             var state=effects[s];
             if (Hand(s).Count==0 || MustPass(s)) continue;
-            if (Blind(s)) {
-                // No client slot survives the restriction. Preserve independent
-                // actions through private questions without exposing pack keys.
-                int count=Required(s);
-                int extra=ExtraPicks(s);
-                var opts=Enumerable.Range(0,extra+1).Select(k=>$"随机抓取 {count+k} 张").ToList();
-                if (state.agents>0) opts.Add("以征收密探抓取整包");
-                var act=new Decision(s,"帕兰诺的大恶魔 · 随机抓取",opts.ToArray());
-                if (opts.Count>1) yield return act;
-                state.acquire=act.index>extra;
-                choices[s]=state.acquire ? Array.Empty<int>() : BlindSlots(s,count+act.index);
-                if (state.informants>0) {
-                    var watch=new Decision(s,"虚幻信使 · 查看下一张被抓走的牌？",
-                        new[]{"不查看"}.Concat(Enumerable.Range(1,Seats).Select(k=>$"{k} 号位")).ToArray());
-                    yield return watch;
-                    state.watch=watch.index;
-                }
-            } else if (choices[s]==null) {
+            if (choices[s]==null) {
                 state.acquire=state.agents>0 && Hand(s).Count>=8;
                 choices[s]=state.acquire ? Array.Empty<int>() : BotSlots(s);
                 if (state.informants>0) state.watch=(s+Seats-1)%Seats+1;
@@ -209,7 +228,7 @@ internal sealed partial class LimitedDraft
             if (state.watch==0) continue;
             state.informants--;
             effects[state.watch-1].observers.Add(s);
-            Announce(s,$"将虚幻信使翻回背面，查看 {state.watch} 号位的下一张牌。");
+            Announce(s,$"使用虚幻信使，私下查看 {state.watch} 号位的下一张牌。");
             state.watch=0;
         }
         for (int s=0;s<Seats;s++)
@@ -251,9 +270,16 @@ internal sealed partial class LimitedDraft
                 state.sitOut=false;
             }
             if (round==Rounds-1) {
-                for (int s=0;s<Seats;s++)
-                    for (int copy=0;copy<effects[s].brokers;copy++)
-                        foreach (var request in Trade(s)) yield return request;
+                // The right to initiate belongs to the drafter, even if the
+                // Broker itself changes hands during an earlier exchange.
+                var owners=Enumerable.Range(0,Seats).Where(s=>effects[s].brokers>0).ToList();
+                while (owners.Count>0) {
+                    int index=random.Next(owners.Count);
+                    int owner=owners[index];
+                    owners.RemoveAt(index);
+                    for (int copy=0;copy<effects[owner].brokers;copy++)
+                        foreach (var request in Trade(owner)) yield return request;
+                }
             }
             round++; step=0;
             lanes=null;
@@ -281,23 +307,18 @@ internal sealed partial class LimitedDraft
         }
     }
 
-    private IEnumerable<Decision> DraftCard(int seat,DraftBooster pack,string key,IEnumerable<string> pending=null)
+    private IEnumerable<Decision> DraftCard(int seat,DraftBooster pack,string key,IEnumerable<string> pending=null,
+        DraftRemoval? removal=null)
     {
         var state=effects[seat];
         var card=cards[key];
         string name=card.cardName;
         bool blind=Blind(seat);
-        if (pack.guesser!=0) {
+        if (pack.prediction!=null) {
             int viewer=pack.guesser-1;
+            string predicted=pack.prediction;
+            pack.prediction=null;
             pack.guesser=0;
-            // Reconstitute the booster before this selection without exposing
-            // which slot was picked, even on an ordered extra pick or a redirect.
-            var keys=pack.blindGuess || Blind(viewer) ? SealedPool.BlindGuessKeys() :
-                pack.keys.Concat(pending ?? Array.Empty<string>()).Append(key).Distinct().OrderBy(k=>k,StringComparer.Ordinal).ToArray();
-            var guess=new Decision(viewer,$"高塔幻象 · 猜测 {seat+1} 号位从此包抓走的牌",
-                keys.Select(k=>$"「{k}」").ToArray(),random.Next(keys.Length),keys);
-            yield return guess;
-            string predicted=keys[guess.index];
             bool hit=predicted==key || cards.TryGetValue(predicted,out var guessed) && guessed.cardName==name;
             effects[viewer].Note(Phantasm).guessed |= hit;
             Announce(viewer,$"高塔幻象猜测「{predicted}」，{seat+1} 号位展示「{key}」，{(hit ? "猜中" : "未猜中")}。");
@@ -341,8 +362,9 @@ internal sealed partial class LimitedDraft
                 Announce(seat,$"为帕兰诺城先锋展示「{key}」，并将先锋翻回背面。");
             }
         }
-        bool removed=false;
-        if (state.animus || state.grinder) {
+        bool removeFaceUp=removal==DraftRemoval.FaceUp;
+        bool removed=removeFaceUp || removal==DraftRemoval.FaceDown;
+        if (removal==null && (state.animus || state.grinder)) {
             var options=new List<string>{"保留在牌池"};
             if (state.animus) options.Add("掠食原心 · 正面朝上移出");
             if (state.grinder) options.Add("齿轮碾磨兽 · 背面朝上移出");
@@ -353,15 +375,7 @@ internal sealed partial class LimitedDraft
             var exile=new Decision(seat,$"{title} · 如何处理「{key}」？",options.ToArray(),ai);
             yield return exile;
             removed=exile.index!=0;
-            if (removed && state.animus && exile.index==1) {
-                Append(ref state.Note(Animus).removed,key);
-                Announce(seat,$"以掠食原心移出「{key}」。");
-            } else if (removed) {
-                var note=state.Note(Grinder);
-                Append(ref note.removed,key);
-                Append(ref note.names,name);
-                Announce(seat,"以齿轮碾磨兽将一张牌背面朝上移出轮抓。");
-            }
+            removeFaceUp=removed && state.animus && exile.index==1;
         }
         if (!removed) {
             pools[seat].Add(key);
@@ -396,9 +410,20 @@ internal sealed partial class LimitedDraft
                 available.RemoveAt(choose.index);
             }
         } else if (name==Phantasm) {
-            Announce(seat,"展示高塔幻象。");
-            pack.guesser=seat+1;
-            pack.blindGuess=blind;
+            // Lock in the guess before passing. An ordered extra pick may
+            // already be off the pack, but is still a candidate for the next pick.
+            if (pack.keys.Count==0 && pending==null) {
+                Announce(seat,"展示高塔幻象，本包已空，无需猜牌。");
+            } else {
+                Announce(seat,"展示高塔幻象。");
+                var keys=blind ? SealedPool.BlindGuessKeys() :
+                    pack.keys.Concat(pending ?? Array.Empty<string>()).Distinct().OrderBy(k=>k,StringComparer.Ordinal).ToArray();
+                var guess=new Decision(seat,"高塔幻象 · 猜这包下一张会被抓走的牌",
+                    keys.Select(k=>$"「{k}」").ToArray(),random.Next(keys.Length),keys);
+                yield return guess;
+                pack.guesser=seat+1;
+                pack.prediction=keys[guess.index];
+            }
         } else if (name==Spy) {
             Announce(seat,"展示齿轮探子。");
             if (pack.keys.Count!=0 || pending!=null) {
@@ -408,11 +433,12 @@ internal sealed partial class LimitedDraft
             }
         } else if (name==Seeker) {
             foreach (var request in AddBooster(seat,pack.set)) yield return request;
-        } else if (!removed && name==Archdemon) {
+        } else if (removed && DraftedFaceUp(name)) {
+            Announce(seat,$"正面朝上抓取「{key}」，随后移出，轮抓异能不生效。");
+        } else if (name==Archdemon) {
             state.demons.Add(3);
             Announce(seat,$"正面朝上抓取「{key}」，接下来的三张牌随机抓取。");
-        } else if (!removed && name is Librarian or Dredger or Informant or Vanguard or Animus or Broker
-                   or Agent or Operative or Sneak or Grinder or Banneret or Captain) {
+        } else if (DraftedFaceUp(name)) {
             Announce(seat,$"正面朝上抓取「{key}」。");
             if (name==Dredger) state.dredger=true;
             if (name==Informant) state.informants++;
@@ -425,6 +451,17 @@ internal sealed partial class LimitedDraft
             if (name==Agent) state.agents++;
             if (name==Operative) state.operatives++;
             if (name==Sneak) state.sneaks++;
+        }
+        // Complete mandatory reveals and their associated choices before
+        // announcing removal. Ordinary face-down removals never publish a key.
+        if (removeFaceUp) {
+            Append(ref state.Note(Animus).removed,key);
+            Announce(seat,$"以掠食原心移出「{key}」。");
+        } else if (removed) {
+            var note=state.Note(Grinder);
+            Append(ref note.removed,key);
+            Append(ref note.names,name);
+            Announce(seat,"以齿轮碾磨兽将一张牌背面朝上移出轮抓。");
         }
     }
 
@@ -463,11 +500,13 @@ internal sealed partial class LimitedDraft
     {
         if (pools[owner].Count==0) yield break;
         var reveal=Offer(owner,"交易掮客 · 选择一张要交换的牌",LeastValuedSlot(owner)+1);
+        reveal.tradeStage=TradeStage.Reveal;
         yield return reveal;
         if (reveal.index==0) yield break;
         int mine=reveal.index-1;
         string key=pools[owner][mine];
         Announce(owner,$"交易掮客展示「{key}」。");
+        var bids=new Decision[Seats];
         var offers=new List<(int seat,int slot)>();
         var keys=new List<string>{""};
         var captions=new List<string>{"不交换"};
@@ -477,9 +516,15 @@ internal sealed partial class LimitedDraft
             if (s==owner || pools[s].Count==0) continue;
             int least=LeastValuedSlot(s);
             bool interested=BotScore(s,cards[key])>BotScore(s,cards[pools[s][least]]);
-            var bid=Offer(s,$"交易掮客 · 用哪张牌交换 {owner+1} 号位的「{key}」？",interested ? least+1 : 0);
-            yield return bid;
-            if (bid.index==0) continue;
+            bids[s]=Offer(s,$"交易掮客 · 用哪张牌交换 {owner+1} 号位的「{key}」？",interested ? least+1 : 0);
+        }
+        yield return new Decision(owner,null,null) {
+            tradeStage=TradeStage.Offer,tradeKey=key,simultaneous=bids
+        };
+        // No public keys, logs or pool changes before the final reply.
+        for (int s=0;s<Seats;s++) {
+            var bid=bids[s];
+            if (bid==null || bid.index==0) continue;
             int slot=bid.index-1;
             string theirKey=pools[s][slot];
             keys.Add(theirKey);
@@ -488,18 +533,30 @@ internal sealed partial class LimitedDraft
             double value=BotScore(owner,cards[theirKey]);
             if (value>best) { best=value; botIndex=offers.Count; }
         }
-        if (offers.Count==0) {
-            yield return new Decision(owner,"交易掮客 · 没有人提出交换",new[]{"知道了"});
-            yield break;
+        var published=offers.Select(o=>new DraftRecord {seat=o.seat+1,key=pools[o.seat][o.slot]}).ToArray();
+        foreach (var offer in published) Announce(offer.seat-1,$"交易掮客 · 报价「{offer.key}」。");
+        int partner=0;
+        string message="交易掮客 · 没有人提出交换";
+        if (offers.Count>0) {
+            var accept=new Decision(owner,$"交易掮客 · 用「{key}」换取一张牌",captions.ToArray(),botIndex,keys.ToArray()) {
+                tradeStage=TradeStage.Select,tradeKey=key,tradeOffers=published
+            };
+            yield return accept;
+            message="交易掮客 · 未接受报价";
+            if (accept.index!=0) {
+                var (other,theirs)=offers[accept.index-1];
+                pools[owner][mine]=pools[other][theirs];
+                pools[other][theirs]=key;
+                partner=other+1;
+                message=$"{owner+1} 号位以「{key}」与 {partner} 号位的「{pools[owner][mine]}」交换。";
+            }
         }
-        var accept=new Decision(owner,$"交易掮客 · 用「{key}」换取一张牌",captions.ToArray(),botIndex,keys.ToArray());
-        yield return accept;
-        if (accept.index==0) yield break;
-        var (other,theirs)=offers[accept.index-1];
-        pools[owner][mine]=pools[other][theirs];
-        pools[other][theirs]=key;
-        string message=$"{owner+1} 号位以「{key}」与 {other+1} 号位的「{pools[owner][mine]}」交换。";
         Announce(owner,message);
-        yield return new Decision(other,message,new[]{"知道了"});
+        // Even an AI owner can decide immediately. Keep the public offers and
+        // outcome together until every human has seen them.
+        yield return new Decision(owner,null,null) {
+            tradeStage=TradeStage.Result,tradeKey=key,tradeOffers=published,tradePartner=partner,
+            simultaneous=Enumerable.Range(0,Seats).Select(s=>new Decision(s,message,new[]{"知道了"})).ToArray()
+        };
     }
 }

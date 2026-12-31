@@ -54,6 +54,7 @@ public sealed partial class MatchPreparationValidation
 
     // Explicit editor-only entry point. Never target a public host from the default suite.
     public static void RunPublicPod(string address,ushort port) => RunPodAt(address,port,true);
+    public static void RunRemotePodChat(string address,ushort port) => RunPodAt(address,port,true,chatOnly:true);
 
     // The public-host suite keeps its one-duel cap. Extra load is restricted
     // to an isolated server started explicitly on the loopback interface.
@@ -136,7 +137,7 @@ public sealed partial class MatchPreparationValidation
         ReportPod(rooms+" rooms PASS");
     }
 
-    static void RunPodAt(string address,ushort port,bool remote,bool parallel=false,int stopTurn=3)
+    static void RunPodAt(string address,ushort port,bool remote,bool parallel=false,int stopTurn=3,bool chatOnly=false)
     {
         if (stopTurn < 3 || stopTurn > 40 || (stopTurn != 3 && (!parallel || address != "127.0.0.1")))
             throw new ArgumentOutOfRangeException(nameof(stopTurn));
@@ -145,9 +146,10 @@ public sealed partial class MatchPreparationValidation
         Directory.CreateDirectory(".tools/room-browser");
         var runner=new GameObject("Draft pod test").AddComponent<MatchPreparationValidation>();
         runner.resultPath=parallel?".tools/room-browser/loopback-parallel-pod-result.txt":remote?".tools/room-browser/public-pod-result.txt":".tools/room-browser/pod-result.txt";
+        if (chatOnly) runner.resultPath = ".tools/room-browser/remote-pod-chat.txt";
         File.WriteAllText(runner.resultPath,"START");
         DontDestroyOnLoad(runner);
-        runner.StartCoroutine(runner.Guard(runner.ValidatePod(address,port,remote,parallel,stopTurn)));
+        runner.StartCoroutine(runner.Guard(runner.ValidatePod(address,port,remote,parallel,stopTurn,chatOnly)));
     }
 
     static void Table(Probe p,string action,int id=0) =>
@@ -485,7 +487,7 @@ public sealed partial class MatchPreparationValidation
         ReportPod("per-table actions " + string.Join(",", actions) + " (discard decisions " + string.Join(",", discards) + ")");
     }
 
-    IEnumerator ValidatePod(string address,ushort port,bool remote,bool parallel,int stopTurn)
+    IEnumerator ValidatePod(string address,ushort port,bool remote,bool parallel,int stopTurn,bool chatOnly=false)
     {
         if(!remote) {
         CheckAllocation();
@@ -531,26 +533,31 @@ public sealed partial class MatchPreparationValidation
         IsolateMatches();
         Check(service.StartDedicatedServer(port),"test server");
         }
-        foreach(int count in remote ? new[]{8} : new[]{8,4,3}) {
-            var config=new OnlineRoomConfig{draftPod=true,formatId=count==3?LimitedDraft.Rochester:"draft",draftDoublePick=count==4,
-                draftSeats=count,sealedBoosters=new[]{"M12"}};
+        foreach(int count in remote ? new[]{8} : new[]{8,4,3,5,6,7}) {
+            var config=new OnlineRoomConfig{draftPod=true,formatId=count switch {
+                3=>LimitedDraft.Rochester, 5=>LimitedDraft.Omniscience, 7=>"cube", _=>"draft"
+            },draftDoublePick=count==4,
+                draftSeats=count,sealedBoosters=new[]{count==7?LimitedDraft.CubeName:"M12"}};
             string room=remote?"qa-pod-"+Guid.NewGuid().ToString("N").Substring(0,6):"pod"+count;
             ReportPod(room);
-            int humans=count==3?1:count;
+            int humans=count==3?1:count is 5 or 6 or 7?2:count;
             var group=new Probe[humans];
+            bool retryTransport = capacityRooms > 0 || chatOnly;
             for(int i=0;i<humans;i++) {
                 Probe p=null;
-                for(int attempt=0;attempt<(capacityRooms>0?4:1);attempt++) {
+                for(int attempt=0;attempt<(retryTransport?4:1);attempt++) {
                     p=group[i]=Connect("pod-"+i,i==0?"create":"join",config,port:port,address:address,roomId:room);
-                    yield return Wait(()=>p.lobby!=null || p.error!=null,capacityRooms>0?5:30);
-                    if(capacityRooms==0 || p.welcome!=null || p.error!=null || p.net.IsConnectedClient) break;
+                    yield return Wait(()=>p.lobby!=null || p.error!=null,retryTransport?6:30);
+                    // Retry only an unanswered transport handshake, never a rejected or joined seat.
+                    if(!retryTransport || p.welcome!=null || p.error!=null || p.net.IsConnectedClient ||
+                        !string.IsNullOrEmpty(p.reason) || attempt == 3) break;
                     ReportPod("transport retry "+room+" seat "+(i+1));
                     p.net.Shutdown();
                     yield return Wait(()=>!p.net.ShutdownInProgress);
                     yield return new WaitForSecondsRealtime(.5f);
                 }
                 Check(p.welcome?.playerCapacity==count && p.lobby?.pod?.seat==i+1,"seat "+i+" "+p.error+" connected "+p.net.IsConnectedClient);
-                if(capacityRooms>0) yield return new WaitForSecondsRealtime(.15f);
+                if(retryTransport) yield return new WaitForSecondsRealtime(.15f);
             }
             // A reconnect during play welcomes the client at its duel seat (1 or 2).
             // Keep the original draft seats independently to verify the return to the pod.
@@ -559,18 +566,22 @@ public sealed partial class MatchPreparationValidation
                 p.lobby.tableSeat==0 && p.lobby.pod.tables.Length==0).All(ok=>ok);
             var host=group[0];
             if(count==8 && capacityRooms==0) {
+                if (remote && !parallel) {
+                    var chat = VerifyChatRouting(group, Array.Empty<Probe>(), "draft lobby");
+                    while (chat.MoveNext()) yield return chat.Current;
+                }
                 var extra=Connect("extra","join",config,port:port,address:address,roomId:room);
                 yield return Wait(()=>extra.error!=null || !extra.net.IsListening,5);
                 Check(extra.welcome==null && host.lobby.players.Count==8,"extra seat");
                 extra.net.Shutdown();
             }
-            if(count==3) {
+            if(count==3 || count is 5 or 6 or 7) {
                 host.Send(OnlineProtocol.AdjustDraftSeats,new DraftSeatChange{delta=1});
-                yield return Wait(()=>host.lobby.config.PlayerCapacity==4);
-                Check(host.lobby.config.PlayerCapacity==4,"Rochester grow");
+                yield return Wait(()=>host.lobby.config.PlayerCapacity==count+1);
+                Check(host.lobby.config.PlayerCapacity==count+1,"grow "+count);
                 host.Send(OnlineProtocol.AdjustDraftSeats,new DraftSeatChange{delta=-1});
-                yield return Wait(()=>host.lobby.config.PlayerCapacity==3);
-                Check(host.lobby.config.PlayerCapacity==3,"Rochester shrink");
+                yield return Wait(()=>host.lobby.config.PlayerCapacity==count);
+                Check(host.lobby.config.PlayerCapacity==count,"shrink "+count);
             }
             Table(host,"begin");
             yield return Wait(()=>group.All(p=>p.draft?.hand!=null));
@@ -683,6 +694,16 @@ public sealed partial class MatchPreparationValidation
                     Check(Joined() && observer.net.IsConnectedClient && observer.error==null &&
                           observer.view.forge?.players?.Length==2,"no live spectator frame: "+observer.error);
                     Check(PublicView(),"invalid live spectator view");
+                    if (!remote || !parallel) {
+                        string channel = observer.lobby.chatChannel;
+                        Check(!string.IsNullOrEmpty(channel) && channel==host.lobby.chatChannel, "observer channel");
+                        string notice = "观战 " + observer.welcome.seat;
+                        observer.Send(OnlineProtocol.SendChat, new OnlineChatMessage {channel=channel, body=notice});
+                        bool Heard(Probe p) => p.chat.Any(m => m.body==notice && m.spectator);
+                        yield return Wait(() => group.Where(p => p.lobby.tableSeat>0).All(Heard));
+                        Check(group.All(p => Heard(p)==(p.lobby.tableSeat>0)), "observer leaked to draft lobby");
+                        ReportPod("PASS watcher chat confined to current game");
+                    }
                     if(observer!=spectators[0])continue;
                     observer.Send<object>(OnlineProtocol.LeaveReview,null);
                     yield return Wait(()=>observer.lobby.pod?.seat>0);
@@ -690,8 +711,15 @@ public sealed partial class MatchPreparationValidation
                     ReportPod("leave spectator while match continues PASS");
                 }
                 ReportPod("two spectators joined in turn, both views public PASS");
+                if (remote && !parallel) {
+                    var game = group.Where(p => p.lobby.tableSeat > 0).OrderBy(p => p.lobby.tableSeat).ToArray();
+                    var lobby = group.Where(p => p.lobby.tableSeat == 0).ToArray();
+                    Check(game.Length == 3 && lobby.Length == 5, "draft chat roster");
+                    var chat = VerifyChatRouting(game, lobby, "game with spectator vs draft lobby");
+                    while (chat.MoveNext()) yield return chat.Current;
+                }
             }
-            else if(count==4) foreach(var p in group)Table(p,"auto");
+            else if(humans>1) foreach(var p in group)Table(p,"auto");
             else Table(host,"ai");
             int tables=count==4?2:1;
             bool SyncedPlayers() => group.Count(p=>p.lobby.tableSeat is 1 or 2 && p.Synced)==(humans==1?1:tables*2);
@@ -711,7 +739,31 @@ public sealed partial class MatchPreparationValidation
             Check(duels.All(p=>p.lobby.pod.losses==1 && p.lobby.pod.tables.Length==0) &&
                 group.Sum(p=>p.lobby.pod.wins)==(humans==1?0:tables),"results and cleanup");
             ReportPod(count+" seats "+tables+" duels PASS");
-            if(count==8) {
+            if (chatOnly) {
+                var returned = VerifyChatRouting(group, Array.Empty<Probe>(), "return to draft lobby");
+                while (returned.MoveNext()) yield return returned.Current;
+                var playing = group.Take(4).ToArray();
+                foreach (var player in playing) {
+                    player.view = null;
+                    player.ended = null;
+                    Table(player, "auto");
+                }
+                yield return Wait(() => playing.All(p => p.Synced && p.lobby.tableSeat > 0), 60);
+                Check(playing.All(p => p.Synced), "chat rematch sync");
+                var pairs = playing.GroupBy(p => p.view.matchId).Select(g => g.ToArray()).ToArray();
+                Check(pairs.Length == 2 && pairs.All(g => g.Length == 2), "chat rematch roster");
+                var dual = VerifyChatRouting(pairs[0], pairs[1], "two duels plus lobby", waiting:group.Skip(4).ToArray());
+                while (dual.MoveNext()) yield return dual.Current;
+                foreach (var player in playing.Where(p => p.lobby.tableSeat == 1))
+                    player.Send(OnlineProtocol.SubmitAction, new OnlineActionMessage {matchId=player.view.matchId, requestId=1,
+                        action=new GameAction {type=GameActionType.Concede,playerId=1}});
+                yield return Wait(() => playing.All(p => p.ended?.matchId == p.view.matchId), 30);
+                Check(playing.All(p => p.ended?.winnerSeat == 2), "chat rematch results");
+                foreach (var player in playing) player.Send<object>(OnlineProtocol.LeaveReview,null);
+                yield return Wait(BackInPod);
+                Check(BackInPod(), "chat rematch return");
+            }
+            else if(count==8) {
                 var previous=group.Select(p=>p.view?.matchId).ToArray();
                 int rev=host.lobby.pod.revision;
                 host.Send(OnlineProtocol.SubmitDeck,new OnlineDeckMessage{deck=host.draft.pool.Build(Enumerable.Repeat(host.draft.pool.BasicLands()[0],40))});

@@ -15,9 +15,19 @@ public sealed class OnlineRoomConfig
     public bool skipDeckCheck;
     public bool UnrestrictedGiant => twoHeadedGiant && formatId == "none";
     public bool draftPod;
-    // Set only on a battle created from four validated draft pools.
+    public bool requireFullDraft;
+    // Only the server derives commanderDraft from a completed draft. Constructed rooms share the size, never the deck exception.
     public bool commanderDraft;
-    public int PlayerCapacity => draftPod ? draftSeats : twoHeadedGiant || formatId == "commander" ? 4 : 2;
+    // Derived by the host only. Never copied from an incoming room request.
+    public int conspiracyTableSize;
+    internal bool ConspiracyDraft => LimitedDraft.Conspiracy(formatId,sealedBoosters);
+    internal bool GroupedDraft => formatId==LimitedDraft.Commander || ConspiracyDraft;
+    internal bool GroupedBattle => commanderDraft || ConspiracyDraft && conspiracyTableSize is >=2 and <=5;
+    public int commanderTableSize = 4;
+    public bool AllowsCommanderSize => formatId == "commander" && !twoHeadedGiant && !planechase &&
+        string.IsNullOrEmpty(commanderEvent) && string.IsNullOrEmpty(publicTable) && localTable == null;
+    public int PlayerCapacity => draftPod ? draftSeats : twoHeadedGiant ? 4 :
+        formatId == "commander" ? commanderTableSize : GroupedBattle ? conspiracyTableSize : 2;
     public static int GiantTeam(int seat) => seat is 1 or 2 ? 1 : seat is 3 or 4 ? 2 : 0;
     public static string GiantLabel(int seat) => GiantTeam(seat)==1
         ? DeckCompanion.Text("甲队","Team A","チームA") : DeckCompanion.Text("乙队","Team B","チームB");
@@ -131,6 +141,8 @@ public sealed class OnlineSeriesState
 public sealed class OnlineRoomMember
 {
     internal OnlineRoomMember origin;
+    internal bool supportsChat;
+    internal double nextChatAt;
     internal OnlineRoomState table;
     internal int podRevision, historyPage;
     public SealedPool sealedPool;
@@ -163,6 +175,7 @@ public sealed class OnlineRoomMember
 
 public sealed class OnlineRoomState : IDisposable
 {
+    internal readonly string chatId = Guid.NewGuid().ToString("N");
     public int pendingAiSeat;
     public bool aiPending => pendingAiSeat != 0;
     public long aiRevision;

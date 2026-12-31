@@ -121,7 +121,7 @@ public sealed partial class BattlefieldController
             var card=key.kind=="card"?tile.card:null;
             int owner=p?.seat??(attack && card?.battle==true?card.protectingPlayerSeat:tile.seat);
             return (key,owner,player:p,card);
-        }).Where(g=>g.player!=null || g.card!=null).OrderBy(g=>g.owner>0?(g.owner-actor+4)%4:4)
+        }).Where(g=>g.player!=null || g.card!=null).OrderBy(g=>g.owner>0?(g.owner-actor+TableSize)%TableSize:TableSize)
             .ThenBy(g=>g.player!=null?0:1).ThenBy(g=>g.key.id).ToArray();
         var placed=assigned.Values.SelectMany(ids=>ids).ToHashSet();
         var free=sources.Where(id=>!placed.Contains(id)).ToArray();

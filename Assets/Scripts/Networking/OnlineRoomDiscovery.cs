@@ -12,7 +12,9 @@ using UnityEngine;
 {
     public string roomId, hostName, format, state;
     public bool draftPod, draftLocked;
-    public int PlayerCapacity => draftPod ? draftSeats : twoHeadedGiant || format == "commander" ? 4 : 2;
+    public int commanderTableSize = 4;
+    public int PlayerCapacity => draftPod ? draftSeats : twoHeadedGiant ? 4 :
+        format != "commander" ? 2 : commanderTableSize is 3 or 5 ? commanderTableSize : 4;
     public int players, bestOf, aiPlayers;
     public bool inMatch, lanHosted, allowCustomContent;
     public int spectators;
@@ -36,7 +38,7 @@ using UnityEngine;
         aiPlayers=room.members.Values.Count(m=>m.isAi),
         lanHosted=lanHosted,allowCustomContent=room.config.allowCustomContent,format=room.config.formatId,
         commanderBracket=DeckCommander.EffectiveBracket(room.config.formatId, room.config.commanderBracket),
-        draftSeats=room.config.draftSeats,
+        draftSeats=room.config.draftSeats, commanderTableSize=room.config.commanderTableSize,
             draftPod=room.config.draftPod,draftLocked=room.pod!=null && room.draft.Started,
         twoHeadedGiant=room.config.twoHeadedGiant, planechase=room.config.planechase,
         archenemySeat=room.config.localTable?.Archenemy ?? 0, vanguard=SaRoomTable.HasVanguard(room.config.localTable),

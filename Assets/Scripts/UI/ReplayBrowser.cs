@@ -15,7 +15,7 @@ public sealed class ReplayBrowser : MonoBehaviour
     public static string ReturnMessage;
     private RectTransform rows;
     private Text details, status, pagination, versus, timing, filename, listHeading;
-    private readonly Text[] playerLabels = new Text[4];
+    private readonly Text[] playerLabels = new Text[ReplayRepository.MaxPlayers];
     private Button play, export, delete, previousPage, nextPage;
     private RectTransform deleteDialog;
     private string[] files = Array.Empty<string>();
@@ -232,8 +232,8 @@ public sealed class ReplayBrowser : MonoBehaviour
         string started = DateTime.Parse(selected.startedUtc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)
             .ToLocalTime().ToString("yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture);
         details.text = started;
-        bool fourSeats = selected.players.Length == 4;
-        versus.text = fourSeats ? "" : "VS";
+        int count = selected.players.Length;
+        versus.text = count == 2 ? "VS" : "";
         for (int i = 0; i < playerLabels.Length; i++)
         {
             var label = playerLabels[i];
@@ -241,10 +241,10 @@ public sealed class ReplayBrowser : MonoBehaviour
             if (i >= selected.players.Length) continue;
             label.text = selected.players[i];
             label.supportRichText = false;
-            label.rectTransform.sizeDelta = new Vector2(fourSeats ? 252 : 518, 55);
-            label.rectTransform.anchoredPosition = fourSeats
-                ? new Vector2(i % 2 == 0 ? -136 : 136, i < 2 ? 12 : -64)
-                : new Vector2(0, i == 0 ? 20 : -76);
+            bool centered = count == 2 || (count % 2 != 0 && i == count - 1);
+            float y = count == 2 ? 20 - i * 96 : count == 5 ? 20 - i / 2 * 54 : 12 - i / 2 * 76;
+            label.rectTransform.sizeDelta = new Vector2(centered ? 518 : 252, count == 5 ? 50 : 55);
+            label.rectTransform.anchoredPosition = new Vector2(centered ? 0 : i % 2 == 0 ? -136 : 136, y);
         }
         timing.text = string.Format(GamePreferences.T("时长：{0}"), selected.duration < 0 ? "…" : ReplayWidgets.TimeText(selected.duration));
     }

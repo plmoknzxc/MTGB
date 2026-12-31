@@ -3023,6 +3023,7 @@ pub(super) fn run_config(config: &str) -> Result<(), Box<dyn std::error::Error>>
     let mut selection = Selection::default();
     let mut memory = LibraryMemory::default();
     let mut conceded_to = None;
+    let mut draft_concessions = vec![false; seats as usize];
     let mut delayed_companions=practice::modes_live::before_companions(&g);
     // Keep one checkpoint per uninterrupted sequence of reversible taps.
     // Replaying its prefix avoids a full copy of the duel for every land.
@@ -4196,6 +4197,21 @@ pub(super) fn run_config(config: &str) -> Result<(), Box<dyn std::error::Error>>
                     conceded_to = Some(winner);
                 } else {
                     g.concede(PlayerId(response.seat - 1))?;
+                    // An unresolved pregame choice (e.g. Backup Plan) can defer
+                    // other players' departures. The sole remaining drafter
+                    // must not have to answer it after everyone else concedes.
+                    if format == "draft" && !start.two_headed_giant && g.game_over.is_none() {
+                        draft_concessions[(response.seat - 1) as usize] = true;
+                        let mut live = (0..seats).map(PlayerId).filter(|p|
+                            !g.player(*p).lost && !draft_concessions[p.0 as usize]);
+                        if let (Some(winner), None) = (live.next(), live.next()) {
+                            for (i, &left) in draft_concessions.iter().enumerate() {
+                                if left { g.players[i].lost = true; }
+                            }
+                            g.game_over = Some(vec![winner]);
+                            conceded_to = Some(winner);
+                        }
+                    }
                 }
                 // Another concession may change the public mulligan declarations.
                 // Preserve a private opening choice only for the same live actor,

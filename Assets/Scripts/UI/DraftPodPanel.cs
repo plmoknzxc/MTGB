@@ -83,7 +83,7 @@ public abstract class DraftLobbyWidgets : MonoBehaviour
     }
 }
 
-internal sealed class DraftPodPanel : DraftLobbyWidgets
+internal sealed partial class DraftPodPanel : DraftLobbyWidgets
 {
     OnlineMatchService service;
     OnlineLobbyState state;
@@ -96,8 +96,6 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
     int page;
     bool owner => state.hostSeat==pod.seat;
     bool Commander => state.config.formatId==LimitedDraft.Commander;
-    int GroupIndex => (pod.seat-1)/4;
-    DraftTableRow GroupTable(int index) => pod.tables.FirstOrDefault(t=>t.seats?.Contains(index*4+1)==true);
     static string GroupStatus(DraftTableRow table) => table==null?"未开局":table.playing?"对战中":"等待开局";
     OnlineLobbyPlayer Player(int seat)=>state.players.Find(p=>p.seat==seat);
 
@@ -151,8 +149,12 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
         board.anchoredPosition=Vector2.zero;
         OnRectTransformDimensionsChange();
         var c=state.config;
+        if(c.GroupedDraft && pod.finished) {
+            DrawGroupedRoom();
+            return;
+        }
         int online=state.players.Count(x=>!x.isAi && x.connected);
-        Label(board,"Title",pod.finished?(Commander?"四人对战":"自由对战"):"轮抓大厅",72,15,228,91,47,t.ArchivePaper);
+        Label(board,"Title",pod.finished?"自由对战":"轮抓大厅",72,15,228,91,47,t.ArchivePaper);
         Fill(board,"Line",294,29,2,66,t.Etching);
         string seats=Commander ? $"{c.PlayerCapacity} 个轮抽席位" : $"{c.PlayerCapacity} 人桌";
         string format=Commander ? CommanderDraft.SetName(c.sealedBoosters[0])+" · "+c.sealedBoosters[0]
@@ -162,12 +164,12 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
         Label(board,"Online",$"真人在线  {online} / {c.PlayerCapacity}",1040,32,285,58,22,t.MistBlue,Right);
         ActionButton(board,"Leave",service.IsHost?"解散大厅":"退出大厅",1360,36,166,52,leave);
         Fill(board,"Rule",74,122,1452,2,t.ControlEdge);
-        if(pod.finished) { if(Commander)CommanderTables();else Rooms(); Deck(); History(); }
+        if(pod.finished) { Rooms(); Deck(); History(); }
         else Seating();
         foreach(var button in board.GetComponentsInChildren<Button>())
             if(!button.interactable)button.gameObject.AddComponent<CanvasGroup>().alpha=.46f;
         Label(board,"Hint",string.IsNullOrEmpty(notice)?
-            (pod.finished && Commander?"本桌所有在线牌手准备后自动开局。离线席位由 AI 代打本局，下一局可以归队。":
+            (c.GroupedDraft && c.requireFullDraft?"仅限真人入座。断线期间由 AI 暂时代抓，回到本桌后再准备对战。":
              pod.finished?"自动匹配优先选择未交手的对手，无人等待时会为你开桌。":
              pod.started && service.LocalDraftHand?.timed==true ? "返回大厅仍会计时。时间到后优先抓取已选牌，未选满的由 AI 补齐。" :
              "开始时空位由 AI 补齐。断线超过 30 秒由 AI 暂时代抓，回来后可继续。"):notice,
@@ -187,13 +189,13 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
         var c=state.config;
         var seats=Panel(board,"Seats",74,150,832,686);
         Label(seats,"Heading","抓牌席位",25,0,300,72,30,t.MainAccent);
-        if(!pod.started && owner && Commander){
-            bool small=c.draftSeats==4;
-            ActionButton(seats,"Resize",small?"扩至 8 人":"缩至 4 人",608,13,192,46,
-                ()=>service.AdjustDraftSeats(small?4:-4)).interactable=small || !state.players.Any(p=>p.seat>4);
-        } else if(!pod.started && owner && LimitedDraft.IsRochester(c.formatId)){
-            ActionButton(seats,"Less","减少席位",486,13,150,46,()=>service.AdjustDraftSeats(-1)).interactable=
-                c.draftSeats>LimitedDraft.MinSeats && Player(c.draftSeats)==null;
+        if(!pod.started && owner && (Commander || !c.draftDoublePick)){
+            var last=Player(c.draftSeats);
+            bool reserved=last!=null && !last.connected && !last.isAi;
+            ActionButton(seats,"Less",reserved?"释放并减席":"减少席位",486,13,150,46,()=>{
+                if(reserved) ConfirmRelease(last.seat,true);
+                else service.AdjustDraftSeats(-1);
+            }).interactable=c.draftSeats>(LimitedDraft.IsRochester(c.formatId)||c.ConspiracyDraft?LimitedDraft.MinSeats:4) && (last==null || reserved);
             ActionButton(seats,"More","增加席位",650,13,150,46,()=>service.AdjustDraftSeats(1)).interactable=c.draftSeats<8;
         }
         for(int seat=1;seat<=c.PlayerCapacity;seat++){
@@ -202,6 +204,12 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
             Fill(seats,"Row",24,y,784,64,t.Recess);
             Label(seats,"Seat",seat.ToString("00"),40,y,66,64,22,t.Stone,Center);
             if(p!=null)Portrait(seats,seat,118,y+7,50);
+            if(owner && !pod.started && p!=null && !p.connected && !p.isAi) {
+                Label(seats,"Player",p.displayName,190,y,278,64,24,t.Stone);
+                Label(seats,"Offline","离线 · 已保留",474,y,152,64,21,t.Stone,Right);
+                ActionButton(seats,"Release"+seat,"释放席位",642,y+10,147,44,()=>ConfirmRelease(p.seat,false));
+                continue;
+            }
             Label(seats,"Player",p?.displayName??"等待加入",190,y,370,64,24,p==null?t.Stone:t.ArchivePaper);
             string role=p==null?"":p.isAi?"AI":!p.connected?"离线 · 已保留":seat==state.hostSeat?"房主":"已入座";
             Label(seats,"Role",(pod.seat==seat?"你 · ":"")+role,552,y,228,64,21,p?.connected==true?Mint:t.Stone,Right);
@@ -209,44 +217,43 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
         var box=Panel(board,"Recipe",934,150,592,686);
         Label(box,"Heading","本次牌池",25,0,460,72,30,t.SideAccent);
         ActionButton(box,"Rules","玩法规则",418,13,146,46,()=>{
-            if(Commander)GiantRulesDialog.Show(transform,c.formatId,false,c.draftSeats,c.sealedBoosters[0]);
+            if(c.ConspiracyDraft)GiantRulesDialog.ShowConspiracy(transform,c.draftSeats,c.requireFullDraft);
+            else if(Commander)GiantRulesDialog.Show(transform,c.formatId,false,c.draftSeats,c.sealedBoosters[0]);
             else if(c.formatId==LimitedDraft.Omniscience || LimitedDraft.IsRochester(c.formatId))
                 GiantRulesDialog.Show(transform,c.formatId,false,c.draftSeats);
             else GiantRulesDialog.ShowDraft(transform,SealedPool.Title(c.formatId,c.sealedBoosters,c.draftDoublePick),
-                c.draftDoublePick?"四人同桌，空位由 AI 补齐。":"八人同桌，空位由 AI 补齐。",
-                LimitedDraft.IsCube(c.formatId)?"从所选牌池随机取 360 张，分成 24 包，每人三包。":"每人共三包，按所选系列的顺序逐包打开。",
+                c.draftDoublePick?"四人同桌，空位由 AI 补齐。":$"{c.draftSeats} 人同桌，空位由 AI 补齐。",
+                LimitedDraft.IsCube(c.formatId)?$"从所选牌池随机取 {c.draftSeats*45} 张，分成 {c.draftSeats*3} 包，每人三包。":"每人共三包，按所选系列的顺序逐包打开。",
                 c.draftDoublePick?"每手取两张，剩一张时取一张。":c.sealedBoosters.Any(s=>s is "2XM" or "2X2")?"双星大师系列每包第一手取两张，之后每手取一张。":"每手取一张。");
         });
         var sets=Label(box,"Products",SealedPool.PackSummary(c.sealedBoosters,c.formatId,c.draftSeats),26,98,536,250,24,t.ArchivePaper,TextAlignmentOptions.TopLeft);
         sets.textWrappingMode=TextWrappingModes.Normal;
-        Label(box,"State",pod.started?"轮抓进行中":owner?"人未坐满也可以开始":"等待房主开始",25,470,542,68,23,t.Silver,Center);
+        bool missing=!pod.started && c.GroupedDraft && c.requireFullDraft && state.players.Count(p=>p.connected && !p.isAi)<c.PlayerCapacity;
+        if(c.GroupedDraft) {
+            Label(box,"Plan",$"共 {c.PlayerCapacity*LimitedDraft.Rounds} 包  ·  {CommanderDraft.Tables(c.PlayerCapacity)}",26,c.ConspiracyDraft?256:167,542,60,23,t.MistBlue);
+            if(owner && !pod.started)
+                ActionButton(box,"Fill",c.requireFullDraft?"AI 补位：关":"AI 补位：开",26,c.ConspiracyDraft?330:252,220,52,()=>service.DraftTable("fill",c.requireFullDraft?1:0),!c.requireFullDraft);
+        }
+        Label(box,"State",missing?"请等待真人坐满，或减少席位":pod.started?"轮抓进行中":owner?c.requireFullDraft?"真人已坐满，可以开始":"人未坐满也可以开始":"等待房主开始",25,470,542,68,23,t.Silver,Center);
         ActionButton(box,"Begin",pod.started?"进入轮抓":"开始轮抓",25,577,542,68,
             ()=>{if(pod.started)edit();else service.DraftTable("begin");},true,25).interactable=
-            pod.started ? service.LocalDraftHand!=null : owner;
+            pod.started ? service.LocalDraftHand!=null : owner && !missing;
     }
 
-    void CommanderTables()
+    void ConfirmRelease(int seat,bool shrink)
     {
-        var box=Panel(board,"Tables",74,150,832,686);
-        int my=GroupIndex;
-        Label(box,"Heading",$"我的牌桌  ·  第 {my+1} 桌",26,0,460,80,29,t.MainAccent);
-        Label(box,"Rules","40 点生命  ·  四人自由混战",426,0,378,80,21,t.Silver,Right);
-        var table=GroupTable(my);
-        for(int i=0;i<4;i++) {
-            int seat=my*4+i+1;
-            var p=Player(seat);
-            var line=Box(box,"Seat"+seat,24,92+i*119,784,107);
-            Fill(line,"Row",0,0,784,107,t.Recess);
-            Label(line,"Seat",seat.ToString("00"),8,0,75,107,23,t.Stone,Center);
-            Portrait(line,seat,91,18,71);
-            Label(line,"Name",(seat==pod.seat?"你  ·  ":"")+p.displayName,188,0,364,107,25,t.ArchivePaper);
-            string status=table!=null?GroupStatus(table):p.isAi?"AI 补位":!p.connected?"离线 · AI 代打":p.ready?"已准备":p.hasDeck?"未准备":"组牌中";
-            Label(line,"State",status,556,0,196,107,22,p.ready || p.isAi ? Mint : t.Silver,Right);
-        }
-        Fill(box,"Line",24,587,784,2,t.Etching);
-        bool otherTable=state.config.PlayerCapacity==8 && state.players.Any(p=>!p.isAi && (p.seat-1)/4!=my);
-        string info=otherTable ? $"第 {2-my} 桌  ·  "+GroupStatus(GroupTable(1-my)) : "胜负由本桌四名牌手决出";
-        Label(box,"Other",info,26,596,775,72,21,t.Silver);
+        int revision=pod.revision;
+        var shade=Fill(board,"ConfirmRelease",0,0,1600,900,new Color(.01f,.014f,.04f,.7f));
+        shade.raycastTarget=true;
+        var sheet=Panel(shade.transform,"Sheet",460,320,680,260);
+        Label(sheet,"Title",$"释放 {seat} 号离线席位",26,0,628,72,30,t.ArchivePaper);
+        Label(sheet,"Warning","此玩家将失去原席位的重连资格。",20,79,640,48,24,t.ArchivePaper,Center);
+        Label(sheet,"Effect",shrink?"同时减少一个抓牌席位。":"新玩家可以加入此空位，抓牌人数不变。",20,122,640,42,21,t.Silver,Center);
+        ActionButton(sheet,"Cancel","取消",110,184,220,52,Draw);
+        ActionButton(sheet,"Confirm",shrink?"释放并减席":"确认释放",350,184,220,52,()=>{
+            service.ReleaseDraftSeat(seat,shrink,revision);
+            Draw();
+        },true);
     }
 
     DraftTableRow Own => pod.tables.FirstOrDefault(x=>x.host==pod.seat);
@@ -296,16 +303,12 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
     {
         var box=Panel(board,"Deck",934,150,592,390);
         Label(box,"Heading","我的牌组",25,0,228,72,30,t.SideAccent);
-        bool waiting=Commander && Player(pod.seat).ready;
-        var table=Commander ? GroupTable(GroupIndex) : null;
-        bool busy=table!=null;
-        bool queued=busy && !table.playing;
-        if(!Commander && pod.bots>0 && Own==null)ActionButton(box,"Bot","挑战 AI",270,14,142,45,()=>service.DraftTable("ai")).interactable=Ready;
-        ActionButton(box,"Edit",deck==null?"开始组牌":"调整牌组",425,14,142,45,edit).interactable=!waiting && !busy && Own==null && service.LocalSealedPool!=null;
+        if(pod.bots>0 && Own==null)ActionButton(box,"Bot","挑战 AI",270,14,142,45,()=>service.DraftTable("ai")).interactable=Ready;
+        ActionButton(box,"Edit",deck==null?"开始组牌":"调整牌组",425,14,142,45,edit).interactable=Own==null && service.LocalSealedPool!=null;
         Label(box,"Count",deck==null?"已抓 "+(service.LocalSealedPool?.opened?.Length??0)+" 张":
             Commander?$"主将 {deck.commanders.Count} 张 · 主牌 {deck.cards.Sum(e=>e.count)} 张":
             $"主牌 {deck.cards.Sum(e=>e.count)} 张 · 备牌 {deck.sideboard.Sum(e=>e.count)} 张",25,73,340,65,22,t.ArchivePaper);
-        Label(box,"State",queued?"已准备":busy?"等待下局":waiting?"已准备":Own!=null?"等待对手":Ready?"可以对战":"请先组牌",360,73,205,65,20,Ready?Mint:t.Silver,Right);
+        Label(box,"State",Own!=null?"等待对手":Ready?"可以对战":"请先组牌",360,73,205,65,20,Ready?Mint:t.Silver,Right);
         var view=Box(box,"Cards",2,138,588,147);
         view.gameObject.AddComponent<RectMask2D>();
         var entries=deck?.cards.Take(5) ?? service.LocalSealedPool?.opened.Take(5).Select(key=>SealedPool.Entry(key));
@@ -320,11 +323,6 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
             else MainMenuController.BindTileArt(face,card);
         }
         Fill(box,"Edge",0,285,592,2,t.Etching);
-        if(Commander) {
-            ActionButton(box,"Ready",queued?"等待开局":busy?"本桌对战中":waiting?"取消准备":"准备对战",25,309,542,56,
-                ()=>service.DraftTable(waiting?"unready":"ready"),!waiting,23).interactable=Ready && !busy;
-            return;
-        }
         if(Own!=null) {
             Label(box,"Waiting","已开桌，等待其他玩家加入",25,305,540,62,22,t.MainAccent,Center);
             return;
@@ -333,14 +331,14 @@ internal sealed class DraftPodPanel : DraftLobbyWidgets
         ActionButton(box,"Match","自动匹配",300,309,267,56,()=>service.DraftTable("auto"),true,23).interactable=Ready;
     }
 
-    void History()
+    void History(Transform parent=null)
     {
-        var box=Panel(board,"History",934,562,592,274);
+        var box=Panel(parent??board,"History",parent?0:934,parent?0:562,592,274);
         Label(box,"Heading","我的对战记录",25,0,214,72,27,t.MainAccent);
         if(pod.pages>1) {
-            ActionButton(box,"Prev","‹",242,15,42,42,()=>service.DraftTable("page",pod.page-1)).interactable=pod.page>0;
+            ActionButton(box,"Prev","‹",242,15,42,42,()=>PageHistory(pod.page-1)).interactable=pod.page>0;
             Label(box,"Page",$"{pod.page+1}/{pod.pages}",286,0,70,72,18,t.Silver,Center);
-            ActionButton(box,"Next","›",358,15,42,42,()=>service.DraftTable("page",pod.page+1)).interactable=pod.page+1<pod.pages;
+            ActionButton(box,"Next","›",358,15,42,42,()=>PageHistory(pod.page+1)).interactable=pod.page+1<pod.pages;
         }
         Label(box,"Score",$"{pod.wins} 胜 {pod.losses} 负"+(pod.draws>0?$" {pod.draws} 平":""),401,0,168,72,20,t.MainAccent,Right);
         if(pod.history.Length==0)Label(box,"Empty","暂无对战记录",25,90,542,156,22,t.Stone,Center);

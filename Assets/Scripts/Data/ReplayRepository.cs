@@ -33,6 +33,8 @@ using Newtonsoft.Json;
 public static partial class ReplayRepository
 {
     public const string Extension = ".mtgbr";
+    internal const int MaxPlayers = 5;
+    internal static bool ValidPlayerCount(int count) => count is >= 2 and <= MaxPlayers;
     public const int MaxFileBytes = 64 * 1024 * 1024;
     private const int MaxJsonBytes = 256 * 1024 * 1024;
     // Larger games are consumed one frame at a time. Keep the wire/file cap unchanged.
@@ -178,7 +180,7 @@ public static partial class ReplayRepository
     {
         if(metadata==null||metadata.version!=1||string.IsNullOrWhiteSpace(metadata.matchId)
             ||!DateTime.TryParse(metadata.startedUtc,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out _)
-            ||metadata.players==null||metadata.players.Length is not (2 or 4)||metadata.winnerSeat<0||metadata.winnerSeat>metadata.players.Length
+            ||metadata.players==null||!ValidPlayerCount(metadata.players.Length)||metadata.winnerSeat<0||metadata.winnerSeat>metadata.players.Length
             ||frameCount<1||frameCount>100000)throw new InvalidDataException("录像缺失内容或版本不受支持。");
         output.Write(Magic,0,Magic.Length);
         using(var compressedLimit=new ReplayLimitStream(output,MaxFileBytes-Magic.Length))
@@ -245,7 +247,7 @@ public static partial class ReplayRepository
                                 if(reader.TokenType!=JsonToken.StartArray)throw new InvalidDataException("录像玩家视图无效。");
                                 var views=new List<DuelSeatView>();
                                 while(reader.Read()&&reader.TokenType!=JsonToken.EndArray){
-                                    if(views.Count>=4||reader.TokenType!=JsonToken.StartObject)throw new InvalidDataException("录像玩家视图无效。");
+                                    if(views.Count>=5||reader.TokenType!=JsonToken.StartObject)throw new InvalidDataException("录像玩家视图无效。");
                                     var view=new DuelSeatView();
                                     ReadSummaryFields(reader,key=>{
                                         if(key=="seat")view.seat=Convert.ToInt32(reader.Value,CultureInfo.InvariantCulture);
@@ -293,7 +295,7 @@ public static partial class ReplayRepository
     }
     internal static bool ValidTime(double t)=>t>=0&&!double.IsNaN(t)&&!double.IsInfinity(t)&&t<TimeSpan.MaxValue.TotalSeconds;
     internal static void ValidateHeader(MatchReplay r){
-        if(r==null||r.version!=1||string.IsNullOrWhiteSpace(r.matchId)||r.players?.Length is not (2 or 4)||
+        if(r==null||r.version!=1||string.IsNullOrWhiteSpace(r.matchId)||!ValidPlayerCount(r.players?.Length ?? 0)||
             r.winnerSeat<0||r.winnerSeat>r.players.Length||!DateTime.TryParse(r.startedUtc,CultureInfo.InvariantCulture,DateTimeStyles.RoundtripKind,out _))
             throw new InvalidDataException("录像头部无效。");
     }
@@ -324,7 +326,7 @@ public static partial class ReplayRepository
     internal static void ValidateFrame(ReplayFrame frame,double previous,int seats)
     {
         if (frame==null || !ValidTime(frame.time) || frame.time<previous || frame.time>86400 ||
-            seats is not (2 or 4) || frame.views?.Length!=seats)
+            !ValidPlayerCount(seats) || frame.views?.Length!=seats)
             throw new InvalidDataException("录像时间轴无效。");
         for (int i=0;i<seats;i++)
             if(frame.views[i]?.seat!=i+1 || frame.views[i].players==null)

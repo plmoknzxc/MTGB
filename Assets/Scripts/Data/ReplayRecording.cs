@@ -31,7 +31,7 @@ public sealed class MatchReplayRecorder : IDisposable
             if(firstTime<0)firstTime=seconds;
             double time=Math.Max(0,seconds-firstTime);
             if(double.IsNaN(time)||double.IsInfinity(time)||time<duration||time>86400
-                ||views.Length is not (2 or 4)||views.Where((v,i)=>v.seat!=i+1).Any()||frameCount>=100000)
+                ||!ReplayRepository.ValidPlayerCount(views.Length)||views.Where((v,i)=>v.seat!=i+1).Any()||frameCount>=100000)
                 throw new InvalidDataException("录像时间轴无效。");
             string json=ServerSnapshotJson.SerializeReplayFrame(new ReplayFrame{time=time,views=views});
             jsonBytes+=Encoding.UTF8.GetByteCount(json)+1;

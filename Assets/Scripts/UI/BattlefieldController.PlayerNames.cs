@@ -100,6 +100,14 @@ public sealed partial class BattlefieldController
         }
         return result.Append(SafeDetail(value.Substring(at))).ToString();
     }
+    internal static Color PlayerNameColor(int playerSeat, int localSeat, int count, bool spectator)
+    {
+        if (count == 2 && spectator || count < 2 || count > FourSeatColors.Length ||
+            playerSeat < 1 || playerSeat > count) return Paper;
+        int origin = spectator ? 1 : Mathf.Clamp(localSeat, 1, count);
+        return FourSeatColors[(playerSeat - origin + count) % count];
+    }
+
     private void SetNamedPlayerText(Text label,string value,int playerSeat=0)
     {
         var binding=label.GetComponent<PreferenceText>()??label.gameObject.AddComponent<PreferenceText>();
@@ -107,8 +115,8 @@ public sealed partial class BattlefieldController
         if(playerSeat>0) {
             // Marquee truncation operates on literal text elements, not tags.
             label.supportRichText=false;label.text=SafeDetail(value);
-            label.color=IsFourPlayerScene?FourSeatColor(playerSeat):service?.IsSpectator==true||(view?.players?.Length??0)!=2?Paper:
-                playerSeat==seat?new Color(93/255f,185/255f,245/255f):new Color(241/255f,124/255f,124/255f);
+            label.color=IsFourPlayerScene?FourSeatColor(playerSeat):
+                PlayerNameColor(playerSeat,seat,view?.players?.Length??0,service?.IsSpectator==true);
         } else {label.supportRichText=true;label.text=PlayerNamesRichText(value);}
         binding.Apply();
     }

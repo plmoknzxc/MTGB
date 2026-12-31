@@ -132,7 +132,7 @@ public sealed class GameSettingsPanel : MonoBehaviour
         if(fourSeatSettings)
         {
             string Local(string zh,string en,string ja)=>GamePreferences.Language.StartsWith("en")?en:GamePreferences.Language.StartsWith("ja")?ja:zh;
-            Label(box.transform,Local("四人战场布局","Four-seat layout","4人戦の配置"),21,new Vector2(0,-238+upperOffset),new Vector2(730,36));
+            Label(box.transform,Local("多人战场布局","Multiplayer layout","多人数戦の配置"),21,new Vector2(0,-238+upperOffset),new Vector2(730,36));
             fixedSeats=Button(box.transform,Local("固定四分屏","Fixed quadrants","固定四分割"),-122,-282+upperOffset,()=>GamePreferences.SetResizableFourSeats(false));
             resizableSeats=Button(box.transform,Local("拖动边框","Resizable panes","枠をドラッグ"),122,-282+upperOffset,()=>GamePreferences.SetResizableFourSeats(true));
         }

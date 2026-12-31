@@ -99,6 +99,8 @@ public sealed class SealedPool
     public string SetAt(int pack) => boosterSets == null || boosterSets.Length == 0
         ? format.Substring(7).ToUpperInvariant() : boosterSets[boosterSets.Length == 1 ? 0 : pack];
 
+    internal bool GroupedDraft => format==LimitedDraft.Commander || LimitedDraft.Conspiracy(format,boosterSets);
+
     internal bool HasValidPackList()
     {
         if (!Supports(format) || opened == null) return false;
@@ -386,7 +388,7 @@ public sealed class DraftRegistration
         d != null && (d.seat != 0 || d.notes?.Length > 0 || d.chimera?.Length > 0 || d.agendas?.Length > 0);
 
     // The lobby seat numbers remain stable across matches. Only the engine input
-    // uses the two players' current game positions. Never edit the saved notes.
+    // uses the current table positions. Never edit the saved notes.
     internal static DeckDefinition[] ForMatch(string format, DeckDefinition[] decks)
     {
         if (!decks.Any(d => HasData(d?.draftSetup))) return decks;

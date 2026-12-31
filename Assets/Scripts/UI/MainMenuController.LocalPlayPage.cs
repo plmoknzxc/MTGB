@@ -45,7 +45,7 @@ public sealed partial class MainMenuController
         AddLocalMode(modes, "LocalDuelMode", LocalDuelTitle(),
             AiText("选择双方卡组与对局规则","Choose both decks and the match rules","双方のデッキと対戦ルールを選択"), () => WithCards(() => OpenLocalDuelSetup()));
         AddLocalMode(modes, "LocalFourPlayerMode", LocalFourTitle(),
-            AiText("选择席位、队伍和四份牌组","Choose seats, teams and four decks","席順・チーム・4つのデッキを選択"), () => WithCards(() => OpenLocalDuelSetup(true)));
+            AiText("指挥官 3～5 人，双头巨人 4 人","Commander (3–5) or Two-Headed Giant (4)","統率者戦（3～5人）・双頭巨人戦（4人）"), () => WithCards(() => OpenLocalDuelSetup(true)));
         AddLocalMode(modes, "LocalLimited", AiText("限制赛","Limited","リミテッド"),
             "现开与多种轮抓玩法", () => WithCards(OpenLimitedModes));
         AddLocalMode(modes, "LocalPuzzleMode", AiText("残局挑战","Puzzles","詰めマジック"),
@@ -119,38 +119,55 @@ public sealed partial class MainMenuController
     private void OpenLocalSealedRoom(OnlineMatchService service)
     {
         var pool = service.LocalPracticePool;
-        var root = ShowLocalPage("LocalSealedRoom", "SealedRoom", "本地" + SealedPool.RoomName(pool.format,pool.boosterSets,pool.draftDoublePick), "离开房间", () => {
+        void LeaveRoom() {
             service.ParkPracticeRoom();
             OpenLocalPlayPage();
-        });
+        }
+        if(pool.GroupedDraft) {
+            CloseLocalPage();
+            localPlayCanvas=ReplayWidgets.Canvas("LocalSealedRoom",550);
+            var panel=DraftPodPanel.Create(localPlayCanvas.transform,()=>
+                SealedDeckBuilder.Show(pool,service.PracticeDeck,"使用这副牌组",deck=>{
+                    service.SetPracticeDeck(deck);
+                    OpenLocalSealedRoom(service);
+                },()=>service.LocalPracticePool==pool),LeaveRoom);
+            panel.BindPractice(service,CloseLocalPage,()=>{service.LeavePracticeRoom();OpenLimitedModes();});
+            return;
+        }
+        var root = ShowLocalPage("LocalSealedRoom", "SealedRoom", "本地" + SealedPool.RoomName(pool.format,pool.boosterSets,pool.draftDoublePick), "离开房间",LeaveRoom);
         var section = MenuVisualTheme.ArchiveSection(root, "Deck", "本次牌池", 0, 0, 850, 430, MenuVisualTheme.LibraryAccent);
-        bool commander=pool.format==LimitedDraft.Commander;
-        var packs = ReplayWidgets.Label(section, (commander ? $"{pool.draftSeats} 人轮抽 · 4 人对战 · " :
-            LimitedDraft.IsRochester(pool.format) ? $"{pool.draftSeats} 人桌 · " : "") +
-            SealedPool.PackSummary(pool.boosterSets,pool.format,pool.draftSeats), 0, 92, 770, 98, 23);
+        if (pool.format == LimitedDraft.Omniscience || LimitedDraft.IsRochester(pool.format))
+            MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(section,"玩法规则",307,169,172,() =>
+                GiantRulesDialog.Show(root,pool.format,false,pool.draftSeats,pool.boosterSets?.FirstOrDefault())));
+        var packs = ReplayWidgets.Label(section, (LimitedDraft.IsDraft(pool.format) ? $"{pool.draftSeats} 人桌 · " : "") +
+            SealedPool.PackSummary(pool.boosterSets,pool.format,pool.draftSeats), 0, 64, 780,
+            106, 26, TextAnchor.MiddleCenter);
         packs.resizeTextForBestFit = true;
         packs.resizeTextMinSize = 17;
-        packs.resizeTextMaxSize = 23;
-        var info = ReplayWidgets.Label(section, "", 0, 15, 770, 64, 23);
+        packs.resizeTextMaxSize = 26;
+        Text Count(float x) => ReplayWidgets.Label(section, "", x, -39, 240, 54, 26, TextAnchor.MiddleCenter);
+        var main = Count(-130);
+        var reserve = Count(130);
+        void Divider(float x) => ReplayWidgets.Panel(section, "Divider", x, -39, 1, 34, MenuVisualTheme.Etching);
+        Divider(0);
+        var error = ReplayWidgets.Label(root, "", 0, -248, 1250, 58, 21, TextAnchor.MiddleCenter);
+        error.color = MenuVisualTheme.Warning;
         void RefreshCounts()
         {
             var deck=service.PracticeDeck;
-            string leaders=commander ? $"主将 {deck.commanders.Count} 张　·　" : "";
-            string reserve=commander ? "未使用" : "备牌";
-            info.text=$"{leaders}主牌 {DeckRepository.GetTotalCount(deck,false)} 张　·　{reserve} {DeckRepository.GetTotalCount(deck,true)} 张";
+            main.text = $"主牌  {DeckRepository.GetTotalCount(deck,false)} 张";
+            reserve.text = $"备牌  {DeckRepository.GetTotalCount(deck,true)} 张";
+            error.text = "";
         }
         RefreshCounts();
-        if (commander || pool.format == LimitedDraft.Omniscience || LimitedDraft.IsRochester(pool.format))
-            MenuVisualTheme.StyleDeckTool(ReplayWidgets.Button(section,"玩法规则",0,-49,172,() =>
-                GiantRulesDialog.Show(root,pool.format,false,pool.draftSeats,pool.boosterSets?.FirstOrDefault())));
-        var edit = ReplayWidgets.Button(section, "调整牌组", -151, -110, 266, () =>
+        var edit = ReplayWidgets.Button(section, "调整牌组", -197, -141, 366, () =>
             SealedDeckBuilder.Show(pool, service.PracticeDeck, "使用这副牌组", deck => {
                 service.SetPracticeDeck(deck);
                 RefreshCounts();
             }, () => root != null && service.LocalPracticePool == pool));
-        var start = ReplayWidgets.Button(section, commander ? "开始四人对战" : "开始对局", 151, -110, 266, () => {
+        var start = ReplayWidgets.Button(section, "开始对局", 197, -141, 366, () => {
             try { service.StartLocalSealed(pool, service.PracticeDeck); CloseLocalPage(); }
-            catch (Exception ex) { info.text = ex.Message; }
+            catch (Exception ex) { error.text = ex.Message; }
         });
         MenuVisualTheme.StyleDeckTool(edit);
         MenuVisualTheme.StyleDeckTool(start, true);
@@ -162,7 +179,7 @@ public sealed partial class MainMenuController
     }
 
     private static string LocalGiantTitle() => AiText("双头巨人","Two-Headed Giant","双頭巨人戦");
-    private static string LocalFourTitle() => AiText("四人对战","Four-player match","4人対戦");
+    private static string LocalFourTitle() => AiText("多人对战","Multiplayer match","多人数戦");
     private static string LocalDuelTitle() => AiText("双人对战","Two-player match","2人対戦");
 
     private static void AddLocalMode(Transform modes, string name, string title, string description, Action choose)
@@ -275,7 +292,7 @@ public sealed partial class MainMenuController
         string firstTitle = AiText("先手","Play first","先攻");
         var firstLabel = RuleLabel(firstRow, firstTitle);
         life.interactable = !fourSeats;
-        string[] seatNames = Enumerable.Range(1,4).Select(n => AiText(n + " 号席","Seat " + n,n + "番席")).ToArray();
+        string[] seatNames = Enumerable.Range(1,5).Select(n => AiText(n + " 号席","Seat " + n,n + "番席")).ToArray();
         string random = AiText("随机","Random","ランダム");
         var first = Pick(firstRow, "LocalFirstPlayer", 104, 0, 396, fourSeats ? new[]{random}.Concat(seatNames).ToArray() : new[] {
             random, AiText("你先手","You play first","自分が先攻"), AiText("AI 先手","AI plays first","AIが先攻") });
@@ -311,7 +328,7 @@ public sealed partial class MainMenuController
         hint.color = MenuVisualTheme.Stone;
         Dropdown eventPicker = null;
         Button eventRules = null;
-        Dropdown mySeat = null;
+        Dropdown mySeat = null, seatCount = null;
         if (fourSeats) {
             RuleLabel(eventRow, AiText("特殊模式","Special mode","特殊モード"));
             eventPicker = Pick(eventRow, "LocalCommanderEvent", 104, 0, 396,
@@ -320,7 +337,10 @@ public sealed partial class MainMenuController
                 () => CommanderPartyRulesDialog.Show(rules, OnlineLobbyPanel.EventKeys[eventPicker.value]));
             MenuVisualTheme.StyleDeckTool(eventRules);
             ReplayWidgets.Label(players, AiText("我的座位","Your seat","自分の席"), -324, 198, 208, 54, 23);
-            mySeat = Pick(players, "LocalHumanSeat", -63, 198, 300, seatNames);
+            mySeat = Pick(players, "LocalHumanSeat", -106, 198, 222, seatNames);
+            ReplayWidgets.Label(players, AiText("对战人数","Players","人数"), 132, 198, 194, 54, 23);
+            seatCount = Pick(players, "LocalPlayerCount", 328, 198, 192, new[]{"3","4","5"});
+            seatCount.SetValueWithoutNotify(1);
         }
 
         var options = decks.Length == 0 ? new[] { AiText("没有已保存卡组","No saved decks","保存済みデッキなし") } : decks.Select(d => d.name).ToArray();
@@ -378,6 +398,9 @@ public sealed partial class MainMenuController
         var other = Seat("LocalAiDeck", giant ? AiText("AI 队友","AI teammate","味方AI") : fourSeats ? "AI 2" : AiText("AI 卡组","AI deck","AIのデッキ"), fourSeats ? -18 : -119, secondDeck, giant ? MenuVisualTheme.MainAccent : MenuVisualTheme.SideAccent);
         var third = fourSeats ? Seat("LocalAiDeck3","AI 3",-136,selected,MenuVisualTheme.SideAccent) : null;
         var fourth = fourSeats ? Seat("LocalAiDeck4","AI 4",-254,secondDeck,MenuVisualTheme.SideAccent) : null;
+        var fifth = fourSeats ? Seat("LocalAiDeck5","AI 5",-254,selected,MenuVisualTheme.SideAccent) : null;
+        var rows = new[]{own,other,third,fourth,fifth};
+        int Count() => fourSeats ? seatCount.value + 3 : 2;
         var check = ReplayWidgets.Label(players, AiText("双方卡组按所选赛制检查。","Both decks are checked against the selected format.","両デッキを選択したフォーマットで検証します。"), 0, -276, 876, 58, 18);
         check.color = MenuVisualTheme.Stone;
         check.gameObject.SetActive(!fourSeats);
@@ -418,11 +441,12 @@ public sealed partial class MainMenuController
                 if (fourSeats) {
                     checking = true;
                     Refresh();
+                    config.commanderTableSize = Count();
                     if (!giant) config.commanderEvent = OnlineLobbyPanel.EventKeys[eventPicker.value];
                     if (table == null || table.Archenemy == 0)
-                        config.firstPlayerSeat = first.value==0 ? UnityEngine.Random.Range(1,5) : giant && first.value == 2 ? 3 : first.value;
+                        config.firstPlayerSeat = first.value==0 ? UnityEngine.Random.Range(1,Count()+1) : giant && first.value == 2 ? 3 : first.value;
                     await OnlineMatchService.EnsureInstance().StartLocalFourSeatMatch(
-                        new[]{decks[own.value],decks[other.value],decks[third.value],decks[fourth.value]},config,
+                        rows.Take(Count()).Select(d=>decks[d.value]).ToArray(),config,
                         () => root!=null && root.gameObject.activeInHierarchy, mySeat.value + 1);
                     if(root==null || !root.gameObject.activeInHierarchy) return;
                 } else {
@@ -443,7 +467,7 @@ public sealed partial class MainMenuController
             bool hasVariant=formats[format.value]=="commander";
             bool customPlanes = table?.HasPlanes == true;
             planesRow.gameObject.SetActive(!customPlanes);
-            edit.interactable = !checking && decks.Length > 0 && (table != null || !giant && (!fourSeats || eventPicker.value == 0));
+            edit.interactable = !checking && decks.Length > 0 && Count() is 2 or 4 && (table != null || !giant && (!fourSeats || eventPicker.value == 0));
             commanderRow.gameObject.SetActive(hasVariant);
             variant.interactable=!checking && variants.Length>1;
             banlist.interactable=!checking;
@@ -459,8 +483,9 @@ public sealed partial class MainMenuController
             bool valid = int.TryParse(life.text, out int value) && value >= 1 && value <= 200;
             begin.interactable = !checking && decks.Length > 0 && valid;
             if (fourSeats) {
-                foreach (var d in new[]{own,other,third,fourth,first,shuffle,planes,skipCheck,eventPicker,teams,mySeat})
+                foreach (var d in new[]{own,other,third,fourth,fifth,first,shuffle,planes,skipCheck,eventPicker,teams,mySeat})
                     if (d != null) d.interactable = !checking && decks.Length>0;
+                seatCount.interactable = !checking && !giant && table == null && eventPicker.value == 0 && planes.value == 0;
                 format.interactable = giant && !checking;
                 FixedRoomRule.Refresh(life);
                 FixedRoomRule.Refresh(format);
@@ -479,12 +504,18 @@ public sealed partial class MainMenuController
         }
         Action refreshFourRules = null;
         if (fourSeats) {
-            var rows = new[]{own,other,third,fourth};
+
             int lastSeat = 0;
             void LabelSeats() {
                 for (int i = 0; i < rows.Length; i++) {
                     string who = i == mySeat.value ? AiText("你","You","あなた") : "AI";
-                    var panel = rows[i].transform.parent;
+                    var panel = (RectTransform)rows[i].transform.parent;
+                    panel.gameObject.SetActive(i < Count());
+                    float step = Count() == 5 ? 94 : 118;
+                    float height = step - 12;
+                    panel.anchoredPosition = new Vector2(0, 159 - height / 2 - i * step);
+                    panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
+                    ((RectTransform)panel.Find("SeatAccent")).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,height);
                     var badge = panel.Find("SeatLabel").GetComponent<Text>();
                     badge.text = seatNames[i] + " · " + who;
                     bool friendly = giant ? OnlineRoomConfig.GiantTeam(i+1)==OnlineRoomConfig.GiantTeam(mySeat.value+1) : i==mySeat.value;
@@ -501,6 +532,18 @@ public sealed partial class MainMenuController
             });
             void ApplyRules() {
                 string key = giant ? "" : OnlineLobbyPanel.EventKeys[eventPicker.value];
+                if (giant || key.Length != 0 || planes.value != 0 || table != null) seatCount.SetValueWithoutNotify(1);
+                int n = Count();
+                if (mySeat.value >= n) mySeat.value = 0;
+                int previousSeat = mySeat.value, previousFirst = first.value;
+                mySeat.ClearOptions();
+                mySeat.AddOptions(seatNames.Take(n).ToList());
+                mySeat.SetValueWithoutNotify(previousSeat);
+                first.ClearOptions();
+                first.AddOptions(giant ? new System.Collections.Generic.List<string>{random, OnlineRoomConfig.GiantLabel(1), OnlineRoomConfig.GiantLabel(3)}
+                    : new[]{random}.Concat(seatNames.Take(n)).ToList());
+                first.SetValueWithoutNotify(previousFirst < first.options.Count ? previousFirst : 0);
+                LabelSeats();
                 bool loki = key == OnlineRoomConfig.Loki;
                 firstLabel.text = loki ? AiText("洛基席位","Loki seat","ロキの席") : firstTitle;
                 life.SetTextWithoutNotify(loki ? "60" : StartingLife(ChosenFormat()));
@@ -519,14 +562,13 @@ public sealed partial class MainMenuController
                 giant = value == 1;
                 format.SetValueWithoutNotify(giant ? teamFormat : 0);
                 format.RefreshShownValue();
-                first.ClearOptions();
-                first.AddOptions(giant ? new System.Collections.Generic.List<string>{random, OnlineRoomConfig.GiantLabel(1), OnlineRoomConfig.GiantLabel(3)}
-                    : new[]{random}.Concat(seatNames).ToList());
-                first.value = 0;
+                first.SetValueWithoutNotify(0);
                 ApplyRules();
                 LabelSeats();
             });
             eventPicker.onValueChanged.AddListener(_ => ApplyRules());
+            seatCount.onValueChanged.AddListener(_ => ApplyRules());
+            planes.onValueChanged.AddListener(_ => ApplyRules());
             refreshFourRules = ApplyRules;
             ApplyRules();
             LabelSeats();

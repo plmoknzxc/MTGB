@@ -22,7 +22,7 @@ public sealed class ReplayPlayback : MonoBehaviour
     private int lastFrame = -1;
     private int lastPresentationRevision = -1;
     private string source;
-    internal static string BattlefieldScene(int playerCount) => playerCount == 4
+    internal static string BattlefieldScene(int playerCount) => playerCount > 2
         ? BattlefieldController.FourPlayerSceneName : BattlefieldController.SceneName;
     public static void Open(MatchReplay replay, string path, bool export)
     {

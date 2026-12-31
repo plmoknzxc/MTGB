@@ -43,8 +43,10 @@ internal sealed class DraftSetup
     private readonly Dropdown cubePool, variant, commanderSet;
     private readonly DraftSeatPicker seatPicker;
     private readonly Text packCount;
-    private int rochesterSeats=LimitedDraft.MinSeats, commanderSeats=4;
-    internal int Seats => Commander ? commanderSeats : rochesterSeats;
+    private readonly Button fill;
+    internal bool RequireFull { get; private set; }
+    private int rochesterSeats=LimitedDraft.MinSeats, commanderSeats=4, regularSeats=LimitedDraft.StandardSeats;
+    internal int Seats => Commander ? commanderSeats : Standard && Conspiracy ? regularSeats : LimitedDraft.IsRochester(Format) ? rochesterSeats : DoublePick ? 4 : Mathf.Max(regularSeats,4);
     private string singleSet;
     private bool cube;
     private bool Commander => variant.value == 4;
@@ -52,7 +54,7 @@ internal sealed class DraftSetup
     private bool omniscience => variant.value == 2;
     internal event Action Changed;
     private bool Standard => Format == "draft" && !DoublePick;
-    private bool Conspiracy => !cube && !omniscience && !Commander && packs.Selected.Any(SealedPool.IsConspiracy);
+    internal bool Conspiracy => !cube && !omniscience && !Commander && packs.Selected.Any(SealedPool.IsConspiracy);
     internal bool Complete => Commander || cube || (omniscience ? singleSet != null : packs.Complete && (Standard || !Conspiracy));
     internal string Format => variant.value switch {
         2 => LimitedDraft.Omniscience,
@@ -118,8 +120,14 @@ internal sealed class DraftSetup
         MenuVisualTheme.StyleDeckTool(rules);
         note=ReplayWidgets.Label(Root,"",0,-111,738,80,19,TextAnchor.UpperLeft);
         seatPicker=new DraftSeatPicker(Root,delta=>{
-            if (Commander) commanderSeats=delta>0 ? 8 : 4;
-            else rochesterSeats=Mathf.Clamp(rochesterSeats+delta,LimitedDraft.MinSeats,LimitedDraft.StandardSeats);
+            if (Commander) commanderSeats=Mathf.Clamp(commanderSeats+delta,4,8);
+            else if(LimitedDraft.IsRochester(Format)) rochesterSeats=Mathf.Clamp(rochesterSeats+delta,LimitedDraft.MinSeats,LimitedDraft.StandardSeats);
+            else regularSeats=Mathf.Clamp(Seats+delta,Conspiracy ? 2 : 4,LimitedDraft.StandardSeats);
+            Refresh();
+            Changed?.Invoke();
+        });
+        fill=ReplayWidgets.Button(Root,"AI 补位", -251,-42,236,()=>{
+            RequireFull=!RequireFull;
             Refresh();
             Changed?.Invoke();
         });
@@ -143,16 +151,17 @@ internal sealed class DraftSetup
 
     private string TableDescription => DoublePick
         ? (lan ? "四人同桌，空位由 AI 补齐。" : "你与三名 AI 同桌。")
-        : (lan ? "八人同桌，空位由 AI 补齐。" : "你与七名 AI 同桌。");
+        : (lan ? $"{Seats} 人同桌，空位由 AI 补齐。" : $"你与 {Seats-1} 名 AI 同桌。");
     private string PickDescription => DoublePick ? "每手取两张，剩一张时取一张。" :
         Array.Exists(Products,s=>s is "2XM" or "2X2") ? "双星大师系列每包第一手取两张，之后每手取一张。" : "每手取一张。";
 
     private void ShowRules()
     {
-        if (Commander) GiantRulesDialog.Show(Root,Format,false,Seats,Products[0]);
+        if (Standard && Conspiracy) GiantRulesDialog.ShowConspiracy(Root,Seats,lan && RequireFull);
+        else if (Commander) GiantRulesDialog.Show(Root,Format,false,Seats,Products[0]);
         else if (omniscience || LimitedDraft.IsRochester(Format)) GiantRulesDialog.Show(Root,Format,false,Seats);
         else GiantRulesDialog.ShowDraft(Root,SealedPool.Title(Format,Products,DoublePick),TableDescription,
-            cube ? "从所选牌池随机取 360 张，分成 24 包，每人三包。" : "每人共三包，按所选系列的顺序逐包打开。",
+            cube ? $"从所选牌池随机取 {Seats*45} 张，分成 {Seats*3} 包，每人三包。" : "每人共三包，按所选系列的顺序逐包打开。",
             PickDescription);
     }
 
@@ -160,13 +169,14 @@ internal sealed class DraftSetup
     {
         int mode=format==LimitedDraft.Commander ? 4 : LimitedDraft.IsRochester(format) ? 3 :
             format==LimitedDraft.Omniscience ? 2 : doublePick ? 1 : 0;
-        if (variant.value==mode && cube==LimitedDraft.IsCube(format) && (mode<3 || seats==Seats) &&
+        if (variant.value==mode && cube==LimitedDraft.IsCube(format) && (mode==1 || seats==Seats) &&
             (mode!=4 || products?.FirstOrDefault()==CommanderDraft.Sets[commanderSet.value])) return;
         if (mode==4) {
-            commanderSeats=seats==8 ? 8 : 4;
+            commanderSeats=Mathf.Clamp(seats,4,8);
             int index=Array.IndexOf(CommanderDraft.Sets,products?.FirstOrDefault());
             if (index>=0) commanderSet.SetValueWithoutNotify(index);
         }
+        if (mode==0 || mode==2) regularSeats=LimitedDraft.TableSeats(format,false,seats,products);
         if (mode==3) rochesterSeats=Mathf.Clamp(seats,LimitedDraft.MinSeats,LimitedDraft.StandardSeats);
         variant.SetValueWithoutNotify(mode);
         cube=LimitedDraft.IsCube(format);
@@ -202,16 +212,19 @@ internal sealed class DraftSetup
         singleSeries.gameObject.SetActive(omniscience);
         commanderSet.gameObject.SetActive(Commander);
         if (omniscience) singleSeries.GetComponentInChildren<Text>().text = singleSet == null ? "选择系列" : SealedEditionPicker.Caption(singleSet);
-        note.rectTransform.anchoredPosition=new Vector2(0,Commander ? -73 : omniscience ? 16 : cube ? -65 : -135);
-        note.text=Commander ? "AI 补齐空位。每手取两张，牌组含主将至少 60张。" :
+        fill.gameObject.SetActive(lan && Commander);
+        fill.GetComponentInChildren<Text>().text=RequireFull?"AI 补位：关":"AI 补位：开";
+        MenuVisualTheme.StyleDeckTool(fill,!RequireFull);
+        note.rectTransform.anchoredPosition=new Vector2(0,Commander ? -114 : omniscience ? -65 : cube ? -105 : -140);
+        note.text=Commander ? (lan ? RequireFull?"真人坐满后开抓。":"空席由 AI 抓牌、组牌并参战。" : $"你与 {Seats-1} 位 AI 同桌轮抽。")+"每手取两张，含主将至少 60 张。" :
             omniscience ? "起手三张，可从手上免费施放咒语。" :
             !Conspiracy ? "" : !Standard ? "诡局系列仅支持普通轮抓，请更换系列。" :
-            "每包有一张诡局牌或精选轮抓牌。组牌时可选用诡局牌并指定议程牌名。";
+            "诡局混战 · 每人 20 点生命，主牌至少 40 张。";
         note.raycastTarget=false;
-        seatPicker.Root.gameObject.SetActive(Commander || LimitedDraft.IsRochester(Format));
-        seatPicker.Root.anchoredPosition=new Vector2(-216,Commander ? 26 : cube ? -55 : -108);
-        seatPicker.Refresh(Seats,true,Commander ? 4 : LimitedDraft.MinSeats);
-        packCount.text=Commander ? $"抓完分成 {Seats/4} 桌　·　每桌 4 人" : $"每轮 {Seats} 包　·　共 {Seats*LimitedDraft.Rounds} 包";
+        seatPicker.Root.gameObject.SetActive(!wide);
+        seatPicker.Root.anchoredPosition=new Vector2(-216,Commander || omniscience ? 26 : cube ? -55 : -108);
+        seatPicker.Refresh(Seats,true,LimitedDraft.IsRochester(Format) || Conspiracy ? LimitedDraft.MinSeats : 4);
+        packCount.text=Commander || Conspiracy ? $"共 {Seats*LimitedDraft.Rounds} 包　·　{CommanderDraft.Tables(Seats)}" : $"每轮 {Seats} 包　·　共 {Seats*LimitedDraft.Rounds} 包";
         note.color=MenuVisualTheme.Silver;
     }
 }

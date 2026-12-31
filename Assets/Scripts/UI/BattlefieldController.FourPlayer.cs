@@ -22,11 +22,14 @@ public sealed partial class BattlefieldController
         new Color(93/255f,185/255f,245/255f), // local blue
         new Color(241/255f,124/255f,124/255f), // clockwise rival
         new Color(.72f,.59f,.96f), // seat 3: violet
-        new Color(.70f,.83f,.32f)  // seat 4: lime
+        new Color(.70f,.83f,.32f), // seat 4: lime
+        new Color(1f,.72f,.35f)
     };
+    private int TableSize => view?.players?.Length is 3 or 5 ? view.players.Length : 4;
+    private int TableSlot(int playerSeat) => (playerSeat - Mathf.Clamp(seat,1,TableSize) + TableSize) % TableSize;
     private Color FourSeatColor(int playerSeat) {
-        int origin=service?.IsSpectator==true?1:Mathf.Clamp(seat,1,4);
-        return playerSeat is >=1 and <=4 ? FourSeatColors[(playerSeat-origin+4)%4] : HudMuted;
+        return playerSeat>=1 && playerSeat<=TableSize
+            ? PlayerNameColor(playerSeat,seat,TableSize,service?.IsSpectator==true) : HudMuted;
     }
 
     private void PrepareFourPlayerScene(bool enabled)
@@ -52,7 +55,7 @@ public sealed partial class BattlefieldController
         fourPlayerScenePrepared=true;
         // Cached plates move when the viewer changes seats. Hide any seat that
         // is no longer an opponent before its old buttons can receive input.
-        for(int playerSeat=1;playerSeat<=4;playerSeat++){
+        for(int playerSeat=1;playerSeat<=5;playerSeat++){
             if(playerSeat!=seat && view?.players?.Any(p=>p.seat==playerSeat)==true)continue;
             authored.Find("FourSeat_"+playerSeat)?.gameObject.SetActive(false);
         }
@@ -174,7 +177,7 @@ public sealed partial class BattlefieldController
     {
         foreach(var page in fourWindowPages)page.plate=null;
         foreach(var player in view.players){
-            var page=fourWindowPages[(player.seat-seat+4)%4];
+            var page=fourWindowPages[TableSlot(player.seat)];
             page.own=player.seat==seat;
             page.plate=page.own?FourLocalPager():FourPlayerPlate(player);
             page.plate.gameObject.SetActive(true);
@@ -186,7 +189,7 @@ public sealed partial class BattlefieldController
 
     private void PresentFourPlayerSeat(DuelPlayerView player, bool own)
     {
-        int slot = (player.seat - seat + 4) % 4;
+        int slot = TableSlot(player.seat);
         var bounds = FourSeatBounds(slot);
         var pageView = fourWindowPages[slot];
         string rowKey = (own ? "YourSeat" : "OpponentSeat") + player.seat;
@@ -551,7 +554,7 @@ public sealed partial class BattlefieldController
             b.onClick.RemoveAllListeners();
             b.onClick.AddListener(()=>{if(fourFieldLocations.TryGetValue(id,out var now)){
                 pages["four-seat:"+now.seat]=now.page;
-                fourWindowPages[(now.seat-seat+4)%4].pan=Vector2.zero;
+                fourWindowPages[TableSlot(now.seat)].pan=Vector2.zero;
                 PresentIntegrated(connectionText.text);
             }});
         }
@@ -561,7 +564,7 @@ public sealed partial class BattlefieldController
     private void BuildFourPlayerStatusSidebar()
     {
         if(!IsFourPlayerScene)return;
-        for(int playerSeat=1;playerSeat<=4;playerSeat++){
+        for(int playerSeat=1;playerSeat<=5;playerSeat++){
             int selected=playerSeat;
             var row=Rect(sidebarStatusContent,"SeatStatus_"+playerSeat,Vector2.zero,new Vector2(416,122));
             BuildStatusRow(row,playerSeat==seat);
@@ -587,7 +590,8 @@ public sealed partial class BattlefieldController
     private void LayoutFourPlayerStatusSidebar(float filtersTop)
     {
         if(fourStatusRows.Count==0)return;
-        for(int playerSeat=1;playerSeat<=4;playerSeat++){
+        for(int playerSeat=1;playerSeat<=5;playerSeat++){
+            if(playerSeat>TableSize) { fourStatusTabs[playerSeat].gameObject.SetActive(false); continue; }
             var entries=fourStatusEntries[playerSeat];
             var row=fourStatusRows[playerSeat];
             float extra=FourPlayerCounterHeight(playerSeat);
