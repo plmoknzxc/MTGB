@@ -7,7 +7,7 @@ using UnityEngine;
 
 public sealed partial class OnlineMatchService
 {
-    private readonly List<Task> serverReplayWrites = new List<Task>();
+    private readonly List<Task<ReplayPayload>> serverReplayWrites = new();
     private string serverReplayDirectory;
 
     private void InitializeServerReplayArchive()
@@ -31,7 +31,7 @@ public sealed partial class OnlineMatchService
         var task=Task.Run(()=>{
             using(recording){
                 var payload=recording.Prepare();
-                try{ReplayRepository.SaveFile(payload.Path,name,directory);}
+                try{payload.archive=ReplayRepository.SaveFile(payload.Path,name,directory);}
                 catch(Exception e)when(send){Debug.LogError("服务器录像保存失败："+e.Message);}
                 finally{if(!send)payload.Dispose();}
                 return send?payload:null;
@@ -42,9 +42,12 @@ public sealed partial class OnlineMatchService
 
     private void TickServerReplayArchives()
     {
+        PublishReplayReceipts();
         for(int i=serverReplayWrites.Count-1;i>=0;i--){
             var task=serverReplayWrites[i];if(!task.IsCompleted)continue;
             if(task.IsFaulted)Debug.LogError("服务器录像保存失败："+task.Exception.GetBaseException().Message);
+            else if(replayTransfers.Exists(t=>t.payload==task)||issuingReplays.Exists(g=>g.payload==task)) continue;
+            else if(!task.IsCanceled)task.Result?.Dispose();
             serverReplayWrites.RemoveAt(i);
         }
     }
@@ -67,9 +70,11 @@ public sealed partial class OnlineMatchService
         // Archives use only worker threads. Finish writes before a normal stop
         // disposes the rooms or exits the process, independently of network sends.
         foreach(var task in serverReplayWrites){
-            try { task.GetAwaiter().GetResult(); }
+            try { task.GetAwaiter().GetResult()?.Dispose(); }
             catch(Exception error) { Debug.LogError("服务器录像保存失败："+error.Message); }
         }
+        PublishReplayReceipts();
+        issuingReplays.Clear();
         serverReplayWrites.Clear();
     }
 }

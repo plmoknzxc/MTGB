@@ -14,7 +14,8 @@ public sealed class GameSettingsPanel : MonoBehaviour
     bool archiveStyle;
     bool battlefield;
     bool fourSeatSettings;
-    Button fixedSeats, resizableSeats;
+    Button fixedSeats, resizableSeats, sideDetails, hoverDetails;
+    bool styledHover,styledResizable;
     int styledRevision = -1;
     MenuThemeStyle styledTheme;
     RectTransform dialog;
@@ -81,6 +82,7 @@ public sealed class GameSettingsPanel : MonoBehaviour
         if(soundDialog!=null)soundDialog.gameObject.SetActive(false);
         dialog.gameObject.SetActive(true);
     }
+    void OnDisable() => GamePreferences.FlushPreferences();
     void Build()
     {
         var box=new GameObject("SettingsPanel",typeof(RectTransform),typeof(Image));box.transform.SetParent(transform,false);
@@ -126,8 +128,8 @@ public sealed class GameSettingsPanel : MonoBehaviour
         if(battlefield)
         {
             Label(box.transform,"卡牌详情",21,new Vector2(0,-146+upperOffset),new Vector2(730,36));
-            Button(box.transform,"左侧面板",-122,-194+upperOffset,()=>GamePreferences.SetHoverCardDetails(false));
-            Button(box.transform,"悬停浮窗",122,-194+upperOffset,()=>GamePreferences.SetHoverCardDetails(true));
+            sideDetails=Button(box.transform,"左侧面板",-122,-194+upperOffset,()=>GamePreferences.SetHoverCardDetails(false));
+            hoverDetails=Button(box.transform,"悬停浮窗",122,-194+upperOffset,()=>GamePreferences.SetHoverCardDetails(true));
         }
         if(fourSeatSettings)
         {
@@ -235,11 +237,29 @@ public sealed class GameSettingsPanel : MonoBehaviour
         dialog.gameObject.SetActive(false);
         concedeConfirmation.SetActive(true);concedeConfirmation.transform.SetAsLastSibling();
     }
+    void StyleChoice(Button button,bool selected)
+    {
+        if(archiveStyle)MenuVisualTheme.StyleDeckTool(button,selected);
+        else button.GetComponent<Image>().color=selected?MenuVisualTheme.Primary:MenuVisualTheme.Raised;
+    }
     void Update()
     {
-        if(preview!=null) preview.text=GamePreferences.T("文字预览")+" · "+Mathf.RoundToInt(GamePreferences.TextScale*100)+"%";
-        if(archiveStyle && styledRevision==GamePreferences.Revision)return;
+        bool restyle=styledRevision!=GamePreferences.Revision;
+        if(battlefield && (restyle || styledHover!=GamePreferences.HoverCardDetails))
+        {
+            styledHover=GamePreferences.HoverCardDetails;
+            StyleChoice(sideDetails,!styledHover);
+            StyleChoice(hoverDetails,styledHover);
+        }
+        if(fourSeatSettings && (restyle || styledResizable!=GamePreferences.ResizableFourSeats))
+        {
+            styledResizable=GamePreferences.ResizableFourSeats;
+            StyleChoice(fixedSeats,!styledResizable);
+            StyleChoice(resizableSeats,styledResizable);
+        }
+        if(!restyle)return;
         styledRevision=GamePreferences.Revision;
+        if(preview!=null) preview.text=GamePreferences.T("文字预览")+" · "+Mathf.RoundToInt(GamePreferences.TextScale*100)+"%";
         if(soundButton!=null){
             soundHeading.text=SoundText("声音","Sound","サウンド");
             soundButton.GetComponentInChildren<Text>().text=SoundText("调节音量","Volume","音量調整");
@@ -247,13 +267,11 @@ public sealed class GameSettingsPanel : MonoBehaviour
         RefreshTheme();
         foreach(var button in GetComponentsInChildren<Button>())
         {
+            if(button==sideDetails || button==hoverDetails || button==fixedSeats || button==resizableSeats)continue;
             if(button.GetComponentInParent<PlayerAvatarPicker>()!=null)continue;
             bool selected=button.name=="简体中文" && GamePreferences.Language=="zh-CN" || button.name=="日本語" && GamePreferences.Language=="ja-JP" || button.name=="English" && GamePreferences.Language=="en-US"
-                || button.name=="小" && GamePreferences.TextScale<.9f || button.name=="标准" && Mathf.Approximately(GamePreferences.TextScale,1) || button.name=="大" && GamePreferences.TextScale>1.2f
-                || button.name=="左侧面板" && !GamePreferences.HoverCardDetails || button.name=="悬停浮窗" && GamePreferences.HoverCardDetails;
-            selected|=button==fixedSeats && !GamePreferences.ResizableFourSeats || button==resizableSeats && GamePreferences.ResizableFourSeats;
-            if(archiveStyle)MenuVisualTheme.StyleDeckTool(button,selected || button.name=="完成" || button.name=="继续对局");
-            else button.GetComponent<Image>().color=selected?MenuVisualTheme.Primary:MenuVisualTheme.Raised;
+                || button.name=="小" && GamePreferences.TextScale<.9f || button.name=="标准" && Mathf.Approximately(GamePreferences.TextScale,1) || button.name=="大" && GamePreferences.TextScale>1.2f;
+            StyleChoice(button,selected || archiveStyle && (button.name=="完成" || button.name=="继续对局"));
         }
     }
     void LateUpdate()

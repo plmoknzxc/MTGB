@@ -87,11 +87,12 @@ public sealed class OnlineSeriesState
     public bool finished;
     public string completionReason;
 
-    public int WinsRequired => bestOf == 3 ? 2 : 1;
+    public static int NormalizeBestOf(int requested) => requested is 3 or 5 ? requested : 1;
+    public int WinsRequired => NormalizeBestOf(bestOf) / 2 + 1;
 
     public void Reset(int requestedBestOf)
     {
-        bestOf = requestedBestOf == 3 ? 3 : 1;
+        bestOf = NormalizeBestOf(requestedBestOf);
         gameNumber = 1;
         player1Wins = 0;
         player2Wins = 0;

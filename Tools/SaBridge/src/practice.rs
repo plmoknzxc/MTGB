@@ -89,7 +89,7 @@ pub fn check_catalog() -> Result<(), String> {
 
 // SA creates a new object on every zone change. Follow its physical card back
 // to the original deck entry instead of picking an arbitrary set by name.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Printings {
     cards: HashMap<ObjectId, &'static str>,
     auxiliary: Vec<(std::sync::Arc<mtg_engine::CardDef>, &'static str)>,
@@ -939,7 +939,7 @@ pub struct Choice {
     pub label: String,
     pub answer: Answer,
 }
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Selection {
     pub loki_pick: Option<usize>,
     pub cast_path: Option<cast_path::Path>,

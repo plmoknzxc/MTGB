@@ -12,7 +12,7 @@ using UnityEngine;
 public static class CommandReplayValidation
 {
     const long OldLimit=256L*1024*1024;
-    static readonly string Folder=Path.GetFullPath(".tools/replay-snapshots");
+    static readonly string Folder=Path.GetFullPath(".tools/replay-actions");
     static readonly MethodInfo Compact=typeof(MatchReplay).Assembly.GetType("ServerSnapshotJson").GetMethod("SerializeReplayFrame",BindingFlags.Static|BindingFlags.NonPublic);
     static OnlineMatchSession session;
     static Task verify;
@@ -21,7 +21,7 @@ public static class CommandReplayValidation
     static bool stack,draw;
     static DateTime deadline;
     public static string Result {get;private set;}
-    [MenuItem("MTGB/验证/回放/四人长局画面录像")]
+    [MenuItem("MTGB/验证/回放/四人长局 SA 操作重演")]
     public static void Run(){
         if(session!=null||verify!=null)throw new InvalidOperationException("Already running");
         Directory.CreateDirectory(Folder);

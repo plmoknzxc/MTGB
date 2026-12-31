@@ -404,7 +404,7 @@ public sealed partial class OnlineMatchService
         return decks?.Length == seats && config.PlayerCapacity == seats &&
             config.firstPlayerSeat >= 1 && config.firstPlayerSeat <= seats &&
             (four ? config.startingLife == (config.commanderEvent == OnlineRoomConfig.Loki ? 60 : 40) : config.startingLife is >= 1 and <= 200) &&
-            (config.bestOf == 1 || (config.formatId == "duelcommander" && config.bestOf == 3)) &&
+            (config.bestOf == 1 || (config.formatId == "duelcommander" && config.bestOf is 3 or 5)) &&
             (string.IsNullOrEmpty(config.commanderEvent) ||
                 four && config.commanderEvent is OnlineRoomConfig.Arkenstone or OnlineRoomConfig.Heroes or OnlineRoomConfig.Nauctis or OnlineRoomConfig.MiddleEarth or OnlineRoomConfig.Frontier or OnlineRoomConfig.Dragonstorm or OnlineRoomConfig.Pizza or OnlineRoomConfig.Ixalan or OnlineRoomConfig.Loki) &&
             config.authorizedSeriesPool == null && config.authorizedAuxiliarySeriesPools?.Any(pool => pool != null) != true &&
@@ -427,7 +427,7 @@ public sealed partial class OnlineMatchService
             config.maximumSideboardSize != OnlineMessageGuard.MaxDeckCards)) return false;
         return (limited || config.formatId is "none" or "standard" or "pioneer" or "modern" or "premodern" or
                 "legacy" or "vintage" or "pauper" or "historic" or "timeless") &&
-            config.startingLife is >= 1 and <= 200 && config.firstPlayerSeat is 1 or 2 && config.bestOf is 1 or 3 &&
+            config.startingLife is >= 1 and <= 200 && config.firstPlayerSeat is 1 or 2 && config.bestOf is 1 or 3 or 5 &&
             !config.twoHeadedGiant && !config.draftPod &&
             CanRouteSaSeries(config, own, opponent) &&
             CanUseSaDecks(config, limited, false, own, opponent);
@@ -454,7 +454,7 @@ public sealed partial class OnlineMatchService
             // They never enter the wager. Keep both registered side decks intact.
             if (DeckRepository.GetTotalCount(deck, false) < 8) return false;
             if (pools?[i] is DeckDefinition pool &&
-                (config.bestOf != 3 || !HaveSameCardPool(pool, deck) ||
+                (config.bestOf is not (3 or 5) || !HaveSameCardPool(pool, deck) ||
                  !HaveSameEntries(pool.commanders, deck.commanders))) return false;
         }
         return true;

@@ -141,6 +141,8 @@ public static class OnlineAuthorityValidation
             Require(!ValidAnte(7) && ValidAnte(8), "An ante must leave seven cards.");
             ante.bestOf = 3;
             Require(!ValidAnte(8) && ValidAnte(9), "BO3 must survive losing the first ante.");
+            ante.bestOf = 5;
+            Require(!ValidAnte(9) && ValidAnte(10), "BO5 must survive losing the first two antes.");
             small.cards[0].count = 8;
             typeof(OnlineRoomConfig).GetField("authorizedSeriesPool", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(ante, JsonUtility.FromJson<DeckDefinition>(JsonUtility.ToJson(small)));

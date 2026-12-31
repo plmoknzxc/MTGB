@@ -10,6 +10,7 @@ public sealed partial class BattlefieldController
     private RectTransform endShade;
     private Text resultHeading,resultSummary;
     private MenuThemeStyle resultTheme;
+    private SeriesReplayPrompt seriesPrompt;
     private string LimitedRoomName()
     {
         var config = service.LobbyState.config;
@@ -37,7 +38,7 @@ public sealed partial class BattlefieldController
 
     private void StyleEndResult(OnlineMatchEndedMessage ended)
     {
-        var theme=HudTheme;
+        var theme=HudTheme ?? (seriesPrompt!=null ? MenuThemeCatalog.Current : null);
         if(theme==null || resultTheme==theme)return;
         resultTheme=theme;
         paintedReplayChoice=null;
@@ -52,6 +53,10 @@ public sealed partial class BattlefieldController
         Color shade=theme.DialogShade;shade.a=.54f;
         endShade.GetComponent<Image>().color=shade;
         endShade.gameObject.SetActive(endDialog.gameObject.activeSelf);
+        if(seriesPrompt!=null){
+            seriesPrompt.Style(theme);
+            return;
+        }
         endDialog.sizeDelta=new Vector2(800,replay?388:250);
         MenuVisualTheme.StyleDeckDialogSurface(endDialog,resultHeading,98);
         var panorama=endDialog.Find("DialogLintel/Panorama").GetComponent<Image>();
@@ -61,12 +66,15 @@ public sealed partial class BattlefieldController
         resultSummary.alignment=TextAnchor.MiddleLeft;
         resultSummary.rectTransform.sizeDelta=new Vector2(728,56);
         resultSummary.rectTransform.anchoredPosition=new Vector2(0,replay?63:-7);
-        if(ended.series?.bestOf==3){
+        if(ended.series?.bestOf is 3 or 5){
             var series=ended.series;
             int game=Mathf.Max(1,series.gameNumber-(series.betweenGames?1:0));
             string gameLabel=TapPaymentText($"第 {game} 局",$"Game {game}",$"第{game}ゲーム");
-            resultSummary.text=$"BO3   ·   {gameLabel}     {PlayerDisplayName(1)}  {series.player1Wins} — {series.player2Wins}  {PlayerDisplayName(2)}";
+            resultSummary.text=$"BO{series.bestOf}   ·   {gameLabel}     {PlayerDisplayName(1)}  {series.player1Wins} — {series.player2Wins}  {PlayerDisplayName(2)}";
             resultSummary.GetComponent<PreferenceText>().Literal=true;
+            resultSummary.resizeTextForBestFit=true;
+            resultSummary.resizeTextMinSize=14;
+            resultSummary.resizeTextMaxSize=22;
         }
         endReplaySection.anchoredPosition=new Vector2(0,-28);
         StyleEndReplaySection(theme);
@@ -114,6 +122,7 @@ public sealed partial class BattlefieldController
         {
             if (reviewedMatch == ended.matchId) { if(service.OffersEndReplay)RefreshEndReplayChoice(); return; }
             reviewedMatch = ended.matchId;
+            seriesPrompt=null;
             endCanvas = ReplayWidgets.Canvas("PuzzleResult", 600);
             var shade = ReplayWidgets.Panel(endCanvas.transform, "Shade", 0, 0, 0, 0, new Color(.03f,.03f,.05f,.68f));
             shade.anchorMin = Vector2.zero; shade.anchorMax = Vector2.one; shade.offsetMin = shade.offsetMax = Vector2.zero;
@@ -146,13 +155,15 @@ public sealed partial class BattlefieldController
             string title = ended.localPlayerConceded ? TapPaymentText("你已认输","You conceded","投了しました") :
                 ended.aborted ? "对局中止" : ended.winnerSeat == 0 ? "本局平局" : TapPaymentText(winner+" 获胜",winner+" wins",winner+"の勝利");
             bool hasReplayChoice=service.OffersEndReplay;
+            var games=hasReplayChoice ? ended.replaySeries?.games : null;
+            bool showSeries=games is { Length: > 0 } && ended.series?.finished==true;
             endDialog = ReplayWidgets.Panel(endCanvas.transform, "Result", 0, 30, 720, hasReplayChoice?350:260, new Color(.075f,.075f,.095f,.98f));
             var heading = ReplayWidgets.Label(endDialog, title, 0, hasReplayChoice?125:80, 650, 82, 40, TextAnchor.MiddleCenter);
             if(!ended.aborted&&ended.winnerSeat>0)SetNamedPlayerText(heading,title);
             heading.fontStyle = FontStyle.Bold; heading.color = Gold;
             var subtitle=ReplayWidgets.Label(endDialog, EndSummary(ended), 0, hasReplayChoice?62:18, 650, 40, 19, TextAnchor.MiddleCenter);
             subtitle.color=new Color(.68f,.71f,.76f);
-            BuildEndReplayChoice(hasReplayChoice);
+            BuildEndReplayChoice(hasReplayChoice && !showSeries);
             float actionsY=hasReplayChoice?-116:-72;
             endViewFieldButton=ReplayWidgets.Button(endDialog, "查看战场", -204, actionsY, 216, ViewBattlefield);
             StyleFieldShortcut(endViewFieldButton,false);
@@ -166,6 +177,8 @@ public sealed partial class BattlefieldController
                 label.GetComponent<PreferenceText>()?.Apply();
             }
             resultHeading=heading;resultSummary=subtitle;resultTheme=null;
+            seriesPrompt=showSeries ? new SeriesReplayPrompt(endDialog,heading,subtitle,games,ended.series,
+                endViewFieldButton,returnEndReviewButton,service.DecideSeriesReplays) : null;
             leaveReviewButton = Button(integrated ? Node("GearBox") : surface, "LeaveReview", TapPaymentText("返回结算","Results menu","結果に戻る"),
                 new Vector2(110, 0), new Vector2(152, 44), ReopenEndResult, Ink);
             PreferenceText.SetSize(leaveReviewButton.GetComponentInChildren<Text>(),19);
@@ -243,6 +256,10 @@ public sealed partial class BattlefieldController
 
     private void RefreshEndReplayChoice()
     {
+        if(seriesPrompt!=null) {
+            seriesPrompt.Refresh(service.ReplayChoice,service.EndReplayStatus);
+            return;
+        }
         if (saveEndReplay != null)
         {
             var state=service.ReplayChoice;
@@ -400,4 +417,224 @@ public sealed partial class BattlefieldController
         if(themed)StyleZoneButton(back);
         return detail;
     }
+}
+
+// The final results screen and a recovered series in the lobby share the
+// same selector. Keep the selection local until the player makes one decision.
+public sealed class SeriesReplayPrompt
+{
+    const int VisibleRows=5;
+    const float Pitch=64, Width=820, Header=90;
+    readonly RectTransform dialog;
+    readonly Text heading,score,status,caption,who,time;
+    readonly Toggle[] rows;
+    readonly (Text number,Text winner,Text duration)[] cells;
+    readonly Toggle all;
+    readonly Button view,leave,save,skip;
+    readonly OnlineSeriesReplay[] games;
+    MenuThemeStyle theme;
+    ReplayState? state;
+
+    static string L(string cn,string en,string ja) => GamePreferences.Language switch {
+        "zh-CN"=>cn,"ja-JP"=>ja,_=>en
+    };
+
+    internal SeriesReplayPrompt(RectTransform panel,Text title,Text summary,OnlineSeriesReplay[] entries,
+        OnlineSeriesState series,Button field,Button back,Action<string[]> decide)
+    {
+        dialog=panel;heading=title;score=summary;view=field;leave=back;
+        games=entries.OrderBy(g=>g.gameNumber).ToArray();
+        float listHeight=Pitch*Math.Min(VisibleRows,games.Length);
+        float height=Header+66+listHeight+100;
+        float top=height/2, footer=50-top;
+        dialog.anchoredPosition=Vector2.zero;
+        dialog.sizeDelta=new Vector2(Width,height);
+        if(series!=null) {
+            var winner=games.LastOrDefault(g=>g.winnerSeat>0 && g.winnerSeat==series.winnerSeat)?.winnerName;
+            if(!string.IsNullOrWhiteSpace(winner))
+                Literal(heading,L(winner+" 获胜",winner+" wins",winner+"の勝利"));
+            int first=series.winnerSeat==2?series.player2Wins:series.player1Wins;
+            int second=series.winnerSeat==2?series.player1Wins:series.player2Wins;
+            Literal(score,$"BO{series.bestOf}   ·   {first} — {second}");
+        } else Literal(score,L($"共 {games.Length} 局",$"{games.Length} games",$"全{games.Length}ゲーム"));
+        Place(score.rectTransform,248,top-Header/2,250,62);
+        score.alignment=TextAnchor.MiddleRight;
+        PreferenceText.SetSize(score,26);
+        float headY=top-Header-34;
+        all=ReplayWidgets.PreferenceToggle(panel,"SelectAll",L("全选","All","すべて"),true,selected=>{
+            foreach(var row in rows)row.SetIsOnWithoutNotify(selected);
+            PaintSelection();
+        });
+        Place((RectTransform)all.transform,-261,headY,196,46);
+        who=Cell(panel,L("获胜玩家","Winner","勝者"),-7,headY,354,19);
+        time=Cell(panel,L("时长","Duration","時間"),268,headY,142,19,TextAnchor.MiddleRight);
+        float listCenter=top-Header-66-listHeight/2;
+        var content=panel;
+        if(games.Length>VisibleRows) {
+            // A drawn game need not count toward the number of wins.
+            ReplayWidgets.VerticalScroll(panel,"SeriesList",0,listCenter,750,listHeight,out content);
+            content.sizeDelta=new Vector2(0,games.Length*Pitch);
+            listCenter=0;
+        }
+        rows=new Toggle[games.Length];
+        cells=new (Text,Text,Text)[games.Length];
+        for(int i=0;i<games.Length;i++) {
+            var game=games[i];
+            int n=game.gameNumber;
+            var row=rows[i]=ReplayWidgets.PreferenceToggle(content,"Game"+n,
+                L($"第 {n} 局",$"Game {n}",$"第{n}ゲーム"),true,_=>PaintSelection());
+            Place((RectTransform)row.transform,0,listCenter+((games.Length-1)*.5f-i)*Pitch,744,Pitch-4);
+            row.targetGraphic.rectTransform.anchoredPosition=new Vector2(32,0);
+            var label=row.GetComponentInChildren<Text>();
+            label.rectTransform.offsetMin=new Vector2(60,0);
+            label.rectTransform.offsetMax=new Vector2(-562,0);
+            PreferenceText.SetSize(label,22);
+            string winner=game.winnerSeat<=0 ? L("平局","Draw","引き分け")
+                : !string.IsNullOrWhiteSpace(game.winnerName) ? game.winnerName
+                : L($"玩家 {game.winnerSeat}",$"Player {game.winnerSeat}",$"プレイヤー{game.winnerSeat}");
+            cells[i]=(label,Cell(row.transform,winner,-7,0,354,23),
+                Cell(row.transform,ReplayWidgets.TimeText(game.duration),268,0,142,22,TextAnchor.MiddleRight));
+        }
+        if(view!=null)Place((RectTransform)view.transform,-272,footer,202,54);
+        if(leave!=null)Place((RectTransform)leave.transform,238,footer,270,54);
+        status=Cell(panel,"",-34,footer,250,18,TextAnchor.MiddleCenter);
+        skip=ReplayWidgets.Button(panel,GamePreferences.T("不保存"),38,footer,178,()=>decide(Array.Empty<string>()));
+        save=ReplayWidgets.Button(panel,"SaveSelected",260,footer,226,()=>{
+            var selected=games.Where((_,i)=>rows[i].isOn).Select(g=>g.matchId).ToArray();
+            if(selected.Length>0)decide(selected);
+        },true);
+        caption=save.GetComponentInChildren<Text>();
+        DisabledButtonVisual.Bind(save);
+        if(view!=null)DisabledButtonVisual.Bind(view);
+    }
+
+    static void Place(RectTransform rect,float x,float y,float width,float height)
+    {
+        rect.sizeDelta=new Vector2(width,height);
+        rect.anchoredPosition=new Vector2(x,y);
+    }
+    static void Literal(Text text,string value)
+    {
+        var binding=text.GetComponent<PreferenceText>();
+        binding.Literal=true;
+        text.text=value;
+        binding.Apply();
+    }
+    static Text Cell(Transform parent,string value,float x,float y,float width,int size,TextAnchor alignment=TextAnchor.MiddleLeft)
+    {
+        var text=ReplayWidgets.Label(parent,"",x,y,width,50,size,alignment);
+        text.resizeTextForBestFit=true;
+        text.resizeTextMinSize=13;
+        text.resizeTextMaxSize=size;
+        Literal(text,value);
+        return text;
+    }
+
+    internal void Style(MenuThemeStyle style)
+    {
+        theme=style;
+        MenuVisualTheme.StyleDeckDialogSurface(dialog,heading,Header);
+        heading.rectTransform.offsetMax=new Vector2(-305,0);
+        heading.resizeTextForBestFit=true;
+        heading.resizeTextMinSize=16;
+        heading.resizeTextMaxSize=38;
+        MenuTypography.Use(score,MenuTypography.Face.Control);
+        MenuTypography.OutlineOnArt(score);
+        score.color=theme.ArchivePaper;
+        who.color=time.color=status.color=theme.Silver;
+        MenuVisualTheme.StyleDeckTool(save,true);
+        MenuVisualTheme.StyleDeckTool(skip);
+        if(view!=null)MenuVisualTheme.StyleDeckTool(view);
+        if(leave!=null)MenuVisualTheme.StyleDeckTool(leave,true);
+        foreach(var cell in cells) {
+            cell.winner.color=theme.ArchivePaper;
+            cell.duration.color=theme.Silver;
+        }
+        PaintSelection();
+    }
+
+    void PaintSelection()
+    {
+        int count=rows.Count(r=>r.isOn);
+        all.SetIsOnWithoutNotify(count==rows.Length);
+        MenuVisualTheme.StylePreferenceToggle(all);
+        for(int i=0;i<rows.Length;i++) {
+            var row=rows[i];
+            MenuVisualTheme.StylePreferenceToggle(row);
+            row.GetComponent<Image>().color=row.isOn ? Color.Lerp(theme.Recess,theme.MainAccent,.13f) : theme.Recess;
+            cells[i].number.color=row.isOn ? theme.MainAccent : theme.Silver;
+        }
+        save.interactable=count>0;
+        Literal(caption,L($"保存录像 ({count})",$"Save replays ({count})",$"保存 ({count})"));
+    }
+
+    internal void Refresh(ReplayState next,string message)
+    {
+        if(status.text!=message)status.text=GamePreferences.T(message??"");
+        if(state==next)return;
+        state=next;
+        bool pending=next==ReplayState.Undecided;
+        foreach(var row in rows) {
+            row.interactable=pending;
+            if(next==ReplayState.Skipped)row.SetIsOnWithoutNotify(false);
+        }
+        all.interactable=pending;
+        skip.gameObject.SetActive(pending);
+        save.gameObject.SetActive(pending);
+        status.gameObject.SetActive(!pending);
+        if(leave!=null)leave.gameObject.SetActive(!pending);
+        PaintSelection();
+    }
+
+    static Canvas popup;
+    internal static void CloseRecovered()
+    {
+        if(popup==null || popup.name!="SeriesReplay")return;
+        popup.gameObject.SetActive(false);
+        UnityEngine.Object.Destroy(popup.gameObject);
+        popup=null;
+    }
+    public static void Show(OnlineMatchService service)
+    {
+        if(service.SeriesReplays is { Length: > 0 } games)
+            Open(games,service.DecideSeriesReplays);
+    }
+
+    static void Open(OnlineSeriesReplay[] games,Action<string[]> decide,OnlineSeriesState preview=null)
+    {
+        if(popup!=null)return;
+        var canvas=popup=ReplayWidgets.Canvas(preview==null?"SeriesReplay":"SeriesReplayPreview",850);
+        // Recovered offers can arrive just before the room scene replaces
+        // the sideboarding screen. Keep the question until the player replies.
+        if(preview==null)UnityEngine.Object.DontDestroyOnLoad(canvas.gameObject);
+        var theme=MenuThemeCatalog.Current;
+        var shade=ReplayWidgets.Panel(canvas.transform,"Shade",0,0,0,0,theme.DialogShade);
+        shade.anchorMin=Vector2.zero;shade.anchorMax=Vector2.one;shade.offsetMin=shade.offsetMax=Vector2.zero;
+        var panel=ReplayWidgets.Panel(shade,"Result",0,0,0,0,theme.ArchivePanel);
+        var title=ReplayWidgets.Label(panel,L("比赛录像","Match replays","リプレイ"),0,0,0,0,38);
+        var score=ReplayWidgets.Label(panel,"",0,0,0,0,24);
+        void Close() {
+            popup=null;
+            canvas.gameObject.SetActive(false);
+            UnityEngine.Object.Destroy(canvas.gameObject);
+        }
+        var view=preview==null?null:ReplayWidgets.Button(panel,"查看战场",0,0,202,Close);
+        var prompt=new SeriesReplayPrompt(panel,title,score,games,preview,view,null,ids=>{
+            Close();
+            decide?.Invoke(ids);
+        });
+        prompt.Style(theme);
+        prompt.Refresh(ReplayState.Undecided,"");
+    }
+
+#if UNITY_EDITOR
+    public static void Preview()
+    {
+        var games=new[]{ 681, 1109, 422, 987, 1508 }.Select((duration,i)=>new OnlineSeriesReplay {
+            gameNumber=i+1,matchId="sample-"+i,duration=duration,winnerSeat=i%2+1,
+            winnerName=i%2==0?"晨星":"月白"
+        }).ToArray();
+        Open(games,null,new OnlineSeriesState {bestOf=5,winnerSeat=1,player1Wins=3,player2Wins=2,finished=true});
+    }
+#endif
 }

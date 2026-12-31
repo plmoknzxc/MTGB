@@ -13,8 +13,9 @@ using UnityEngine;
 public sealed partial class EndReviewValidation : MonoBehaviour
 {
     public static bool AutomaticCase;
+    public static bool FiveCase;
     static bool defaultDeparture;
-    static string Output=>ReconnectCase?".tools/bo3-room-1021/native-network-result.txt":".tools/room-browser/end-review-"+(defaultDeparture?"skip":AutomaticCase?"auto":"manual")+"-result.txt";
+    static string Output=>FiveCase?".tools/room-browser/end-review-five-result.txt":ReconnectCase?".tools/bo3-room-1021/native-network-result.txt":".tools/room-browser/end-review-"+(defaultDeparture?"skip":AutomaticCase?"auto":"manual")+"-result.txt";
     readonly List<Probe> probes=new List<Probe>();
     OnlineMatchService service;
     sealed class Probe
@@ -23,8 +24,9 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         public OnlineWelcomeMessage welcome;
         public OnlineLobbyState lobby;
         public OnlinePlayerViewState view; public OnlineMatchEndedMessage ended;
-        public string rejection,error;
-        public bool replay, syncConfirmed, holdInitialSync;
+        public string rejection,error,startTicket;
+        public OnlineReplaySeries series;
+        public bool replay, deferred, denied, syncConfirmed, holdInitialSync;
         public void Send<T>(string type,T payload)
         {
             string json=JsonUtility.ToJson(new OnlineEnvelope{type=type,payload=JsonUtility.ToJson(payload)});
@@ -67,7 +69,8 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         foreach(var p in probes) if(p.net!=null) Destroy(p.net.gameObject);
         service?.Disconnect();
         while(service!=null&&service.IsDisconnecting) yield return null;
-        if(ReconnectCase)UnityEngine.SceneManagement.SceneManager.LoadScene("Main");
+        if(ReconnectCase || FiveCase || !AutomaticCase)UnityEngine.SceneManagement.SceneManager.LoadScene("Main");
+        FiveCase=false;
         if (service!=null) service.validationHistoryDirectory=null;
         ReplayRepository.ValidationDirectory=null;
         defaultDeparture=false;running=false;Destroy(gameObject);
@@ -81,6 +84,11 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         transport.SetConnectionData("127.0.0.1",18791);
         var manifest=(OnlineContentManifest)typeof(OnlineMatchService).GetField("localManifest",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(service);
         p.net.OnClientConnectedCallback+=id=> {
+            p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.ReplayBlock,(sender,reader)=>{
+                var block=OnlineMatchService.ReadReplayBlock(reader);
+                OnlineMatchService.AckReplayBlock(p.net,block.matchId,block.index+1);
+                if(block.index==block.count-1)p.replay=true;
+            });
             p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.MessageName,(sender,reader)=> {
                 reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);OnlineEnvelopeCodec.Decode(e);
                 if(e.type==OnlineProtocol.Welcome)p.welcome=JsonUtility.FromJson<OnlineWelcomeMessage>(e.payload);
@@ -89,14 +97,21 @@ public sealed partial class EndReviewValidation : MonoBehaviour
                 if(e.type==OnlineProtocol.Error)p.error=e.payload;
                 if(e.type==OnlineProtocol.ActionRejected)p.rejection=e.payload;
                 if(e.type==OnlineProtocol.ReplayChunk)p.replay=true;
+                if(e.type==OnlineProtocol.ReplayDeferred)p.deferred=true;
+                if(e.type==OnlineProtocol.ReplayUnavailable)p.denied=true;
                 if(e.type==OnlineProtocol.SyncConfirmed)p.syncConfirmed=true;
-                if(e.type==OnlineProtocol.StartMatch)p.view=ServerSnapshotJson.Deserialize<OnlineStartMatchMessage>(e.payload).view;
+                if(e.type==OnlineProtocol.StartMatch)
+                {
+                    var start=ServerSnapshotJson.Deserialize<OnlineStartMatchMessage>(e.payload);
+                    p.view=start.view;p.startTicket=start.replaySeriesTicket;
+                }
+                if(e.type==OnlineProtocol.ReplaySeries)p.series=ServerSnapshotJson.Deserialize<OnlineReplaySeries>(e.payload);
                 if(e.type==OnlineProtocol.StateUpdate)p.view=ServerSnapshotJson.Deserialize<OnlineStateUpdateMessage>(e.payload).view;
                 if(e.type==OnlineProtocol.ResyncState)p.view=ServerSnapshotJson.Deserialize<OnlineResyncMessage>(e.payload).view;
                 if(p.view!=null&&((e.type==OnlineProtocol.StartMatch&&!p.holdInitialSync)||e.type==OnlineProtocol.ResyncState))
                     p.Send(OnlineProtocol.HashReport,new OnlineHashReportMessage{appliedSequence=p.view.appliedSequence,stateHash=p.view.viewHash});
             });
-            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId="spectator-test",roomAction=action,reconnectToken=token,manifest=manifest,requestedRoomConfig=new OnlineRoomConfig{bestOf=3}});
+            p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{supportsReplayDownload=true,supportsSeriesReplay=true,displayName=name,roomId="spectator-test",roomAction=action,reconnectToken=token,manifest=manifest,requestedRoomConfig=new OnlineRoomConfig{bestOf=3}});
         };
         Check(p.net.StartClient(),"Probe could not connect");return p;
     }
@@ -114,7 +129,7 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         var existingFiles=defaultDeparture ? ReplayRepository.ListFiles().ToHashSet() : null;
         service=OnlineMatchService.EnsureInstance();
         service.validationHistoryDirectory=Path.Combine(ReplayRepository.Root,"Server");
-        Check(service.StartLanHost(18791,"你","end-review-validation","spectator-test",new OnlineRoomConfig{bestOf=AutomaticCase?1:3}),"Host failed");
+        Check(service.StartLanHost(18791,"你","end-review-validation","spectator-test",new OnlineRoomConfig{bestOf=FiveCase?5:AutomaticCase?1:3}),"Host failed");
         yield return Wait(()=>service.HasJoinedLobby);
         var second=Connect("对手","join");yield return Wait(()=>second.welcome!=null);
         var observer=Connect("旁观者","spectate");yield return Wait(()=>observer.welcome!=null);
@@ -141,12 +156,12 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         service.Concede();
         yield return Wait(()=>service.EndReview!=null,20);
         Check(service.EndReview!=null,"No end review");
+        if(FiveCase){var tail=ValidateFiveGames(second,observer,own,other);while(tail.MoveNext())yield return tail.Current;yield break;}
         if(defaultDeparture){
             string id=service.EndReview.matchId;
             yield return Wait(()=>GameObject.Find("MatchResult/Result/前往换备")!=null);
             var panel=GameObject.Find("MatchResult/Result").transform;
-            Check(panel.Find("ReplayChoice").GetComponentsInChildren<UnityEngine.UI.Text>()
-                .Any(t=>t.text.Contains("直接离开结算将不保存")),"Missing default-save hint");
+            Check(!panel.Find("ReplayChoice").gameObject.activeSelf && !service.OffersEndReplay,"Premature replay prompt");
             panel.Find("前往换备").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
             yield return Wait(()=>OnlineLobbyPanel.HasBattlefieldLobby && service.EndReview==null);
             Check(OnlineLobbyPanel.HasBattlefieldLobby && service.EndReview==null,"Default departure did not enter sideboarding");
@@ -158,7 +173,7 @@ public sealed partial class EndReviewValidation : MonoBehaviour
             yield return Wait(()=>!waiting.Contains(id)&&!decoding.Contains(id));
             Check(!waiting.Contains(id)&&!decoding.Contains(id),"Host replay still in flight");
             Check(existingFiles.SetEquals(ReplayRepository.ListFiles()) && GameObject.Find("SaveReplay")==null,"Default departure added a personal recording or opened a save prompt");
-            File.WriteAllText(Output,"PASS: manual choice left untouched, hint visible, direct sideboard transition, no personal recording; server archive "+id);
+            File.WriteAllText(Output,"PASS: no choice during sideboarding, direct sideboard transition, no personal recording; server archive "+id);
             yield break;
         }
         yield return new WaitForSecondsRealtime(1);
@@ -177,7 +192,7 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         Check(second.ended.finalView.forge.players.First(p=>p.seat==1).reviewLibrary.Length==0,"Other seat sees our library");
         Check(observer.ended.ownDeck==null||observer.ended.ownDeck.cards==null||observer.ended.ownDeck.cards.Count==0,"Observer deck leak");
         Check(observer.ended.finalView.forge.players.All(p=>(p.reviewLibrary?.Length??0)==0&&p.hand.Length==0),"Observer private zones leaked");
-        Check(service.EndReplayDecided==AutomaticCase,"Replay decision mode wrong");
+        Check(service.EndReplayDecided==(AutomaticCase || !service.OffersEndReplay),"Replay decision mode wrong");
         ScreenCapture.CaptureScreenshot("D:/project/MTGB/.tools/room-browser/end-result"+(AutomaticCase?"-auto":"")+".png");yield return new WaitForEndOfFrame();
         var controller=UnityEngine.Object.FindFirstObjectByType<BattlefieldController>();
         var result=GameObject.Find("MatchResult").transform.Find("Result");
@@ -201,7 +216,47 @@ public sealed partial class EndReviewValidation : MonoBehaviour
         result.Find("查看战场").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
         Check(leave.gameObject.activeSelf&&!result.gameObject.activeSelf,"Repeated inspection failed");
         leave.onClick.Invoke();
-        if(!AutomaticCase)service.DecideEndReplay(true);yield return Wait(()=>service.EndReplayStatus=="录像已保存",20);
+        if(!AutomaticCase)
+        {
+            var end=service.EndReview;
+            Check(end.series.betweenGames && !service.OffersEndReplay && string.IsNullOrEmpty(end.replayTicket)
+                && !(end.replaySeries?.games?.Length>0) && second.startTicket?.Length==32
+                && string.IsNullOrEmpty(observer.startTicket),"Invalid private BO3 reservation");
+            service.DecideEndReplay(true);
+            Check(service.ReplayChoice==OnlineMatchService.ReplayChoiceState.Undecided,"Premature replay choice");
+            yield return new WaitForSecondsRealtime(1);
+            Check(ReplayRepository.ListFiles().Length==0,"Replay leaked during sideboarding");
+            service.LeaveEndReview(false);
+            yield return Wait(()=>OnlineLobbyPanel.HasBattlefieldLobby && service.EndReview==null);
+            Check(service.LobbyState.series.betweenGames,"Deferred replay blocked sideboarding");
+            var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var registry=(OnlineRoomRegistry)typeof(OnlineMatchService).GetField("roomRegistry",flags).GetValue(service);
+            Check(registry.TryGet(service.CurrentRoomId,out var room),"Missing test room");
+            // Drop volatile state exactly like a restart. Only the durable ticket survives.
+            typeof(OnlineMatchService).GetMethod("ClearReplayReceivers",flags).Invoke(service,null);
+            var transfers=(System.Collections.IList)typeof(OnlineMatchService).GetField("replayTransfers",flags).GetValue(service);
+            transfers.Clear();
+            typeof(OnlineMatchService).GetMethod("EndDisconnectedSeries",flags).Invoke(service,new object[]{room,1,"验证系列赛结束"});
+            yield return new WaitForSecondsRealtime(0.5f);
+            Invoke(service,"RecoverPendingSeries");
+            yield return Wait(()=>service.SeriesReplays.Length==1);
+            Check(service.SeriesReplays.Length==1 && service.SeriesReplays.Single().matchId==end.matchId
+                && ReplayRepository.ListFiles().Length==0,"Expected a single decision after the series ended");
+            service.DecideSeriesReplays(new[]{end.matchId});
+            Invoke(service,"ClearReplayReceivers");
+            typeof(OnlineMatchService).GetMethod("RecoverPendingReplays",flags).Invoke(service,null);
+            yield return Wait(()=>ReplayRepository.ListFiles().Length==1,20);
+            Check(ReplayRepository.ListFiles().Length==1,"Missing replay after reconnect");
+            var recovered=ReplayRepository.Load(ReplayRepository.ListFiles().Single());
+            try{Check(recovered.matchId==end.matchId && recovered.winnerSeat==2,"Wrong recovered replay");}
+            finally{recovered.ReleaseCache();}
+            typeof(OnlineMatchService).GetMethod("RecoverPendingReplays",flags).Invoke(service,null);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Check(ReplayRepository.ListFiles().Length==1,"Duplicate replay after recovery");
+            File.WriteAllText(Output,"PASS: BO3 withheld, sideboard transition, forfeit, lost transfer state, persistent receipt recovery and SA playback");
+            yield break;
+        }
+        yield return Wait(()=>service.EndReplayStatus=="录像已保存",20);
         Check(service.EndReplayStatus=="录像已保存","Replay save failed: "+service.EndReplayStatus);
         Check(BattlefieldController.IsBattlefieldSceneActive,"Saving replay left review");
         var stored = ReplayRepository.Load(ReplayRepository.ListFiles().Single());

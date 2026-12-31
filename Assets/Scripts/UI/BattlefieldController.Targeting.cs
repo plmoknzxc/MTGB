@@ -336,6 +336,7 @@ public sealed partial class BattlefieldController
     private readonly List<DuelTargetArrow> extraAttackArrows=new List<DuelTargetArrow>();
     private RectTransform attackHint;
     private readonly List<CombatLink> assignedAttackArrows=new();
+    private readonly HashSet<int> blockedDuelAttackers=new();
     private bool IsDeclaringAttack => integrated && !IsFourPlayerScene && canAct && !submitted && !GameSettingsPanel.IsOpen
         && view?.awaitingInput==true && view.request.seat==seat && view.request.kind=="InputAttack";
     private bool HasDefaultDuelDefender => view?.players?.Length==2 && DefaultAttackDestination()>=0;
@@ -419,9 +420,22 @@ public sealed partial class BattlefieldController
                 attackHint.SetAsLastSibling();
             }
         }
+        // When assigning blocks in a duel the orange player lines cut directly
+        // across the blockers. Keep explicit planeswalker/battle destinations.
+        blockedDuelAttackers.Clear();
+        bool duel=view?.players?.Length==2;
+        if(duel)
+            foreach(var player in view.players)
+                foreach(var creature in player.battlefield??System.Array.Empty<DuelCardView>())
+                    if(creature.blockedAttackerIds?.Length>0)blockedDuelAttackers.UnionWith(creature.blockedAttackerIds);
+        var defendingPlayer=duel && IsBlockingChoice ? view.players.FirstOrDefault(p=>p.seat==seat) : null;
         foreach(var attacker in (view?.players ?? System.Array.Empty<DuelPlayerView>())
             .SelectMany(p=>p.battlefield ?? System.Array.Empty<DuelCardView>()).Where(c=>c.attacking && !string.IsNullOrEmpty(c.defenderKind)))
+        {
+            // Once confirmed, show player-bound arrows again only for unblocked attacks.
+            if(attacker.defenderKind=="player" && (attacker.defenderId==defendingPlayer?.targetId || blockedDuelAttackers.Contains(attacker.id)))continue;
             ShowCombatLink(assignedAttackArrows,"AssignedAttack_",attacker.id,attacker.defenderKind,attacker.defenderId,AttackInk);
+        }
         FinishCombatLinks(assignedAttackArrows);
         if(active)UpdateAttackArrowAt(Input.mousePosition);
     }

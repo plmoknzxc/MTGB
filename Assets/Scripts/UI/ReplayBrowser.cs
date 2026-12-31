@@ -246,7 +246,10 @@ public sealed class ReplayBrowser : MonoBehaviour
             label.rectTransform.sizeDelta = new Vector2(centered ? 518 : 252, count == 5 ? 50 : 55);
             label.rectTransform.anchoredPosition = new Vector2(centered ? 0 : i % 2 == 0 ? -136 : 136, y);
         }
-        timing.text = string.Format(GamePreferences.T("时长：{0}"), selected.duration < 0 ? "…" : ReplayWidgets.TimeText(selected.duration));
+        timing.text = string.Format(GamePreferences.T("时长：{0}"), selected.duration < 0 ? "…" : ReplayWidgets.TimeText(selected.duration))
+            + "    ·    " + (selected.supportsTakeover
+                ? DeckCompanion.Text("操作录像 · 可接管","Action replay · Take over","操作録画 · 途中参加可")
+                : DeckCompanion.Text("画面录像 · 仅观看","Snapshots · View only","画面録画 · 視聴のみ"));
     }
     private async void OpenSelected(bool video)
     {
@@ -262,13 +265,12 @@ public sealed class ReplayBrowser : MonoBehaviour
         }
         if(opening)return;
         int request=selectionRevision;string path=selectedPath;opening=true;
-        play.interactable=export.interactable=false;status.text="正在加载录像…";
+        previewRead?.Cancel();
+        play.interactable=export.interactable=false;
+        status.text=GamePreferences.T(selected.supportsTakeover?"正在用 SA 重演开局…":"正在读取首帧…");
         using var reader=new System.Threading.CancellationTokenSource();playbackRead=reader;
         try{
-            IProgress<int> progress=new Progress<int>(n=>{
-                if(this!=null&&request==selectionRevision&&opening)status.text=$"正在用本地卡库重演 · {n}%";
-            });
-            var replay=await Task.Run(()=>ReplayRepository.Load(path,reader.Token,progress.Report));
+            var replay=await ReplayRepository.OpenForPlayback(path,reader.Token);
             if(this==null||request!=selectionRevision){replay.ReleaseCache();return;}
             if(OnlineMatchService.Instance?.IsInMatch==true){replay.ReleaseCache();status.text="请先完成当前对局。";return;}
             ReplayPlayback.Open(replay,path,video);Destroy(gameObject);

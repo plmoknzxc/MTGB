@@ -22,12 +22,21 @@ using Newtonsoft.Json;
     public double previewDuration = -1;
     public List<ReplayFrame> frames = new List<ReplayFrame>();
     internal ReplaySeekCache cache;
-    public int FrameCount=>cache?.Count??frames?.Count??0;
-    public double TimeAt(int i)=>cache?.Time(i)??frames[i].time;
+    internal SaReplayActions actions;
+    internal ReplayFeed feed;
+    public int FrameCount=>feed?.times?.Length??feed?.available??cache?.Count??frames?.Count??0;
+    internal int Available=>feed?.available??FrameCount;
+    internal bool ReadingSnapshots=>feed?.readingSnapshots==true;
+    public double TimeAt(int i)=>feed?.times?[i]??cache?.Time(i)??frames[i].time;
     internal int RestartAt(int i,int seat)=>cache?.RestartAt(i,seat)??frames[i].views[seat-1].restartRevision;
+    internal DuelSeatView HistoryAt(int i,int seat)=>cache?.HistoryAt(i,seat)??Frame(i).views[seat-1];
     public ReplayFrame Frame(int i)=>cache?.Get(i)??frames[i];
-    public double Duration=>FrameCount==0?Math.Max(0,previewDuration):TimeAt(FrameCount-1);
-    public void ReleaseCache(){cache?.Dispose();cache=null;}
+    public double Duration=>ReadingSnapshots||FrameCount==0?Math.Max(0,previewDuration):TimeAt(FrameCount-1);
+    public void ReleaseCache()
+    {
+        if(feed!=null){feed.Close(cache);return;}
+        cache?.Dispose();cache=null;
+    }
 }
 
 public static partial class ReplayRepository
@@ -109,56 +118,80 @@ public static partial class ReplayRepository
     {
         using var input=ReplayPayload.OpenRead(path);
         cancel.ThrowIfCancellationRequested();
-        ReadMagic(input);
+        bool actions=ReadMagic(input);
         if (input.Length > MaxFileBytes) throw new InvalidDataException("录像文件过大。");
+        if(actions)return ReplayActions(ReadActions(input),cancel,progress);
         return ReadArchive(input,cancel,input.Length > 128 * 1024);
     }
 
-    private static MatchReplay ReadArchive(Stream input, System.Threading.CancellationToken cancel, bool useCache)
+    private static MatchReplay ReadArchive(Stream input, System.Threading.CancellationToken cancel, bool useCache,ReplayFeed feed=null)
     {
         using var gzip = new GZipStream(input, CompressionMode.Decompress);
         using var jsonLimit = new ReplayLimitStream(gzip, useCache ? MaxStreamedBytes : MaxJsonBytes);
         using var reader = new StreamReader(jsonLimit, Encoding.UTF8, true, 32768, true);
         // For long games, deserialize one frame at a time into the seek cache.
-        var cache = useCache ? new ReplaySeekCache(cancel) : null;
+        var header=useCache && feed!=null ? new MatchReplay() : null;
+        var cache = useCache ? new ReplaySeekCache(cancel,feed!=null) : null;
+        MatchReplay published=null;
+        if(header!=null)cache.Published=count=>{
+            if(count==1 && header.previewDuration>0 && header.previewDuration<=86400 && header.players!=null && header.matchId!=null && header.startedUtc!=null)
+            {
+                ValidateHeader(header);
+                if(header.players.Length!=cache.Seats)throw new InvalidDataException("录像席位不匹配。");
+                // Do not expose the mutable object being populated by Json.NET.
+                published=new MatchReplay{version=header.version,matchId=header.matchId,startedUtc=header.startedUtc,
+                    players=header.players,reason=header.reason,gameNumber=header.gameNumber,bestOf=header.bestOf,
+                    winnerSeat=header.winnerSeat,previewDuration=header.previewDuration,feed=feed,cache=cache};
+                feed.readingSnapshots=true;
+                feed.available=count;
+                feed.ready.SetResult(published);
+            }
+            else if(published!=null)feed.available=count;
+        };
         try
         {
-            var replay = ServerSnapshotJson.ReadFrom<MatchReplay>(reader,cache);
+            var replay = ServerSnapshotJson.ReadFrom<MatchReplay>(reader,cache,header);
             cancel.ThrowIfCancellationRequested();
             if (replay == null) throw new InvalidDataException("录像内容不完整。");
             replay.cache = cache;
             Validate(replay);
-            return replay;
+            if(published!=null && (published.players!=replay.players || published.matchId!=replay.matchId || published.winnerSeat!=replay.winnerSeat))
+                throw new InvalidDataException("录像头部信息不一致。");
+            return published??replay;
         }
-        catch { cache?.Dispose(); throw; }
+        catch { if(published==null)cache?.Dispose(); throw; }
+        finally { if(cache!=null)cache.Published=null; }
     }
 
     private static readonly byte[] Commands = Encoding.ASCII.GetBytes("MTGBC1\n");
-    private static void ReadMagic(Stream input)
+    private static bool ReadMagic(Stream input)
     {
-        bool snapshots=true,commands=true;
+        bool snapshots=true,commands=true,actions=true;
         for(int i=0;i<Magic.Length;i++)
         {
             int value = input.ReadByte();
             snapshots &= value==Magic[i];
             commands &= value==Commands[i];
+            actions &= value==ActionMagic[i];
         }
         if(commands) throw new InvalidDataException("此版本不支持旧版操作录像，请用旧版客户端播放。");
-        if(!snapshots) throw new InvalidDataException("这不是 MTGB 录像文件。");
+        if(!snapshots&&!actions) throw new InvalidDataException("这不是 MTGB 录像文件。");
+        return actions;
     }
 
-    private static MemoryStream OpenPayload(byte[] bytes)
+    private static MemoryStream OpenPayload(byte[] bytes,out bool actions)
     {
         if(bytes==null || bytes.Length<Magic.Length || bytes.Length>MaxFileBytes)
             throw new InvalidDataException("无效的 MTGB 录像。");
         var input = new MemoryStream(bytes,false);
-        try { ReadMagic(input); return input; }
+        try { actions=ReadMagic(input); return input; }
         catch { input.Dispose(); throw; }
     }
 
     public static byte[] Encode(MatchReplay replay)
     {
         Validate(replay);
+        if(replay.actions!=null)return EncodeActions(replay);
         replay.previewDuration=replay.Duration;
         using var output = new MemoryStream();
         output.Write(Magic, 0, Magic.Length);
@@ -205,7 +238,8 @@ public static partial class ReplayRepository
     }
     public static MatchReplay Decode(byte[] bytes)
     {
-        using var input=OpenPayload(bytes);
+        using var input=OpenPayload(bytes,out bool actions);
+        if(actions)return ReplayActions(ReadActions(input),default,null);
         // The gzip trailer is only a hint. Both paths independently enforce their byte bounds.
         bool large = bytes.Length >= Magic.Length + 18 && BitConverter.ToUInt32(bytes,bytes.Length-4)>MaxJsonBytes;
         return ReadArchive(input,default,large);
@@ -214,8 +248,8 @@ public static partial class ReplayRepository
     // Preserve the original compressed bytes; playback still uses full Decode.
     internal static MatchReplay ReadReceivedSummary(byte[] bytes)
     {
-        using var input=OpenPayload(bytes);
-        return ReadTimeline(input);
+        using var input=OpenPayload(bytes,out bool actions);
+        return actions ? ReadActions(input) : ReadTimeline(input);
     }
 
     private static MatchReplay ReadTimeline(Stream input)
@@ -301,9 +335,9 @@ public static partial class ReplayRepository
     }
     internal static MatchReplay Summary(string path){
         using var input=ReplayPayload.OpenRead(path);
-        ReadMagic(input);
+        bool actions=ReadMagic(input);
         if(input.Length>MaxFileBytes)throw new InvalidDataException("录像文件过大。");
-        return ReadTimeline(input);
+        return actions ? ReadActions(input) : ReadTimeline(input);
     }
     public static void Validate(MatchReplay replay)
     {

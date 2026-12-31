@@ -7,6 +7,9 @@ using UnityEngine.EventSystems;
 public sealed class BattlefieldCardPointer : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, UnityEngine.ICanvasRaycastFilter
 {
     internal const float FieldDetailDelay = .35f;
+    private const float CombatDetailDelay = .75f;
+    private bool combatChoice, aiming;
+    private Vector2 hoverOrigin;
     // Raising artwork must not move its original hit area above neighbouring
     // cards. Resolve the resting fan order once per raycast point instead.
     public sealed class HandHitLayout
@@ -92,6 +95,14 @@ public sealed class BattlefieldCardPointer : MonoBehaviour, IPointerEnterHandler
     }
     public void ConfigureCombat(Action<Vector2> begin,Action<Vector2> move,Action<Vector2> end)
     { combatBegin=begin;combatMove=move;combatEnd=end; }
+    internal void SetCombatInspection(bool choosing, bool pickingTarget)
+    {
+        if(combatChoice==choosing && aiming==pickingTarget)return;
+        combatChoice=choosing;aiming=pickingTarget;
+        if(!hovering)return;
+        hoverStartedAt=Time.unscaledTime;
+        if(aiming)detailShown=false;
+    }
     public void Configure(Action onEnter, Action onExit, Action onPlay, bool canDrag)
     { enter=onEnter; exit=onExit; play=onPlay; draggable=canDrag; }
     public void SetLayout(Vector2 position, float rotation, RectTransform visual, bool isHand, int order=0)
@@ -112,7 +123,21 @@ public sealed class BattlefieldCardPointer : MonoBehaviour, IPointerEnterHandler
 
     private void LateUpdate()
     {
-        if(hovering&&!dragging&&!combatDragging&&!detailShown&&Time.unscaledTime-hoverStartedAt>=(animated&&!hand ? FieldDetailDelay : .75f)){detailShown=true;enter?.Invoke();}
+        if(hovering&&!dragging&&!combatDragging&&!detailShown&&!aiming)
+        {
+            // Passes over a creature on the way to a combat target aren't inspections.
+            if(combatChoice)
+            {
+                Vector2 mouse=Input.mousePosition;
+                if(Input.GetMouseButton(0) || (mouse-hoverOrigin).sqrMagnitude>64f)
+                {
+                    hoverOrigin=mouse;
+                    hoverStartedAt=Time.unscaledTime;
+                }
+            }
+            float delay=combatChoice ? CombatDetailDelay : animated&&!hand ? FieldDetailDelay : .75f;
+            if(Time.unscaledTime-hoverStartedAt>=delay){detailShown=true;enter?.Invoke();}
+        }
         if(!animated || root==null || face==null)return;
         if(dragging){
             pickupTime=Mathf.Min(PickupDuration,pickupTime+Time.unscaledDeltaTime);
@@ -163,7 +188,13 @@ public sealed class BattlefieldCardPointer : MonoBehaviour, IPointerEnterHandler
         if(open)exit?.Invoke();
     }
     public void OnPointerEnter(PointerEventData eventData)
-    {if(BattlefieldCardDragCapture.Active || hand && !AllowHandHover || dragging || hovering || handNavigation!=null&&handNavigation.IsDragging)return; hovering=true;detailShown=hand;hoverStartedAt=Time.unscaledTime; sibling=transform.GetSiblingIndex(); transform.SetAsLastSibling();VisualStateChanged?.Invoke();if(hand)enter?.Invoke();}
+    {
+        if(BattlefieldCardDragCapture.Active || hand && !AllowHandHover || dragging || hovering || handNavigation!=null&&handNavigation.IsDragging)return;
+        hovering=true;detailShown=hand;hoverStartedAt=Time.unscaledTime;
+        if(combatChoice)hoverOrigin=Input.mousePosition;
+        sibling=transform.GetSiblingIndex();transform.SetAsLastSibling();
+        VisualStateChanged?.Invoke();if(hand)enter?.Invoke();
+    }
     public void OnPointerExit(PointerEventData eventData)
     {if(dragging || !hovering)return; hovering=false;detailShown=false;VisualStateChanged?.Invoke();RestoreOrder(); exit?.Invoke();}
     public static void RestoreHandOrder(Transform parent)

@@ -2,12 +2,13 @@
 
 ## 当前对局运行方式
 
-本地 AI、局域网房主和独立服务器用 SA 处理对局。Unity 沿用原来的战场、提示、记录和交互。当前座位类型为 `DuelSeatView`。保留网络字段 `OnlinePlayerViewState.forge`，以兼容协议 23 的视图哈希。操作指令型旧录像保留原文件，当前播放器只读取带画面快照的录像。
+本地 AI、局域网房主和独立服务器用 SA 处理对局。Unity 沿用原来的战场、提示、记录和交互。当前座位类型为 `DuelSeatView`。保留网络字段 `OnlinePlayerViewState.forge`，以兼容协议 23 的视图哈希。新录像保存 SA 开局参数、随机种子、操作和校验值，播放时由本地 SA 重演。旧画面录像可读，旧 Forge 操作录像保留原文件。
 
 - Windows 使用 `Assets/StreamingAssets/SaRuntime/mtgb-sa.exe`，Linux 构建使用 `.tools/sa-server-linux/mtgb-sa`。同目录的 `printings.tsv` 必须与可执行文件及客户端协议版本匹配。
 - 在项目根目录执行 `python -X utf8 Tools/SaBridge/card_data.py` 核对程序、索引、卡库、组牌资源及模式专属印刷。用 `--streaming <StreamingAssets路径> --server` 核对专服输出。卡图工具与离线数据生成使用 `Tools/SaBridge/data/printing-faces.zip`。历史编辑工具仍可从上游资料重新导出。
 - 重建时使用 `pwsh -File Tools/SaBridge/build.ps1`，Linux 加 `-LinuxServer`。专项回归可运行 `python -X utf8 Tools/SaBridge/validate_runtime.py --worker <本平台程序> --report <本次结果.json>`。模式对局通过 `python -X utf8 Tools/SaBridge/variants/protocol/run.py --worker <本平台程序> --out <新文件.jsonl>` 另行验证，使用 `--verify` 代替 `--out` 复核结果。记录详见 [SA 房间与特殊玩法验证](../../Docs/SaRoomValidation.zh-CN.md)。
-- 结算后本人可查看自己的剩余牌库。共享录像不保存这部分信息，线上旁观者不能取得玩家的牌库顺序。
+- 结算后本人可查看自己的剩余牌库。重演视图不显示剩余牌库。持有操作录像的人可以从开局资料推算隐藏牌。BO3 和 BO5 的参赛者在开局收到本场私有凭据，整场结束后统一勾选各局并领取文件，换备时没有保存入口。客户端与服务端都需支持 `supportsSeriesReplay`。
+- 录像接管使用单独的本地 SA 进程。播放器根据已核验的开局与操作前缀构造 `replayBranch`，不从存档直接读入接管设置。开局调度结束后，当前视角的真人席位收到操作请求时可接管，包括在其他玩家的回合响应或阻挡。回到该决策点后，客户端再核对局面摘要。其他席位由 AI 操作，真人对战试打到当前回合结束，单机试打可以跨回合。试打支持撤销最近 16 步、重置和返回原录像。测试入口见 `test_replay_branch.py` 和 `EndReviewValidation` 的 `FiveCase`、`ReconnectCase`。
 
 ## 自动组合与随机对局
 
@@ -158,7 +159,7 @@ C# 保留界面、存档、候选牌筛选和原有种子随机序列。Rust 决
 
 以下记录各批次当时的范围与限制，保留匹配的构建和验证条件。
 
-Windows Unity 编辑器和客户端从「本地模式 → 双人对战」进入，使用原有的牌组选择与战场界面。对局程序通过标准输入输出接收选择并发送分席位快照。SA 负责洗牌、调度、优先权、支付、堆叠、战斗和胜负判定。AI 由适配器在 SA 提供的合法动作中选择。录像采用 MTGB 的快照格式。
+Windows Unity 编辑器和客户端从「本地模式 → 双人对战」进入，使用原有的牌组选择与战场界面。对局程序通过标准输入输出接收选择并发送分席位快照。SA 负责洗牌、调度、优先权、支付、堆叠、战斗和胜负判定。AI 由适配器在 SA 提供的合法动作中选择。新录像使用 MTGBS1 操作格式。
 
 ## 分批切换
 

@@ -41,6 +41,10 @@ public static class OnlineProtocol
     public const string Concede = "concede";
     public const string MatchEnded = "match-ended";
     public const string LeaveReview = "leave-review";
+    public const string RequestReplaySeries="request-replay-series", ReplaySeries="replay-series";
+    public const string ReplayDeferred = "replay-deferred";
+    public const string RequestReplay = "request-replay", ReplayUnavailable = "replay-unavailable";
+    public const string ReplayBlock = "mtgb.replay.v1", ReplayAck = "mtgb.replay.ack.v1";
     public const string ReplayChunk = "replay-chunk";
     public const string Error = "error";
     public const string ReconnectRejected = "reconnect-rejected";
@@ -63,7 +67,7 @@ public sealed class OnlineEnvelope
 public sealed class OnlineHelloMessage
 {
     public bool supportsChat;
-    public bool supportsStateDelta;
+    public bool supportsStateDelta, supportsReplayDownload, supportsSeriesReplay;
     public bool supportsDraftAbilities;
     public bool supportsVariantNoBanlist, supportsExpandedSealed;
     public string avatarId;
@@ -94,6 +98,7 @@ public sealed class OnlineHelloMessage
 [Serializable]
 public sealed class OnlineWelcomeMessage
 {
+    public bool supportsReplayRecovery, supportsSeriesReplay;
     public bool supportsDraftAbilities;
     public bool supportsOmniscienceDraft;
     public bool supportsRochesterDraft;
@@ -192,6 +197,7 @@ public sealed class OnlinePlayDrawMessage
 [Serializable]
 public sealed class OnlineStartMatchMessage
 {
+    public string replaySeriesTicket;
     public string matchId;
     public int localSeat;
     public OnlineSeriesState series;
@@ -249,12 +255,29 @@ public sealed class OnlineErrorMessage
 }
 
 [Serializable]
+public sealed class OnlineSeriesReplay
+{
+    public string matchId,ticket,winnerName;
+    public int gameNumber,winnerSeat;
+    public double duration;
+}
+
+[Serializable]
+public sealed class OnlineReplaySeries
+{
+    public string ticket;
+    public OnlineSeriesReplay[] games;
+}
+
+[Serializable]
 public sealed class OnlineMatchEndedMessage
 {
     [NonSerialized] internal bool localPlayerConceded;
     public OnlinePlayerViewState finalView;
     public DeckDefinition ownDeck;
-    public bool aborted;
+    public bool aborted, replayOnDemand;
+    public string replayTicket;
+    public OnlineReplaySeries replaySeries;
     public string matchId;
     public int winnerSeat;
     public string reason;

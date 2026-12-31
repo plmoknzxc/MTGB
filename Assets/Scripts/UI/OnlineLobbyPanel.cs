@@ -255,7 +255,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         AddText(roomCard.transform, "FormatLabel", "比赛局数", new Vector2(-60f, 216f),
             new Vector2(90f, 34f), 17, font, TextAnchor.MiddleLeft, MutedTextColor);
         panel.formatDropdown = AddDropdown(roomCard.transform, "FormatDropdown", new Vector2(120f, 216f),
-            new Vector2(260f, 46f), font, new List<string> { "BO1 · 一局胜负", "BO3 · 三局两胜" });
+            new Vector2(260f, 46f), font, new List<string>(SeriesOptions));
         AddText(roomCard.transform, "FirstPlayerLabel", "先后手", new Vector2(-60f, 216f),
             new Vector2(120f, 34f), 17, font, TextAnchor.MiddleLeft, MutedTextColor).gameObject.SetActive(false);
         AddText(roomCard.transform, "FirstPlayerValue", "每局随机决定", new Vector2(190f, 216f),
@@ -269,7 +269,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             "开启后，允许使用在数据编辑器中标记为 DIY 的卡牌。", new Vector2(0f, 63f),
             new Vector2(780f, 72f), font, out panel.customContentStateText);
         panel.anteToggle = AddToggle(roomCard.transform,"AnteToggle","赌注（仅本场比赛）",
-            "归属变化影响 BO3 后续局，不修改保存的牌组或收藏。",new Vector2(0f,-46f),
+            "归属变化影响本场后续局，不修改保存的牌组或收藏。",new Vector2(0f,-46f),
             new Vector2(780f,72f),font,out panel.anteStateText);
         panel.anteToggle.onValueChanged.AddListener(_=>panel.UpdateAnteLabel());
         panel.cardFormatDropdown.onValueChanged.AddListener(_=>panel.OnSetupFormatChanged());
@@ -286,7 +286,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         AddPanel(roomCard.transform, "Divider", new Vector2(0f, 8f), new Vector2(780f, 2f),
             ObsidianArenaTheme.LineSoft);
         AddText(roomCard.transform, "RulesHelp",
-            "主牌至少 60 张 · 备牌最多 15 张 · 非基本牌合计最多 4 张\n每局重新随机先后手；BO3 局间可在主牌与备牌间一换一。",
+            "主牌至少 60 张 · 备牌最多 15 张 · 非基本牌合计最多 4 张\n多局比赛中，上一局的负方选择先后手，局间可调整备牌。",
             new Vector2(0f, -142f), new Vector2(780f, 72f), 18, font,
             TextAnchor.MiddleLeft, MutedTextColor);
         Image connectionStatusPanel = AddPanel(roomCard.transform, "ConnectionStatusPanel",
@@ -686,6 +686,10 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         RefreshSideboardControls(OnlineMatchService.Instance?.LobbyState?.series);
     }
 
+    private static string[] SeriesOptions => new[] {
+        "BO1 · 一局胜负", "BO3 · 三局两胜", DeckCompanion.Text("BO5 · 五局三胜","BO5 · Best of five","BO5 · 3本先取")
+    };
+
     private OnlineRoomConfig ReadRoomConfig()
     {
         bool isSealed = SealedPool.Supports(SetupCardFormat);
@@ -693,7 +697,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         {
             startingLife = int.TryParse(lifeInput.text, out int life) ? life : 20,
             firstPlayerSeat = 0,
-            bestOf = formatDropdown != null && formatDropdown.value == 1 ? 3 : 1,
+            bestOf = formatDropdown?.value switch { 1 => 3, 2 => 5, _ => 1 },
             formatId = SetupCardFormat,
             commanderTableSize = SetupCardFormat == "commander" ? roomSeatCount.value + 3 : 4,
             draftPod = LimitedDraft.IsDraft(SetupCardFormat),
@@ -1253,7 +1257,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
         skipDeckCheckToggle?.SetIsOnWithoutNotify(config.skipDeckCheck);
         UpdateNoShuffleLabel();
         UpdateAnteLabel();
-        formatDropdown?.SetValueWithoutNotify(config.bestOf == 3 ? 1 : 0);
+        formatDropdown?.SetValueWithoutNotify(config.bestOf switch { 3 => 1, 5 => 2, _ => 0 });
     }
 
     private void UpdateCustomContentLabel()
@@ -1271,7 +1275,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
     {
         UpdateAnteLabel();
         UpdateNoShuffleLabel();
-        SetLocalizedOptions(formatDropdown, new[] { "BO1 · 一局胜负", "BO3 · 三局两胜" });
+        SetLocalizedOptions(formatDropdown, SeriesOptions);
         SetLocalizedOptions(cardFormatDropdown, Array.ConvertAll(RoomFamilies,CommanderFormatMenu.FamilyLabel));
         SetLocalizedOptions(roomVariantDropdown,Array.ConvertAll(CommanderFormatMenu.Variants,CommanderFormatMenu.VariantLabel));
         SetLocalizedOptions(roomBanlistDropdown,CommanderFormatMenu.BanlistOptions);
@@ -1315,7 +1319,7 @@ public sealed partial class OnlineLobbyPanel : MonoBehaviour
             label.text=language=="zh-CN"?zh:language=="ja-JP"?ja:en;
         }
         Set("Label","赌注（仅本场比赛）","Ante (this match only)","アンティ（このマッチのみ）");
-        Set("Description","归属变化影响 BO3 后续局，不修改保存的牌组或收藏。","Ownership changes carry into later BO3 games; saved decks and collection stay unchanged.","所有権の変更はBO3の次ゲームに引き継ぎます。保存デッキとコレクションは変更しません。");
+        Set("Description","归属变化影响本场后续局，不修改保存的牌组或收藏。","Ownership changes carry into later games of this match. Saved decks and collection stay unchanged.","所有権の変更はこのマッチの次ゲームに引き継ぎます。保存デッキとコレクションは変更しません。");
         Set("State",anteToggle.isOn?"已允许":"已禁用",anteToggle.isOn?"Enabled":"Disabled",anteToggle.isOn?"有効":"無効");
         RefreshAnteAvailabilityVisual();
     }

@@ -32,6 +32,7 @@ public sealed partial class BattlefieldController
     public bool TryCancelPresentedChoice()
     {
         if (GameSettingsPanel.IsOpen || !canAct || submitted) return false;
+        if (IsBlockingChoice && selectedBlocker >= 0) return CancelBlockSelection();
         int index = PresentedCancelOption;
         if (index < 0 || FourWindowSelection && viewingBattlefield) return false;
         if (viewingBattlefield) RestoreBattlefieldWindows();

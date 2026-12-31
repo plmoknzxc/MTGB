@@ -140,6 +140,12 @@ public sealed class PhaseAndPlayerPlateValidation
             var tax=authored.Find("PlayerPlate/CommanderTax").GetComponent<Text>();
             Check(score.gameObject.activeSelf&&tax.gameObject.activeSelf&&tax.text.EndsWith("+2 / +4")&&!Bounds(tax.rectTransform,authored).Overlaps(Bounds(score,authored))
                 &&!Bounds((RectTransform)authored.Find("PlayerPlate/Name"),authored).Overlaps(Bounds(score,authored)),"Duel Commander BO3 shows wins clear of the name and partner taxes");
+            owner.LobbyState.series.bestOf=5;Present(commander);
+            Check(score.Cast<Transform>().Count(t=>t.gameObject.activeSelf)==3
+                &&!Bounds(tax.rectTransform,authored).Overlaps(Bounds(score,authored))
+                &&!Bounds((RectTransform)authored.Find("PlayerPlate/Name"),authored).Overlaps(Bounds(score,authored)),"BO5 shows three wins clear of the name and taxes");
+            owner.LobbyState.series.bestOf=3;Present(commander);
+            Check(score.Cast<Transform>().Count(t=>t.gameObject.activeSelf)==2,"BO3 retained a BO5 marker");
             owner.LobbyState.series.bestOf=1;Present(Priority("MAIN1"));Check(!authored.Find("PlayerPlate/SeriesWins").gameObject.activeSelf,"BO1 has no series markers");
             owner.LobbyState.players[0].displayName="很长的玩家名字 Long player name 123456789";Present(Priority("MAIN1"));yield return null;
             var marquee=authored.Find("PlayerPlate/Name").GetComponent<PlayerNameMarquee>();marquee.OnPointerEnter(new PointerEventData(EventSystem.current));yield return new WaitForSecondsRealtime(.7f);

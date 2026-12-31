@@ -13,8 +13,8 @@ public sealed partial class BattlefieldController
         bool four=IsFourPlayerScene;
         bool commander=DeckCommander.IsFormat(view?.formatId)||player.commanderCastCounts is {Length:>0}
             ||player.commanders?.Any(c=>c?.commander==true)==true;
-        const int slots=2;
-        bool showWins=!four&&series?.bestOf==3;
+        int slots=series?.WinsRequired??1;
+        bool showWins=!four&&slots>1;
         float left=four?-118:HudTheme!=null?-82:-99;
         const float subtitleY=-19;
         var name=SceneText(plate+"/Name").rectTransform;
@@ -40,20 +40,21 @@ public sealed partial class BattlefieldController
             if(row!=null)row.gameObject.SetActive(false);
             return;
         }
-        if(row==null) {
-            row=Rect(Node(plate),"SeriesWins",Vector2.zero,new Vector2(winsWidth,20));
-            for(int i=0;i<slots;i++) {
-                var diamond=Panel(row,"Win_"+i,new Vector2(-16+i*16,0),new Vector2(9,9),Paper);
-                diamond.localRotation=Quaternion.Euler(0,0,45);
-                diamond.GetComponent<Image>().raycastTarget=false;
-            }
-        }
+        if(row==null) row=Rect(Node(plate),"SeriesWins",Vector2.zero,new Vector2(winsWidth,20));
+        row.sizeDelta=new Vector2(winsWidth,20);
         row.gameObject.SetActive(true);
         row.anchoredPosition=besideName?new Vector2(left+columnWidth-winsWidth*.5f,nameY)
             :new Vector2(left+winsWidth*.5f,subtitleY);
         int wins=player.seat==1?series.player1Wins:series.player2Wins;
-        for(int i=0;i<slots;i++) {
+        for(int i=0;i<Math.Max(slots,row.childCount);i++) {
             var diamond=(RectTransform)row.Find("Win_"+i);
+            if(diamond==null) {
+                diamond=Panel(row,"Win_"+i,Vector2.zero,new Vector2(9,9),Paper);
+                diamond.localRotation=Quaternion.Euler(0,0,45);
+                diamond.GetComponent<Image>().raycastTarget=false;
+            }
+            diamond.gameObject.SetActive(i<slots);
+            if(i>=slots)continue;
             diamond.anchoredPosition=new Vector2((i-(slots-1)*.5f)*16,0);
             diamond.GetComponent<Image>().color=i<wins?new Color(.96f,.79f,.43f):new Color(.34f,.41f,.46f);
         }

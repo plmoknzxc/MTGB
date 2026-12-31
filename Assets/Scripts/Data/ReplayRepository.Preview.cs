@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 
 public sealed class ReplayPreview
 {
+    public bool supportsTakeover;
     public string startedUtc;
     public string[] players;
     public double duration = -1;
@@ -32,14 +33,14 @@ public static partial class ReplayRepository
         lock(previews)if(previews.TryGetValue(key,out var cached)&&cached.Matches(file)
             &&(!includeLegacyDuration||cached.duration>=0))return cached;
         using var input=ReplayPayload.OpenRead(key);
-        ReadMagic(input);
+        bool actions=ReadMagic(input);
         if(length>MaxFileBytes)throw new InvalidDataException("录像文件过大。");
         using var gzip=new GZipStream(input,CompressionMode.Decompress);
-        using var bounded=new ReplayLimitStream(gzip,MaxJsonBytes);
+        using var bounded=new ReplayLimitStream(gzip,MaxStreamedBytes);
         using var text=new StreamReader(bounded,Encoding.UTF8,true,4096,true);
         using var reader=new JsonTextReader(text){MaxDepth=64,DateParseHandling=DateParseHandling.None};
         if(!reader.Read()||reader.TokenType!=JsonToken.StartObject)throw new InvalidDataException("录像结构无效。");
-        var result=new ReplayPreview();int version=0;bool foundFrames=false;
+        var result=new ReplayPreview{supportsTakeover=actions};int version=0;bool foundFrames=false;
         while(reader.Read()&&reader.TokenType!=JsonToken.EndObject)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -53,7 +54,11 @@ public static partial class ReplayRepository
                 case "gameNumber":result.gameNumber=Convert.ToInt32(reader.Value,CultureInfo.InvariantCulture);break;
                 case "bestOf":result.bestOf=Convert.ToInt32(reader.Value,CultureInfo.InvariantCulture);break;
                 case "previewDuration":result.duration=Convert.ToDouble(reader.Value,CultureInfo.InvariantCulture);break;
-                case "frames":
+                case "actions" when actions:
+                    if(reader.TokenType!=JsonToken.StartObject||result.duration<0)throw new InvalidDataException("操作录像头部无效。");
+                    foundFrames=true;
+                    goto Complete;
+                case "frames" when !actions:
                     foundFrames=true;
                     if(reader.TokenType!=JsonToken.StartArray)throw new InvalidDataException("录像时间轴无效。");
                     if(!includeLegacyDuration||result.duration>=0)goto Complete;

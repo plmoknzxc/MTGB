@@ -16,6 +16,11 @@ using UnityEngine.UI;
 public sealed class GamePreferences : MonoBehaviour
 {
     public static event Action Changed;
+    internal static event Action ReplayAutoSaveChanged;
+    // Layout, styling and translated history have different invalidation costs.
+    // A change in seat geometry must not invalidate fonts or previously collected events.
+    public static int LanguageRevision { get; private set; }
+    public static int BattlefieldRevision { get; private set; }
     public static int Revision { get; private set; }
     public static bool Ready { get; private set; }
     public static Font Font { get; private set; }
@@ -28,8 +33,8 @@ public sealed class GamePreferences : MonoBehaviour
     {
         if(ResizableFourSeats==enabled)return;
         PlayerPrefs.SetInt(FourSeatModeKey,enabled ? 1 : 0);
-        PlayerPrefs.Save();
-        Notify();
+        SavePreference();
+        BattlefieldRevision++;
     }
     public static bool HoverCardDetails => PlayerPrefs.GetInt("UI.HoverCardDetails", 0) == 1;
     const string MenuThemeKey = "UI.MenuTheme";
@@ -42,9 +47,9 @@ public sealed class GamePreferences : MonoBehaviour
     {
         if(!PlayerAvatarGraphic.Valid(id)||AvatarId==id)return;
         PlayerPrefs.SetString("Player.Avatar",id);
-        PlayerPrefs.Save();
+        SavePreference();
+        BattlefieldRevision++;
         AvatarChanged?.Invoke();
-        Notify();
     }
     internal static bool MenuMotionEnabled => PlayerPrefs.GetInt(MenuMotionKey, 1) != 0;
     internal static event Action MenuMotionChanged;
@@ -66,7 +71,7 @@ public sealed class GamePreferences : MonoBehaviour
         var theme = MenuThemeCatalog.Find(id);
         if (theme == null || theme == MenuThemeCatalog.Current) return;
         PlayerPrefs.SetString(MenuThemeKey, id);
-        PlayerPrefs.Save();
+        SavePreference();
         MenuThemeCatalog.Activate(theme);
         Notify();
     }
@@ -74,14 +79,15 @@ public sealed class GamePreferences : MonoBehaviour
     {
         if (MenuMotionEnabled == value) return;
         PlayerPrefs.SetInt(MenuMotionKey, value ? 1 : 0);
-        PlayerPrefs.Save();
+        SavePreference();
         MenuThemeArtwork.RefreshStartMotion();
         MenuMotionChanged?.Invoke();
     }
     public static void SetHoverCardDetails(bool value)
     {
         if(HoverCardDetails==value)return;
-        PlayerPrefs.SetInt("UI.HoverCardDetails",value?1:0);PlayerPrefs.Save();Notify();
+        PlayerPrefs.SetInt("UI.HoverCardDetails",value?1:0);
+        SavePreference(); // The journal and hover handlers read this value directly.
     }
     // Developer switch: set true to restore both language pickers and the saved
     // startup locale. Keep localization resources and SetLanguage for code/tools.
@@ -97,7 +103,22 @@ public sealed class GamePreferences : MonoBehaviour
     }
     public static void SetAutoSaveReplays(bool value)
     {
-        PlayerPrefs.SetInt("Replay.AutoSave", value ? 1 : 0); PlayerPrefs.Save(); Notify();
+        if(AutoSaveReplays==value)return;
+        PlayerPrefs.SetInt("Replay.AutoSave", value ? 1 : 0);
+        SavePreference();
+        ReplayAutoSaveChanged?.Invoke();
+    }
+    static bool pendingSave;
+    static void SavePreference()
+    {
+        pendingSave=true;
+        if(!GameSettingsPanel.IsOpen)FlushPreferences();
+    }
+    internal static void FlushPreferences()
+    {
+        if(!pendingSave)return;
+        PlayerPrefs.Save();
+        pendingSave=false;
     }
     public static string DeckFormat
     {
@@ -133,7 +154,7 @@ public sealed class GamePreferences : MonoBehaviour
     int generation;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    static void Reset() { instance=null; Ready=false; table=null; formats.Clear(); aliases.Clear(); textCache.Clear(); untranslatedNative.Clear();untranslatedInterface.Clear(); Font=null; TmpFont=null; Changed=null; MenuMotionChanged=null; AvatarChanged=null; Revision=0; cards=new Dictionary<string,string[]>(); localizedFlavors=new Dictionary<string,CardFlavorCatalog.Entry>(StringComparer.OrdinalIgnoreCase); UseComponentCardFaces=DefaultComponentCardFaces; }
+    static void Reset() { instance=null; Ready=false; table=null; formats.Clear(); aliases.Clear(); textCache.Clear(); untranslatedNative.Clear();untranslatedInterface.Clear(); Font=null; TmpFont=null; Changed=null; MenuMotionChanged=null; AvatarChanged=null; ReplayAutoSaveChanged=null; pendingSave=false; LanguageRevision=BattlefieldRevision=Revision=0; cards=new Dictionary<string,string[]>(); localizedFlavors=new Dictionary<string,CardFlavorCatalog.Entry>(StringComparer.OrdinalIgnoreCase); UseComponentCardFaces=DefaultComponentCardFaces; }
 
 #if UNITY_EDITOR
     public static void PrepareEditorPreview()
@@ -187,7 +208,8 @@ public sealed class GamePreferences : MonoBehaviour
     }
 
     void OnDestroy() { LocalizationSettings.SelectedLocaleChanged-=OnLocale; BattleTextDiagnostics.FlushOnExit(); }
-    void OnApplicationQuit() { BattleTextDiagnostics.FlushOnExit(); }
+    void OnApplicationPause(bool paused) { if(paused)FlushPreferences(); }
+    void OnApplicationQuit() { FlushPreferences(); BattleTextDiagnostics.FlushOnExit(); }
     void LateUpdate(){CardImageLibrary.TrimCache();BattleTextDiagnostics.Tick();}
 
     async void OnLocale(Locale locale)
@@ -258,7 +280,7 @@ public sealed class GamePreferences : MonoBehaviour
             textCache.Clear();ClearLanguageDiagnostics();
             cards=catalogs[code]=cardLoad.Result;
             localizedFlavors=flavorCatalogs[code]=flavorLoad.Result;
-            Ready=true; Notify(); BindScene();
+            Ready=true; LanguageRevision++; Notify(); BindScene();
         }
         catch(Exception error)
         {
@@ -275,7 +297,7 @@ public sealed class GamePreferences : MonoBehaviour
                 localizedFlavors=flavorCatalogs.TryGetValue(code,out var cachedFlavors) ? cachedFlavors
                     : new Dictionary<string,CardFlavorCatalog.Entry>(StringComparer.OrdinalIgnoreCase);
                 if(LanguageSelectionEnabled) {PlayerPrefs.SetString("UI.Language",code); PlayerPrefs.Save();}
-                Ready=true; Notify(); BindScene();
+                Ready=true; LanguageRevision++; Notify(); BindScene();
             }
         }
         finally {foreach(var operation in held) if(operation.IsValid()) UnityEngine.AddressableAssets.Addressables.Release(operation);}
@@ -358,7 +380,14 @@ public sealed class GamePreferences : MonoBehaviour
         var locale=LocalizationSettings.AvailableLocales.GetLocale(code);
         if(locale!=null) LocalizationSettings.SelectedLocale=locale;
     }
-    public static void SetScale(float value) { PlayerPrefs.SetFloat("UI.TextScale",Mathf.Clamp(value,.85f,1.3f)); PlayerPrefs.Save(); Notify(); }
+    public static void SetScale(float value)
+    {
+        value=Mathf.Clamp(value,.85f,1.3f);
+        if(Mathf.Approximately(TextScale,value))return;
+        PlayerPrefs.SetFloat("UI.TextScale",value);
+        SavePreference();
+        Notify();
+    }
     public static void SetDeckFormat(string value)
     {
         if (string.IsNullOrEmpty(value) || DeckFormat == value) return;
@@ -372,7 +401,7 @@ public sealed class GamePreferences : MonoBehaviour
         PlayerPrefs.SetString("Deck.Banlist", value);
         PlayerPrefs.Save();
     }
-    static void Notify() { Revision++; Changed?.Invoke(); }
+    static void Notify() { Revision++; BattlefieldRevision++; Changed?.Invoke(); }
     public static string T(string source)
     {
         if(string.IsNullOrEmpty(source)) return source;

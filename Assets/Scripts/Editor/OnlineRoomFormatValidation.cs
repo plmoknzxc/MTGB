@@ -155,15 +155,30 @@ public static class OnlineRoomFormatValidation
             Require(!Accept(restricted, "vintage"), "Two restricted copies accepted");
             restricted.cards[restricted.cards.Count - 1].count = 1;
             Require(Accept(restricted, "vintage"), "Single restricted copy rejected");
-            var config = new OnlineRoomConfig { formatId = "modern", bestOf = 3 };
-            var sanitized = (OnlineRoomConfig)typeof(OnlineMatchService).GetMethod("SanitizeRoomConfig", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { config });
-            var copy = JsonUtility.FromJson<OnlineRoomConfig>(JsonUtility.ToJson(sanitized));
-            Require(copy.formatId == "modern" && copy.bestOf == 3, "Format lost in room configuration");
+            CheckSeriesFormats();
             const string result = "PASS: room formats, Vintage restricted counts, Duel/Brawl 100-card rules, and Alchemy paper-pool checks through editor refresh and server authority. Native commander eligibility is validated separately.";
             Debug.Log(result); return result;
         }
         finally { UnityEngine.Object.DestroyImmediate(owner); }
     }
+    public static void CheckSeriesFormats()
+    {
+        var sanitize = typeof(OnlineMatchService).GetMethod("SanitizeRoomConfig", BindingFlags.Static | BindingFlags.NonPublic);
+        void Check(string format, int requested, int expected, bool teams = false)
+        {
+            var config = new OnlineRoomConfig { formatId = format, bestOf = requested, twoHeadedGiant = teams };
+            var sanitized = (OnlineRoomConfig)sanitize.Invoke(null, new object[] { config });
+            var copy = JsonUtility.FromJson<OnlineRoomConfig>(JsonUtility.ToJson(sanitized));
+            Require(copy.formatId == format && copy.bestOf == expected, $"{format} BO{requested} became BO{copy.bestOf}");
+        }
+        foreach (string format in new[] { "modern", "duelcommander", "draft" })
+            foreach (int length in new[] { 1, 3, 5 }) Check(format, length, length);
+        Check("modern", 4, 1);
+        Check("modern", 5, 1, teams: true);
+        Check("commander", 5, 1);
+        Check("brawl", 5, 1);
+    }
+
     private static void CheckEditionIndex()
     {
         const string current = DeckFormatLegality.Current;

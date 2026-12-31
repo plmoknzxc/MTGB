@@ -30,6 +30,8 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
         public bool Synced => view?.matchId != null && confirmedMatch == view.matchId && view.forge?.players?.Length == 2;
         public PrivateDraftUpdate draft;
         public bool replay;
+        public Action<OnlineReplayChunk> onReplayChunk;
+        public string deniedReplay;
         public readonly OnlineStateStream stream = new();
         public int patches, fullViews, tableSnapshots;
         public bool sawWaitingCommanderTable;
@@ -82,7 +84,7 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
         running=false;Destroy(gameObject);
     }
     Probe Connect(string name,string action,OnlineRoomConfig config=null,string token=null,ushort port=18791,string address="127.0.0.1",string roomId="spectator-test",bool draftAbilities=true,
-        int wire=OnlineProtocol.Version,int protocol=OnlineProtocol.Version)
+        int wire=OnlineProtocol.Version,int protocol=OnlineProtocol.Version,bool requestReplays=false)
     {
         var p=new Probe{wire=wire};probes.Add(p);
         var go=new GameObject(name);DontDestroyOnLoad(go);
@@ -96,6 +98,12 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
         if(protocol==23)manifest.gameVersion="2.0.5";
         p.net.OnClientDisconnectCallback+=id=>{p.dropped=true;p.reason=p.net.DisconnectReason;};
         p.net.OnClientConnectedCallback+=id=> {
+            if(requestReplays)p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.ReplayBlock,(sender,reader)=>{
+                var chunk=OnlineMatchService.ReadReplayBlock(reader);
+                p.replay=true;
+                p.onReplayChunk?.Invoke(chunk);
+                if(chunk.index+1<chunk.count)OnlineMatchService.AckReplayBlock(p.net,chunk.matchId,chunk.index+1);
+            });
             p.net.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.MessageName,(sender,reader)=> {
                 reader.ReadValueSafe(out string json);var e=JsonUtility.FromJson<OnlineEnvelope>(json);OnlineEnvelopeCodec.Decode(e);
                 if(e.type==OnlineProtocol.DraftHand)p.draft=JsonUtility.FromJson<PrivateDraftUpdate>(e.payload);
@@ -110,7 +118,11 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
                 if(e.type==OnlineProtocol.MatchEnded)p.ended=ServerSnapshotJson.Deserialize<OnlineMatchEndedMessage>(e.payload);
                 if(e.type==OnlineProtocol.Error){p.error=e.payload;p.errorVersion=e.version;}
                 if(e.type==OnlineProtocol.ActionRejected)p.rejection=e.payload;
-                if(e.type==OnlineProtocol.ReplayChunk)p.replay=true;
+                if(e.type==OnlineProtocol.ReplayUnavailable)p.deniedReplay=JsonUtility.FromJson<OnlineReplayRequest>(e.payload).matchId;
+                if(e.type==OnlineProtocol.ReplayChunk) {
+                    p.replay=true;
+                    p.onReplayChunk?.Invoke(JsonUtility.FromJson<OnlineReplayChunk>(e.payload));
+                }
                 if(e.type==OnlineProtocol.StartMatch || e.type==OnlineProtocol.ResyncState)p.confirmedMatch=null;
                 if(e.type==OnlineProtocol.SyncConfirmed && p.view!=null)p.confirmedMatch=p.view.matchId;
                 if(e.type==OnlineProtocol.StartMatch)p.view=ServerSnapshotJson.Deserialize<OnlineStartMatchMessage>(e.payload).view;
@@ -137,7 +149,7 @@ public sealed partial class MatchPreparationValidation : MonoBehaviour
                 return;
             }
             p.Send(OnlineProtocol.Hello,new OnlineHelloMessage{displayName=name,roomId=roomId,roomAction=action,manifest=manifest,
-                supportsStateDelta=!legacySnapshots, supportsDraftAbilities=draftAbilities, supportsDraftAgendas=draftAbilities, supportsConspiracyTables=draftAbilities, supportsPublicTable=true,
+                supportsReplayDownload=requestReplays, supportsStateDelta=!legacySnapshots, supportsDraftAbilities=draftAbilities, supportsDraftAgendas=draftAbilities, supportsConspiracyTables=draftAbilities, supportsPublicTable=true,
                 supportsCommanderDraft=true,supportsDraftTables=true,supportsCommanderSeats=true,supportsChat=true,supportsDraftPod=true,supportsFourSeats=true,supportsRochesterDraft=true,supportsOmniscienceDraft=true,supportsCubePools=true,supportsMixedDraft=true,supportsDraft=true,supportsExpandedSealed=true,supportsSealed=true,supportsSealedRecipes=true,reconnectToken=token,requestedRoomConfig=config??new OnlineRoomConfig{bestOf=3}});
         };
         Check(p.net.StartClient(),"Probe could not connect");return p;

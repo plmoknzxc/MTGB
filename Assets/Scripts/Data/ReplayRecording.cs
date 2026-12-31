@@ -4,7 +4,7 @@ using System.Linq;
 using System.IO.Compression;
 using System.Text;
 
-// Capture the projections at each decision so playback never has to run a rules engine.
+// Legacy snapshot writer for archive compatibility and memory regression tests.
 public sealed class MatchReplayRecorder : IDisposable
 {
     private readonly MatchReplay metadata;
@@ -98,6 +98,12 @@ public sealed class RecordedMatchReplay : IDisposable
     {
         var result=new ReplayPayload();
         try{
+            if(Metadata.actions!=null)
+            {
+                ReplayRepository.WriteActions(result.Stream,Metadata);
+                result.Stream.Flush();
+                return result;
+            }
             if(framesPath==null||FrameCount==0)throw new InvalidDataException("录像尚无可回放画面。");
             ReplayRepository.WriteRecording(result.Stream,Metadata,framesPath,FrameCount);
             result.Stream.Flush();return result;
@@ -105,6 +111,7 @@ public sealed class RecordedMatchReplay : IDisposable
     }
     public byte[] Encode()
     {
+        if(Metadata.actions!=null)return ReplayRepository.EncodeActions(Metadata);
         if(framesPath==null||FrameCount==0)throw new InvalidDataException("录像尚无可回放画面。");
         return ReplayRepository.EncodeRecording(Metadata,framesPath,FrameCount);
     }

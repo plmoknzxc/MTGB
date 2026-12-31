@@ -1628,9 +1628,30 @@ public static class SaDuelValidation
         }
     }
 
-    // Simulate sideboarding on the host, then run three separate authoritative games.
+    public static void VerifyBestOfFive()
+    {
+        if (UnityEngine.Application.isPlaying) throw new InvalidOperationException("请先退出播放模式。");
+        var series = new OnlineSeriesState();
+        series.Reset(5);
+        series.RecordGameResult(2);
+        series.BeginGame();
+        series.RecordGameResult(0);
+        if (series.draws != 1 || series.nextChooserSeat != 1 || series.gameNumber != 3 || !series.betweenGames)
+            throw new InvalidOperationException("BO5 平局错误地改变了先后手选择权或比分");
+        series.BeginGame();
+        series.RecordGameResult(2);
+        if (series.finished || !series.betweenGames || series.player2Wins != 2)
+            throw new InvalidOperationException("BO5 两胜提前结束");
+        series.BeginGame();
+        series.RecordGameResult(2);
+        if (!series.finished || series.betweenGames || series.winnerSeat != 2 || series.gameNumber != 4)
+            throw new InvalidOperationException("BO5 三胜未结束");
+        VerifySeries(bestOf: 5);
+        UnityEngine.Debug.Log("BO5 验证通过，含平局、提前结束、五局换备、先后手及各局录像。");
+    }
+
     // Use two different Bolt printings to catch stale decks and replay identities.
-    private static void VerifySeries(bool limited = false)
+    private static void VerifySeries(bool limited = false, int bestOf = 3)
     {
         const string first = "2ED/162", second = "2X2/117";
         int copies = limited ? 16 : 15;
@@ -1648,7 +1669,7 @@ public static class SaDuelValidation
             return deck;
         }
         var registered = Build(false);
-        var config = new OnlineRoomConfig { bestOf = 3, startingLife = 3, authorizedAuxiliarySeriesPools = new DeckDefinition[2] };
+        var config = new OnlineRoomConfig { bestOf = bestOf, startingLife = 3, authorizedAuxiliarySeriesPools = new DeckDefinition[2] };
         if (limited)
         {
             config.formatId = pool.format;
@@ -1664,10 +1685,10 @@ public static class SaDuelValidation
         var invalid = Build(true);
         invalid.sideboard[0] = Entry("10E/380", 15);
         if (Accepts(invalid, out _))
-            throw new InvalidOperationException("BO3 接受了注册卡池以外的牌");
-        for (int game = 1; game <= 3; game++)
+            throw new InvalidOperationException($"BO{bestOf} 接受了注册卡池以外的牌");
+        for (int game = 1; game <= bestOf; game++)
         {
-            bool swap = game == 2;
+            bool swap = game % 2 == 0;
             string mainKey = swap ? second : first, reserveKey = swap ? first : second;
             void Check(bool ok, string reason)
             {
@@ -1705,11 +1726,11 @@ public static class SaDuelValidation
                 {
                     int winner = a.outcome.winnerPlayerId;
                     Check(hit && winner == leader && b.outcome.winnerPlayerId == leader, "胜者错误");
-                    using var record = session.CompleteReplay(new[] { "A", "B" }, game, 3, winner, "damage");
+                    using var record = session.CompleteReplay(new[] { "A", "B" }, game, bestOf, winner, "damage");
                     var replay = ReplayRepository.Decode(record.Encode());
                     try
                     {
-                        Check(replay.gameNumber == game && replay.bestOf == 3 && replay.winnerSeat == leader &&
+                        Check(replay.gameNumber == game && replay.bestOf == bestOf && replay.winnerSeat == leader &&
                             replay.FrameCount > 0 && replay.Frame(0).views[0].players[0].sideboardCards.All(c => c.printingKey == reserveKey),
                             "录像局号或备牌错误");
                     }
@@ -1739,8 +1760,9 @@ public static class SaDuelValidation
                     playerId = r.seat, sourceObjectId = r.requestId, optionId = index }).accepted, "操作失败 " + choice);
             }
         }
-        if (!series.finished || series.betweenGames || series.winnerSeat != 1 || series.player1Wins != 2 || series.player2Wins != 1)
-            throw new InvalidOperationException("BO3 未按 2 比 1 结束");
+        if (!series.finished || series.betweenGames || series.winnerSeat != 1 ||
+            series.player1Wins != bestOf / 2 + 1 || series.player2Wins != bestOf / 2)
+            throw new InvalidOperationException($"BO{bestOf} 最终比分错误");
     }
 
     private static void VerifyArrange(bool surveil)
@@ -7315,6 +7337,8 @@ public static class SaDuelValidation
             Check(!Eligible(), "已更改的注册卡池不应接入");
             config.authorizedAuxiliarySeriesPools = null;
             config.bestOf = 5;
+            Check(Eligible(), "BO5 未接入");
+            config.bestOf = 4;
             Check(!Eligible(), "未知局数不应接入");
             config.bestOf = 1;
             Check(Eligible(), "双席位备牌未接入");

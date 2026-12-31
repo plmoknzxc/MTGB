@@ -4,6 +4,22 @@ using System.Linq;
 
 public sealed partial class BattlefieldController
 {
+    // A local branch uses the real battlefield input path but never attaches
+    // the live network service or result/recording lifecycle.
+    internal void ResetReplayBranch()
+    {
+        canAct=false;submit=null;submitOrder=null;
+        ResetRestartPresentation();
+        ResetSidebarHistory();
+        historyReplay=null;historyReplayFrame=-1;view=null;
+    }
+
+    internal void PresentReplayBranch(DuelSeatView state,Action<int> choice,Action<int,int[]> order)
+    {
+        // Let the normal phase dock and choice presenters own visibility, as in a live game.
+        Present(state,state.seat,true,choice,null,"录像试打",order);
+    }
+
     private MatchReplay historyReplay;
     private bool replayNoticesPrepared;
     private int historyReplayFrame=-1,historyReplaySeat,historyReplayLanguage;
@@ -13,7 +29,7 @@ public sealed partial class BattlefieldController
         var current=replay.Frame(frame);
         var state=current.views[perspective-1];
         bool rebuild=historyReplay!=replay||historyReplaySeat!=perspective||frame<historyReplayFrame
-            ||historyReplayLanguage!=GamePreferences.Revision||view?.restartRevision!=state.restartRevision;
+            ||historyReplayLanguage!=GamePreferences.LanguageRevision||view?.restartRevision!=state.restartRevision;
         if(view!=null&&view.restartRevision!=state.restartRevision){ResetRestartPresentation();view=null;}
         replayPlayerNames=replay.players;
         if(rebuild||seek){
@@ -21,7 +37,7 @@ public sealed partial class BattlefieldController
             // The immediate predecessor distinguishes a new reveal at this
             // frame from a private reveal still retained in the rolling log.
             if(frame>0&&replay.RestartAt(frame-1,perspective)==state.restartRevision)
-                lastNoticeId=(replay.Frame(frame-1).views[perspective-1].notices??Array.Empty<DuelNotice>()).Select(n=>n.id).DefaultIfEmpty(0).Max();
+                lastNoticeId=(replay.HistoryAt(frame-1,perspective).notices??Array.Empty<DuelNotice>()).Select(n=>n.id).DefaultIfEmpty(0).Max();
         }
         int start=historyReplayFrame+1;
         if(rebuild){
@@ -34,14 +50,14 @@ public sealed partial class BattlefieldController
         try {
             seat=perspective;
             for(int i=start;i<frame;i++){
-                view=replay.Frame(i).views[perspective-1];
+                view=replay.HistoryAt(i,perspective);
                 CollectSidebarHistory();
             }
         } finally {view=shown;seat=shownSeat;}
         replayNoticesPrepared=true;
         try {PresentReplay(state,perspective,replay.players,false,recordedViews:current.views);}
         finally {replayNoticesPrepared=false;}
-        historyReplay=replay;historyReplaySeat=perspective;historyReplayFrame=frame;historyReplayLanguage=GamePreferences.Revision;
+        historyReplay=replay;historyReplaySeat=perspective;historyReplayFrame=frame;historyReplayLanguage=GamePreferences.LanguageRevision;
     }
 
     public void PresentReplay(DuelSeatView state, int perspective, string[] names, bool seek, DuelSeatView otherView=null, DuelSeatView[] recordedViews=null)

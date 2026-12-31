@@ -226,6 +226,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         double now = Time.realtimeSinceStartupAsDouble;
         TickEndReplay(now);
         if(IsLocalAiMatch){UpdateLocalAiMatch();return;}
+        TickReplayTransfers(now);
         TickServerReplayArchives();
         if (lobbyConnectDeadline > 0 && !IsInMatch)
         {
@@ -277,7 +278,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             nextHeartbeatAt = now + HeartbeatIntervalSeconds;
             SendToServer(OnlineProtocol.Heartbeat, new OnlineHeartbeatMessage { nonce = DateTime.UtcNow.Ticks });
         }
-        // BO3 sideboarding has no live game, but still owns its reconnect window.
+        // Series sideboarding has no live game, but still owns its reconnect window.
         UpdateAutomaticReconnect(now);
         if (!IsInMatch) return;
         if (IsClient && actionGate.Tick(now))
@@ -536,6 +537,11 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     {
         networkManager.CustomMessagingManager.UnregisterNamedMessageHandler(OnlineProtocol.MessageName);
         networkManager.CustomMessagingManager.RegisterNamedMessageHandler(OnlineProtocol.MessageName, HandleMessage);
+        var messages=networkManager.CustomMessagingManager;
+        messages.UnregisterNamedMessageHandler(OnlineProtocol.ReplayBlock);
+        messages.UnregisterNamedMessageHandler(OnlineProtocol.ReplayAck);
+        if(IsClient)messages.RegisterNamedMessageHandler(OnlineProtocol.ReplayBlock, ReceiveReplayBlock);
+        if(IsServer)messages.RegisterNamedMessageHandler(OnlineProtocol.ReplayAck, ReceiveReplayAck);
     }
 
     private void OnClientConnected(ulong clientId)
@@ -563,7 +569,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         OnlineClientProfile profile = OnlineClientProfileStore.Load(currentProfileId);
         return new OnlineHelloMessage
         {
-            supportsStateDelta = true,
+            supportsStateDelta = true, supportsReplayDownload = true, supportsSeriesReplay=true,
             supportsDraftAbilities=true, supportsPublicTable=true, supportsDraftAgendas=true, supportsConspiracyTables=true,
             displayName = NormalizeDisplayName(profile.displayName),
             avatarId = GamePreferences.AvatarId,
@@ -586,6 +592,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     {
         if (IsServer)
         {
+            DropReplayClient(clientId);
             messageGuard.Remove(clientId);
             outgoingViews.Remove(clientId);
             if (!clientLocations.TryGetValue(clientId, out ClientLocation location)) return;
@@ -729,6 +736,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     {
         switch (type)
         {
+            case OnlineProtocol.RequestReplaySeries:
+            case OnlineProtocol.RequestReplay:
             case OnlineProtocol.SendChat:
             case OnlineProtocol.Hello:
             case OnlineProtocol.DraftTable:
@@ -760,6 +769,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
     {
         switch (envelope.type)
         {
+            case OnlineProtocol.RequestReplaySeries: RequestReplaySeries(clientId, Deserialize<OnlineReplayRequest>(envelope)?.ticket); break;
+            case OnlineProtocol.RequestReplay: RequestReplay(clientId, Deserialize<OnlineReplayRequest>(envelope)); break;
             case OnlineProtocol.SendChat: HandleRoomChat(clientId, Deserialize<OnlineChatMessage>(envelope)); break;
             case OnlineProtocol.Hello: HandleHello(clientId, Deserialize<OnlineHelloMessage>(envelope)); break;
             case OnlineProtocol.DraftTable: HandleDraftTable(clientId,Deserialize<DraftTableCommand>(envelope)); break;
@@ -786,6 +797,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             case OnlineProtocol.RequestResync: HandleResyncRequest(clientId); break;
             case OnlineProtocol.Concede: HandleConcede(clientId); break;
             case OnlineProtocol.LeaveReview:
+                RemoveUnclaimedReplay(clientId);
                 HandleReviewExit(clientId);
                 break;
             case OnlineProtocol.Heartbeat:
@@ -806,6 +818,15 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             case OnlineProtocol.RoomChat: ReceiveRoomChat(Deserialize<OnlineChatMessage>(envelope)); break;
             case OnlineProtocol.DraftHand: ReceiveDraft(Deserialize<PrivateDraftUpdate>(envelope)); break;
             case OnlineProtocol.Welcome: HandleWelcome(Deserialize<OnlineWelcomeMessage>(envelope)); break;
+            case OnlineProtocol.ReplaySeries: QueueSeriesPrompt(Deserialize<OnlineReplaySeries>(envelope));break;
+            case OnlineProtocol.ReplayDeferred:
+                var deferred=Deserialize<OnlineReplayRequest>(envelope)?.matchId;
+                if(deferred!=null && expectedReplays.Contains(deferred))replayReceiveDeadlines.Remove(deferred);
+                break;
+            case OnlineProtocol.ReplayUnavailable:
+                var unavailable=Deserialize<OnlineReplayRequest>(envelope)?.matchId;
+                if(unavailable!=null && expectedReplays.Contains(unavailable))FailReplay(unavailable,"录像生成失败");
+                break;
             case OnlineProtocol.ReplayChunk: ReceiveReplay(Deserialize<OnlineReplayChunk>(envelope)); break;
             case OnlineProtocol.Lobby:
                 LobbyState = Deserialize<OnlineLobbyState>(envelope);
@@ -858,7 +879,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             case OnlineProtocol.MatchEnded:
                 OnlineMatchEndedMessage ended = Deserialize<OnlineMatchEndedMessage>(envelope);
                 if(ended?.ownDeck!=null)clientRegisteredDeck=CloneDeck(ended.ownDeck);
-                if (!IsSpectator && ended != null && !ended.aborted) ExpectReplay(ended.matchId);
+                if (!IsSpectator && ended != null && !ended.aborted && !ended.replayOnDemand && (ended.series?.bestOf??1)<=1) ExpectReplay(ended.matchId);
                 IsInMatch = false;
                 reconnectingMatch = false;
                 automaticReconnectEnabled = false;
@@ -1001,6 +1022,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         OnlinePlayerContext.SetLocalPlayer(IsSpectator || LocalSeat>5 ? 1 : LocalSeat);
         if (!string.IsNullOrEmpty(welcome.reconnectToken))
             OnlineClientProfileStore.SaveReconnectToken(currentProfileId, welcome.reconnectToken, currentRoomId);
+        if (welcome.supportsReplayRecovery)RecoverPendingReplays();
+        if (welcome.supportsSeriesReplay)RecoverPendingSeries();
         if (welcome.resumingMatch)
         {
             reconnectingMatch = true;
@@ -1030,6 +1053,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             RejectClient(clientId, "protocol-mismatch", manifestError);
             return;
         }
+        if(hello.supportsReplayDownload) replayClients.Add(clientId);
+        if(hello.supportsReplayDownload && hello.supportsSeriesReplay)seriesClients.Add(clientId);
         bool roomExisted = roomRegistry.TryGet(hello.roomId, out _);
         if(string.IsNullOrEmpty(hello.reconnectToken) && ((hello.roomAction=="create"&&roomExisted)||((hello.roomAction=="join"||hello.roomAction=="spectate")&&!roomExisted))) {
             RejectClient(clientId,"room-unavailable",roomExisted?"此房间名称已存在，请换一个名称。":"房间已关闭，请刷新列表。");return;
@@ -1197,6 +1222,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         }
         Send(clientId, OnlineProtocol.Welcome, new OnlineWelcomeMessage
         {
+            supportsReplayRecovery=true,supportsSeriesReplay=true,
             supportsDraftAbilities=true, supportsPublicTable=true, supportsDraftAgendas=true, supportsConspiracyTables=true,
             seat = member.seat, playerCapacity = room.config.PlayerCapacity,
             roomFormat = room.config.formatId,
@@ -1424,7 +1450,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             BeginRoomGame(room, room.config.firstPlayerSeat);
             return;
         }
-        if (room.config.bestOf == 3)
+        if (room.series.WinsRequired > 1)
         {
             room.playDrawChooserSeat = room.series.nextChooserSeat == 0 ? UnityEngine.Random.Range(1, 3) : room.series.nextChooserSeat;
             room.series.nextChooserSeat = room.playDrawChooserSeat;
@@ -1514,6 +1540,8 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         Send(member.clientId, OnlineProtocol.StartMatch, new OnlineStartMatchMessage
         {
             matchId = room.match.MatchId,
+            replaySeriesTicket=room.series.bestOf>1 && !member.IsSpectator && seriesClients.Contains(member.clientId)
+                ? ReplaySeriesFor(room.series).ticket : null,
             localSeat = member.seat,
             series = CloneSeriesState(room.series),
             view = room.match.GetView(member.seat)
@@ -1527,6 +1555,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         if (message?.view == null) return;
         ClearEndReview();
         LocalSeat = message.localSeat;
+        if(!IsSpectator)RememberSeries(message.replaySeriesTicket);
         matchId = message.matchId ?? string.Empty;
         OnlinePlayerContext.SetLocalPlayer(IsSpectator ? 1 : LocalSeat);
         IsInMatch = true;
@@ -1745,8 +1774,14 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         }
         else if (!aborted) room.series.RecordGameResult(winnerSeat);
         // An engine failure does not complete a game or open a sideboarding window.
-        else room.series.betweenGames = false;
+        else
+        {
+            room.series.betweenGames=false;
+            // Close the old participants' manifest before the seats can change.
+            if(room.series.bestOf>1)room.series.finished=true;
+        }
         if(finishSeries)room.series.Forfeit(winnerSeat,reason);
+        string replayTicket=null;
         var ended = new OnlineMatchEndedMessage
         {
             aborted = aborted,
@@ -1755,24 +1790,32 @@ public sealed partial class OnlineMatchService : MonoBehaviour
             reason = string.IsNullOrWhiteSpace(reason) ? "对局结束。" : reason,
             series = CloneSeriesState(room.series)
         };
-        foreach (var member in room.members.Values.Where(m => m.connected && !m.isAi))
-        {
-            var personal = ServerSnapshotJson.Copy(ended);
-            member.reviewing=true;
-            personal.finalView = room.match.GetView(member.seat);
-            personal.ownDeck = member.IsSpectator ? null : CloneDeck(room.config.GroupedBattle ? member.origin?.deck : member.deck);
-            Send(member.clientId, OnlineProtocol.MatchEnded, personal);
-        }
         try
         {
             var players = Enumerable.Range(1, room.config.PlayerCapacity).Select(seat => room.members.TryGetValue(seat, out var member)
                 ? member.displayName : "Player " + seat).ToArray();
             var replay = room.match.CompleteReplay(players, replayGame, room.series.bestOf, winnerSeat, ended.reason);
-            if(replay.FrameCount>0)
-                StartCoroutine(SendCompletedReplay(replay, aborted ? Array.Empty<ulong>() : room.members.Values.Where(m => m.connected && !m.IsSpectator && !m.isAi).Select(m => m.clientId).ToArray()));
+            if(aborted && replay.FrameCount>0)PrepareServerReplay(replay,false);
+            else if(replay.FrameCount>0)
+                replayTicket=OfferCompletedReplay(replay,room.members.Values.Where(m => m.connected && !m.IsSpectator && !m.isAi).Select(m => m.clientId).ToArray(),room.series);
             else {replay.Dispose();Debug.LogWarning("对局尚无可回放画面，未生成录像："+replay.Metadata.matchId);}
         }
         catch (Exception error) { Debug.LogWarning("录像生成失败：" + error.Message); }
+        var completed=room.series.finished ? ReleaseSeriesReplays(room.series) : null;
+        foreach (var member in room.members.Values.Where(m => m.connected && !m.isAi))
+        {
+            var personal = ServerSnapshotJson.Copy(ended);
+            member.reviewing=true;
+            personal.replayOnDemand = !aborted && !member.IsSpectator && replayClients.Contains(member.clientId);
+            if(room.series.bestOf>1)
+            {
+                if(!member.IsSpectator && seriesClients.Contains(member.clientId))personal.replaySeries=completed;
+            }
+            else if(personal.replayOnDemand)personal.replayTicket=replayTicket;
+            personal.finalView = room.match.GetView(member.seat);
+            personal.ownDeck = member.IsSpectator ? null : CloneDeck(room.config.GroupedBattle ? member.origin?.deck : member.deck);
+            Send(member.clientId, OnlineProtocol.MatchEnded, personal);
+        }
         try
         {
             var historyRoot = Application.persistentDataPath;
@@ -2297,10 +2340,13 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         int sideboardCount = DeckRepository.GetTotalCount(deck, true);
         int minimumMain = commandFormat?100-deck.commanders.Sum(e=>e.count):Math.Max(0, config?.minimumMainDeckSize ?? 60);
         int maximumSideboard = commandFormat?(DeckCompanion.Has(deck)?1:0):Math.Max(0, config?.maximumSideboardSize ?? 15);
-        // The ante comes out before the seven-card opening hand. A new
-        // best-of-three registration must also survive losing its first wager.
+        // Leave seven cards after the ante, even after losing every
+        // previous game that could still leave this series in progress.
         if (config?.useAnte == true)
-            minimumMain = Math.Max(minimumMain, config.bestOf == 3 && !authorizedPool ? 9 : 8);
+        {
+            int priorLosses = authorizedPool ? 0 : OnlineSeriesState.NormalizeBestOf(config.bestOf) / 2;
+            minimumMain = Math.Max(minimumMain, 8 + priorLosses);
+        }
         if (mainCount < minimumMain)
         {
             error = $"主牌至少需要 {minimumMain} 张，当前为 {mainCount} 张。";
@@ -2409,7 +2455,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         {
             startingLife = Math.Max(1, Math.Min(200, source?.startingLife ?? 20)),
             firstPlayerSeat = 0,
-            bestOf = source?.bestOf == 3 ? 3 : 1,
+            bestOf = OnlineSeriesState.NormalizeBestOf(source?.bestOf ?? 1),
             formatId = string.IsNullOrEmpty(source?.formatId) ? "none" : source.formatId,
             planechase = source?.planechase == true,
             twoHeadedGiant = source?.twoHeadedGiant == true && OnlineRoomConfig.AllowsGiant(source.formatId),
@@ -2505,6 +2551,7 @@ public sealed partial class OnlineMatchService : MonoBehaviour
         starts.Clear();
         StopLocalAiMatch();
         ArchiveOpenServerMatches();
+        ClearReplayTransfers();
         FlushServerReplayArchives();
         roomDirectory?.Dispose();roomDirectory=null;
         ClearReplayReceivers();

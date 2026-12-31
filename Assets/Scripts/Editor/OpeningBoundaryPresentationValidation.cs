@@ -70,10 +70,10 @@ public static class OpeningBoundaryPresentationValidation
             Field<InputField>(panel,"nameInput").SetTextWithoutNotify("Opening validation");Field<InputField>(panel,"addressInput").SetTextWithoutNotify("127.0.0.1");
             yield return OpenSetup(panel);Field<InputField>(panel,"lifeInput").SetTextWithoutNotify("27");Field<Dropdown>(panel,"formatDropdown").SetValueWithoutNotify(1);
             Click(Button(panel,"BackToBrowser"));yield return Frame();Check(!Field<bool>(panel,"creatingRoom")&&(OnlineMatchService.Instance==null||!OnlineMatchService.Instance.IsOnline),"Cancelled setup left transport/room");Log("cancel-setup-no-transport");
-            for(int round=0;round<2;round++) {
-                yield return OpenSetup(panel);int life=round==0?27:37,bestOf=round==0?3:1;string room="opening-r01-"+round;
+            for(int round=0;round<3;round++) {
+                yield return OpenSetup(panel);int life=round==0?27:37,bestOf=round switch {0=>3,1=>1,_=>5};string room="opening-r01-"+round;
                 Field<InputField>(panel,"roomInput").SetTextWithoutNotify(room);Field<InputField>(panel,"lifeInput").SetTextWithoutNotify(life.ToString());
-                Field<Dropdown>(panel,"formatDropdown").SetValueWithoutNotify(bestOf==3?1:0);Field<Dropdown>(panel,"cardFormatDropdown").SetValueWithoutNotify(Array.IndexOf(DeckFormatLegality.OnlineKeys,"none"));
+                Field<Dropdown>(panel,"formatDropdown").SetValueWithoutNotify(bestOf/2);Field<Dropdown>(panel,"cardFormatDropdown").SetValueWithoutNotify(Array.IndexOf(DeckFormatLegality.OnlineKeys,"none"));
                 Field<Toggle>(panel,"customContentToggle").SetIsOnWithoutNotify(false);yield return Frame();Click(Field<Button>(panel,"hostButton"));
                 yield return Wait(()=>OnlineMatchService.Instance!=null&&OnlineMatchService.Instance.HasJoinedLobby,"LAN lobby join failed",25);yield return new WaitForSecondsRealtime(.4f);
                 var service=OnlineMatchService.Instance;var lobby=service.LobbyState;Check(lobby.config.startingLife==life&&lobby.config.bestOf==bestOf&&lobby.config.firstPlayerSeat==0&&lobby.config.formatId=="none"&&!lobby.config.allowCustomContent,"Authoritative config wrong");

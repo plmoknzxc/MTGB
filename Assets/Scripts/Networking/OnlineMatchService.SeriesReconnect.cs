@@ -22,6 +22,10 @@ public sealed partial class OnlineMatchService
     private void EndDisconnectedSeries(OnlineRoomState room,int winner,string reason)
     {
         room.series.Forfeit(winner,reason);
+        var offer=ReleaseSeriesReplays(room.series);
+        if(offer!=null)
+            foreach(var participant in room.members.Values.Where(m=>m.connected && !m.isAi && !m.IsSpectator && seriesClients.Contains(m.clientId)))
+                Send(participant.clientId,OnlineProtocol.ReplaySeries,offer);
         room.playDrawChooserSeat=0;
         foreach(var member in room.members.Values)member.ready=member.isAi;
         if(room.draftParent!=null){ CloseDraftTable(room,true); return; }

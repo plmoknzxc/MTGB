@@ -132,7 +132,7 @@ public sealed partial class BattlefieldController : MonoBehaviour
         var currentView=service.DuelView;
         long decision=currentView?.forge?.awaitingInput==true ? currentView.forge.request.requestId : 0;
         var inputs=(currentView?.viewHash ?? "", decision, service.InteractionState, service.IsConnected,
-            GamePreferences.Revision, series?.bestOf??0, series?.player1Wins??0, series?.player2Wins??0, PlayerNamesKey());
+            GamePreferences.BattlefieldRevision, series?.bestOf??0, series?.player1Wins??0, series?.player2Wins??0, PlayerNamesKey());
         if (renderedKey!=null && inputs==renderedInputs) {UpdateAutomaticControl();return;}
         renderedInputs=inputs;
         renderedKey=string.Empty; // null remains the explicit interaction invalidation marker.
@@ -283,7 +283,7 @@ public sealed partial class BattlefieldController : MonoBehaviour
         // Retain the current surface while its response is in flight. The next
         // authoritative request updates it; a submitting notification is not a new scene.
         if(!restarted && integrated && submitted && service!=null && service.HasPendingAction && seat==localSeat) return;
-        string preferenceKey=GamePreferences.Revision+"/"+PlayerNamesKey();
+        string preferenceKey=GamePreferences.BattlefieldRevision+"/"+PlayerNamesKey();
         bool decisionUpdate=!restarted&&integrated&&boardPreferenceKey==preferenceKey&&state?.awaitingInput==true
             &&view?.awaitingInput==true&&state.request?.kind==view.request?.kind
             &&state.request.contextId>0&&state.request.contextId==view.request.contextId

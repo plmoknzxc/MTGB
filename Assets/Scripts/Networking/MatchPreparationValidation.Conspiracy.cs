@@ -1,13 +1,14 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
 
 public sealed partial class MatchPreparationValidation
 {
-    public static void RunConspiracyPod(bool seekExtraPack=false,bool seekTrade=false,bool expireTrade=false,string address=null,ushort port=2323,string series=null)
+    public static void RunConspiracyPod(bool seekExtraPack=false,bool seekTrade=false,bool expireTrade=false,string address=null,ushort port=2323,string series=null,bool playToEnd=false)
     {
         if (running || !Application.isPlaying || OnlineMatchService.Instance?.IsOnline==true) return;
         if (address!=null && expireTrade) throw new ArgumentException("Remote clock cannot be forced");
@@ -19,10 +20,10 @@ public sealed partial class MatchPreparationValidation
             seekTrade ? ".tools/room-browser/conspiracy-trade-result.txt" : seekExtraPack ? ".tools/room-browser/conspiracy-lore-result.txt" : ".tools/room-browser/conspiracy-pod-result.txt";
         File.WriteAllText(runner.resultPath,"START");
         DontDestroyOnLoad(runner);
-        runner.StartCoroutine(runner.Guard(runner.ValidateConspiracyPod(seekExtraPack,seekTrade,expireTrade,address,port,series)));
+        runner.StartCoroutine(runner.Guard(runner.ValidateConspiracyPod(seekExtraPack,seekTrade,expireTrade,address,port,series,playToEnd)));
     }
 
-    private IEnumerator ValidateConspiracyPod(bool seekExtraPack,bool seekTrade,bool expireTrade,string address,ushort port,string series)
+    private IEnumerator ValidateConspiracyPod(bool seekExtraPack,bool seekTrade,bool expireTrade,string address,ushort port,string series,bool playToEnd)
     {
         bool remote=address!=null;
         if (!remote) port=18871;
@@ -36,7 +37,7 @@ public sealed partial class MatchPreparationValidation
         } else ReportPod($"Public {address}:{port} {room} {string.Join("/",config.sealedBoosters)}");
         var group=new Probe[8];
         for (int i=0;i<group.Length;i++) {
-            var p=group[i]=Connect("draft-"+i,i==0 ? "create" : "join",config,port:port,address:address ?? "127.0.0.1",roomId:room);
+            var p=group[i]=Connect("draft-"+i,i==0 ? "create" : "join",config,port:port,address:address ?? "127.0.0.1",roomId:room,requestReplays:true);
             yield return Wait(()=>p.lobby!=null || p.error!=null,30);
             Check(p.welcome?.supportsDraftAbilities==true && p.lobby?.pod?.seat==i+1,"seat "+i+" "+p.error);
             if (remote || i!=0) continue;
@@ -248,6 +249,14 @@ public sealed partial class MatchPreparationValidation
             theirs.Count(x=>x.faceDown)==mine.Count(x=>x.faceDown),"private agenda disclosure");
         ReportPod($"SA two 4-player tables, draft seat {owner+1} to seat {index+1}, {mine.Length} conspiracies, {mine.Count(x=>x.faceDown)} hidden");
         var requests=new int[group.Length];
+        foreach(var p in group) {
+            // Admission notices may arrive before the opening snapshot. Only a
+            // confirmed game supersedes a queued-start notification.
+            if(p.error?.Contains("match-capacity")==true && Joined(p)) {
+                ReportPod($"draft seat {p.welcome.seat} admitted after queue");
+                p.error=null;
+            }
+        }
         if (remote) {
             // Play past the opening prompts in both matches and require all
             // four observers of each table to agree on the same public land.
@@ -268,12 +277,13 @@ public sealed partial class MatchPreparationValidation
                         var land=v.players.Single(m=>m.seat==seat).hand.FirstOrDefault(c=>c.land && Find("card:"+c.id)>=0);
                         if (land!=null) option=Find("card:"+land.id);
                     }
+                    if (Find("submit-order")>=0) option=Find("submit-order");
+                    if (Find("confirm-cards")>=0) option=Find("confirm-cards");
                     if (option<0) option=Array.FindIndex(r.options,o=>!o.disabled && !o.selected &&
                         o.id is not ("cancel" or "back" or "undo"));
                     Check(option>=0,"no option "+r.kind);
-                    p.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=p.view.matchId,
-                        requestId=++requests[player],action=new GameAction{type=GameActionType.ConfirmChoice,
-                        playerId=seat,sourceObjectId=r.requestId,optionId=option}});
+                    if(r.kind!="InputPassPriority")ReportPod($"opening draft seat {player+1} {r.kind} {r.options[option].id}");
+                    SubmitDraftDecision(p,r,option,requests);
                 }
                 yield return new WaitForSecondsRealtime(.16f);
             }
@@ -282,11 +292,18 @@ public sealed partial class MatchPreparationValidation
                 "land sync "+string.Join("/",group.Select(p=>p.rejection ?? p.error)));
             ReportPod("PASS both tables land sync, actions "+string.Join(",",requests));
         }
+        if (playToEnd) {
+            var games=PlayConspiracyTables(group,requests);
+            while(games.MoveNext()) yield return games.Current;
+            yield break;
+        }
         foreach(var p in group.Where(p=>p.lobby.tableSeat!=1))
             p.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=p.view.matchId,requestId=++requests[p.welcome.seat-1],
                 action=new GameAction{type=GameActionType.Concede,playerId=p.lobby.tableSeat}});
-        yield return Wait(()=>group.All(p=>p.ended!=null && p.replay),55);
-        Check(group.All(p=>p.replay && p.ended?.winnerSeat==1 && !p.ended.aborted && p.ended.series.finished &&
+        yield return Wait(()=>group.All(p=>p.ended!=null),55);
+        var downloads=CheckPodDownloads(group);
+        while(downloads.MoveNext())yield return downloads.Current;
+        Check(group.All(p=>p.ended?.winnerSeat==1 && !p.ended.aborted && p.ended.series.finished &&
             p.ended.finalView.forge.request==null && !p.ended.finalView.forge.awaitingInput &&
             p.ended.finalView.forge.winnerSeats.SequenceEqual(new[]{1}) &&
             p.ended.finalView.HasValidHash()),"result, replay or hash mismatch after concession");
@@ -295,6 +312,210 @@ public sealed partial class MatchPreparationValidation
         Check(group.All(p=>p.lobby.pod?.seat==p.welcome.seat && p.lobby.pod.tables.Length==0 &&
             p.lobby.pod.history.Single().opponents.Length==3),"did not restore draft seats");
         ReportPod("PASS");
+    }
+    static void SubmitDraftDecision(Probe p,DuelRequest r,int option,int[] requests)
+    {
+        var action=new GameAction{type=GameActionType.ConfirmChoice,playerId=p.lobby.tableSeat,
+            sourceObjectId=r.requestId,optionId=option};
+        if(r.options[option].id=="submit-order") {
+            action.optionIds=(r.orderedAbilities ?? Array.Empty<DuelStackItem>())
+                .Concat(r.options.Where(o=>o.id.StartsWith("order:") && o.ability!=null).Select(o=>o.ability))
+                .Select(a=>a.id).ToList();
+            Check(action.optionIds.Count>=r.minCount && action.optionIds.Count<=r.maxCount,"incomplete trigger order");
+        }
+        p.Send(OnlineProtocol.SubmitAction,new OnlineActionMessage{matchId=p.view.matchId,
+            requestId=++requests[p.welcome.seat-1],action=action});
+    }
+
+    private IEnumerator CheckPodDownloads(Probe[] group)
+    {
+        Check(group.All(p=>p.ended?.replayOnDemand==true && !p.replay),"missing replay capability or unsolicited data");
+        var tables=group.GroupBy(p=>p.ended.matchId).Select(t=>t.ToArray()).ToArray();
+        string other=tables[1][0].ended.matchId;
+        tables[0][3].Send(OnlineProtocol.RequestReplay,new OnlineReplayRequest{matchId=other});
+        yield return Wait(()=>tables[0][3].deniedReplay==other);
+        yield return new WaitForSecondsRealtime(2);
+        Check(tables[0][3].deniedReplay==other && group.All(p=>!p.replay),"cross-table request or unsolicited replay");
+        ReportPod("PASS cross-table rejection, no automatic download");
+        var selected=new HashSet<Probe>();
+        for(int i=0;i<tables.Length;i++) {
+            var players=tables[i].Take(i+1).ToArray();
+            string id=players[0].ended.matchId;
+            double start=Time.realtimeSinceStartupAsDouble;
+            var copies=new Dictionary<Probe,MemoryStream>();
+            var next=new Dictionary<Probe,int>();
+            var totals=new Dictionary<Probe,int>();
+            var deadlines=new Dictionary<Probe,double>();
+            foreach(var p in players) {
+                selected.Add(p);
+                copies[p]=new MemoryStream();
+                next[p]=totals[p]=0;
+                deadlines[p]=start+60;
+                p.onReplayChunk=chunk=>{
+                    Check(chunk.matchId==id && chunk.index==next[p] && chunk.count>chunk.index &&
+                        (next[p]==0 || totals[p]==chunk.count) && chunk.bytes?.Length>0,"binary replay order");
+                    totals[p]=chunk.count;
+                    next[p]++;
+                    copies[p].Write(chunk.bytes,0,chunk.bytes.Length);
+                    deadlines[p]=Time.realtimeSinceStartupAsDouble+60;
+                };
+                var request=new OnlineReplayRequest{matchId=id};
+                p.Send(OnlineProtocol.RequestReplay,request);
+                p.Send(OnlineProtocol.RequestReplay,request);
+            }
+            while(players.Any(p=>next[p]==0 || next[p]!=totals[p])) {
+                foreach(var p in players)if(next[p]==0 || next[p]!=totals[p])
+                    Check(!p.dropped && Time.realtimeSinceStartupAsDouble<deadlines[p],"stalled replay "+id+" "+next[p]+"/"+totals[p]);
+                yield return null;
+            }
+            double elapsed=Time.realtimeSinceStartupAsDouble-start;
+            byte[] first=copies[players[0]].ToArray();
+            foreach(var p in players) {
+                Check(copies[p].ToArray().SequenceEqual(first),"different files at same table");
+                copies[p].Dispose();
+                p.onReplayChunk=_=>p.error="duplicate transfer";
+            }
+            string path=Path.ChangeExtension(resultPath,id+".mtgbr");
+            File.WriteAllBytes(path,first);
+            Check(ReplayRepository.Summary(path).matchId==id,"unreadable replay");
+            ReportPod($"PASS download {id} clients {players.Length} bytes {first.Length} each chunks {next[players[0]]} seconds {elapsed:F2}");
+        }
+        yield return new WaitForSecondsRealtime(1);
+        Check(group.All(p=>p.replay==selected.Contains(p) && p.error==null && !p.dropped),"unexpected replay recipient");
+        ReportPod("PASS 3 requested, 5 skipped");
+    }
+
+    // Play only from the acting client's private view. Never inspect a different
+    // connection to plan attacks, choose cards or answer a hidden prompt.
+    sealed class DraftCombatProbe
+    {
+        public long? last;
+        public int turn=-1, attacks, blocks, spells, maxOpponents, steps;
+        readonly HashSet<int> attempted=new();
+        readonly HashSet<int> attackers=new();
+        public readonly HashSet<int> targets=new();
+        int decisions;
+
+        public int Choose(DuelSeatView v)
+        {
+            var r=v.request;
+            var own=v.players.Single(m=>m.seat==r.seat);
+            if(turn!=v.turn) {
+                turn=v.turn; attempted.Clear(); attackers.Clear(); decisions=0;
+            }
+            Check(++decisions<140,"decision loop "+r.kind+" "+string.Join(",",r.options.Select(o=>o.id)));
+            steps++;
+            int Find(string key)=>Array.FindIndex(r.options,o=>!o.disabled && o.id==key);
+            int ok=Find("ok");
+            if(Find("keep")>=0)return Find("keep");
+            if(Find("submit-order")>=0)return Find("submit-order");
+            if(Find("confirm-cards")>=0)return Find("confirm-cards");
+            if(r.kind=="InputPassPriority" && v.turnSeat==r.seat && v.phase is "MAIN1" or "MAIN2" && v.stackCount==0) {
+                foreach(var c in own.hand.Where(c=>c.land || c.creature || c.planeswalker)
+                    .OrderByDescending(c=>c.land).ThenByDescending(c=>c.power)) {
+                    int play=Find("card:"+c.id);
+                    if(play<0 || !attempted.Add(c.id))continue;
+                    if(!c.land)spells++;
+                    return play;
+                }
+            }
+            if(r.kind=="InputAttack") {
+                var offers=r.options.Where(o=>!o.disabled && o.id.StartsWith("attack:") && o.defenderKind=="player").ToArray();
+                maxOpponents=Math.Max(maxOpponents,offers.Select(o=>o.defenderId).Distinct().Count());
+                foreach(var enemy in v.players.Where(m=>m.seat!=r.seat && !m.eliminated)
+                    .OrderBy(m=>m.life).ThenBy(m=>(m.seat-r.seat+4)%4)) {
+                    var hit=offers.FirstOrDefault(o=>o.defenderId==enemy.targetId && !attackers.Contains(o.attackerId)
+                        && Find("attack-remove:"+o.attackerId)<0);
+                    if(hit==null)continue;
+                    attackers.Add(hit.attackerId);targets.Add(enemy.seat);attacks++;
+                    return Find(hit.id);
+                }
+                if(ok<0 && Find("attack-all")>=0)return Find("attack-all");
+            }
+            if(r.kind=="InputBlock" && blocks==0) {
+                var block=Array.FindIndex(r.options,o=>!o.disabled && o.id.StartsWith("block:"));
+                if(block>=0){blocks++;return block;}
+            }
+            if(ok>=0)return ok;
+            if(r.kind.Contains("PayMana")) {
+                foreach(var c in own.battlefield.Where(c=>c.land && !c.tapped))
+                    if(Find("card:"+c.id)>=0)return Find("card:"+c.id);
+            }
+            if(Find("no")>=0)return Find("no");
+            int choice=Array.FindIndex(r.options,o=>!o.disabled && !o.selected &&
+                o.id is not ("cancel" or "back" or "undo" or "reset-attacks" or "reset-blocks"));
+            return choice>=0 ? choice : Array.FindIndex(r.options,o=>!o.disabled);
+        }
+    }
+
+    private IEnumerator PlayConspiracyTables(Probe[] group,int[] requests)
+    {
+        var tables=group.GroupBy(p=>p.view.matchId).Select(t=>t.OrderBy(p=>p.lobby.tableSeat).ToArray()).ToArray();
+        var bots=group.ToDictionary(p=>p,p=>new DraftCombatProbe());
+        var progress=new double[tables.Length];
+        var lastTurn=new int[tables.Length];
+        double started=Time.realtimeSinceStartupAsDouble;
+        for(int i=0;i<tables.Length;i++) {
+            progress[i]=started;
+            ReportPod($"FFA {i+1}: {tables[i][0].view.matchId}, draft seats "+string.Join(",",tables[i].Select(p=>p.welcome.seat)));
+        }
+        while(group.Any(p=>p.ended==null)) {
+            double now=Time.realtimeSinceStartupAsDouble;
+            Check(now-started<1800,"full game deadline");
+            for(int i=0;i<tables.Length;i++) {
+                var table=tables[i];
+                if(table.All(p=>p.ended!=null))continue;
+                foreach(var p in table) {
+                    Check(!p.dropped && p.error==null && p.rejection==null,$"table {i+1}: "+(p.error??p.rejection??p.reason));
+                    if(p.ended!=null)continue;
+                    int seat=Array.IndexOf(table,p)+1;
+                    var v=p.view.forge;
+                    var r=v.request;
+                    var bot=bots[p];
+                    if(!v.awaitingInput || r==null || bot.last==r.requestId)continue;
+                    Check(r.seat==seat && !v.twoHeadedGiant && v.players.Length==4 &&
+                        v.players.All(m=>m.seat==seat || m.hand.Length==0),"FFA seat or privacy");
+                    bot.last=r.requestId;
+                    if(lastTurn[i]!=v.turn) {
+                        lastTurn[i]=v.turn;
+                        ReportPod($"FFA {i+1} turn {v.turn} seat {v.turnSeat} life "+string.Join("/",v.players.Select(m=>m.eliminated?"out":m.life.ToString()))+
+                            " creatures "+string.Join("/",v.players.Select(m=>m.battlefield.Count(c=>c.creature))));
+                    }
+                    int option=bot.Choose(v);
+                    Check(option>=0,"missing choice "+r.kind);
+                    if(r.kind!="InputPassPriority" || r.options[option].id!="ok")
+                        ReportPod($"{i+1}.{seat} t{v.turn} {r.kind} {r.options[option].id}");
+                    SubmitDraftDecision(p,r,option,requests);
+                    progress[i]=now;
+                }
+                Check(now-progress[i]<75,"no response table "+(i+1)+" "+string.Join("/",table.Select(p=>p.view.forge.request?.kind)));
+            }
+            yield return null;
+        }
+        var downloads=CheckPodDownloads(group);
+        while(downloads.MoveNext())yield return downloads.Current;
+        foreach(var table in tables) {
+            int win=table[0].ended.winnerSeat;
+            var stats=table.Select(p=>bots[p]).ToArray();
+            ReportPod($"FFA {table[0].ended.matchId} winner {win}, turns {table[0].ended.finalView?.forge.turn}, "+
+                $"actions {stats.Sum(s=>s.steps)}, spells selected {stats.Sum(s=>s.spells)}, attacks {stats.Sum(s=>s.attacks)}, "+
+                $"blocks {stats.Sum(s=>s.blocks)}, max defenders {stats.Max(s=>s.maxOpponents)}, targets "+string.Join("/",stats.Select(s=>string.Join(",",s.targets))));
+            Check(win>=1 && win<=4 && table.All(p=>p.ended.matchId==p.view.matchId &&
+                p.ended.winnerSeat==win && !p.ended.aborted && p.ended.series.finished &&
+                p.ended.finalView.forge.request==null && !p.ended.finalView.forge.awaitingInput &&
+                p.ended.finalView.forge.winnerSeats.SequenceEqual(new[]{win}) &&
+                p.ended.finalView.HasValidHash()),"FFA final view or replay");
+        }
+        foreach(var p in group)p.Send<object>(OnlineProtocol.LeaveReview,null);
+        yield return Wait(()=>group.All(p=>p.lobby.pod?.history.Length==1),30);
+        foreach(var table in tables)foreach(var p in table) {
+            var pod=p.lobby.pod;
+            int outcome=table[p.ended.winnerSeat-1]==p?1:-1;
+            Check(pod?.seat==p.welcome.seat && pod.tables.Length==0 && pod.history.Length==1 &&
+                pod.history[0].outcome==outcome && pod.history[0].opponents.OrderBy(s=>s)
+                .SequenceEqual(table.Where(x=>x!=p).Select(x=>x.welcome.seat).OrderBy(s=>s)),"FFA draft history");
+        }
+        ReportPod("PASS natural finish, all replay chunks, winners and draft seats");
     }
 }
 #endif

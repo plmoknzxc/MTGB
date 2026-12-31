@@ -433,6 +433,9 @@ fn is_prowess(ctx: &mtg_engine::state::TriggerCtx) -> bool {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Start {
+    // Only the local replay client constructs this field. Live matches and
+    // ordinary replay playback never allocate checkpoints or change seats.
+    replay_branch: Option<ReplayBranch>,
     #[serde(default)]
     session_options: practice::SessionOptions,
     expedition: Option<practice::expedition::Expedition>,
@@ -1360,7 +1363,7 @@ struct OpeningDecision {
     kept: Option<usize>,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct LibraryMemory {
     // Public opening declarations in seat order. A kept zero is not an undecided hand.
     opening: Vec<OpeningDecision>,
@@ -2935,6 +2938,27 @@ fn emit(v: Value) -> io::Result<()> {
     out.write_all(b"\n")?;
     out.flush()
 }
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ReplayBranch {
+    seat: u8,
+    request_id: u64,
+    inputs: Vec<Input>,
+    solo: bool,
+}
+
+#[derive(Clone)]
+struct BranchPoint {
+    game: Game,
+    ids: practice::Printings,
+    selection: Selection,
+    memory: LibraryMemory,
+    mana: Option<(Game, Vec<Vec<Action>>)>,
+    split: Option<Vec<i32>>,
+    context: u64,
+    companions: bool,
+}
+
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let config = fs::read_to_string(std::env::args_os().nth(1).ok_or("缺少开局配置")?)?;
     run_config(&config)
@@ -3031,7 +3055,38 @@ pub(super) fn run_config(config: &str) -> Result<(), Box<dyn std::error::Error>>
     let mut mana_history: Option<(Game, Vec<Vec<Action>>)> = None;
     let input = io::stdin();
     let mut lines = input.lock().lines();
-    loop {
+    let mut branch = start.replay_branch;
+    let mut prefix = branch.as_mut().map(|b| std::mem::take(&mut b.inputs)).unwrap_or_default().into_iter();
+    let mut initial: Option<Box<BranchPoint>> = None;
+    let mut history = std::collections::VecDeque::<Box<BranchPoint>>::new();
+    if let Some(b) = &branch {
+        if b.request_id == 0 || !(1..=seats).contains(&b.seat) || ai.contains(&b.seat)
+            || (b.solo && ai.len()+1 != seats as usize) || start.session_options.audit_library {
+            return Err("无效的录像接管席位".into());
+        }
+    }
+    // Restoring a local decision also restores the selection builders, mana
+    // undo history, visibility and RNG. Keep request IDs increasing so stale
+    // UI clicks from before a rewind cannot submit to the restored menu.
+    macro_rules! rewind {
+        ($kind:expr) => {{
+            let point = if $kind == "reset" {
+                history.clear();
+                initial.clone()
+            } else { history.pop_back() };
+            let Some(point) = point else { return Err("没有可撤销的操作".into()) };
+            g = point.game;
+            ids = point.ids;
+            selection = point.selection;
+            memory = point.memory;
+            mana_history = point.mana;
+            pending_split = point.split;
+            context = point.context;
+            delayed_companions = point.companions;
+            conceded_to = None;
+        }}
+    }
+    'decisions: loop {
         if conceded_to.is_none() && delayed_companions && !practice::modes_live::before_companions(&g){
             practice::register_companions(&mut g,&ids,&start.decks)?;
             delayed_companions=false;
@@ -3051,6 +3106,21 @@ pub(super) fn run_config(config: &str) -> Result<(), Box<dyn std::error::Error>>
             }
         };
         audit.drain(&mut g, &ids, matches!(&pending, Decision::GameOver { .. }))?;
+        if let (Some(b), Some(root)) = (&branch,&initial) {
+            let finished = matches!(&pending, Decision::GameOver { .. });
+            if finished || (!b.solo && (g.turn != root.game.turn || g.active != root.game.active)) {
+                emit(json!({"type":"branchEnd","session":start.session,
+                    "error":if finished { "game" } else { "turn" },"requestId":seq}))?;
+                let Some(line)=lines.next() else { return Ok(()) };
+                let cmd: Input=serde_json::from_str(&line?)?;
+                if cmd.kind=="shutdown" { return Ok(()); }
+                if cmd.session!=start.session || cmd.request_id!=seq || !matches!(cmd.kind.as_str(),"undo"|"reset"){
+                    return Err("无效的试打指令".into());
+                }
+                rewind!(cmd.kind);
+                continue;
+            }
+        }
         if let Decision::GameOver { winners } = pending {
             let winner_seats=winners.iter().map(|w|w.0+1).collect::<Vec<_>>();
             let mut final_views=views(&g,&ids,&memory,format,0,false,&Selection::default());
@@ -3092,7 +3162,7 @@ pub(super) fn run_config(config: &str) -> Result<(), Box<dyn std::error::Error>>
                 continue;
             }
         }
-        if ai.contains(&actor) {
+        if ai.contains(&actor) || initial.is_some() && branch.as_ref().is_some_and(|b| b.seat != actor) {
             if memory.reveal.is_some() {
                 memory.acknowledge();
                 continue;
@@ -4175,12 +4245,30 @@ pub(super) fn run_config(config: &str) -> Result<(), Box<dyn std::error::Error>>
             }
             _ => {}
         }
-        emit(frame.clone())?;
+        let seeking = branch.as_ref().is_some_and(|b| seq < b.request_id);
+        if !seeking {
+            if let Some(b)=&branch {
+                // Priority and blocks can belong to a seat other than the active player.
+                if initial.is_none() && (b.seat!=actor || prefix.len()!=0 || g.turn==0
+                    || matches!(&pending, Decision::Mulligan { .. })) {
+                    return Err("录像接管起点不符".into());
+                }
+                frame["branchDepth"] = history.len().into();
+            }
+            emit(frame.clone())?;
+        }
         loop {
-            let Some(line) = lines.next() else {
-                return Ok(());
+            let response: Input = if seeking {
+                prefix.next().ok_or("录像缺少接管前的操作")?
+            } else {
+                let Some(line)=lines.next() else { return Ok(()); };
+                serde_json::from_str(line?.trim_start_matches('\u{feff}'))?
             };
-            let response: Input = serde_json::from_str(line?.trim_start_matches('\u{feff}'))?;
+            if branch.is_some() && !seeking && response.session==start.session && response.request_id==seq
+                && matches!(response.kind.as_str(),"undo"|"reset") {
+                rewind!(response.kind);
+                continue 'decisions;
+            }
             if response.session != start.session {
                 continue;
             }
@@ -4289,6 +4377,15 @@ pub(super) fn run_config(config: &str) -> Result<(), Box<dyn std::error::Error>>
                 emit(json!({"type":"rejected","session":start.session,"error":"stale-request"}))?;
                 emit(frame.clone())?;
                 continue;
+            }
+            if branch.is_some() && !seeking {
+                let point=Box::new(BranchPoint {
+                    game:g.clone(), ids:ids.clone(), selection:selection.clone(), memory:memory.clone(),
+                    mana:mana_history.clone(), split:pending_split.clone(), context, companions:delayed_companions,
+                });
+                if initial.is_none() { initial=Some(point.clone()); }
+                if history.len()==16 { history.pop_front(); }
+                history.push_back(point);
             }
             if response.hero_handoff {
                 if response.option.as_deref()==Some("ok") && menu.kind=="InputPassPriority" && g.handoff_hero(who){

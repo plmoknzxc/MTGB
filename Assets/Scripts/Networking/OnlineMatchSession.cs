@@ -123,13 +123,13 @@ public sealed class OnlineMatchSession : IDisposable
         if (paused) startup.Stop();
         else startup.Start();
     }
-    // Record immutable seat views, including authority-only changes between worker requests.
-    private readonly MatchReplayRecorder snapshotReplay;
+    // Only engine inputs and room-side decisions are persisted.
+    private readonly SaReplayRecorder actionReplay;
     public bool IsSa { get; }
     private const string EngineName = "SA";
     public RecordedMatchReplay CompleteReplay(string[] players, int game, int bestOf, int winner, string reason)
     {
-        return snapshotReplay.Complete(players,game,bestOf,winner,reason);
+        return actionReplay.Complete(players,game,bestOf,winner,reason);
     }
     public string MatchId { get; }
     public int RandomSeed { get; }
@@ -269,7 +269,7 @@ public sealed class OnlineMatchSession : IDisposable
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             ValidationBeforeStart?.Invoke(process.StartInfo,configPath);
 #endif
-            snapshotReplay=new MatchReplayRecorder(MatchId);
+            actionReplay=new SaReplayRecorder(MatchId,opening);
             bool shared = process.StartInfo.FileName == worker && UseCatalogHost(process.StartInfo);
             if (!process.Start()) throw new InvalidOperationException("无法启动对局程序。");
             IsSa = shared || process.StartInfo.FileName == worker;
@@ -391,7 +391,7 @@ public sealed class OnlineMatchSession : IDisposable
                         view.outcome = new MatchOutcome { isFinished = true, winnerPlayerId = message.winnerSeat, message = EngineName + " 对局结束。" };
                         view.SealHash();
                     }
-                    snapshotReplay.Record(startup.Elapsed.TotalSeconds,message.views);
+                    actionReplay.Record(startup.Elapsed.TotalSeconds,message);
                     changed = true;
                     continue;
                 }
@@ -402,22 +402,14 @@ public sealed class OnlineMatchSession : IDisposable
                 for (int i = 0; i < views.Length; i++)
                 {
                     DuelSeatView seatView = message.views[i];
-                    if (seatView.commanderEvent == OnlineRoomConfig.Loki)
-                    {
-                        // Only the public combat step and actor are shared.
-                        seatView.heroCombatChoice = message.request.selectionPurpose == "combatDamage" ? "damage" :
-                            message.request.kind == "InputAttack" ? "attack" : message.request.kind == "InputBlock" ? "block" : null;
-                        seatView.heroCombatSeat = seatView.heroCombatChoice == null ? 0 : message.request.seat;
-                    }
                     if (seatView.seat != i + 1) throw new InvalidDataException("Wrong projection seat.");
                     if (seatView.players.Any(p => (p.reviewLibrary?.Length ?? 0) != 0))
                         throw new InvalidDataException("Premature SA review library.");
-                    seatView.awaitingInput = message.request.seat == i + 1;
-                    seatView.request = seatView.awaitingInput ? message.request : null;
+                    SaReplayRecorder.ProjectRequest(seatView,message.request);
                     views[i].forge = seatView; views[i].appliedSequence = AppliedSequence; views[i].SealHash();
                 }
                 UpdateHeroStepWindow(message.request);
-                snapshotReplay.Record(startup.Elapsed.TotalSeconds,message.views);
+                actionReplay.Record(startup.Elapsed.TotalSeconds,message);
                 PassForReadyHero();
                 changed = true;
             }
@@ -504,7 +496,7 @@ public sealed class OnlineMatchSession : IDisposable
             heroVotes = votes;
             AppliedSequence++;
             ProjectHeroVotes();
-            snapshotReplay.Record(startup.Elapsed.TotalSeconds,views.Select(v => v.forge).ToArray());
+            actionReplay.Vote(startup.Elapsed.TotalSeconds, views[0].forge);
             PassForReadyHero();
         }
         return GameActionResult.Accepted(AppliedSequence, views[action.playerId - 1].viewHash);
@@ -559,6 +551,7 @@ public sealed class OnlineMatchSession : IDisposable
             };
             process.StandardInput.WriteLine(JsonUtility.ToJson(response));
             process.StandardInput.Flush();
+            actionReplay.Input(response);
             if (concede && views.Length == 2) saDuelConcededSeat = action.playerId;
             if (voteWindow != 0 && (!emptyPass || action.playerId == views[0].forge.archenemySeat))
             {
@@ -597,7 +590,7 @@ public sealed class OnlineMatchSession : IDisposable
         if (disposed) return;
         disposed = true;
         activeSessions.Remove(this);
-        try{snapshotReplay?.Dispose();}
+        try{actionReplay?.Dispose();}
         catch(IOException error){UnityEngine.Debug.LogWarning("无法清理录像临时文件："+error.Message);}
         catch(UnauthorizedAccessException error){UnityEngine.Debug.LogWarning("无法清理录像临时文件："+error.Message);}
         StopWorker();

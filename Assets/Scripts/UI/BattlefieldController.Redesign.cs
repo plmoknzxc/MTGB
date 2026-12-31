@@ -124,7 +124,7 @@ public sealed partial class BattlefieldController
         PositionRedesignSourceTabs();
         redesignSurfaceSize = surface.rect.size;
         redesignViewportSize = new Vector2Int(Screen.width, Screen.height);
-        redesignPreferenceRevision = GamePreferences.Revision;
+        redesignPreferenceRevision = GamePreferences.BattlefieldRevision;
         LayoutBattleSidebar();
     }
 
@@ -141,9 +141,19 @@ public sealed partial class BattlefieldController
 
     private void UpdateRedesignLayout()
     {
-        if (!IsRedesignLayout || !integrated || view == null) return;
+        if (!integrated || view == null) return;
+        if (!IsRedesignLayout) { ApplySidebarDetailPreference(); return; }
         UpdateBattleSidebarSlide();
-        if (surface.rect.size != redesignSurfaceSize || GamePreferences.Ready && redesignPreferenceRevision != GamePreferences.Revision) { PresentIntegrated(connectionText.text); return; }
+        if (GamePreferences.Ready && redesignPreferenceRevision != GamePreferences.BattlefieldRevision)
+        {
+            // ReplayPlayback and live matches already redraw on this revision.
+            // Standalone views, trial branches and end review still need the fallback.
+            if (historyReplay != null && ReplayPlayback.Current != null) return;
+            if (service != null && service.IsInMatch && service.EndReview == null && !service.HasPendingAction) return;
+            PresentIntegrated(connectionText.text);
+            return;
+        }
+        if (surface.rect.size != redesignSurfaceSize) { PresentIntegrated(connectionText.text); return; }
         if (BattlefieldCardDragCapture.Active) return;
         UpdateBattlefieldViewNavigation();
 #if ENABLE_INPUT_SYSTEM

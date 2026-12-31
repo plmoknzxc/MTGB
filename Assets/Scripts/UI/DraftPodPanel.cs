@@ -160,7 +160,7 @@ internal sealed partial class DraftPodPanel : DraftLobbyWidgets
         string format=Commander ? CommanderDraft.SetName(c.sealedBoosters[0])+" · "+c.sealedBoosters[0]
             : SealedPool.Title(c.formatId,c.sealedBoosters,c.draftDoublePick);
         Label(board,"Room",state.roomId+" · "+seats,324,13,710,54,26,t.ArchivePaper);
-        Label(board,"Format",format+(c.bestOf==3?" · 三局两胜":" · 一局胜负"),325,57,710,45,20,t.Silver);
+        Label(board,"Format",format+(c.bestOf switch { 5 => " · 五局三胜", 3 => " · 三局两胜", _ => " · 一局胜负" }),325,57,710,45,20,t.Silver);
         Label(board,"Online",$"真人在线  {online} / {c.PlayerCapacity}",1040,32,285,58,22,t.MistBlue,Right);
         ActionButton(board,"Leave",service.IsHost?"解散大厅":"退出大厅",1360,36,166,52,leave);
         Fill(board,"Rule",74,122,1452,2,t.ControlEdge);

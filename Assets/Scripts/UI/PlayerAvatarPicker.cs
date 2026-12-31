@@ -69,8 +69,8 @@ public sealed class PlayerAvatarPicker : MonoBehaviour
         return label;
     }
 
-    void OnEnable(){GamePreferences.Changed+=Refresh;Refresh();}
-    void OnDisable(){GamePreferences.Changed-=Refresh;Close();}
+    void OnEnable(){GamePreferences.Changed+=Refresh;GamePreferences.AvatarChanged+=Refresh;Refresh();}
+    void OnDisable(){GamePreferences.Changed-=Refresh;GamePreferences.AvatarChanged-=Refresh;Close();}
     void Refresh()
     {
         var current=PlayerAvatarGraphic.Resolve(GamePreferences.AvatarId);

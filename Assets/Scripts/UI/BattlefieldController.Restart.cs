@@ -14,6 +14,7 @@ public sealed partial class BattlefieldController
         if(integrated)Node("InspectPanel").gameObject.SetActive(false);
         if(cardSelectionOverlay!=null){Clear(cardSelectionOverlay);cardSelectionOverlay.gameObject.SetActive(false);}
         submitted=false;requestId=0;
+        selectedBlocker=-1;ClearAttackSelection();
         automaticRequest=attemptedPaymentContext=0;
         selectedHandSource="Hand";ResetRedesignTransitions();
     }

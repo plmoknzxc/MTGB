@@ -35,21 +35,42 @@ public static class ReplayValidation
                 using var replay = session.CompleteReplay(new[] { "录像测试 · 玩家一", "录像测试 · 玩家二" }, 2, 3, 2, "Concession");
                 Check(replay.FrameCount > 3 && replay.Duration > 0, "Missing recorded states");
                 var bytes = replay.Encode();
+                Check(System.Text.Encoding.ASCII.GetString(bytes,0,7)=="MTGBS1\n","Expected SA command file");
+                string json;
+                using(var src=new MemoryStream(bytes,7,bytes.Length-7))
+                using(var gzip=new System.IO.Compression.GZipStream(src,System.IO.Compression.CompressionMode.Decompress))
+                using(var reader=new StreamReader(gzip))json=reader.ReadToEnd();
+                var document=Newtonsoft.Json.Linq.JObject.Parse(json);
+                Check(document["frames"]==null && document["actions"]?["steps"]?.HasValues==true &&
+                    !json.Contains("reviewLibrary") && !json.Contains("shuffleAuditFile") && !json.Contains("\"views\""),"Private or snapshot data in replay");
                 var copy = ReplayRepository.Decode(bytes);
+                var legacyArchive=ReplayRepository.Encode(new MatchReplay{matchId=copy.matchId,startedUtc=copy.startedUtc,
+                    players=copy.players,winnerSeat=copy.winnerSeat,frames=copy.frames});
+                Check(ReplayRepository.Decode(legacyArchive).FrameCount==copy.FrameCount,"Legacy snapshot support");
+                document["actions"]["steps"][0]["check"]="0000000000000000";
+                using(var corrupt=new MemoryStream()){
+                    corrupt.Write(bytes,0,7);
+                    using(var zip=new System.IO.Compression.GZipStream(corrupt,System.IO.Compression.CompressionMode.Compress,true))
+                    using(var writer=new StreamWriter(zip))writer.Write(document.ToString(Newtonsoft.Json.Formatting.None));
+                    Reject(()=>ReplayRepository.Decode(corrupt.ToArray()));
+                }
                 Check(copy.frames.Count == replay.FrameCount && copy.gameNumber == 2 && copy.bestOf == 3, "Roundtrip metadata");
                 Check(copy.frames[0].views[0].awaitingInput || copy.frames[0].views[1].awaitingInput, "Recorded request was mutated");
                 Check(ReplayRepository.FrameAt(copy, -1) == 0 && ReplayRepository.FrameAt(copy, double.MaxValue) == copy.frames.Count - 1, "Timeline boundaries");
                 string root = Path.GetFullPath(Path.Combine(".tools", "replay-validation", Guid.NewGuid().ToString("N")));
                 SamplePath = ReplayRepository.Save(copy, directory: root);
                 string snapshotFile=Path.Combine(root,"snapshots.mtgbr");
-                File.WriteAllBytes(snapshotFile,bytes);
+                File.WriteAllBytes(snapshotFile,legacyArchive);
                 var preview=ReplayRepository.ReadPreview(snapshotFile);
+                Check(!preview.supportsTakeover && ReplayRepository.ReadPreview(SamplePath).supportsTakeover,
+                    "Only SA action replays support trial play");
                 var snapshots=ReplayRepository.Load(snapshotFile);
-                try{Check(preview.duration==snapshots.Duration && snapshots.FrameCount==replay.FrameCount && snapshots.winnerSeat==2,"Snapshot file preview, timeline and winner");}
+                try{Check(preview.duration==snapshots.Duration && snapshots.FrameCount==replay.FrameCount && snapshots.winnerSeat==copy.winnerSeat,"Snapshot file preview, timeline and winner");}
                 finally{snapshots.ReleaseCache();}
                 string duplicate = ReplayRepository.Save(copy, directory: root);
                 Check(duplicate != SamplePath && duplicate.EndsWith(" (1).mtgbr"), "Duplicate overwrote replay");
                 Check(ReplayRepository.Load(SamplePath).winnerSeat == 2, "Saved winner");
+                Check(File.ReadAllBytes(SamplePath)[4]==(byte)'S',"Saving a loaded replay persisted snapshots");
                 Check(ReferenceEquals(preview, ReplayRepository.ReadPreview(snapshotFile, true)), "Snapshot preview was read twice");
                 var replaced = Path.Combine(root, "replacement.mtgbr");
                 File.WriteAllBytes(replaced, bytes);

@@ -116,7 +116,7 @@ public static class ReplayWidgets
 
 public sealed class ReplayPreferenceToggle : MonoBehaviour
 {
-    private void OnEnable() { GamePreferences.Changed += Refresh; Refresh(); }
-    private void OnDisable() { GamePreferences.Changed -= Refresh; }
+    private void OnEnable() { GamePreferences.ReplayAutoSaveChanged += Refresh; Refresh(); }
+    private void OnDisable() { GamePreferences.ReplayAutoSaveChanged -= Refresh; }
     private void Refresh() { GetComponent<Toggle>().SetIsOnWithoutNotify(GamePreferences.AutoSaveReplays); }
 }

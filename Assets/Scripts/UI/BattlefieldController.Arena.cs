@@ -77,6 +77,9 @@ public sealed partial class BattlefieldController
     private void BeginArenaPresentation()
     {
         ResetAttackSelectionIfNeeded();
+        // SA issues a new request for every assignment, including undo. Clear
+        // the local aim before computing card poses, highlights and drag sources.
+        if(blockRequest!=requestId || !IsBlockingChoice)selectedBlocker=-1;
         (previousPileSlots,currentPileSlots)=(currentPileSlots,previousPileSlots);
         currentPileSlots.Clear();
         retainedCards.Clear();
@@ -710,7 +713,9 @@ public sealed partial class BattlefieldController
             }
             else InspectIntegrated(card);
         },LeaveInspectCard,choose,hand && actionable && view?.request?.kind=="InputPassPriority");
-        if(IsBlockingChoice)item.pointer.ConfigureCombat(!hand&&BlockCandidate(card.id)?p=>BeginBlock(card.id,captured):null,UpdateBlockArrow,p=>DropBlock(p,captured));
+        item.pointer.SetCombatInspection(!hand && (IsBlockingChoice || IsDeclaringAttack),
+            !hand && (IsBlockingChoice && selectedBlocker>=0 || IsDeclaringAttack && selectedAttacker>=0));
+        if(IsBlockingChoice)item.pointer.ConfigureCombat(!hand&&CanSelectBlocker(card.id)?p=>BeginBlock(card.id,captured):null,UpdateBlockArrow,p=>DropBlock(p,captured));
         else item.pointer.ConfigureCombat(!hand && CanSelectAttacker(card.id)?p=>BeginAttackSelection(card.id,captured):null,
             UpdateAttackArrowAt,p=>TryChooseAttackAt(p,captured));
         item.pointer.SetLayout(position,rotation,item.face,hand,order);

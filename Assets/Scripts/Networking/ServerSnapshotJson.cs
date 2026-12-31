@@ -137,11 +137,17 @@ internal static class ServerSnapshotJson
         if(converter!=null)serializer.Converters.Add(converter);
         serializer.Serialize(writer,value);writer.Flush();
     }
-    internal static T ReadFrom<T>(System.IO.TextReader source,JsonConverter converter=null)
+    internal static T ReadFrom<T>(System.IO.TextReader source,JsonConverter converter=null,T target=null) where T:class
     {
         using var reader=new JsonTextReader(source){CloseInput=false,MaxDepth=64};
         var serializer=JsonSerializer.Create(Settings);serializer.CheckAdditionalContent=true;
         if(converter!=null)serializer.Converters.Add(converter);
+        if(target!=null)
+        {
+            serializer.Populate(reader,target);
+            if(reader.Read())throw new JsonSerializationException("Unexpected trailing content.");
+            return target;
+        }
         return serializer.Deserialize<T>(reader);
     }
     public static T Copy<T>(T value) => Deserialize<T>(Serialize(value));
