@@ -3,7 +3,7 @@
 ## 2.0.6 开发基线（2026-12-31）
 
 - 对局由 Rust SA27 结算。Unity 负责组牌、房间、操作和表现。引擎构建、运行资料与专项检查见 [SA 对局说明](Tools/SaBridge/README.md)。
-- 已上线的功能包括本地单人模式、多人指挥官、轮抓分桌、聊天、系列赛录像和录像接管。详见[发布说明](Tools/Release/Notes/20261231.zh-CN.txt)。
+- 已上线的功能包括本地 AI 对战、本地单人模式、多人指挥官、轮抓分桌、聊天、系列赛录像和录像接管。详见[发布说明](Tools/Release/Notes/20261231.zh-CN.txt)。
 - 核查具体缺口时，先看[机制验证](Docs/MechanicValidation.zh-CN.md)和[房间验证](Docs/SaRoomValidation.zh-CN.md)，区分本地结算、联机同步、Unity 实操和画面。已验证的场景不能外推到所有卡牌组合。
 
 ## 2026-08-04 历史计划

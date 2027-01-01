@@ -2,7 +2,7 @@
 
 ## 当前对局运行方式
 
-本地单人模式、局域网房主和独立服务器均使用 SA 结算对局。Unity 沿用原来的战场、提示、记录和交互。当前座位类型为 `DuelSeatView`。2.0.6 使用联机协议 24。网络字段 `OnlinePlayerViewState.forge` 继续参与视图哈希，保留原字段名。新录像保存 SA 开局参数、随机种子、操作和校验值，播放时由本地 SA 重演。旧画面录像可读，旧 Forge 操作录像保留原文件。
+本地 AI、局域网房主和独立服务器均使用 SA 结算对局。Unity 沿用原来的战场、提示、记录和交互。当前座位类型为 `DuelSeatView`。2.0.6 使用联机协议 24。网络字段 `OnlinePlayerViewState.forge` 继续参与视图哈希，保留原字段名。新录像保存 SA 开局参数、随机种子、操作和校验值，播放时由本地 SA 重演。旧画面录像可读，旧 Forge 操作录像保留原文件。
 
 - Windows 使用 `Assets/StreamingAssets/SaRuntime/mtgb-sa.exe`，Linux 构建使用 `.tools/sa-server-linux/mtgb-sa`。同目录的 `printings.tsv` 必须与可执行文件及客户端协议版本匹配。
 - 在项目根目录执行 `python -X utf8 Tools/SaBridge/card_data.py` 核对程序、索引、卡库、组牌资源及模式专属印刷。用 `--streaming <StreamingAssets路径> --server` 核对专服输出。卡图工具与离线数据生成使用 `Tools/SaBridge/data/printing-faces.zip`。历史编辑工具仍可从上游资料重新导出。
