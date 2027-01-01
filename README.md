@@ -1,8 +1,36 @@
 # MTGB
 
-MTGB 是使用 Unity 6 开发的万智牌组卡与对战项目。Unity 负责界面、房间和对局展示，SA 负责对战结算。单机、局域网房主和独立服务器使用各自平台的本地 SA 进程。联机玩家只提交操作，结算在房主或服务器完成。
+MTGB 是一款万智牌组牌与对战工具，使用 Unity 6 构建界面，由 Rust SA 引擎结算对局。你可以和本地 AI 对战，也可以在局域网或独立服务器上与其他玩家组桌。界面与卡牌资料支持简体中文、日文和英文。
 
-[按界面查找实机截图与动图](Captures/README.md)
+[Windows 64 位完整包下载页](https://github.com/plmoknzxc/MTGB/releases/tag/v2.0.3) · [2.0.6 更新说明](https://github.com/plmoknzxc/MTGB/releases/tag/patch-v2.0.6) · [实机截图与动图](Captures/README.md) · [联机指南](Docs/OnlineMultiplayer.zh-CN.md)
+
+## 安装与更新
+
+1. **首次安装**　从 [2.0.3 发布页](https://github.com/plmoknzxc/MTGB/releases/tag/v2.0.3) 下载 `MTGB-Windows-x64.zip`，解压后启动游戏。GitHub 自动生成的 Source code 压缩包只含源码。
+2. **升级到 2.0.6**　在主菜单打开「检查更新」。2.0.3 和 2.0.4 会先升级到 2.0.5，再应用 2.0.6 增量包。请勿将增量包直接解压覆盖游戏目录。
+3. **安装卡图**　在同一窗口选择「基础卡图包」或「完整卡图包」。已有图库可以校验并补齐，手动安装见[卡图目录说明](CardImages/README.txt)。
+
+联机请使用 **2.0.6**。这一版采用协议 24，2.0.5 客户端仍可查询房间列表，但需要更新才能加入。运行 Windows 客户端无需安装 Unity、Rust 或 Java。
+
+## 2.0.6 更新重点（2026-12-31）
+
+- **多人指挥官**　普通指挥官支持 3～5 人。指挥官轮抽和诡局轮抽支持分桌混战、换桌和 AI 补位。
+- **聊天**　在房间和对局中发送消息。轮抽分桌后，消息只发给同桌玩家和观战者。
+- **录像与接管**　系列赛结束后可一次勾选要保存的各局。回放时可以从自己的决策点接管试打，包括在对手回合响应或阻挡。试打不会改写原录像。
+- **对局结算**　本地 AI、局域网房主和独立服务器均使用 SA27。联机时由房主或服务器结算，客户端提交操作并接收对应席位可见的状态。
+
+旧画面录像仍可播放。依赖 Forge 重算的旧操作录像保留原文件，新版无法播放。文件兼容性和分享前的注意事项见[录像说明](Replays/README.md)。
+
+## 玩法与功能
+
+| 想做什么 | 从这里开始 |
+| --- | --- |
+| 组牌与查牌 | 按卡名、规则文本、颜色、费用、系列和赛制筛选，查看具体印刷、异画和多面牌。支持主牌、备牌、统帅区与行侣，详见[牌组格式](Decks/README.md)。 |
+| 单人游戏 | 与本地 AI 对战，挑战残局，或在指挥官远征中逐步调整牌组。 |
+| 联机对战 | 建立局域网房间或连接独立服务器，参加双人对战、多人指挥官、轮抽和密封赛。支持局间换备、观战与断线重连。 |
+| 复盘 | 在「观看录像」中选择对局和视角，回看操作、接管试打或导出视频。 |
+
+各玩法的验证范围见 [SA 房间与特殊玩法验证](Docs/SaRoomValidation.zh-CN.md)。卡库收录、规则结算、Unity 操作和多人同步分别验证。
 
 ## 项目目录
 
@@ -13,44 +41,7 @@ MTGB 是使用 Unity 6 开发的万智牌组卡与对战项目。Unity 负责界
 | 卡牌图片与本地缓存说明 | [CardImages](CardImages/README.txt) |
 | 对战引擎与数据 | [SA 源码、构建和验证](Tools/SaBridge/) · [数据目录](Assets/StreamingAssets/CardData/) · [资料来源与许可](ThirdParty/CardData/README.md) |
 | Windows 开发客户端 | 本机构建后运行 `Builds/ClientValidation/MTGB.exe`。 |
-| 界面截图、对局验证记录与复测工具 | [截图索引](Captures/README.md) · [对局界面验证记录](Docs/GameplayAuditProgress.zh-CN.md) · [验证工具](Tools/Validation/) |
-
-## 当前功能
-
-- **组卡与搜索**：按具体印刷版本浏览卡牌，保存主牌、备牌、行侣及辅助牌组；支持主牌费用曲线与类型张数统计、费用／类别排序和打乱，以及卡名、效果文本、颜色、费用、系列、合法性和平台筛选。指挥官卡组编辑支持统帅区、共同主将及可选的主将／行侣适配搜索。
-- **卡牌详情**：提供简体中文、日文和英文界面与卡牌资料，显示多面牌、关键词说明、关联衍生物及地城、魔戒等机制辅助图。
-- **联机对局**：支持局域网房主、独立服务器、BO1／BO3、局间换备和断线重连；每位玩家只接收其有权查看的状态。
-- **战场交互**：展示手牌、永久物、堆叠、指示物、徽记和延迟效果，支持费用、目标、攻击／阻挡等选择，以及墓地和放逐区查看。
-- **本地卡图**：按界面语言读取本地卡图，缺少对应语言时回退英文，缺图显示缺失提示；异画选择界面提供独立预览与下载入口。
-
-本地 AI、多人指挥官和限制赛的验证范围见[对局验证记录](Docs/SaRoomValidation.zh-CN.md)。目录覆盖、专项效果、多人联机、Unity 交互分别计证。项目仍在开发，复杂组合需按场景复测。
-
-**录像兼容性**　含完整画面快照的旧录像仍可播放。仅记录操作、依赖旧引擎重算的录像保留在原位置，当前版本不支持播放，也不会自动转换或删除。
-
-## 近期更新（2026-10-16）
-
-- 合并客户端与服务端的录像、快照、卡库加载和卡图缓存优化；原性能数据保留各自受测构建与场景范围。
-- 自动模式在维持、抓牌和战斗等优先权窗口遇到可用牌或非产费异能时停住；仅产费不拦截，切回手动立即取消待提交的让过。
-- Linux 专用服务端排除 App UI 的运行程序集和原生插件，已部署 Linux16；客户端与编辑器继续使用各自原有配置。
-- 补全动态异能的原文来源关联、跨句提示处理和有界漏译记录，支持保存输入重放；未知文本继续保留，不将样本验证当作全卡池翻译完成。
-- 卡组编辑新增主牌费用曲线与类型张数统计，修正加减后收起控件的数量角标；手牌支持分区扇形、横向浏览、当前牌面上浮及拖回取消。
-- 卡组编辑支持行侣和统帅区，直接拖入主将；主将颜色与行侣条件可通过高级搜索开关叠加，关闭后可继续浏览全卡池，牌组内合法性提示独立保留。
-- 主牌数量、赛制下拉和排序自适应排列；修正缩略图等待、单张数量角标、字号跳变与选择器闪动。颜色筛选随中文／英文／日文显示，切换语言保留选择。
-- 房间列表展示生命、赛制、DIY、赌注和 BO 设置，调整席位及观战名单；赌注仅在 N/A 且允许 DIY 时可开启。
-- 改进录像列表预览速度；独立服务器自动保存有有效画面的正常结束、中止及正常停止时的对局录像。
-- 修正付费时区域浏览关闭、开局空黑框、地异能提示、宣攻编号和观战退出；法术力池避开地牌，观战显示双方公开法术力。
-
-近期说明：[合并更新与发布](Docs/Release.2026-10-16.zh-CN.md)、[内存与读取优化](Docs/MemoryAndLatencyOptimization.2026-10-16.zh-CN.md)、[动态文本修复](Docs/BattleTextLocalizationDiagnosis.2026-10-16.zh-CN.md)、[费用曲线](Docs/DeckCurve.2026-10-16.zh-CN.md)、[卡组搜索与稳定标签](Docs/DeckSearchAndStableLabels.2026-10-15.zh-CN.md)、[统帅区与构筑条件](Docs/DeckConstructionFilters.2026-10-15.zh-CN.md)、[房间与观战](Docs/RoomDirectoryAndSpectators.2026-10-15.zh-CN.md)、[服务器录像](Docs/ServerReplayArchiveAndAnte.2026-10-15.zh-CN.md)。
-
-### 2026-10-14
-
-- 费用和目标选择统一推进／取消，法术力付款等待「下一步」，优先使用池中资源；产色使用紧凑图标选择。
-- 修正已有译文的规则／生成费用匹配、食品按实际状态合并、阶段条连续过渡，以及自动模式无合法攻击者时的战阶推进。
-- BO3 换备和局后留房／晚加入观战修正；结算菜单为「继续查看／前往换备」或「继续查看／返回房间」，两个按钮居中。
-- 调整移区通知、卡牌预览和选择界面；继续按实际消费者做增量验证，保留未验证范围。
-- 重绘模板改用思源宋体／黑体、EB Garamond 和小型开源字形回退，核对中文／日文／英文排版；客户端构建随附字体和软件许可说明。
-
-最近的说明：[实局修复与验证边界](Docs/LiveGameplayFixes.2026-10-14.zh-CN.md)、[机制验证进度](Docs/MechanicValidation.zh-CN.md)、[项目文件整理](Docs/WorkspaceMaintenance.2026-10-14.zh-CN.md)。
+| 界面截图、对局验证记录与复测工具 | [截图索引](Captures/README.md) · [对局验证记录](Docs/SaRoomValidation.zh-CN.md) · [验证工具](Tools/Validation/) |
 
 ## 开源与第三方许可
 
@@ -94,21 +85,17 @@ Linux 服务端从其构建目录启动：
 sh ./run-server.sh -port 7777
 ```
 
-[早期更新包记录](Docs/Release.2026-10-16.zh-CN.md)和[原服务端部署记录](Docs/ServerAppUIRemoval.2026-10-16.zh-CN.md)只描述对应历史构建。
+服务端构建、配置与联机检查见[联机架构](Docs/OnlineMultiplayer.zh-CN.md)。
 
 当前客户端和服务端使用 `StreamingAssets/SaRuntime` 与 `StreamingAssets/CardData`，不分发 Forge 引擎或 Java 运行环境。Windows 客户端卡图包另行放置在程序旁的 `CardImages`。构建产物、本地卡图包、受限字体、恢复场景、凭据和个人录像不提交到 Git。
 
 ## 验证
 
-运行 `python -B -X utf8 Tools/SaBridge/MechanicCoverage.py` 刷新清单。添加 `--run` 才会执行 SA 协议与模式回归。Unity 实操、画面及正常联机需要独立核对。详见[机制验证](Docs/MechanicValidation.zh-CN.md)。
+运行 `python -B -X utf8 Tools/SaBridge/MechanicCoverage.py --output .tools/sa-validation/inventory` 刷新清单。实际执行 SA 协议与模式回归时使用 `--run`，并将 `--output` 指向单独的结果目录。Unity 实操、画面及正常联机需要独立核对。详见[机制验证](Docs/MechanicValidation.zh-CN.md)。
 
 ## 项目资料
 
-- [SA 引擎与房间验证](Docs/SaRoomValidation.zh-CN.md) · [旧版 Forge 架构](Docs/ForgeArchitecture.zh-CN.md)
-- [SA 构建与验证](Tools/SaBridge/README.md) · [卡牌资料维护](Tools/CardData/README.md)
-- [组卡与牌组格式](Decks/README.md)
-- [战场操作](Docs/ForgeBattlefield.zh-CN.md)
-- [联机架构](Docs/OnlineMultiplayer.zh-CN.md)
-- [卡图导入](Docs/CardImages.zh-CN.md)
-- [多语言展示核查](Docs/LocalizedPresentationAudit.zh-CN.md)
-- [剩余日文资料清单](Docs/RemainingJapaneseRules.zh-CN.md)
+- [SA 构建与验证](Tools/SaBridge/README.md) · [联机架构](Docs/OnlineMultiplayer.zh-CN.md) · [房间与特殊玩法验证](Docs/SaRoomValidation.zh-CN.md)
+- [卡牌资料维护](Tools/CardData/README.md) · [卡图导入](Docs/CardImages.zh-CN.md) · [牌组格式](Decks/README.md) · [录像格式](Replays/README.md)
+- [历次发布](https://github.com/plmoknzxc/MTGB/releases) · [2.0.6 发布说明原文](Tools/Release/Notes/20261231.zh-CN.txt)
+- 历史资料包括[旧版 Forge 架构](Docs/ForgeArchitecture.zh-CN.md)、[早期战场接入](Docs/ForgeBattlefield.zh-CN.md)和[对局界面检查记录](Docs/GameplayAuditProgress.zh-CN.md)。

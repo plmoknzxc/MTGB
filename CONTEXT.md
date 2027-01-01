@@ -1,6 +1,8 @@
 # MTGB
 
-MTGB is a configurable digital tabletop for Magic: The Gathering-style matches. It combines faithful support for official Magic card content and rules with player-authored game content and match variations.
+MTGB is a Unity 6 deck builder and digital tabletop for Magic: The Gathering. A Rust SA process resolves matches for local play, LAN hosts and dedicated servers. See the [project overview](README.md) for installation and the [2.0.6 release notes](Tools/Release/Notes/20261231.zh-CN.txt) for shipped features.
+
+This glossary also covers design concepts such as a standalone editor and custom content packages. Their inclusion here does not imply that they ship with the client.
 
 ## Language
 
@@ -9,7 +11,7 @@ Cards, rules, and formats reproduced from Magic: The Gathering source material f
 _Avoid_: Built-in cards, default card pool
 
 **MTGB Client Distribution**:
-The MTGB client release, distributed with the official card data and card images selected for its supported content.
+The MTGB client release, including the card catalog and SA runtime. Players can download card image packs separately from the update screen.
 _Avoid_: DIY package, data editor
 
 **Data Editor**:
@@ -33,7 +35,7 @@ A configurable match structure that changes the normal rules, player count, or v
 _Avoid_: Game mode, ruleset
 
 **Verified Rules Coverage**:
-The versioned set of Magic rules, mechanics, and cards whose behavior MTGB has tested and guarantees. Other official content may still be imported only with player-authored effects.
+The rules, mechanics and card interactions tested in a specified build and scenario. Catalog inclusion alone does not establish rules coverage.
 _Avoid_: Full official support, complete rules compatibility
 
 **Committed Online Action**:
@@ -45,7 +47,7 @@ The compact player-facing projection of significant actions and outcomes in the 
 _Avoid_: Full engine trace, replay
 
 **Match Replay**:
-The complete recording made available after a match has ended, independent of the compact in-match history. It runs against the currently installed content and is visible in full to match participants.
+A recording available to participants after the match or series ends. New files store initial conditions and actions for local SA playback. Sharing the file may expose hidden information. See [replay compatibility](Replays/README.md).
 _Avoid_: In-match history, engine log
 
 **Replay Video**:
@@ -53,5 +55,5 @@ A rendered video export of a match replay that preserves its visual playback at 
 _Avoid_: Interactive replay, in-match history
 
 **Commander Match**:
-A future multiplayer Match Variant based on Magic's Commander format, intended to support four players.
+A multiplayer Match Variant based on Magic's Commander format. Regular constructed Commander supports three to five players.
 _Avoid_: EDH mode, four-player mode

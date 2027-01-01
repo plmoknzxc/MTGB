@@ -2,9 +2,11 @@
 
 图片来源为 Scryfall 的 `default_cards` 批量数据及图片 CDN。使用当前 `Tools/SaBridge/data/printing-faces.zip` 的系列代码、收藏编号及卡名匹配，不跨印刷版本替代。允许来源提供的 printed_name / flavor_name，以及明确的 Unicode 标点等价形式；无法确认的条目留在缺图清单。
 
+玩家可直接在主菜单的「检查更新」中下载或校验卡图，详见[在游戏内安装卡图](#在游戏内安装卡图)。手动放置路径见[卡图目录说明](../CardImages/README.txt)。
+
 ## 目录
 
-### 基础卡图包
+### 早期基础卡图包（2026-10-12）
 
 2026-10-12 按用户要求恢复基础包：按 Forge 规范规则牌名及牌面去重，先从所有非歧义印刷中选中文卡图；该牌面没有本地中文图时才选英文。双面牌保留正反面；衍生物、合体、特化与机制辅助图保留展示消费者需要的准确键，逐键中文优先。排除日文图与完整异画库，不重新压缩图片。项目根目录的完整 `CardImages` 保持原样，用于本机显示与按需下载源，玩家个人导入图片另行保存。
 
@@ -14,6 +16,8 @@
 
 发布程序在本机持续测试服务器下两端 BO1、调度、选择中重连与终局检查通过。首轮并发校验期间的 Forge 启动超时和第二轮 LAN 房主测试进程退出后的客户端超时保留，不授完整 LAN 或跨机器通过。本批未重跑完整语言切换/详情 UI 矩阵和全卡效果；卡图解码不作为机制效果证据。成品、原报告和审计保存在 `C:/Users/Sam/MTGB-Releases/2026-10-12/`，核心审计为 `package-audit.json`。
 
+### 手动安装路径
+
 - 正面：`CardImages/<SET>/<NUMBER>.jpg`
 - 双面牌背面：`CardImages/<SET>/<NUMBER>_2.jpg`
 - 默认普通尺寸卡面通常为 488×680；不是仅有插画的裁剪图。
@@ -22,7 +26,7 @@
 - Unity 支持 PNG/JPG/JPEG；已有图片保留，不覆盖用户的本地图。
 - 编辑器及 Multiplayer Play Mode 使用项目根目录；独立客户端从 EXE 同级 CardImages 读取。
 
-当前 `Builds/ForgeValidation/CardImages` 已建立到项目 CardImages 的目录链接，供本机测试客户端共享图片。独立分发或移到其他机器时，应携带实际 CardImages 文件夹，不能只复制这条目录链接。
+开发版客户端可从 `Builds/ClientValidation/CardImages` 读取手动放置的图片。如果本机使用目录链接共享图库，迁移到其他电脑时请复制实际图片或在游戏中重新下载。
 
 图片不放进 Assets，不需要重新编译或 Unity 纹理导入。已经显示的占位卡可能要等下一次界面刷新或重新开局才更新。
 
@@ -38,7 +42,7 @@
 
 工程目录补入 168 张卡面。按 Forge 目录逐键核对，173 种时空牌与异象共 293 个印次均有可解码的本地图，Unity 的准确印次加载也通过。早期大尺寸套牌使用不同的系列编号形式，例如 Forge 的 `PCA/OPCA68` 对应 Scryfall 的 `OPCA/68`。英文版《沙海》沿用准确印次的原扫描，简体中文规则由本地牌库提供。本次没有制作桌面发行包。
 
-卡组编辑的「辅助牌组」、建房的「时空竞逐」和开启该模式的房间均可打开「时空牌表」。牌表与原生共享牌组逐名比对，共 40 张，逐张验证了本地卡面与中文效果。《悟道池》的双头巨人＋时空竞逐原生测试连续收到两组公开展示，并在四席 Unity 场景复现翻页及点《沙海》查看详情。其余时空牌的实际规则结算未逐张重测。[战场展示窗口](../Captures/Planechase/悟道池-展示窗口.png) · [时空牌表与效果](../Captures/Planechase/时空牌表-沙海.png)
+卡组编辑的「辅助牌组」、建房的「时空竞逐」和开启该模式的房间均可打开「时空牌表」。牌表与原生共享牌组逐名比对，共 40 张，逐张验证了本地卡面与中文效果。《悟道池》的双头巨人＋时空竞逐原生测试连续收到两组公开展示，并在四席 Unity 场景复现翻页及点《沙海》查看详情。其余时空牌的实际规则结算未逐张重测。本地截图存档为 `Captures/Planechase/悟道池-展示窗口.png` 和 `Captures/Planechase/时空牌表-沙海.png`。
 
 ## 新战场的本地图显示
 
@@ -48,7 +52,7 @@
 
 Assets/Resources/SpecializeCardArt.json 用原物理印刷键、原生 SpecializeW/U/B/R/G 状态和准确当前卡名映射该面官方印刷键。完整普通JPEG保存在 CardImages/HBG/<NUMBER>w.jpg 等，不挤入双面牌 _2 索引，原物理牌图保留。
 
-Tools/CardData/Import-SpecializeImages.py --metadata <冻结来源目录> --output <工作目录> --install 从当前Forge卡文与Scryfall原印刷 all_parts 精确关联，不按相似名字猜面。2026-10-10的19原牌/95关联面导入和Unity解码通过，这是数据核对不是95效果case。关联图使用官方英文完整卡面，已有本地图不覆盖。原生状态/费用/移区证据见 .tools/specialize-tail-1010/audit.json，独立payload仍归机制goal。
+2026-10-10 的导入使用 `Tools/CardData/Import-SpecializeImages.py --metadata <冻结来源目录> --output <工作目录> --install`，按当时的 Forge 卡文和 Scryfall 原印刷的 `all_parts` 关联牌面。19 张原牌和 95 个关联牌面通过导入和 Unity 解码检查。此结果仅覆盖卡图，实际结算需单独验证。导入保留已有本地图，缺图使用官方英文完整卡面。当时的本地验证记录见 `.tools/specialize-tail-1010/audit.json`。
 
 ## 在游戏内安装卡图
 
@@ -68,9 +72,9 @@ Tools/CardData/Import-SpecializeImages.py --metadata <冻结来源目录> --outp
 
 ### 图包覆盖范围
 
-2026-09-16 导入快照共 97,939 张卡面，对应 96,662 个印刷版本。还有 412 个条目未导入：378 个无法唯一精确匹配、27 个 Forge 印刷键歧义、7 个来源仅有占位图。这些统计限于当前 Forge 目录，不代表所有官方历史异画、语言版本或未来版本；完整性不能由下载计划全部完成推断。
+2026-09-16 导入快照共 97,939 张卡面，对应 96,662 个印刷版本。还有 412 个条目未导入：378 个无法唯一精确匹配、27 个 Forge 印刷键歧义、7 个来源仅有占位图。这些统计限于当时的 Forge 目录，不代表所有官方历史异画、语言版本或未来版本；完整性不能由下载计划全部完成推断。
 
-`CardArtVersions.GetVersions(card)` 返回当前卡池同一规则身份下的非歧义印刷版本，按印刷键稳定排序。此查询只读本地目录，不请求网络。当前 Forge 使用规范规则名构成 oracleID；不按显示译名猜测同卡。
+`CardArtVersions.GetVersions(card)` 返回当前卡池同一规则身份下的非歧义印刷版本，按印刷键稳定排序。此查询只读本地目录，不请求网络。同卡判断使用卡库中的规则身份，不按显示译名猜测。
 
 把根目录的 `card-images.example.json` 复制为 EXE 同级 `card-images.json`，填写 `baseUrl`。例如 `https://cards.example.com/CardImages/`。这份配置独立于 ForgeRuntime，不改变联机规则哈希。HTTP 仅本机测试默认允许，其他 HTTP 地址需显式设置 `allowHttp: true`。
 
@@ -99,7 +103,7 @@ await downloads.DownloadAsync(selected,
 
 ### Ubuntu 静态托管
 
-服务器无需运行 Forge、数据库或游戏进程。把现有 `CardImages` 目录上传到 `/srv/mtgb/CardImages`，保留大写系列目录和编号大小写；Linux 路径区分大小写。客户端请求示例：`/CardImages/2ED/162.jpg`，双面背面为 `/CardImages/ISD/51_2.jpg`。
+卡图静态服务器无需运行对局引擎、数据库或游戏进程。把现有 `CardImages` 目录上传到 `/srv/mtgb/CardImages`，保留大写系列目录和编号大小写；Linux 路径区分大小写。客户端请求示例：`/CardImages/2ED/162.jpg`，双面背面为 `/CardImages/ISD/51_2.jpg`。
 
 在已有 HTTPS Nginx `server` 块内加入：
 
