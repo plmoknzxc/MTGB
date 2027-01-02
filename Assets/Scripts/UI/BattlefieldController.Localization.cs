@@ -179,7 +179,7 @@ public sealed partial class BattlefieldController
         var visible=(view?.players??Array.Empty<DuelPlayerView>()).SelectMany(p=>
             (p.battlefield??Array.Empty<DuelCardView>()).Concat(p.hand??Array.Empty<DuelCardView>())
             .Concat(p.graveyardCards??Array.Empty<DuelCardView>()).Concat(p.exileCards??Array.Empty<DuelCardView>())
-            .Concat(p.effectMarkers??Array.Empty<DuelCardView>()).Concat(p.commandCards??Array.Empty<DuelCardView>()))
+            .Concat(p.effectMarkers??Array.Empty<DuelCardView>()).Concat(p.CommandZoneCards()))
             .Concat((view?.stackItems??Array.Empty<DuelStackItem>()).Select(s=>s.source))
             .Concat(new[]{view?.request?.sourceCard})
             .Concat(view?.request?.previewCards??Array.Empty<DuelCardView>())

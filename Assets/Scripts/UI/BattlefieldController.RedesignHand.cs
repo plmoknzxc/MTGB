@@ -153,9 +153,9 @@ public sealed partial class BattlefieldController
                 float left=section.center-total*.5f;
                 if(fan.browseSources&&!section.pinnedCommander){
                     float pageWidth=width+(following-start-1)*step;
-                    // Keep short pages centered unless they share an edge with the pinned commanders.
+                    // Keep the active page under its tabs, apart from the commanders on the right.
                     left=besideCommander
-                        ?section.center+(section.width-RedesignSourceGutter)*.5f-pageWidth
+                        ?section.center-(section.width-RedesignSourceGutter)*.5f
                         :section.center-pageWidth*.5f;
                 }
                 float x=left+width*.5f+(i-start)*step;
@@ -225,25 +225,26 @@ public sealed partial class BattlefieldController
             bool visibleSource=section.pinnedCommander||!fan.browseSources||fan.browsedSource==section.zone;
             float sectionCenter=section.center-(section.pinnedCommander?fan.pageTrim*.5f:0);
             float sectionWidth=section.width-(section.pinnedCommander?0:fan.pageTrim);
+            float pageOffset=pinned?(section.pinnedCommander?-1:1)*fan.pageTrim*.5f:0;
             section.region.anchoredPosition=new Vector2(sectionCenter,fan.opponent?11:-11);
             section.region.sizeDelta=new Vector2(sectionWidth,232);
             if(visibleSource&&first<end){
                 if(lastPage>0)inlineCosts=false;
                 var firstSlot=section.slots[first];
-                float shift=pinned?fan.pageTrim*.5f:0;
-                float left=firstSlot.x-shift-firstSlot.item.face.rect.width*.5f;
+                float left=firstSlot.x+pageOffset-firstSlot.item.face.rect.width*.5f;
                 bool showDivider=!float.IsNaN(previousRight);
                 section.divider.gameObject.SetActive(showDivider);
                 if(showDivider){
-                    section.divider.anchoredPosition=new Vector2((previousRight+left)*.5f,fan.opponent?11:-11);
+                    float boundary=section.pinnedCommander?sectionCenter-(sectionWidth+RedesignSourceGap)*.5f:(previousRight+left)*.5f;
+                    section.divider.anchoredPosition=new Vector2(boundary,fan.opponent?11:-11);
                     section.divider.sizeDelta=new Vector2(1,firstSlot.item.face.rect.height);
                 }
                 var lastSlot=section.slots[end-1];
-                previousRight=lastSlot.x-shift+lastSlot.item.face.rect.width*.5f;
+                previousRight=lastSlot.x+pageOffset+lastSlot.item.face.rect.width*.5f;
             }else section.divider.gameObject.SetActive(false);
             for(int i=0;i<section.slots.Count;i++){
                 var slot=section.slots[i];
-                var position=new Vector2(slot.x-(pinned?fan.pageTrim*.5f:0),fan.opponent?11:-11);
+                var position=new Vector2(slot.x+pageOffset,fan.opponent?11:-11);
                 slot.item.pointer.SetHandFanPose(position,fan.opponent?180:0,snap);
                 bool onPage=visibleSource && i>=first && i<end;
                 if(onPage){

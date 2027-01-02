@@ -92,7 +92,8 @@ public static class FourPlayerCommanderPresentationValidation
         var second=view.players[1];
         first.commanders=new[]{Card("Thrasios, Triton Hero","Command",1),Card("Tymna the Weaver","Command",1)};
         second.commanders=new[]{Card("Kraum, Ludevic's Opus","Command",2),Card("Vial Smasher the Fierce","Command",2)};
-        first.commandCards=first.commanders;second.commandCards=second.commanders;
+        // Match SA: commanders and other command-zone cards travel separately.
+        first.commandCards=Array.Empty<DuelCardView>();second.commandCards=Array.Empty<DuelCardView>();
         first.commanderCastCounts=new[]{1,0};
         second.hand=new[]{Card("Mountain","Hand",2)};
         second.graveyardCards=new[]{Card("Island","Graveyard",2)};
@@ -119,7 +120,7 @@ public static class FourPlayerCommanderPresentationValidation
         var companion=Card("Obosh, the Preypiercer",consumed?"Hand":"Command",2);
         companion.keywords=new[]{"COMPANION"};
         if(consumed){opponent.hand=opponent.hand.Append(companion).ToArray();opponent.handCount++;}
-        else opponent.commandCards=opponent.commanders.Append(companion).ToArray();
+        else opponent.commandCards=new[]{companion};
         opponent.exileCards=opponent.exileCards.Concat(new[]{Card("Mountain","Exile",2),Card("Island","Exile",2)}).ToArray();
         opponent.exileCount=opponent.exileCards.Length;
         opponent.graveyardCards=opponent.graveyardCards.Append(Card("Faithless Looting","Graveyard",2)).ToArray();
@@ -144,6 +145,8 @@ public static class FourPlayerCommanderPresentationValidation
             if(!owners.Any(t=>t.supportRichText && t.text.Contains(identity)))
                 throw new InvalidOperationException("Stack does not identify seat "+s);
             var label=plate.Find(local?"Sub":"CommanderName").GetComponent<Text>();
+            if(local && !label.GetComponent<Button>().IsInteractable())
+                throw new InvalidOperationException("Local commander browser is not available");
             var visible=System.Text.RegularExpressions.Regex.Replace(label.text,"<[^>]*>","");
             if(!label.gameObject.activeInHierarchy || visible.Length==0 ||
                 (s<=2 && !(local?visible.Contains("\n"):visible.Contains(" / "))) ||

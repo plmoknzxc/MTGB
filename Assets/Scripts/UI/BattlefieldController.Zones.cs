@@ -266,7 +266,7 @@ public sealed partial class BattlefieldController
         if(zone=="牌库")return player.reviewLibrary??Array.Empty<DuelCardView>();
         if(zone=="放逐")return player.exileCards??player.reviewExile??Array.Empty<DuelCardView>();
         if(zone=="赌注")return player.anteCards??Array.Empty<DuelCardView>();
-        if(zone=="统帅区")return player.commandCards??player.commanders??Array.Empty<DuelCardView>();
+        if(zone=="统帅区")return player.CommandZoneCards();
         if(zone=="垃圾场")return player.junkyardCards??Array.Empty<DuelCardView>();
         if(player.graveyardCards!=null)return player.graveyardCards;
         if(player.reviewGraveyard!=null)return player.reviewGraveyard;

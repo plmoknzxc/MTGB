@@ -51,7 +51,7 @@ public static class OnlineSpectatorView
                     publicPlayableExile=(p.publicPlayableExile??Array.Empty<DuelCardView>()).Where(c=>c!=null&&!c.faceDown).Select(PublicCard).ToArray(),
                     publicPlayableGraveyard=(p.publicPlayableGraveyard??Array.Empty<DuelCardView>()).Where(c=>c!=null&&!c.faceDown).Select(PublicCard).ToArray(),
                     usableSourceIds=(p.usableSourceIds??Array.Empty<int>()).Intersect((view.players??Array.Empty<DuelPlayerView>())
-                        .SelectMany(owner=>(owner.graveyardCards??Array.Empty<DuelCardView>()).Concat(owner.exileCards??Array.Empty<DuelCardView>()).Concat(owner.commandCards??Array.Empty<DuelCardView>()))
+                        .SelectMany(owner=>(owner.graveyardCards??Array.Empty<DuelCardView>()).Concat(owner.exileCards??Array.Empty<DuelCardView>()).Concat(owner.CommandZoneCards()))
                         .Where(c=>c!=null&&!c.faceDown).Select(c=>c.id)).ToArray(),
                     reviewGraveyard=(p.reviewGraveyard??Array.Empty<DuelCardView>()).Select(PublicCard).ToArray(),
                     reviewExile=(p.reviewExile??Array.Empty<DuelCardView>()).Select(PublicCard).ToArray(),
@@ -102,7 +102,7 @@ public static class OnlineSpectatorView
                 }
                 var cards=target.zone switch {
                     "Battlefield"=>player.battlefield, "Graveyard"=>player.graveyardCards,
-                    "Exile"=>player.exileCards, "Command"=>player.commandCards, "Ante"=>player.anteCards, _=>null
+                    "Exile"=>player.exileCards, "Command"=>player.CommandZoneCards(), "Ante"=>player.anteCards, _=>null
                 };
                 copy.card=cards?.FirstOrDefault(c=>c?.id==target.card.id);
                 if(copy.card!=null)break;

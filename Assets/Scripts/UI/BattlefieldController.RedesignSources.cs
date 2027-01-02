@@ -80,7 +80,7 @@ public sealed partial class BattlefieldController
         var permitted=(player?.publicPlayableGraveyard??Array.Empty<DuelCardView>())
             .Concat(player?.publicPlayableExile??Array.Empty<DuelCardView>())
             .Where(c=>c!=null&&!c.faceDown);
-        var commandCards=(player?.commandCards??player?.commanders??Array.Empty<DuelCardView>())
+        var commandCards=player.CommandZoneCards()
             .Where(c=>c!=null&&!c.faceDown&&c.zone=="Command"&&!c.emblem&&!c.effectMarker
                 &&(c.commander||RedesignSource(c)=="Companion"||usable.Contains(c.id)));
         // A current action can also authorize an individual public card that

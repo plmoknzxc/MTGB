@@ -252,7 +252,7 @@ public sealed partial class BattlefieldController
             var visible=(view.players??Array.Empty<DuelPlayerView>()).SelectMany(p=>
                 (p.battlefield??Array.Empty<DuelCardView>()).Concat(p.hand??Array.Empty<DuelCardView>())
                 .Concat(p.graveyardCards??Array.Empty<DuelCardView>()).Concat(p.exileCards??Array.Empty<DuelCardView>())
-                .Concat(p.commandCards??Array.Empty<DuelCardView>()));
+                .Concat(p.CommandZoneCards()));
             foreach(var option in view.request.options.Where(o=>o.id.StartsWith("card:",StringComparison.Ordinal)||o.id.StartsWith("player:",StringComparison.Ordinal))) {
                 var card=HasChoiceCard(option)?option.card:visible.FirstOrDefault(c=>option.id=="card:"+c.id);
                 choices.Add((new DuelStackItem{source=card,kind="spell",description=option.label},option.id));

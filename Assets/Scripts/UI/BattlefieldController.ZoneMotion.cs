@@ -105,7 +105,7 @@ public sealed partial class BattlefieldController
                     current[c.id]=new ZonePose { card=c,player=p.seat,zone=zone,tapped=c.tapped };
                 }
             }
-            Add(p.hand,"Hand");Add(p.graveyardCards,"Graveyard");Add(p.exileCards,"Exile");Add(p.commandCards??p.commanders,"Command");Add(p.battlefield,"Battlefield");
+            Add(p.hand,"Hand");Add(p.graveyardCards,"Graveyard");Add(p.exileCards,"Exile");Add(p.CommandZoneCards(),"Command");Add(p.battlefield,"Battlefield");
         }
         if(IsRedesignLayout){
             // Abilities and copies can point back to a permanent that never moved.

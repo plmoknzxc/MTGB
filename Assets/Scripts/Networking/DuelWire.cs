@@ -1,4 +1,20 @@
 using System;
+using System.Linq;
+
+internal static class DuelCommandZone
+{
+    // SA sends commanders separately. Some older snapshots also include them
+    // among commandCards, so merge by object ID without changing the wire data.
+    internal static DuelCardView[] CommandZoneCards(this DuelPlayerView player)
+    {
+        var commanders = player?.commanders;
+        var others = player?.commandCards;
+        if (commanders == null || commanders.Length == 0) return others ?? Array.Empty<DuelCardView>();
+        if (others == null || others.Length == 0 || others == commanders) return commanders;
+        return commanders.Concat(others.Where(c => c != null && !commanders.Any(m => m?.id == c.id))).ToArray();
+    }
+}
+
 // SA, network and frame-replay DTOs. Field names and order are part of the v27 wire format.
 [Serializable] public sealed class DuelPendingDeparture { public int triggerId; public string action,phase,condition,description; public bool yourTurn; }
 [Serializable] public sealed class DuelNotice { public long id; public int actorSeat,flipCount,turn,turnSeat,stackId; public string kind,value,message,title,flipOutcome,reason,fromZone,toZone,phase; public bool publicNotice; public DuelCardView sourceCard,flipLocation; public DuelCardView[] removedCards; public DuelCardView[] flipHits,cards; }
