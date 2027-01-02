@@ -26,6 +26,29 @@ public static class DeckArrangementValidation
     static int Copies(DeckDefinition deck,CardDefinition card)=>deck.cards.Concat(deck.sideboard).Where(e=>DeckRepository.SharesCopyLimit(DeckRepository.ResolveCard(e,(List<CardDefinition>)Get("cards")),card)).Sum(e=>e.count);
     static Vector2 Center(Component c)=>RectTransformUtility.WorldToScreenPoint(null,((RectTransform)c.transform).TransformPoint(((RectTransform)c.transform).rect.center));
     static PointerEventData Pointer(Component c)=>new(EventSystem.current){position=Center(c),button=PointerEventData.InputButton.Left};
+    static void CheckTileNotices(MainMenuCardTile tile)
+    {
+        var method=typeof(MainMenuController).GetMethod("SetTileNotice",BindingFlags.Static|BindingFlags.NonPublic);
+        float Notice(string key,string value,float offset)=>(float)method.Invoke(null,new object[]{tile,key,value,Color.red,offset});
+        var root=(RectTransform)tile.transform;
+        try
+        {
+            float next=Notice("LegalityBadge","不合法",3);
+            Notice("BracketBadge","变局牌",next);
+            var first=(RectTransform)root.Find("LegalityBadge");
+            var second=(RectTransform)root.Find("BracketBadge");
+            var controls=root.Find("QuantityControls");
+            float Top(RectTransform r)=>root.rect.yMax-r.localPosition.y;
+            Check(Top(first)>=root.rect.height*.14f && Top(second)>=Top(first)+first.rect.height,
+                "Legality and bracket notices clear the card title and stack without overlap");
+            Check(first.GetSiblingIndex()<controls.GetSiblingIndex() && second.GetSiblingIndex()<controls.GetSiblingIndex(),
+                "Quantity controls draw above card notices");
+            Notice("BracketBadge","变局牌",Notice("LegalityBadge",null,3));
+            Check(!first.gameObject.activeSelf && Mathf.Approximately(Top(second),Top(first)),
+                "Reused tiles collapse the empty notice row");
+        }
+        finally {Call("ApplyLegality",tile);}
+    }
     static void Click(Component control)
     {
         var pointer=Pointer(control);var hits=new List<RaycastResult>();EventSystem.current.RaycastAll(pointer,hits);
@@ -77,6 +100,7 @@ public static class DeckArrangementValidation
             }
             Check(dropdown.value==0&&dropdown.captionText.text=="合并排列","Default caption and merged mode");
             Check(Tiles("mainDeckContent").Length==5&&Tiles("sideboardContent").Length==2,"Merged mode has one tile per printing");
+            CheckTileNotices(Tiles("collectionContent").FirstOrDefault()??Tiles("mainDeckContent").First());
             Click(dropdown);yield return null;Canvas.ForceUpdateCanvases();
             var list=dropdown.transform.Find("Dropdown List");Check(list!=null,"Dropdown opens");
             yield return Screenshot("dropdown");
@@ -144,6 +168,9 @@ public static class DeckArrangementValidation
                 Check(shuffled.Select(t=>t.CopyOrderIndex).OrderBy(i=>i).SequenceEqual(Enumerable.Range(0,preserved.Length)),"Shuffled tiles retain distinct canonical copy indices");
                 var display=(IEnumerable<DeckEntry>)Call("DeckDisplayEntries",deck.cards);
                 Check(display.SequenceEqual(display.ToArray()),"Shuffled display can be enumerated repeatedly without changing order");
+                var exported=(DeckDefinition)Call("CreateDeckExportSnapshot");
+                Check(DeckCopyOrder.Expand(exported.cards,exported.mainOrder).Select(DeckCopyOrder.Key).SequenceEqual(shuffledKeys),
+                    "Export preserves shuffled positions without multiplying repeated copies");
                 dropdown.value=0;yield return null;dropdown.value=1;yield return null;
                 Check(Tiles("mainDeckContent").Select(t=>t.Card.PrintingKey).SequenceEqual(shuffledKeys),"Merged and individual toggles retain the shuffled copy order");
                 Check(deck.mainOrder.SequenceEqual(preserved),"Shuffle remains a view and preserves the saved physical order");
@@ -153,6 +180,9 @@ public static class DeckArrangementValidation
             ((Dropdown)Get("deckSortDropdown")).value=1;yield return null;Canvas.ForceUpdateCanvases();
             Check(deck.mainOrder.SequenceEqual(preserved),"Cost sorting is a view and leaves persisted order intact");
             var sorted=Tiles("mainDeckContent");var sortedSource=sorted.First(t=>t.Card==forest);
+            var costExport=(DeckDefinition)Call("CreateDeckExportSnapshot");
+            Check(costExport.cards.Select(DeckCopyOrder.Key).SequenceEqual(sorted.Select(t=>t.Card.PrintingKey).Distinct()) &&
+                deck.mainOrder.SequenceEqual(preserved),"Image and text use the displayed mana order without changing the saved order");
             // The first Forest is already immediately after Duress in mana-value order.
             var sameSlot=Pointer(sorted.First(t=>t.Card==duress));sameSlot.position+=Vector2.right*10;
             ExecuteEvents.Execute(sortedSource.gameObject,sameSlot,ExecuteEvents.beginDragHandler);ExecuteEvents.Execute(sortedSource.gameObject,sameSlot,ExecuteEvents.endDragHandler);yield return null;

@@ -27,6 +27,8 @@ public sealed class SearchInsertionMenu : MonoBehaviour
     Group[] groups;
     readonly List<Button> categories = new List<Button>();
     public bool IsOpen => popup != null;
+    internal Action<string> AddType;
+    internal Func<string, bool> HasType;
     public void Initialize(InputField field, Button button, Transform root, bool symbols)
     {
         input = field; trigger = button; host = root; mana = symbols;
@@ -169,6 +171,7 @@ public sealed class SearchInsertionMenu : MonoBehaviour
             var button = ReplayWidgets.Button(items, Label(value), mana ? -184 + i % 3 * 184 : 0, 0, width, () => Insert(value));
             button.name = "Insert_" + value;
             MenuVisualTheme.StyleDeckOption(button);
+            if (!mana && HasType?.Invoke(CardTypeText.Term(value)) == true) button.interactable = false;
             var r = (RectTransform)button.transform; r.anchorMin = r.anchorMax = new Vector2(.5f, 1);
             var text = button.GetComponentInChildren<Text>(); text.rectTransform.sizeDelta = new Vector2(width - 16, 52);
             text.resizeTextForBestFit=false;text.horizontalOverflow=HorizontalWrapMode.Wrap;
@@ -193,7 +196,13 @@ public sealed class SearchInsertionMenu : MonoBehaviour
     }
     public void Insert(string value)
     {
-        string next = InsertText(input.text, anchor, focus, value, !mana, out int caret);
+        if (!mana)
+        {
+            AddType(CardTypeText.Term(value));
+            Close();
+            return;
+        }
+        string next = InsertText(input.text, anchor, focus, value, false, out int caret);
         if (next.Length > input.characterLimit && input.characterLimit > 0) return;
         input.text = next; anchor = focus = caret;
         Close(); pendingCaret = caret; input.ActivateInputField();

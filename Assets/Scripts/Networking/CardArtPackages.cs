@@ -25,13 +25,19 @@ internal sealed class CardArtPackages
     readonly Func<string, CancellationToken, Task<HttpResponseMessage>> fetch;
 
     readonly Func<string, string, CancellationToken, Task<HttpResponseMessage>> fetchIndex;
+    internal delegate Task FetchPackage(string id, Stream output, long size, Action<long> report, CancellationToken token);
+    readonly FetchPackage downloadPackage;
     internal CardArtPackages(string destination, IEnumerable<string> existing,
         Func<string, CancellationToken, Task<HttpResponseMessage>> fetch,
-        Func<string,string,CancellationToken,Task<HttpResponseMessage>> fetchIndex = null, string bundledIndexes = null)
+        Func<string,string,CancellationToken,Task<HttpResponseMessage>> fetchIndex = null, string bundledIndexes = null,
+        FetchPackage downloadPackage = null)
     {
         root = Path.GetFullPath(destination);
         installed = new[]{root}.Concat(existing).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (fetch == null && (fetchIndex == null || downloadPackage == null))
+            throw new ArgumentException("需要卡图清单和分包下载服务。");
         this.fetch = fetch;
+        this.downloadPackage = downloadPackage ?? Download;
         this.fetchIndex = fetchIndex;
         this.bundledIndexes = bundledIndexes;
     }
@@ -373,7 +379,7 @@ internal sealed class CardArtPackages
                         try {
                             File.Delete(temp);
                             using var file = new FileStream(temp,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None);
-                            await Download(shard.id,file,shard.size,bytes => {
+                            await downloadPackage(shard.id,file,shard.size,bytes => {
                                 if (timer.ElapsedMilliseconds < 200 && bytes < shard.size) return;
                                 timer.Restart();
                                 progress?.Report($"正在下载第 {i + 1} / {plan.Shards.Count} 包\n{Size(finished + bytes)} / {Size(plan.DownloadBytes)}");

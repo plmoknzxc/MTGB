@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using UnityEngine;
 
 // Reads complete dated format snapshots (card pool plus banned/restricted cards).
 // Base lists are in Construction.zip; community/Commander snapshots live in StreamingAssets.
@@ -24,20 +23,23 @@ public sealed class DeckFormatLegality
     }
 
     // One search evaluates thousands of printings against the same snapshot dates.
-    public static DeckFormatLegality ForSearch(string format, IReadOnlyList<CardDefinition> catalog)
+    public static DeckFormatLegality ForSearch(string format, IReadOnlyList<CardDefinition> catalog,string banlist=Current)
     {
         var legality = new DeckFormatLegality();
         if (format == "none") return legality;
-        legality.PrepareForValidation(format, catalog);
+        legality.PrepareForValidation(format, catalog, banlist);
         return legality;
     }
 
     // Authority-side preparation is cached; reads format rules, never hashes runtime resources.
     public void PrepareForValidation(string format, IReadOnlyList<CardDefinition> catalog)
+        => PrepareForValidation(format,catalog,Current);
+
+    void PrepareForValidation(string format, IReadOnlyList<CardDefinition> catalog,string banlist)
     {
         if (format == "none") return;
-        string key = Key(format, Current, refresh: true);
-        if (!snapshots.TryGetValue(key, out var rule)) snapshots[key] = rule = Parse(ResolvePath(format, Current));
+        string key = Key(format, banlist, refresh: true);
+        if (!snapshots.TryGetValue(key, out var rule)) snapshots[key] = rule = Parse(ResolvePath(format, banlist));
         bool needsEditions = rule.Sets.Count > 0;
         if (format == "duelcommander")
         {
@@ -117,7 +119,8 @@ public sealed class DeckFormatLegality
     public event Action Changed;
 
     const string Root = "formats";
-    static string LocalRoot => Path.Combine(Application.streamingAssetsPath, "DeckFormats");
+    // CardDataFiles caches the streaming root on the main thread before imports run.
+    static string LocalRoot => Path.Combine(Path.GetDirectoryName(CardDataFiles.Root), "DeckFormats");
 
     public static List<string> Dates(string format)
     {
@@ -149,7 +152,8 @@ public sealed class DeckFormatLegality
     public string Get(CardDefinition card, string format, string banlist, bool commander = false, bool companion = false)
     {
         if (card == null || string.IsNullOrWhiteSpace(card.cardName)) return "unknown";
-        if (format == "none" || banlist == NoBanlist && DeckCommander.IsFormat(format)) return "legal";
+        if (AllowsFullPool(format, banlist)) return "legal";
+        if (ExcludesFromPool(card, format, banlist)) return "not_legal";
         if (!snapshots.TryGetValue(Key(format, banlist), out var rule)) return "unknown";
         string name = card.cardName;
         if (banlist != NoBanlist)
@@ -162,9 +166,6 @@ public sealed class DeckFormatLegality
         }
         if (format == "duelcommander")
         {
-            // Duel Commander is a paper format. Alchemy printings may have different rules
-            // even when a card of the same name also has a paper printing.
-            if (IsAlchemySet(card.setCode) || IsAlchemySet(card.printingSet)) return "not_legal";
             string paper = Get(card, "vintage", Current);
             if (paper == "not_legal" || paper == "banned" || paper == "unknown") return "not_legal";
         }
@@ -181,6 +182,25 @@ public sealed class DeckFormatLegality
         return "legal";
     }
 
+    // Generated alongside CardSearch. The dedicated server ships DeckFormats only.
+    static readonly Lazy<HashSet<string>> ArenaOnlyNames = new Lazy<HashSet<string>>(() =>
+        new HashSet<string>(File.ReadLines(Path.Combine(LocalRoot, "ArenaOnly.txt")), StringComparer.OrdinalIgnoreCase));
+
+    static bool AllowsFullPool(string format, string banlist) =>
+        format == "none" || banlist == NoBanlist && DeckCommander.IsFormat(format);
+
+    public static bool ExcludesFromPool(CardDefinition card, string format, string banlist)
+    {
+        if (card == null || card.customContent || AllowsFullPool(format, banlist)) return false;
+        if (card.CasualOrigin != CasualCardOrigin.None) return true;
+        if (format != "commander" && format != "duelcommander") return false;
+        // Alchemy and rebalanced printings can differ from their paper namesakes.
+        // Mixed Arena sets also contain ordinary paper reprints, e.g. ANB/117.
+        return IsAlchemySet(card.setCode) || IsAlchemySet(card.printingSet)
+            || card.cardName?.StartsWith("A-", StringComparison.Ordinal) == true
+            || ArenaOnlyNames.Value.Contains(card.cardName);
+    }
+
     static bool IsAlchemySet(string code)
     {
         return code != null && code.Length == 4 && char.ToUpperInvariant(code[0]) == 'Y'
@@ -194,7 +214,7 @@ public sealed class DeckFormatLegality
         Error = null;
         try
         {
-            if (format == "none" || banlist == NoBanlist && DeckCommander.IsFormat(format)) yield break;
+            if (AllowsFullPool(format, banlist)) yield break;
             if (catalog == null) { Error = "卡牌目录尚未加载。"; yield break; }
             if (editions == null || !editions.Matches(catalog))
             {

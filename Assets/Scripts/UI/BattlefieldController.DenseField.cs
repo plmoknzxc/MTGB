@@ -390,7 +390,7 @@ public sealed partial class BattlefieldController
         const float gap=8;
         int rowCount=Math.Min(groups.Count,row.Contains("Planeswalkers") || row.Contains("Battles") || worldTable!=null&&support?1:2);
         var supportField=support?(view?.players?.FirstOrDefault(p=>own?p.seat==seat:p.seat!=seat)?.battlefield??Array.Empty<DuelCardView>())
-            .Where(c=>!c.land&&!c.creature).ToArray():Array.Empty<DuelCardView>();
+            .Where(c=>!c.land&&!c.creature&&!tuckedAuras.ContainsKey(c.id)).ToArray():Array.Empty<DuelCardView>();
         bool hasSupport=supportField.Any(c=>!c.planeswalker&&!c.battle),hasWalkers=supportField.Any(c=>c.planeswalker&&!c.battle),hasBattles=supportField.Any(c=>c.battle);
         int supportCategories=(hasSupport?1:0)+(hasWalkers?1:0)+(hasBattles?1:0);
         // When categories share this half, use its horizontal room before
@@ -528,6 +528,12 @@ public sealed partial class BattlefieldController
             }
             item.restingPosition=position;
             item.pointer.SetLayout(position,item.restingRotation,item.face,false,i);
+            // The world mesh already travels from its previous row. Keep the
+            // clipping anchor in the new slot so the viewport never hides it in transit.
+            if(item.world!=null){
+                if(rearrangingField)item.world.BeginRowSlide();
+                if(item.world.SlidingRow)item.root.anchoredPosition=position;
+            }
         }
     }
 }

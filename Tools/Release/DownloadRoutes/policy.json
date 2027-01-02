@@ -1,0 +1,17 @@
+{
+  "updates": {
+    "sources": ["r2", "github"],
+    "race": true,
+    "slowKiBps": 512,
+    "checkSeconds": 3,
+    "switchPercent": 40
+  },
+  "art": {
+    "sources": ["r2"],
+    "race": false,
+    "slowKiBps": 512,
+    "checkSeconds": 3,
+    "switchPercent": 40
+  },
+  "mirrors": {}
+}

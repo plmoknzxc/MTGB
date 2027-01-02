@@ -63,6 +63,24 @@ public static class OnlineClientProfileStore
         };
     }
 
+    // A rename must not change the active server, registered deck or room credentials.
+    public static bool TrySaveDisplayName(string profileId, string value)
+    {
+        string name = value?.Trim();
+        if (!OnlineMessageGuard.ValidateDisplayName(name, out _)) return false;
+        var profile = Load(profileId);
+        if (profile.displayName == name) return true;
+        var shared = new SharedProfileData
+        {
+            address = profile.address, port = profile.port, roomId = profile.roomId,
+            deck = profile.deck, displayName = name
+        };
+        if (!SaveShared(profile.id, shared)) return false;
+        PlayerPrefs.SetString(Prefix + profile.id + ".DisplayName", name);
+        PlayerPrefs.Save();
+        return true;
+    }
+
     public static void SaveConnection(
         string profileId,
         string address,
@@ -207,17 +225,19 @@ public static class OnlineClientProfileStore
         }
     }
 
-    private static void SaveShared(string profileId, SharedProfileData profile)
+    private static bool SaveShared(string profileId, SharedProfileData profile)
     {
         try
         {
             Directory.CreateDirectory(SharedProfileRoot);
             string path = Path.Combine(SharedProfileRoot, NormalizeId(profileId) + ".json");
             File.WriteAllText(path, JsonUtility.ToJson(profile, true));
+            return true;
         }
         catch (Exception exception)
         {
             Debug.LogWarning($"Could not save shared online profile '{profileId}': {exception.Message}");
+            return false;
         }
     }
 }

@@ -58,6 +58,29 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
     bool poseInitialized,previousLift;
     Vector2 displayedCenter;
     Transform fieldMotionSpace;
+    float creatureRowLift;
+    internal bool ChangingCreatureRow => creatureRowLift>0;
+    internal BattlefieldWorldCard AuraHost;
+    internal float AuraOffset;
+    Vector2 rowOrigin;
+    float rowElapsed,changeAge=1;
+    internal bool SlidingRow {get;private set;}
+    internal void BeginRowSlide()
+    {
+        if(SlidingRow || !Application.isPlaying || (!poseInitialized&&!hasPriorTap))return;
+        rowOrigin=displayedCenter;
+        rowElapsed=0;
+        SlidingRow=true;
+    }
+    static bool LostRules(DuelCardView c)=>!string.IsNullOrWhiteSpace(c.originalRules)
+        && string.IsNullOrWhiteSpace(c.currentRules);
+    internal void ObserveCharacteristics(DuelCardView before,DuelCardView after)
+    {
+        if(before==null||before.faceDown||after.faceDown||before.id!=after.id)return;
+        if(LostRules(before)!=LostRules(after)||before.hasAbilityChanges!=after.hasAbilityChanges
+            || (before.hasColorBaseline||after.hasColorBaseline) && FrameColorBits(before)!=FrameColorBits(after))
+            changeAge=0;
+    }
     Vector3 displayedLocalCenter;
     RectTransform pileMergeTarget;
     internal RectTransform PileViewport { get; set; }
@@ -197,9 +220,10 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         appliedOpacity=-1;
         landingHitOffset=Vector3.zero;
     }
-    public void StartFieldTransition(Vector2 screenCenter,bool previouslyTapped)
+    public void StartFieldTransition(Vector2 screenCenter,bool previouslyTapped,bool changingCreatureRow=false)
     {
         displayedCenter=screenCenter;
+        creatureRowLift=changingCreatureRow?1f:0f;
         fieldMotionSpace=null;
         tappedVisual=previouslyTapped?1:0;
         tapInitialized=false;
@@ -368,6 +392,8 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
         stats.color=new Color(.96f,.96f,.90f);
         countLabel.text=count>1?"×"+count:"";
         status.text=value.faceDown?"":state;
+        if(!inHand&&!value.faceDown&&value.zone=="Battlefield"&&LostRules(value))
+            status.text=DeckCompanion.Text("失去异能","Abilities lost","能力消失")+(string.IsNullOrEmpty(state)?"":" · "+state);
         status.color=value.attacking?new Color(1,.43f,.3f):new Color(.66f,.83f,.93f);
         // Hidden objects never receive a cost/name projection.
         fees.text="";
@@ -619,8 +645,20 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
             rotation=pose.rotation;
         }else{
             var parent=SeatMotionSpace!=null?SeatMotionSpace:Anchor.parent;
+            Vector2 destination=center;
             bool landing=stackLandingElapsed<StackLandingDuration;
-            if(!landing&&pointer.TrackPileMotion&&Application.isPlaying&&parent!=null){
+            if(AuraHost!=null){
+                center=AuraHost.displayedCenter+Vector2.up*(width*AuraOffset);
+            }
+            else if(SlidingRow&&!landing&&pileMergeTarget==null){
+                // Neighbours open the gap a little before the moving card settles.
+                rowElapsed+=motionStep;
+                float t=Mathf.Clamp01(rowElapsed/(ChangingCreatureRow?.34f:.26f));
+                center=Vector2.Lerp(rowOrigin,destination,t*t*(3f-2f*t));
+                pilePositionReady=false;
+                if(t>=1)SlidingRow=false;
+            }
+            else if(!landing&&pointer.TrackPileMotion&&Application.isPlaying&&parent!=null){
                 pileScreenWidth=width;
                 if(pileMergeTarget!=null)center=pileMergeTarget.TransformPoint(pileMergeTarget.rect.center);
                 center=PileCenter(parent,center,width);
@@ -686,6 +724,14 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
             }
             float tapLift=hand||double.IsNegativeInfinity(tapStartedAt)?0:4*tappedVisual*(1-tappedVisual);
             float height=.045f+order*.0007f+.18f*attackLift+.32f*flight+.10f*tapLift+.06f*recoil;
+            // Keep the entire moving face above adjacent cards, including their
+            // raised labels and tap rotation. Lower it only as it reaches its slot.
+            if(ChangingCreatureRow){
+                if((destination-displayedCenter).sqrMagnitude<width*width*.04f || pileMergeTarget!=null)
+                    creatureRowLift=Mathf.MoveTowards(creatureRowLift,0,motionStep/.12f);
+                float span=Vector3.Distance(table.TablePoint(center,height),table.TablePoint(center+Vector2.right*width,height));
+                height+=(.18f+span*.11f)*Mathf.SmoothStep(0,1,creatureRowLift);
+            }
             // Keep the lower edge of the camera-facing print above the board
             // until the card has rotated flat, even on the first frame.
             if(landing && turn<1){
@@ -763,6 +809,11 @@ public sealed partial class BattlefieldWorldCard : MonoBehaviour
             Vector2 second=secondExile!=null && secondExile.frame.gameObject.activeSelf
                 ?(Vector2)camera.WorldToViewportPoint(secondExile.frame.transform.position)-origin:Vector2.zero;
             exileOffsets=new Vector4(first.x,first.y,second.x,second.y);
+        }
+        if(changeAge<.48f){
+            changeAge=Mathf.Min(.48f,changeAge+motionStep);
+            impactLight+=.38f*Mathf.Sin(Mathf.PI*changeAge/.48f);
+            appliedOpacity=-1;
         }
         if(Mathf.Approximately(appliedOpacity,opacity)&&appliedHandOrder==handOrder&&appliedClip==clip&&appliedExileOffsets==exileOffsets&&Mathf.Approximately(appliedTappedVisual,tappedVisual))return;
         appliedOpacity=opacity;appliedHandOrder=handOrder;

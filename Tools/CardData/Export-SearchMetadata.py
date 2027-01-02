@@ -12,6 +12,17 @@ def normalize(value):
 def colors(values):
     return sum(1 << 'WUBRG'.index(v) for v in set(values) if v in 'WUBRG')
 
+def mana_value(card, name):
+    # Use the whole card for split cards, including a genuine zero for X costs.
+    if card.get('cmc') is not None:
+        return card['cmc']
+    # Reversible printings store cmc on their faces, not the parent record.
+    values = {face.get('cmc') for face in card.get('card_faces', [])
+              if normalize(face.get('name')) == normalize(name)}
+    if len(values) != 1 or None in values:
+        raise ValueError(f"Missing or ambiguous mana value for {card['set']}/{card['collector_number']} ({name})")
+    return values.pop()
+
 def loyalty_overrides(forge_faces, printed_faces):
     by_name = {normalize(f['name']): f for f in printed_faces}
     overrides = []
@@ -45,7 +56,7 @@ with gzip.open(ROOT / '.tools/card-images/default-cards.jsonl.gz', 'rt', encodin
             continue
         entry = dict(key=key, name=candidates[0]['name'],
             colors=colors(card.get('colors', [c for f in faces for c in f.get('colors', [])])),
-            identity=colors(card.get('color_identity', [])), manaValue=card.get('cmc', 0),
+            identity=colors(card.get('color_identity', [])), manaValue=mana_value(card, candidates[0]['name']),
             games=sum({'paper':1,'arena':2,'mtgo':4}.get(g,0) for g in set(card.get('games',[]))),
             legalityMask=sum(bit for state,bit in [('legal',1),('restricted',2),('banned',4)] if state in card.get('legalities',{}).values()),
             rarity=card.get('rarity', ''), setName=card.get('set_name', ''),
@@ -64,3 +75,15 @@ with temporary.open('w', encoding='utf8', newline='\n') as target:
             target.write(json.dumps(matches[key][0], ensure_ascii=False, separators=(',', ':')) + '\n')
 temporary.replace(output)
 print(f'Exported {sum(len(v) == 1 for v in matches.values())} exact-printing search records')
+
+# Mixed digital sets include ordinary paper reprints. Keep the smaller name
+# index with the format snapshots so headless hosts use the same pool.
+paper_names = {v[0]['name'] for v in matches.values() if len(v) == 1 and v[0]['games'] & 1}
+arena_names = {v[0]['name'] for v in matches.values() if len(v) == 1 and v[0]['games'] & 2}
+arena_only = sorted(arena_names - paper_names)
+target = output.parent / 'DeckFormats' / 'ArenaOnly.txt'
+temporary = target.with_suffix('.tmp')
+with temporary.open('w', encoding='utf8', newline='\n') as stream:
+    stream.writelines(name + '\n' for name in arena_only)
+temporary.replace(target)
+print(f'Exported {len(arena_only)} Arena-only names for deck validation')

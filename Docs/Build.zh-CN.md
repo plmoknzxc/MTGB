@@ -61,6 +61,6 @@ sh ./run-server.sh -port 7777
 
 - [SA 构建与验证](../Tools/SaBridge/README.md) · [联机架构](OnlineMultiplayer.zh-CN.md) · [房间与特殊玩法验证](SaRoomValidation.zh-CN.md)
 - [卡牌资料维护](../Tools/CardData/README.md) · [卡图导入](CardImages.zh-CN.md) · [牌组格式](../Decks/README.md) · [录像格式](../Replays/README.md)
-- [历次发布](https://github.com/plmoknzxc/MTGB/releases) · [2.0.6 发布说明原文](../Tools/Release/Notes/20261231.zh-CN.txt)
+- [历次发布](https://github.com/plmoknzxc/MTGB/releases) · [2.0.7 发布说明原文](../Tools/Release/Notes/20270102.zh-CN.txt)
 - 历史资料包括[旧版 Forge 架构](ForgeArchitecture.zh-CN.md)、[早期战场接入](ForgeBattlefield.zh-CN.md)和[对局界面检查记录](GameplayAuditProgress.zh-CN.md)。
 - [开源与发行说明](OpenSourceAndDistribution.zh-CN.md) · [卡牌资料来源与许可](../ThirdParty/CardData/README.md) · [SA 与 Rust 依赖许可](../Assets/StreamingAssets/SaRuntime/)

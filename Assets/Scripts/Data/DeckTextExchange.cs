@@ -95,8 +95,11 @@ public sealed class DeckTextExchange
             string line=lines[i].Trim();
             if(line.Length==0){if(total>0 && section==0)gap=true;continue;}
             if(line.StartsWith("#name ",StringComparison.OrdinalIgnoreCase)){deck.name=line.Substring(6).Trim();continue;}
+            if(native && DeckRepository.TryReadCover(deck,line))continue;
             if(native && line.StartsWith("#commander-colors ",StringComparison.OrdinalIgnoreCase))
             { deck.commanderColors=line.Substring("#commander-colors ".Length).Trim().ToUpperInvariant();continue; }
+            if(native && line.StartsWith("#spires ",StringComparison.OrdinalIgnoreCase))
+            { deck.crypticSpiresColors=line.Substring("#spires ".Length).Trim().ToUpperInvariant();continue; }
             if(native && line.StartsWith("#main-order ",StringComparison.OrdinalIgnoreCase))
             {deck.mainOrder=line.Substring(12).Split(',').ToList();continue;}
             if(native && line.StartsWith("#sideboard-order ",StringComparison.OrdinalIgnoreCase))
@@ -191,13 +194,22 @@ public sealed class DeckTextExchange
             entry.count+=count;
         }
         if(DeckCompanion.Has(deck)&&!deck.sideboard.Any(e=>e.PrintingKey==deck.companion.PrintingKey))deck.sideboard.Add(DeckCompanion.Copy(deck.companion));
+        deck.NormalizeCover();
         if(total==0 && result.Errors.Count==0)result.Errors.Add("未找到卡牌条目。");
         if(!DeckCopyOrder.IsValid(deck.cards,deck.mainOrder,1000) || !DeckCopyOrder.IsValid(deck.sideboard,deck.sideboardOrder,1000))
             result.Errors.Add("逐张排列与牌表中的数量不一致。");
-        // Preserve quantities, including draft/casual lists. Format legality belongs to match validation.
+        // Check the final format and banlist, which may be declared after the cards.
+        foreach(var entry in deck.cards.Concat(deck.sideboard).Concat(deck.commanders))
+            if(printings.TryGetValue(entry.PrintingKey,out var imported) && DeckFormatLegality.ExcludesFromPool(imported,deck.format,deck.banlist))
+                result.Errors.Add(imported.CasualOrigin != CasualCardOrigin.None
+                    ? $"此牌仅限 N/A 卡池：{entry.PrintingKey} {imported.cardName}"
+                    : $"指挥官赛制不能使用此数字专属版本：{entry.PrintingKey} {imported.cardName}");
+        // Preserve quantities, including draft/casual lists. Full legality belongs to match validation.
         deck.commanderBracket=DeckCommander.EffectiveBracket(deck.format,deck.commanderBracket);
         if(!string.IsNullOrEmpty(deck.commanderColors)&&!DeckCommanderColors.Valid(deck,out string colorError))
             result.Errors.Add(colorError);
+        if(!string.IsNullOrEmpty(deck.crypticSpiresColors)&&!SpiresChoices.Valid(deck,out string spiresError))
+            result.Errors.Add(spiresError);
         if(result.Errors.Count==0)result.Deck=deck;
         return result;
     }

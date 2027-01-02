@@ -19,7 +19,7 @@ public sealed partial class MainMenuController
     private Text previewMissingLabel, previewHeading;
     private Coroutine previewFlipAnimation;
     private Vector2 previewLayoutSize;
-    private bool previewHadSwitch, previewWasGallery;
+    private bool previewHadSwitch, previewWasGallery, previewHadCover;
     private int previewRevision = -1;
 
     private string localArtworkDirectory;
@@ -202,6 +202,7 @@ public sealed partial class MainMenuController
         previewFlipIcon.preserveAspect = true;
         previewFlipIcon.rectTransform.sizeDelta = new Vector2(34, 34);
         previewFlipButton.gameObject.SetActive(false);
+        SetupDeckCover(previewPanelRect);
         RefreshPreviewLayout();
     }
 
@@ -297,10 +298,14 @@ public sealed partial class MainMenuController
         Vector2 panel = previewPanelRect.rect.size;
         bool gallery=previewGallery.gameObject.activeSelf;
         bool canFlip=previewFaceIndexes.Count>1;
-        if (panel == previewLayoutSize && canFlip == previewHadSwitch && gallery==previewWasGallery && previewRevision==GamePreferences.Revision) return;
+        bool showCover=hasDeckCover && !gallery && cardDetailsView?.ShowingCardInfo==true;
+        if (panel == previewLayoutSize && canFlip == previewHadSwitch && gallery==previewWasGallery
+            && showCover==previewHadCover && previewRevision==GamePreferences.Revision) return;
         previewLayoutSize = panel;
         previewHadSwitch = canFlip;
         previewWasGallery=gallery;
+        previewHadCover=showCover;
+        coverButton.gameObject.SetActive(showCover);
         previewMat.gameObject.SetActive(!gallery);
         cardPreviewImage.gameObject.SetActive(!gallery);
         previewFlipButton.gameObject.SetActive(!gallery && canFlip);
@@ -334,7 +339,7 @@ public sealed partial class MainMenuController
             AtTop(flip, bottom + 15, flip.sizeDelta.x, flip.sizeDelta.y);
             bottom += 15 + flip.sizeDelta.y;
         }
-        previewDetailsRect.offsetMin = new Vector2(7,8);
+        previewDetailsRect.offsetMin = new Vector2(7,8+(showCover?CoverFooterHeight:0));
         previewDetailsRect.offsetMax = new Vector2(-5,-bottom-18);
     }
 }

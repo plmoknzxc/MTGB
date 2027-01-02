@@ -193,7 +193,9 @@ public sealed partial class BattlefieldController
         var bounds = FourSeatBounds(slot);
         var pageView = fourWindowPages[slot];
         string rowKey = (own ? "YourSeat" : "OpponentSeat") + player.seat;
-        var field = ArenaVisualGroups(player.battlefield ?? Array.Empty<DuelCardView>(), rowKey);
+        var visibleField=player.battlefield??Array.Empty<DuelCardView>();
+        if(tuckedAuras.Count>0)visibleField=visibleField.Where(c=>!tuckedAuras.ContainsKey(c.id)).ToArray();
+        var field = ArenaVisualGroups(visibleField, rowKey);
         string key = "four-seat:" + player.seat;
         var plate=pageView.plate;
         float header=plate.rect.height;

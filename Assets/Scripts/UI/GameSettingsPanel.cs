@@ -24,6 +24,9 @@ public sealed class GameSettingsPanel : MonoBehaviour
     Button doneButton;
     Text soundHeading;
     Text dialogTitle;
+    InputField playerName;
+    Text nameLabel;
+    string profileId, savedName;
     Toggle replayToggle;
     public static bool IsOpen => current!=null && current.gameObject.activeInHierarchy;
     public static GameSettingsPanel Show(Transform parent, System.Action onConcede=null, bool archiveStyle=false, bool battlefield=false, OnlineMatchService puzzleSession=null)
@@ -58,6 +61,10 @@ public sealed class GameSettingsPanel : MonoBehaviour
     }
     void Configure(System.Action onConcede,OnlineMatchService session)
     {
+        profileId=OnlineClientProfileStore.ResolveCurrentProfileId();
+        savedName=OnlineClientProfileStore.Load(profileId).displayName;
+        playerName.SetTextWithoutNotify(savedName);
+        RefreshNameLabel();
         puzzleSession=session;
         bool puzzle=session?.CurrentPuzzle!=null;
         concede=puzzle?null:onConcede;
@@ -89,8 +96,8 @@ public sealed class GameSettingsPanel : MonoBehaviour
         float compactOffset=GamePreferences.LanguageSelectionEnabled ? 0 : 68;
         float detailOffset=battlefield ? 0 : 54;
         float windowSpace=fourSeatSettings?88:0;
-        const float soundRowHeight = 64;
-        float pickerHeight = MenuThemePicker.Height + PlayerAvatarPicker.Height + soundRowHeight;
+        const float soundRowHeight = 64, nameRowHeight = 64;
+        float pickerHeight = MenuThemePicker.Height + PlayerAvatarPicker.Height + nameRowHeight + soundRowHeight;
         var r=(RectTransform)box.transform;r.anchorMin=r.anchorMax=r.pivot=new Vector2(.5f,.5f);
         r.sizeDelta = new Vector2(820, 704 - (compactOffset+detailOffset)*2 + pickerHeight + windowSpace);
         float belowPickers = r.sizeDelta.y/2 - 80 - pickerHeight;
@@ -106,6 +113,14 @@ public sealed class GameSettingsPanel : MonoBehaviour
         var avatars=PlayerAvatarPicker.Create(box.transform);
         avatars.sizeDelta=new Vector2(730,PlayerAvatarPicker.Height);
         avatars.anchoredPosition=new Vector2(0,r.sizeDelta.y/2-80-MenuThemePicker.Height-PlayerAvatarPicker.Height/2);
+        float nameY=belowPickers+soundRowHeight+nameRowHeight/2;
+        nameLabel=Label(dialog,"",21,new Vector2(-270,nameY),new Vector2(190,48));
+        nameLabel.GetComponent<PreferenceText>().Literal=true;
+        nameLabel.resizeTextForBestFit=true;nameLabel.resizeTextMinSize=14;nameLabel.resizeTextMaxSize=27;
+        playerName=ReplayWidgets.Input(dialog,"",100,nameY,530);
+        playerName.gameObject.name="PlayerNameInput";
+        playerName.characterLimit=OnlineMessageGuard.MaxDisplayNameCharacters;
+        playerName.onValueChanged.AddListener(_=>RefreshNameLabel());
         float soundY = belowPickers + soundRowHeight/2;
         soundHeading=Label(box.transform,"声音",21,new Vector2(0,soundY),new Vector2(730,44));
         soundHeading.GetComponent<PreferenceText>().Literal=true;
@@ -140,20 +155,61 @@ public sealed class GameSettingsPanel : MonoBehaviour
         }
         replayToggle = ReplayWidgets.AutoSaveToggle(box.transform);
         ((RectTransform)replayToggle.transform).anchoredPosition = new Vector2(0,-256+footerOffset);
-        doneButton=Button(box.transform,"完成",0,-316+footerOffset,()=>gameObject.SetActive(false));
+        doneButton=Button(box.transform,"完成",0,-316+footerOffset,Finish);
         concedeButton=Button(box.transform,"认输",-245,-316+footerOffset,ConfirmConcede);
         RefreshTheme();
     }
 
+    void RefreshNameLabel(string error=null)
+    {
+        nameLabel.text=error??DeckCompanion.Text("玩家名称","Player name","プレイヤー名");
+        nameLabel.color=error!=null?new Color32(255,158,143,255):archiveStyle?MenuVisualTheme.ArchivePaper:MenuVisualTheme.Paper;
+    }
+
+    void Finish()
+    {
+        string name=playerName.text.Trim();
+        if(name!=savedName && !OnlineClientProfileStore.TrySaveDisplayName(profileId,name))
+        {
+            RefreshNameLabel(name.Length==0
+                ?DeckCompanion.Text("名称不能为空","Enter a name","名前を入力してください")
+                :DeckCompanion.Text("名称保存失败","Couldn't save name","名前を保存できません"));
+            playerName.ActivateInputField();
+            return;
+        }
+        gameObject.SetActive(false);
+    }
+
     void RefreshTheme()
     {
-        if (!archiveStyle || styledTheme == MenuThemeCatalog.Current) return;
+        if (styledTheme == MenuThemeCatalog.Current) return;
         styledTheme = MenuThemeCatalog.Current;
+        StyleNameField();
+        if (!archiveStyle) return;
         GetComponent<Image>().color = MenuVisualTheme.DialogShade;
         MenuVisualTheme.StyleDeckDialogSurface(dialog,dialogTitle);
         MenuVisualTheme.StylePreferenceToggle(replayToggle);
         foreach (Transform row in dialog)
             if (row.TryGetComponent<Text>(out var label)) label.color = MenuVisualTheme.ArchivePaper;
+    }
+
+    void StyleNameField()
+    {
+        if(archiveStyle)MenuVisualTheme.StyleDeckInput(playerName);
+        var face=playerName.GetComponent<Image>();
+        if(face.TryGetComponent<Outline>(out var outline))outline.enabled=false;
+        // Keep the text surface dark even when the input has focus. Tint only its rim.
+        face.CrossFadeColor(Color.white,0,true,true);
+        face.color=Color.Lerp(MenuVisualTheme.Recess,MenuVisualTheme.Ink,.8f);
+        var rim=MenuVisualTheme.DialogRim(playerName.transform,"InputRim",0,2,Color.white);
+        rim.SetAsFirstSibling();
+        playerName.targetGraphic=rim.GetComponent<Graphic>();
+        var colors=playerName.colors;
+        colors.normalColor=Color.Lerp(styledTheme.InputRim,MenuVisualTheme.ArchivePaper,.25f);
+        colors.highlightedColor=MenuVisualTheme.Silver;
+        colors.selectedColor=colors.pressedColor=MenuVisualTheme.MainAccent;
+        colors.fadeDuration=.08f;
+        playerName.colors=colors;
     }
     void OnRectTransformDimensionsChange() => FitPanel();
 
@@ -265,6 +321,7 @@ public sealed class GameSettingsPanel : MonoBehaviour
             soundButton.GetComponentInChildren<Text>().text=SoundText("调节音量","Volume","音量調整");
         }
         RefreshTheme();
+        RefreshNameLabel();
         foreach(var button in GetComponentsInChildren<Button>())
         {
             if(button==sideDetails || button==hoverDetails || button==fixedSeats || button==resizableSeats)continue;

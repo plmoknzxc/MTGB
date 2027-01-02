@@ -2,15 +2,17 @@
 
 MTGB 是一款万智牌组牌与对战工具，使用简体中文界面。你可以与本地 AI 对战，也可以通过局域网或独立服务器和朋友组桌。
 
-[下载 Windows 64 位客户端](https://github.com/plmoknzxc/MTGB/releases/tag/v2.0.3) · [实机截图与动图](Captures/README.md) · [2.0.6 更新说明](https://github.com/plmoknzxc/MTGB/releases/tag/patch-v2.0.6)
+[下载 Windows 64 位客户端](https://github.com/plmoknzxc/MTGB/releases/tag/v2.0.3) · [实机截图与动图](Captures/README.md) · [2.0.7 更新说明](https://github.com/plmoknzxc/MTGB/releases/tag/patch-v2.0.7)
 
 ## 安装与更新
 
-首次安装请下载 2.0.3 完整包 `MTGB-Windows-x64.zip`，解压后启动游戏。打开主菜单的「检查更新」，按提示先升级到 2.0.5，再升级到 **2.0.6** 即可联机。请勿直接解压增量包覆盖游戏目录。
+首次安装请下载 2.0.3 完整包 `MTGB-Windows-x64.zip`，解压后启动游戏。打开主菜单的「检查更新」，按提示逐次升级到 **2.0.7**。请勿直接解压增量包覆盖游戏目录。
+
+已有 2.0.5 或 2.0.6 的玩家也可关闭游戏，将[独立在线更新器](https://github.com/plmoknzxc/MTGB/releases/download/patch-v2.0.7/MTGBUpdater.exe)放在 `MTGB.exe` 旁双击运行。更新器自动处理所需补丁，安装后启动游戏。
 
 ## 卡图
 
-卡图来自 [Scryfall](https://scryfall.com/)，需要单独下载。在主菜单打开 **「检查更新」**，选择卡图包并点击「下载」。
+卡图需要单独下载。多数卡图来自 [Scryfall](https://scryfall.com/)，部分再平衡版使用原版插画和新版规则文字合成。在主菜单打开 **「检查更新」**，选择卡图包并点击「下载」。
 
 - **基础卡图包**适合首次安装，优先收录中文卡面，缺少中文图时使用英文图。
 - **完整卡图包**包含基础包，另有更多印刷、异画和语言版本。已安装基础包的玩家只需下载剩余部分。

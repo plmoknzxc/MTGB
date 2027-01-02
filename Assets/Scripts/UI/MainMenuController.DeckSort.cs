@@ -235,14 +235,16 @@ public sealed partial class MainMenuController
         }
     }
     private IEnumerable<DeckEntry> DeckDisplayEntries(List<DeckEntry> entries)
+        => SortedDeckEntries(entries, CopyOrderFor(entries), ReferenceEquals(shuffledDeck,currentDeck));
+
+    private IEnumerable<DeckEntry> SortedDeckEntries(List<DeckEntry> entries,List<string> order,bool shuffled)
     {
         if(entries==null)return Enumerable.Empty<DeckEntry>();
-        var order=CopyOrderFor(entries);
         IEnumerable<DeckEntry> display=!singleDeckCards&&(order==null||order.Count==0)?entries:DeckCopyOrder.Expand(entries,order);
         if(!singleDeckCards)display=display.Distinct();
         if(deckViewSort==DeckViewSort.Original)return display;
         if(deckViewSort==DeckViewSort.Shuffle){
-            if(!ReferenceEquals(shuffledDeck,currentDeck))return display;
+            if(!shuffled)return display;
             var copies=new Dictionary<DeckEntry,int>();
             // Rank each displayed copy separately; repeated entries share an
             // object, so an entry-only key would regroup them after shuffling.
@@ -258,6 +260,40 @@ public sealed partial class MainMenuController
         if(deckViewSort==DeckViewSort.Cost)return resolved.OrderBy(p=>p.card==null?2:p.card.HasType(CardType.Land)?1:0).ThenByDescending(p=>DeckSortManaValue(p.card)).ThenBy(p=>DeckSortType(p.card)).ThenBy(p=>p.card?.cardName,StringComparer.OrdinalIgnoreCase).ThenBy(p=>p.card?.PrintingKey,StringComparer.OrdinalIgnoreCase).Select(p=>p.entry);
         return resolved.OrderBy(p=>DeckSortType(p.card)).ThenBy(p=>p.card?.cardName,StringComparer.OrdinalIgnoreCase).ThenBy(p=>p.card?.PrintingKey,StringComparer.OrdinalIgnoreCase).Select(p=>p.entry);
     }
+    // Freeze the current view for both the PNG and its embedded list. Shuffle
+    // ranks and per-copy order are keyed by the editor's original entries.
+    private DeckDefinition CreateDeckExportSnapshot()
+    {
+        var deck=CloneDeck(currentDeck);
+        if(deckNameInput!=null && deckNameInput.gameObject.activeInHierarchy && !string.IsNullOrWhiteSpace(deckNameInput.text))
+            deck.name=deckNameInput.text.Trim();
+        if(string.IsNullOrWhiteSpace(deck.name))deck.name=AiText("未命名卡组","Untitled deck","無題のデッキ");
+        var main=DeckDisplayEntries(currentDeck.cards).ToList();
+        var side=DeckDisplayEntries(currentDeck.sideboard).ToList();
+        var groupedMain=main.Distinct().ToList();
+        var groupedSide=side.Distinct().ToList();
+        deck.cards=CloneEntries(groupedMain);
+        deck.sideboard=CloneEntries(groupedSide);
+        if(deckViewSort!=DeckViewSort.Original)
+        {
+            deck.mainOrder=singleDeckCards?main.Select(DeckCopyOrder.Key).ToList():new List<string>();
+            deck.sideboardOrder=singleDeckCards?side.Select(DeckCopyOrder.Key).ToList():new List<string>();
+        }
+        // Cryptic Spires stores its colors by registration order, per printing.
+        if(!string.IsNullOrEmpty(deck.crypticSpiresColors) && SpiresChoices.Valid(currentDeck,out _))
+        {
+            var colors=new Dictionary<DeckEntry,string>();
+            int offset=0;
+            foreach(var entry in currentDeck.cards.Concat(currentDeck.sideboard))
+            {
+                if(!SpiresChoices.IsSpires(entry.PrintingKey) || offset==deck.crypticSpiresColors.Length)continue;
+                colors[entry]=deck.crypticSpiresColors.Substring(offset,2*entry.count);
+                offset+=2*entry.count;
+            }
+            deck.crypticSpiresColors=string.Concat(groupedMain.Concat(groupedSide).Where(colors.ContainsKey).Select(e=>colors[e]));
+        }
+        return deck;
+    }
     private List<string> CopyOrderFor(List<DeckEntry> entries) => currentDeck==null?null:ReferenceEquals(entries,currentDeck.cards)?currentDeck.mainOrder:ReferenceEquals(entries,currentDeck.sideboard)?currentDeck.sideboardOrder:null;
     private void SetCopyOrderFor(List<DeckEntry> entries,List<string> order)
     {
@@ -269,15 +305,16 @@ public sealed partial class MainMenuController
         var order=CopyOrderFor(entries);
         if(order!=null&&index>=0&&index<order.Count)order.RemoveAt(index);
     }
-    private static int DeckSortType(CardDefinition card)
+    private static readonly CardType[] DeckTypeOrder = { CardType.Creature, CardType.Planeswalker, CardType.Battle,
+        CardType.Instant, CardType.Sorcery, CardType.Enchantment, CardType.Artifact };
+    internal static int DeckSortType(CardDefinition card)
     {
         if(card==null)return 9;
         if(card.HasType(CardType.Land))return 7;
-        CardType[] order={CardType.Creature,CardType.Planeswalker,CardType.Battle,CardType.Instant,CardType.Sorcery,CardType.Enchantment,CardType.Artifact};
-        for(int i=0;i<order.Length;i++)if(card.HasType(order[i]))return i;
+        for(int i=0;i<DeckTypeOrder.Length;i++)if(card.HasType(DeckTypeOrder[i]))return i;
         return 8;
     }
-    private static float DeckSortManaValue(CardDefinition card)
+    internal static float DeckSortManaValue(CardDefinition card)
     {
         if(card==null)return float.MaxValue;
         var metadata=CardSearchMetadata.Get(card);if(metadata!=null)return metadata.manaValue;

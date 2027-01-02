@@ -43,8 +43,9 @@ public sealed class ClientUpdateDialog : MonoBehaviour
         MenuVisualTheme.StyleDeckTool(dialog.baseArt,false);
         MenuVisualTheme.StyleDeckTool(dialog.fullArt,false);
         dialog.packages=new CardArtPackages(CardImageLibrary.OfficialPackRoot,CardImageLibrary.ImageRoots(),
-            ClientReleaseUpdate.FetchArtwork,ClientReleaseUpdate.FetchArtworkIndex,
-            Path.Combine(Application.streamingAssetsPath,"CardArtIndexes"));
+            null,ClientReleaseUpdate.FetchArtworkIndex,
+            Path.Combine(Application.streamingAssetsPath,"CardArtIndexes"),
+            (id,stream,size,report,token)=>ClientReleaseUpdate.DownloadArtwork(id,stream,size,report,token));
         dialog.Check(true);
     }
 

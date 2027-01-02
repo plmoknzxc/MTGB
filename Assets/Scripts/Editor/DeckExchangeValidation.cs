@@ -14,6 +14,41 @@ public static class DeckExchangeValidation
     const string Folder="Tools/Validation/Reports/DeckExchange";
     static void Check(bool value,string message){if(!value)throw new Exception(message);}
     static string Contents(DeckDefinition d)=>string.Join("|",new[]{d.commanders,d.cards,d.sideboard}.Select(s=>string.Join(";",s.OrderBy(e=>e.PrintingKey).Select(e=>e.PrintingKey+":"+e.count))));
+    static void CheckDeckCovers(DeckTextExchange codec,DeckDefinition deck)
+    {
+        string original=codec.Export(deck,DeckTextExchange.Format.MTGB);
+        Check(deck.FindCoverEntry()==null && !original.Contains("#cover"),"Legacy deck gained a cover");
+        foreach(var entry in new[]{deck.commanders.Single(),deck.cards.Single(),deck.sideboard.Single()})
+        {
+            deck.coverKey=DeckCopyOrder.Key(entry);
+            string text=codec.Export(deck,DeckTextExchange.Format.MTGB);
+            var imported=codec.Import(text);
+            Check(imported.Success && Contents(imported.Deck)==Contents(deck) && imported.Deck.FindCoverEntry()?.PrintingKey==entry.PrintingKey,
+                "MTGB lost cover or changed cards: "+deck.coverKey);
+        }
+        Check(!JsonUtility.ToJson(deck).Contains("coverKey"),"Cover entered Unity match serialization");
+        Check(!codec.Export(deck,DeckTextExchange.Format.MTGA).Contains("#cover"),"Cover entered MTGA text");
+        string path=Path.Combine(Folder,"cover-"+Guid.NewGuid().ToString("N")+DeckRepository.Extension);
+        try
+        {
+            File.WriteAllText(path,DeckRepository.SerializeLineDeck(deck));
+            var loaded=DeckRepository.Load(path);
+            Check(loaded?.FindCoverEntry()?.PrintingKey=="MH2/290a" && Contents(loaded)==Contents(deck),"Saved deck lost sideboard cover");
+        }
+        finally {if(File.Exists(path))File.Delete(path);}
+        foreach(string header in new[]{"#cover","#cover invalid","#cover MH2/290b"})
+        {
+            var imported=codec.Import(header+"\n"+original);
+            Check(imported.Success && imported.Deck.coverKey=="" && DeckRepository.SerializeLineDeck(imported.Deck)==original,
+                "Invalid cover changed the deck: "+header);
+        }
+        var cover=deck.sideboard.Single();
+        deck.sideboard.Clear();
+        deck.cards.Add(cover);
+        Check(deck.FindCoverEntry()==cover,"Moving a printing between zones lost its cover");
+        cover.count=0;
+        Check(deck.FindCoverEntry()==null && !DeckRepository.SerializeLineDeck(deck).Contains("#cover"),"Removed printing retained as cover");
+    }
     public static void RunCodec()
     {
         Directory.CreateDirectory(Folder);
@@ -30,6 +65,7 @@ public static class DeckExchangeValidation
             var localized=codec.Import("デッキ\n20 山脉 (10E) 376\n5 ショック\n\nサイドボード\n2 Fire // Ice (MH2) 290a");Check(localized.Success && Contents(localized.Deck)==Contents(original.Deck),"Localized/split import failed");
             var commander=codec.Import("Commander\n1 Shock\n\nDeck\n2 Mountain\n\nSideboard\n1 Fire // Ice");Check(commander.Success && commander.Deck.commanders.Count==1,"Commander zone lost");
             Check(Contents(codec.Import(codec.Export(commander.Deck,DeckTextExchange.Format.MTGB)).Deck)==Contents(commander.Deck),"Native commander round trip failed");
+            CheckDeckCovers(codec,commander.Deck);
             foreach(string bad in new[]{"2 Mountain\n1 Not A Real Card","0 Shock","999999999999 Shock","Deck\n1 Shock (10E) 376","#main\n1 NOSET/2","Companion\n1 Shock","#main\n1 10E/376\n#extra\n1 10E/232"})
             {var result=codec.Import(bad);Check(!result.Success && result.Deck==null && result.Errors.Count>0,"Partial/bad import accepted: "+bad);}
             var sb=codec.Import("4x Shock\nSB: 2 Mountain");Check(sb.Success && sb.Deck.cards[0].count==4 && sb.Deck.sideboard[0].count==2,"SB prefix lost");
@@ -68,6 +104,13 @@ public static class DeckExchangeValidation
             }
             Check(!alchemy.Import("1 Key to the Archive (Y23) 59").Success,"Wrong Alchemy year accepted");
             Check(!alchemy.Import("1 Key to the Archive (Y22) 58").Success,"Wrong Alchemy collector number accepted");
+            Check(!alchemy.Import("#main\n1 YMID/59\n#format commander").Success,"Commander import allowed a digital-only card");
+            Check(alchemy.Import("#format commander\n#main\n1 YMID/59\n#banlist none").Success,"Explicit no-banlist import blocked");
+            Check(alchemy.Import("#format brawl\n#main\n1 YMID/59").Success,"Brawl import blocked a digital-only card");
+            var spires=new DeckTextExchange(new[]{new CardDefinition{cardName="Cryptic Spires",setCode="2X2",collectorNumber=332}});
+            var colors=spires.Import("#spires WUBR\n#main\n2 2X2/332");
+            Check(colors.Success && colors.Deck.crypticSpiresColors=="WUBR" && !spires.Import("#spires WW\n#main\n1 2X2/332").Success,
+                "Exported Spires choices must round-trip with the registered count and distinct colors");
             var ambiguousYear=new DeckTextExchange(new[]{
                 new CardDefinition{cardName="Example",setCode="YMID",collectorNumber=1},
                 new CardDefinition{cardName="Example",setCode="YNEO",collectorNumber=1}});
@@ -76,7 +119,7 @@ public static class DeckExchangeValidation
                 new CardDefinition{cardName=split.cardName,setCode="MH2",collectorNumberText="290b"}});
             Check(!variants.Import("1 Fire // Ice (MH2) 290").Success,"Ambiguous collector suffix accepted");
             Check(!variants.Import("1 Fire // Ice (MH2) 0").Success,"Ambiguous zero placeholder accepted");
-            File.WriteAllText(Folder+"/codec-result.txt","PASS: MO/MTGA/MTGB round trips; main/side/commander; CJK aliases; split card and alphanumeric collector; SB prefix; repeated rows; quantities preserved; malformed/unknown/mismatched/unsupported input atomic rejection.");
+            File.WriteAllText(Folder+"/codec-result.txt","PASS: MO/MTGA/MTGB round trips; main/side/commander; optional MTGB deck covers and stale cover handling; CJK aliases; split card and alphanumeric collector; SB prefix; repeated rows; quantities preserved; malformed/unknown/mismatched/unsupported input atomic rejection.");
         }
         catch(Exception e){File.WriteAllText(Folder+"/codec-result.txt","FAIL "+e);throw;}
     }

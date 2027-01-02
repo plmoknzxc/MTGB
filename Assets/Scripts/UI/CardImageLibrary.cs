@@ -135,30 +135,37 @@ public static partial class CardImageLibrary
             sprite = LoadSprite(customPath, thumbnail);
             if (sprite != null) return true;
         }
+        // An explicit printing wins over other printings in the UI language.
+        // Resolve it through the same identity index as the artwork picker.
         string preferred = CardArtPreferences.Get(card);
-        // Search every local printing in the requested language before allowing
-        // an English scan, including a previously selected alternate artwork.
-        bool localized=GamePreferences.Language=="zh-CN" || GamePreferences.Language=="ja-JP";
-        if(localized && card!=null && !card.customContent)
-        {
-            if(string.IsNullOrEmpty(preferred) && TryLoadLocalized(card,faceIndex,out sprite,thumbnail))return true;
-            var versions=CardArtVersions.GetVersions(card);
-            if(!string.IsNullOrEmpty(preferred))
-                foreach(var version in versions)
-                    if(version.PrintingKey==preferred && TryLoadLocalized(version,faceIndex,out sprite,thumbnail))return true;
-            if(TryLoadLocalized(card,faceIndex,out sprite,thumbnail))return true;
-            foreach(var version in versions)
-                if(version.PrintingKey!=card.PrintingKey && TryLoadLocalized(version,faceIndex,out sprite,thumbnail))return true;
-        }
+        IReadOnlyList<CardDefinition> versions = null;
         if (!string.IsNullOrEmpty(preferred))
-            foreach (var version in CardArtVersions.GetVersions(card))
-                if (version.PrintingKey == preferred && TryLoadExact(version, faceIndex, out sprite,thumbnail,false)) return true;
+        {
+            versions = CardArtVersions.GetVersions(card);
+            foreach (var version in versions)
+                if (version.PrintingKey == preferred && TryLoadExact(version, faceIndex, out sprite, thumbnail, false))
+                    return true;
+        }
+        // Without a usable preference, prefer local-language scans of this rules card.
+        if (!card.customContent && GamePreferences.Language is "zh-CN" or "ja-JP")
+        {
+            if (TryLoadLocalized(card, faceIndex, out sprite, thumbnail)) return true;
+            versions ??= CardArtVersions.GetVersions(card);
+            foreach (var version in versions)
+                if (version.PrintingKey != card.PrintingKey && TryLoadLocalized(version, faceIndex, out sprite, thumbnail))
+                    return true;
+        }
         if(faceIndex==1&&MeldCardArt.TryLoad(card,out sprite))return true;
         if (TryLoadExact(card,faceIndex,out sprite,thumbnail,false))return true;
-        foreach (var version in CardArtVersions.GetVersions(card))
+        foreach (var version in versions ?? CardArtVersions.GetVersions(card))
         {
             if (version.PrintingKey!=card.PrintingKey && TryLoadExact(version,faceIndex,out sprite,thumbnail,false)) return true;
         }
+        // The bundled Planechase scans are keyed by rules name, not printing.
+        // Keep them out of exact-art availability and download checks.
+        if (faceIndex == 0 && !card.customContent && !string.IsNullOrEmpty(card.cardName)
+            && SaTableSetup.ByName.TryGetValue(card.cardName, out var entry) && entry.section == SaTableSetup.Section.Planes)
+            return TryLoadReferenceArt("PlanarArt", entry.name, thumbnail, out sprite);
         return false;
     }
 

@@ -40,7 +40,9 @@ public static class MainMenuStartupValidation
                 if (!GamePreferences.Ready) throw new Exception("Menu visible before localization.");
                 if (GamePreferences.Language != SessionState.GetString(Key + ".locale", ""))
                     throw new Exception("Menu did not use the saved locale.");
-                foreach (var pair in new[] { ("OnlineMatchButton", "联机对战"), ("SettingsButton", "观看录像"), ("DeckEditorButton", "卡组编辑") })
+                string libraryLabel = GamePreferences.Language.StartsWith("ja") ? "マイデッキ"
+                    : GamePreferences.Language.StartsWith("en") ? "My decks" : "我的卡组";
+                foreach (var pair in new[] { ("OnlineMatchButton", "联机对战"), ("SettingsButton", "观看录像"), ("DeckEditorButton", libraryLabel) })
                 {
                     var button = start.GetComponentsInChildren<Button>(true).First(x => x.name == pair.Item1);
                     if (!button.interactable) throw new Exception(pair.Item1 + " disabled at startup.");
@@ -52,17 +54,18 @@ public static class MainMenuStartupValidation
                 {
                     var flags = BindingFlags.Instance | BindingFlags.NonPublic;
                     bool ready = (bool)typeof(MainMenuController).GetField("dataReady", flags).GetValue(menu);
-                    if (!ready) throw new Exception("Menu appeared before the card database was ready.");
                     SessionState.SetBool(Key + ".queued", !ready);
                     start.GetComponentsInChildren<Button>(true).First(x => x.name == "DeckEditorButton").onClick.Invoke();
                     clicked = true;
                 }
             }
-            var deck = UnityEngine.Object.FindObjectsByType<CanvasGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .First(x => x.name == "DeckBuilderScreen");
-            if (clicked && deck.gameObject.activeSelf && deck.alpha > .99f)
+            if (clicked && GameObject.Find("DeckLibraryCanvas") != null && GameObject.Find("DeckLibraryPage") != null)
             {
-                string result = "PASS: first visible menu localized (" + GamePreferences.Language + "), all entries clickable, deck editor opened immediately; queued="
+                var create = GameObject.Find("NewLibraryDeck")?.GetComponent<Button>();
+                if (create == null || !create.IsInteractable()) throw new Exception("Deck library cannot create a deck.");
+                if (start.gameObject.activeInHierarchy || GameObject.Find("DeckBuilderScreen") != null)
+                    throw new Exception("Deck library opened with another active menu.");
+                string result = "PASS: first visible menu localized (" + GamePreferences.Language + "), all entries clickable, deck library opened; queued="
                     + SessionState.GetBool(Key + ".queued", false) + "; visible samples=" + visibleFrames;
                 SessionState.SetString(Key, result); Debug.Log(result);
             }

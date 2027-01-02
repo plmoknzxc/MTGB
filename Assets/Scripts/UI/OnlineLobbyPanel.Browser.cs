@@ -84,7 +84,7 @@ public sealed partial class OnlineLobbyPanel
         var identity=AddPanel(page.transform,"BrowserIdentity",new Vector2(600,-28),new Vector2(360,760),PanelColor);
         AddText(identity.transform,"Heading","你的联机身份",new Vector2(0,326),new Vector2(304,40),24,browserFont,TextAnchor.MiddleLeft,TextColor);
         AddText(identity.transform,"NameLabel","游戏内名称",new Vector2(0,265),new Vector2(304,28),16,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
-        MoveBrowserField(nameInput,identity.transform,new Vector2(0,221),new Vector2(304,48));nameInput.characterLimit=24;nameInput.onEndEdit.AddListener(_=>SaveBrowserIdentity());
+        MoveBrowserField(nameInput,identity.transform,new Vector2(0,221),new Vector2(304,48));nameInput.characterLimit=OnlineMessageGuard.MaxDisplayNameCharacters;nameInput.onEndEdit.AddListener(_=>SaveBrowserIdentity());
         AddText(identity.transform,"ServerLabel","服务器 IP / 地址（可选）",new Vector2(0,141),new Vector2(304,28),16,browserFont,TextAnchor.MiddleLeft,MutedTextColor);
         MoveBrowserField(addressInput,identity.transform,new Vector2(0,98),new Vector2(304,48));
         AddText(identity.transform,"PortLabel","端口",new Vector2(-82,36),new Vector2(140,28),16,browserFont,TextAnchor.MiddleLeft,MutedTextColor);

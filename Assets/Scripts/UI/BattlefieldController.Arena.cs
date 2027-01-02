@@ -213,7 +213,7 @@ public sealed partial class BattlefieldController
                 || first.creature && string.IsNullOrWhiteSpace(definition.description));
             if(IsRedesignLayout&&first.land&&!first.creature&&first.landPresentationKnown)simple=first.landStackable;
             bool hasCandidate=group.Any(c=>OptionIndex("card:"+c.id)>=0 || (AttackCardCandidate(c.id)||BlockCandidate(c.id)));
-            if(hand || first.attacking || first.blocking || !simple || choosingIndividual && hasCandidate || expandedGroups.Contains(key))groups.AddRange(group.Select(c=>new[]{c}));
+            if(hand || first.attacking || first.blocking || !simple || group.Any(c=>auraHosts.Contains(c.id)) || choosingIndividual && hasCandidate || expandedGroups.Contains(key))groups.AddRange(group.Select(c=>new[]{c}));
             else {
                 var members=group.ToArray();
                 if(worldTable!=null&&members.Length>1){
@@ -487,9 +487,12 @@ public sealed partial class BattlefieldController
                     item.world.StartFieldTransition(origin,slot.tapped);
                 else if(!hand&&(!IsFourPlayerScene||!previousPileSlots.ContainsKey(card.id))
                     &&zonePoses.TryGetValue(card.id,out var prior)&&prior.zone=="Battlefield"&&prior.size!=Vector2.zero)
-                    item.world.StartFieldTransition(surface.TransformPoint(prior.position),prior.tapped);
+                    item.world.StartFieldTransition(surface.TransformPoint(prior.position),prior.tapped,
+                        prior.card!=null && prior.card.creature!=card.creature);
             }
             item.world.SetLayoutOrder(order);
+            if(!hand&&card.zone=="Battlefield"&&zonePoses.TryGetValue(card.id,out var baseline)
+                && baseline.zone=="Battlefield")item.world.ObserveCharacteristics(baseline.card,card);
             item.world.SeatViewport=null;
             item.world.SeatMotionSpace=null;
             item.world.PileViewport=denseParent?(RectTransform)parent.parent:null;

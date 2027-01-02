@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+internal enum CasualCardOrigin { None, SorcerersApprentice, ArenaTutorial }
+
 public enum CardFeatureRole
 {
     Primary = 0,
@@ -132,6 +134,24 @@ public class CardDefinition
     public string PrintingKey => string.IsNullOrWhiteSpace(setCode) || string.IsNullOrEmpty(CollectorNumber)
         ? string.Empty
         : $"{setCode.Trim()}/{CollectorNumber}";
+
+    // Match individual movie and tutorial cards. DS0/2 is a regular
+    // reprint and MTGBU also contains unrelated Arena rebalances.
+    internal CasualCardOrigin CasualOrigin => customContent ? CasualCardOrigin.None : setCode switch
+    {
+        "DS0" => (CollectorNumber, cardName) switch
+        {
+            ("3", "Distract") or ("4", "Enthrall") or ("5", "Drake Stone") => CasualCardOrigin.SorcerersApprentice,
+            _ => CasualCardOrigin.None
+        },
+        "MTGBU" => (CollectorNumber, cardName) switch
+        {
+            ("15", "Blinding Radiance") or ("16", "Goblin Bruiser") or ("17", "Ogre Painbringer")
+                or ("18", "Titanic Pelagosaur") or ("19", "Treetop Recluse") => CasualCardOrigin.ArenaTutorial,
+            _ => CasualCardOrigin.None
+        },
+        _ => CasualCardOrigin.None
+    };
 
     public bool HasType(CardType type) => (cardTypes & type) != 0;
 

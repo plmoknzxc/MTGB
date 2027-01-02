@@ -33,6 +33,7 @@ public sealed class DeckCardDetailsView
     private string displayedFormat;
     private int displayedLanguageRevision = -1;
     private int selectedTab;
+    internal bool ShowingCardInfo => selectedTab == 0;
     private readonly List<GameObject> secondarySections = new List<GameObject>();
     private CardDefinition shownCard;
     private int shownFaceIndex = -1;
@@ -129,7 +130,7 @@ public sealed class DeckCardDetailsView
                 RefreshBanlistOptions();
             }
             var hint = Label(settingsContent.transform, "ApplyHint", 14, Muted);
-            hint.text = "N/A 只取消禁限，仍检查该赛制的卡池。";
+            hint.text = "禁表选 N/A 时，指挥官和争锋开放全卡池，其他赛制仍检查卡池。";
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             hint.gameObject.AddComponent<UnityEngine.UI.LayoutElement>().preferredHeight = 48;
         }
@@ -334,9 +335,11 @@ public sealed class DeckCardDetailsView
         SetRules(rules, primaryRules);
         bool hasRules = !string.IsNullOrWhiteSpace(primaryRules);
         rules.gameObject.SetActive(hasRules);
-        flavor.text = faceIndex == 0 ? GamePreferences.CardFlavor(card) : string.Empty;
-        bool hasFlavor = !string.IsNullOrWhiteSpace(flavor.text);
-        flavor.gameObject.SetActive(hasFlavor);
+        string flavorText = faceIndex == 0 ? GamePreferences.CardFlavor(card) : string.Empty;
+        string origin = faceIndex == 0 ? OriginNote(card) : null;
+        bool hasFlavor = !string.IsNullOrWhiteSpace(flavorText);
+        flavor.text = !hasFlavor ? origin ?? string.Empty : origin == null ? flavorText : flavorText + "\n" + origin;
+        flavor.gameObject.SetActive(hasFlavor || origin != null);
         flavorHeading.gameObject.SetActive(hasFlavor);
         stats.text = string.Empty;
         if (displayedFace != null) stats.text = Stats(displayedFace);
@@ -472,6 +475,15 @@ public sealed class DeckCardDetailsView
             default: return zh ? "另一部分" : ja ? "別の部分" : en;
         }
     }
+
+    private static string OriginNote(CardDefinition card) => card?.CasualOrigin switch
+    {
+        CasualCardOrigin.SorcerersApprentice => DeckCompanion.Text(
+            "（电影《魔法师的学徒》道具牌）", "(Prop card from The Sorcerer's Apprentice)", "（映画『魔法使いの弟子』の小道具カード）"),
+        CasualCardOrigin.ArenaTutorial => DeckCompanion.Text(
+            "（《万智牌竞技场》新手教学专用牌）", "(MTG Arena tutorial card)", "（MTGアリーナのチュートリアル専用カード）"),
+        _ => null
+    };
 
     private static string WithAvailabilityNotice(CardDefinition card, string source)
     {

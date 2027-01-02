@@ -72,6 +72,7 @@ public static class DeckRepository
             if (deck.cards == null) deck.cards = new List<DeckEntry>();
             if (deck.sideboard == null) deck.sideboard = new List<DeckEntry>();
             Normalize(deck);
+            deck.NormalizeCover();
             return deck;
         }
         catch (Exception exception)
@@ -222,7 +223,7 @@ public static class DeckRepository
         if (deck == null || card == null || count <= 0) return 0;
 
         int allowed = GetAllowedCopiesToAdd(deck, card);
-        int actualCount = IsUnlimitedCopies(card) ? count : Mathf.Min(count, allowed);
+        int actualCount = Mathf.Min(count, allowed);
         if (actualCount <= 0) return 0;
 
         List<DeckEntry> entries = GetEntryList(deck, sideboard);
@@ -265,6 +266,7 @@ public static class DeckRepository
     public static int GetAllowedCopiesToAdd(DeckDefinition deck, CardDefinition card)
     {
         if (deck == null || card == null) return 0;
+        if (DeckFormatLegality.ExcludesFromPool(card, deck.format, deck.banlist)) return 0;
         if (IsUnlimitedCopies(card)) return int.MaxValue;
         int limit = CopyLimit(card, deck.format);
         return Mathf.Max(0, limit - CountCopies(deck, card));
@@ -342,6 +344,15 @@ public static class DeckRepository
         return deck;
     }
 
+    internal static bool TryReadCover(DeckDefinition deck, string line)
+    {
+        const string header = "#cover";
+        if (!line.StartsWith(header, StringComparison.OrdinalIgnoreCase)
+            || (line.Length > header.Length && !char.IsWhiteSpace(line[header.Length]))) return false;
+        deck.coverKey = line.Substring(header.Length).Trim();
+        return true;
+    }
+
     private static DeckDefinition LoadLineDeck(string path, string content)
     {
         var deck = new DeckDefinition { name = Path.GetFileNameWithoutExtension(path) };
@@ -355,6 +366,7 @@ public static class DeckRepository
             string line = lines[i].Trim();
             if (line.Length == 0) continue;
 
+            if (TryReadCover(deck, line)) continue;
             if (line.StartsWith("#commander-colors ", StringComparison.OrdinalIgnoreCase))
             { deck.commanderColors = line.Substring("#commander-colors ".Length).Trim().ToUpperInvariant(); continue; }
             if (line.StartsWith("#spires ", StringComparison.OrdinalIgnoreCase))
@@ -439,6 +451,8 @@ public static class DeckRepository
             "#banlist " + (string.IsNullOrWhiteSpace(deck.banlist) ? "current" : deck.banlist.Trim())
         };
 
+        DeckEntry cover = deck.FindCoverEntry();
+        if (cover != null) lines.Add("#cover " + DeckCopyOrder.Key(cover));
         int bracket = DeckCommander.EffectiveBracket(deck.format, deck.commanderBracket);
         if (bracket > 0) lines.Add("#bracket " + bracket);
         if (!string.IsNullOrEmpty(deck.commanderColors) && DeckCommanderColors.Valid(deck, out _))

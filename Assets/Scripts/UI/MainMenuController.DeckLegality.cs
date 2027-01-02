@@ -70,11 +70,6 @@ public sealed partial class MainMenuController
             GamePreferences.SetDeckBanlist(DeckFormatLegality.Latest(format));
         OnDeckLegalitySelectionChanged();
         cardDetailsView?.RefreshLegalitySettings();
-        var draft = CollectionSearchDraft();
-        draft.Format = format=="none" ? 0 : Array.IndexOf(DeckFormatLegality.Keys,format)+1;
-        draft.CommanderNoBanlist = unbanned;
-        draft.Status = 0;
-        ApplyAdvancedSearch(draft);
     }
 
     private void RefreshDeckFormatControl()
@@ -236,7 +231,9 @@ public sealed partial class MainMenuController
             var image = AddImage(tile.transform,name,color);
             image.raycastTarget=false;
             badge=image.rectTransform;
-            badge.anchorMin=badge.anchorMax=badge.pivot=new Vector2(0,1);
+            badge.pivot=Vector2.up;
+            // Draw over the face but underneath the +/- controls when selected.
+            badge.SetSiblingIndex(1);
             var caption=AddText(badge,"Label","",18,Color.white,TextAnchor.MiddleCenter);
             caption.GetComponent<PreferenceText>().Literal=true;
             caption.raycastTarget=false;
@@ -254,9 +251,13 @@ public sealed partial class MainMenuController
         text.resizeTextMinSize=12;
         text.resizeTextMaxSize=text.fontSize;
         float height=Mathf.Max(26,text.fontSize+8);
+        // Keep the printed title and mana cost clear when the grid resizes.
+        // A missing scan has its name farther down, inside the artwork area.
+        var fallbackName=tile.transform.Find("CardFace/FallbackText/Name") as RectTransform;
+        float nameBottom=fallbackName!=null && fallbackName.parent.gameObject.activeSelf ? fallbackName.anchorMin.y : .85f;
+        badge.anchorMin=badge.anchorMax=new Vector2(0,nameBottom);
         badge.sizeDelta=new Vector2(Mathf.Min(width,maxWidth),height);
         badge.anchoredPosition=new Vector2(3,-top);
-        badge.SetAsLastSibling();
         return top+height+2;
     }
 

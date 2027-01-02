@@ -136,12 +136,53 @@ public static class OnlineRoomFormatValidation
             Require(legality.Get(paper, "duelcommander", DeckFormatLegality.Current) == "legal"
                 && legality.Get(alchemyReprint, "duelcommander", DeckFormatLegality.Current) == "not_legal",
                 "Paper and Alchemy printings were conflated");
+            legality.PrepareForValidation("commander", catalog);
+            var editorDeck = new DeckDefinition { format = "commander" };
+            foreach (var key in new[] { "YDMU/27", "HBG/1", "J21/1", "ANB/3", "MTGBU/14", alchemyReprint.PrintingKey })
+            {
+                var digital = catalog.First(c => c.PrintingKey == key);
+                Require(legality.Get(digital, "commander", DeckFormatLegality.Current) == "not_legal"
+                    && legality.Get(digital, "commander", DeckFormatLegality.NoBanlist) == "legal"
+                    && DeckRepository.GetAllowedCopiesToAdd(editorDeck, digital) == 0
+                    && DeckRepository.AddCard(editorDeck, digital, 1, true) == 0
+                    && !DeckCommander.Select(editorDeck, digital, new[] { key }, false, null),
+                    "Commander accepted an Arena card or ignored N/A: " + key);
+            }
+            var casualKeys = new[] { "DS0/3", "DS0/4", "DS0/5", "MTGBU/15", "MTGBU/16", "MTGBU/17", "MTGBU/18", "MTGBU/19" };
+            var casualCards = catalog.Where(c => !c.customContent && (c.setCode == "DS0" || c.setCode == "MTGBU")
+                && casualKeys.Contains(c.PrintingKey)).ToArray();
+            Require(casualCards.Select(c => c.PrintingKey).Distinct().Count() == casualKeys.Length, "Missing movie or Arena tutorial printing");
+            var exchange = new DeckTextExchange(casualCards);
+            legality.PrepareForValidation("standard", catalog);
+            foreach (var card in casualCards)
+            {
+                var key = card.PrintingKey;
+                var casual = new DeckDefinition { format = "commander", cards = new() { Entry("Plains", 98), Entry(card.cardName) },
+                    commanders = new() { Entry("Kenrith, the Returned King") } };
+                Require(legality.Get(card, "commander", DeckFormatLegality.Current) == "not_legal"
+                    && legality.Get(card, "standard", DeckFormatLegality.NoBanlist) == "not_legal"
+                    && legality.Get(card, "none", DeckFormatLegality.Current) == "legal"
+                    && DeckRepository.GetAllowedCopiesToAdd(editorDeck, card) == 0
+                    && !Accept(casual, "commander") && Accept(casual, "commander", true),
+                    "Non-pool printing escaped Commander checks or was blocked in N/A: " + key);
+                string list = "#main\n1 " + key + "\n#format commander";
+                Require(!exchange.Import(list).Success && exchange.Import(list + "\n#banlist none").Success,
+                    "Movie/tutorial import ignored the final banlist: " + key);
+            }
+            foreach (var key in new[] { "DS0/2", "ANB/117", "KLR/84", paper.PrintingKey })
+            {
+                var reprint = catalog.First(c => c.PrintingKey == key);
+                Require(legality.Get(reprint, "commander", DeckFormatLegality.Current) == "legal"
+                    && DeckRepository.GetAllowedCopiesToAdd(editorDeck, reprint) > 0,
+                    "Commander rejected an ordinary reprint: " + key);
+            }
             legality.PrepareForValidation("brawl", catalog);
             Require(legality.Get(alchemy, "brawl", DeckFormatLegality.Current) == "legal",
                 "Alchemy was excluded from Brawl");
             var alchemyDeck = new DeckDefinition { format = "duelcommander", cards = new() { Entry("Plains", 98), Entry("Key to the Archive") }, commanders = new() { Entry("Isamaru, Hound of Konda") }, sideboard = new() };
-            Require(!Accept(alchemyDeck, "duelcommander") && Accept(alchemyDeck, "brawl"),
-                "Duel/Brawl authority did not distinguish Alchemy legality");
+            Require(!Accept(alchemyDeck, "duelcommander") && !Accept(alchemyDeck, "commander")
+                && Accept(alchemyDeck, "commander", true) && Accept(alchemyDeck, "brawl"),
+                "Commander/Duel/Brawl authority did not distinguish Alchemy legality");
             foreach (string rule in new[] { "duelcommander", "commander", "brawl" })
             {
                 var unbanned = new DeckDefinition { format=rule, cards=new() { Entry("Forest",98), Entry("Black Lotus") }, commanders=new() { Entry("Azusa, Lost but Seeking") } };
@@ -156,7 +197,7 @@ public static class OnlineRoomFormatValidation
             restricted.cards[restricted.cards.Count - 1].count = 1;
             Require(Accept(restricted, "vintage"), "Single restricted copy rejected");
             CheckSeriesFormats();
-            const string result = "PASS: room formats, Vintage restricted counts, Duel/Brawl 100-card rules, and Alchemy paper-pool checks through editor refresh and server authority. Native commander eligibility is validated separately.";
+            const string result = "PASS: room formats, Vintage restricted counts, Duel/Brawl 100-card rules, and card pool checks for Alchemy, movie and tutorial cards. Native commander eligibility is validated separately.";
             Debug.Log(result); return result;
         }
         finally { UnityEngine.Object.DestroyImmediate(owner); }
@@ -167,6 +208,7 @@ public static class OnlineRoomFormatValidation
         void Check(string format, int requested, int expected, bool teams = false)
         {
             var config = new OnlineRoomConfig { formatId = format, bestOf = requested, twoHeadedGiant = teams };
+            if (format == "draft") config.sealedBoosters = new[] { "M12" };
             var sanitized = (OnlineRoomConfig)sanitize.Invoke(null, new object[] { config });
             var copy = JsonUtility.FromJson<OnlineRoomConfig>(JsonUtility.ToJson(sanitized));
             Require(copy.formatId == format && copy.bestOf == expected, $"{format} BO{requested} became BO{copy.bestOf}");

@@ -4,6 +4,7 @@ Run again to resume. Existing images are preserved. Metadata uses one bulk downl
 image workers only access Scryfall's image CDN, not its API.
 """
 from catalog_reference import printing_lines
+from card_art_matching import matches_printing, source_printing
 import argparse
 import collections
 import concurrent.futures
@@ -15,7 +16,6 @@ from pathlib import Path
 import shutil
 import threading
 import time
-import unicodedata
 
 import requests
 from PIL import Image
@@ -32,10 +32,6 @@ def session():
         local.http = requests.Session()
         local.http.headers.update(HEADERS)
     return local.http
-
-
-def normal(value):
-    return unicodedata.normalize('NFKC', value or '').replace('’', "'").replace('꞉', ':').casefold().strip()
 
 
 def safe(value):
@@ -63,33 +59,12 @@ def bulk(refresh=False):
     return archive
 
 
-# Forge embeds the oversized set in these collector numbers. The CDN publishes
-# the same physical printings as separate sets (for example HOP/OHOP33 = OHOP/33).
-def source_printing(key):
-    code, number = key.split('/', 1)
-    oversized = 'O' + code
-    if code in ('HOP', 'PC2', 'PCA') and number.startswith(oversized) and number[len(oversized):].isdigit():
-        return oversized + '/' + number[len(oversized):]
-    if key == 'PUNK/PLA031':
-        return 'OUNK/20241007'
-    return key
-
-
-def source_name(card):
-    # Forge prefixes the Duskmourn plane to distinguish it from the sorcery.
-    if card['key'] == 'PUNK/PLA031' and card['name'] == 'P-No Way Out':
-        return 'No Way Out'
-    if card['key'] == 'WHO/585' and card['name'] == 'Human-Time Lord Meta-Crisis':
-        return 'Human—Time Lord Meta-Crisis'
-    return card['name']
-
-
 def plan(archive):
     catalog = collections.defaultdict(list)
     for line in printing_lines():
         card = json.loads(line)
         catalog[card['key']].append(card)
-    requested = {source_printing(key) for key in catalog}
+    requested = {source_printing(key, catalog) for key in catalog}
     index = collections.defaultdict(list)
     with gzip.open(archive, 'rt', encoding='utf8') as source:
         for line in source:
@@ -107,11 +82,9 @@ def plan(archive):
         if not safe(code) or not safe(number):
             missing.append({'key': key, 'reason': 'unsafe filename'})
             continue
-        matches = index.get(source_printing(key), [])
+        matches = index.get(source_printing(key, catalog), [])
         # Never substitute a different printing or an unrelated card with the same number.
-        matches = [c for c in matches if normal(source_name(card)) in
-                   {normal(part.get(field, '')) for part in [c, *c.get('card_faces', [])]
-                    for field in ('name', 'printed_name', 'flavor_name')}]
+        matches = [c for c in matches if matches_printing(card, c, catalog)]
         if len(matches) != 1:
             missing.append({'key': key, 'name': card['name'], 'reason': 'no unique exact printing/name match'})
             continue

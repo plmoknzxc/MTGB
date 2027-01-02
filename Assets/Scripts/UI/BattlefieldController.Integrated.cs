@@ -133,6 +133,7 @@ public sealed partial class BattlefieldController
         BeginArenaPresentation();
         bool fourPlayerScene=IsFourPlayerScene;
         PrepareFourPlayerScene(fourPlayerScene);
+        PrepareAuraStacks();
         Clear(actionRoot);
         connectionText.text = status;
         phaseText.text = view == null || view.turn == 0 ? "起手选择" : Phase(view.phase);
@@ -200,6 +201,9 @@ public sealed partial class BattlefieldController
             PresentEmblems(p,own);
             PresentPlayerCounters(p,own);
             if(fourPlayerScene)continue;
+            if(tuckedAuras.Count>0)field=field.Where(c=>!tuckedAuras.ContainsKey(c.id)).ToArray();
+            rearrangingField=IsDuelTable && field.Any(c=>zonePoses.TryGetValue(c.id,out var old)
+                && old.zone=="Battlefield" && old.card!=null && old.card.creature!=c.creature);
             if(worldTable!=null)MeasureWorldField(field,own);
             IntegratedRow(cardsRoot, field.Where(c => c.creature).ToArray(), own ? "YourCreatures" : "OpponentCreatures", own ? -70 : 135, 104, 140, 8);
             IntegratedRow(cardsRoot, field.Where(c => c.land && !c.creature).ToArray(), own ? "YourLands" : "OpponentLands", own ? -230 : 295, 92, 116, 9);
@@ -208,8 +212,10 @@ public sealed partial class BattlefieldController
             IntegratedRow(cardsRoot, support.Where(c => c.planeswalker && !c.battle).ToArray(), own ? "YourPlaneswalkers" : "OpponentPlaneswalkers", 0, 104, 140, 5);
             IntegratedRow(cardsRoot, support.Where(c => c.battle).ToArray(), own ? "YourBattles" : "OpponentBattles", 0, 104, 140, 5);
             ArrangeSupportRegions(own);
+            rearrangingField=false;
         }
         if(fourPlayerScene && view?.players!=null)PresentFourPlayerTable();
+        PresentAuraStacks();
         PresentManaPool();
         if(fourPlayerScene&&publicManaPoolRow!=null)publicManaPoolRow.gameObject.SetActive(false);
         PresentStackCards();

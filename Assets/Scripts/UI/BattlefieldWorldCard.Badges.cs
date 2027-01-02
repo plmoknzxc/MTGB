@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 
@@ -70,12 +71,26 @@ public sealed partial class BattlefieldWorldCard
         properties.SetFloat("_Radius",0);
         renderer.SetPropertyBlock(properties);
     }
-    void PlaceCounter(string kind,int count,float y)
+    // SA may preserve escaped line breaks in Oracle text. Only read the
+    // printed milestones for the badge, never infer the current type from them.
+    static readonly Regex StationLine=new(@"(?:^|\n|\\n)\s*(\d+)\+\s*\|");
+    static int StationGoal(string rules,int charge)
+    {
+        if(string.IsNullOrEmpty(rules)||!rules.Contains("Station"))return 0;
+        int goal=0;
+        foreach(Match line in StationLine.Matches(rules)){
+            if(!int.TryParse(line.Groups[1].Value,out int threshold))continue;
+            goal=threshold;
+            if(charge<threshold)break;
+        }
+        return goal;
+    }
+    void PlaceCounter(string kind,int count,float y,int goal=0)
     {
         const float height=.158f,iconSize=.108f,right=.463f;
         var badge=Badge(counterBadges,counterBadgeCount++,"Counter");
-        string digits=count.ToString();
-        float width=Mathf.Min(.49f,.31f+.056f*(digits.Length-1));
+        string digits=goal>0?$"{count}/{goal}":count.ToString();
+        float width=goal>0?Mathf.Min(.68f,.32f+.065f*digits.Length):Mathf.Min(.49f,.31f+.056f*(digits.Length-1));
         float left=right-width;
         badge.showBack=badge.hasIcon=true;
         badge.back.transform.localPosition=new Vector3(left+width*.5f,y,-.041f);
@@ -93,7 +108,7 @@ public sealed partial class BattlefieldWorldCard
         number.font=table.numberFont!=null?table.numberFont:table.font;
         number.fontStyle=FontStyles.Bold;
         number.text=digits;
-        number.color=new Color(.98f,.96f,.91f);
+        number.color=goal>0&&count>=goal?new Color(.47f,1f,.75f):new Color(.98f,.96f,.91f);
         number.transform.localPosition=new Vector3((divider+right-.018f)*.5f,y,-.049f);
         number.rectTransform.sizeDelta=new Vector2(right-divider-.028f,height-.024f);
         number.enableAutoSizing=true;number.fontSizeMin=.50f;number.fontSizeMax=1.05f;
@@ -103,11 +118,14 @@ public sealed partial class BattlefieldWorldCard
         BindSicknessMark(value);
         keywordBadgeCount=counterBadgeCount=0;
         if(!compactFace||hand||value.faceDown)return;
-        var counters=(value.counters??Array.Empty<DuelCardCounter>()).Where(c=>c.count>0&&!(compactSaga&&c.kind=="LORE")
+        var all=value.counters??Array.Empty<DuelCardCounter>();
+        var charge=all.FirstOrDefault(c=>c.kind=="CHARGE");
+        int goal=StationGoal(value.currentRules,charge?.count??0);
+        var counters=all.Where(c=>c.count>0&&!(goal>0&&c.kind=="CHARGE")&&!(compactSaga&&c.kind=="LORE")
             &&!(value.planeswalker&&c.kind=="LOYALTY")&&!(value.battle&&c.kind=="DEFENSE")).ToArray();
         var keywords=(value.keywords??Array.Empty<string>()).Where(k=>KeywordIcons.IsBattlefieldBadge(k,value.creature))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        float used=0,left=-.43f,available=compactRoom&&counters.Length>0?.46f:.86f;
+        float used=0,left=-.43f,available=compactRoom&&(counters.Length>0||goal>0)?.46f:.86f;
         float y=compactRoom?.18f:-aspect*.5f+.29f;
         float gap=.012f,slot=.16f,height=.155f,iconSize=.135f;
         if(value.creature){
@@ -170,6 +188,12 @@ public sealed partial class BattlefieldWorldCard
             counterY-=counterStep;
         }
         int capacity=compactRoom?1:compactSaga?2:3;
+        if(goal>0){
+            PlaceCounter("CHARGE",charge?.count??0,counterY,goal);
+            if(charge!=null)represented.Add((charge.label??charge.kind)+" "+charge.count);
+            counterY-=counterStep;
+            capacity--;
+        }
         for(int i=0;i<Math.Min(capacity,counters.Length);i++){
             bool more=i==capacity-1&&counters.Length>capacity;
             PlaceCounter(more?"MORE":counters[i].kind,more?counters.Length-i:counters[i].count,counterY-i*counterStep);

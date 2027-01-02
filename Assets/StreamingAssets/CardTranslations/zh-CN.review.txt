@@ -74,3 +74,4 @@ Tecton, Malignant Ruin|恶性废墟泰克顿||
 V.A.T.S.|避难所科技辅助瞄准系统||
 Valgavoth, the Lifeline|命脉瓦伽沃||
 Willbound Quill|缚志羽笔||
+A-Esika's Chariot|||当埃西卡的战车进场时，派出一个2/2绿色的猫衍生生物。\n每当埃西卡的战车攻击时，派出一个衍生物，此衍生物为目标由你操控之衍生物的复制品。\n搭载2

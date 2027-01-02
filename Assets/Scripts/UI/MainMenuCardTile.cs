@@ -43,14 +43,19 @@ public sealed class MainMenuCardTile : MonoBehaviour, IPointerEnterHandler, IPoi
     public MainMenuCardTileZone Zone => zone;
     public bool QuantityControlsVisible => quantityControls != null && quantityControls.activeSelf;
 
+    internal void ConfigureCountBadge(GameObject badge)
+    {
+        countBadge = badge;
+        countBadgeText = badge == null ? null : badge.GetComponentInChildren<Text>(true);
+    }
+
     public void ConfigureQuantityControls(GameObject controls, Text count, Button decrease, Button increase, GameObject badge)
     {
         quantityControls = controls;
         quantityText = count;
         decreaseButton = decrease;
         increaseButton = increase;
-        countBadge = badge;
-        countBadgeText = badge == null ? null : badge.GetComponentInChildren<Text>();
+        ConfigureCountBadge(badge);
         SetQuantityControls(false, 0, false);
     }
 
@@ -69,6 +74,8 @@ public sealed class MainMenuCardTile : MonoBehaviour, IPointerEnterHandler, IPoi
 
     public void SetQuantityControls(bool visible, int count, bool canIncrease)
     {
+        if (visible && quantityControls == null && controller is MainMenuController)
+            MainMenuController.CreateQuantityControls(this, countBadge, controller);
         if (quantityControls == null) return;
         quantityText.text = singleCopyDisplay ? "1" : "×" + count;
         decreaseButton.interactable = count > 0;

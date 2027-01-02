@@ -228,6 +228,10 @@ public sealed class CardArtPanel : MonoBehaviour
             if(this==null || request!=generation || !gameObject.activeSelf) return;
             downloader=CardArtDownloadService.FromConfig();
             versions=CardArtVersions.GetVersions(card);
+            string preferred=CardArtPreferences.Get(card);
+            if (!string.IsNullOrEmpty(preferred))
+                for (int i=0;i<versions.Count;i++)
+                    if (versions[i].PrintingKey==preferred) { page=i/6; break; }
             RenderPage();
         }
         catch(Exception error) { if(this!=null && request==generation) status.text="加载失败："+error.Message+"\n关闭后可重新打开重试。"; }
@@ -269,7 +273,9 @@ public sealed class CardArtPanel : MonoBehaviour
             var label=button.GetComponentInChildren<Text>();PreferenceText.SetSize(label,embedded?14:15);label.alignment=TextAnchor.MiddleCenter;
             label.rectTransform.anchorMin=Vector2.zero;label.rectTransform.anchorMax=new Vector2(1,.15f);label.rectTransform.offsetMin=label.rectTransform.offsetMax=Vector2.zero;
             bool installed=CardImageLibrary.TryLoadOfficial(version,0,out var sprite);
-            string availability=CardArtPreferences.Get(card)==version.PrintingKey?"当前偏好":installed?"已下载":downloader.CanDownload(version)?"未下载":"暂无图片来源";
+            bool preferred=CardArtPreferences.Get(card)==version.PrintingKey;
+            string availability=preferred && installed ? "当前偏好" : installed ? "已下载" :
+                downloader.CanDownload(version) ? (preferred ? "偏好 · 待下载" : "未下载") : "暂无图片来源";
             if(embedded)
             {
                 button.name="Version_"+version.PrintingKey.Replace('/','_');
@@ -362,7 +368,7 @@ public sealed class CardArtPanel : MonoBehaviour
         clear.interactable=!busy && (local || !string.IsNullOrEmpty(CardArtPreferences.Get(card)));
         bool available=selected!=null&&downloader.CanDownload(selected);
         apply.interactable=!busy && selected!=null&&available;
-        bool installed=selected!=null && CardImageLibrary.TryLoadExact(selected,0,out _);
+        bool installed=selected!=null && CardImageLibrary.TryLoadOfficial(selected,0,out _) && downloader.IsDownloaded(selected);
         selectedNeedsDownload=available && !installed;
         RefreshActionCaptions();
         if(!busy) status.text=selected==null?"当前偏好："+(local?"本地异画":string.IsNullOrEmpty(CardArtPreferences.Get(card))?GamePreferences.T("默认卡图"):CardArtPreferences.Get(card)):

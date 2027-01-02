@@ -7,6 +7,53 @@ using UnityEngine.UI;
 public sealed partial class BattlefieldController
 {
     private readonly List<DuelTargetArrow> attachmentArrows=new List<DuelTargetArrow>();
+    readonly Dictionary<int,DuelCardView> tuckedAuras=new();
+    readonly HashSet<int> auraHosts=new();
+    bool rearrangingField;
+
+    void PrepareAuraStacks()
+    {
+        tuckedAuras.Clear();
+        auraHosts.Clear();
+        if(worldTable==null || view?.players==null || !(IsDuelTable||IsFourPlayerScene))return;
+        foreach(var p in view.players)
+            foreach(var aura in p.battlefield??Array.Empty<DuelCardView>()){
+                if(aura.faceDown || aura.creature || aura.land || aura.attachedToKind!="card"
+                    || aura.currentType?.Split(' ').Contains("Aura")!=true)continue;
+                // A player enchantment or Aura on another attachment still needs
+                // its own slot. Never hide a permanent whose host is unavailable.
+                var host=view.players.SelectMany(player=>player.battlefield??Array.Empty<DuelCardView>())
+                    .FirstOrDefault(c=>c.id==aura.attachedToId);
+                if(host==null||host.attachedToKind=="card"||host.id==aura.id)continue;
+                tuckedAuras.Add(aura.id,aura);
+                auraHosts.Add(host.id);
+            }
+    }
+
+    void PresentAuraStacks()
+    {
+        foreach(var group in tuckedAuras.Values.GroupBy(c=>c.attachedToId)){
+            var host=retainedCards.Select(key=>arenaCards[key]).FirstOrDefault(item=>
+                item.world!=null && item.card.id==group.Key && item.card.zone=="Battlefield");
+            if(IsFourPlayerScene && fourFieldLocations.TryGetValue(group.Key,out var location))
+                foreach(var aura in group)fourFieldLocations[aura.id]=(location.seat,location.page,aura);
+            if(host==null)continue;
+            int count=group.Count(),index=0;
+            foreach(var aura in group.OrderBy(c=>c.id)){
+                string key="Aura:"+aura.id;
+                var size=host.root.sizeDelta;
+                float offset=.19f*(++index);
+                DrawArenaCard(host.root,aura,1,key,key,Vector2.up*(size.y*offset),size,false,0,index);
+                var item=arenaCards[key];
+                item.world.AuraHost=host.world;
+                item.world.AuraOffset=offset;
+                item.world.SeatViewport=host.world.SeatViewport;
+                item.world.SeatMotionSpace=host.world.SeatMotionSpace;
+                item.world.PileFanLayer=(count-index)*2;
+            }
+            host.world.PileFanLayer=2*count;
+        }
+    }
 
     private DuelCardView[] PublicBattlefieldCards() => (view?.players??Array.Empty<DuelPlayerView>())
         .SelectMany(p=>p.battlefield??Array.Empty<DuelCardView>()).ToArray();

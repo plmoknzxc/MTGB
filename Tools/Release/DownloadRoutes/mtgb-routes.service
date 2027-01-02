@@ -1,0 +1,33 @@
+[Unit]
+Description=MTGB short-lived download links for published packages
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+Group=www-data
+WorkingDirectory=/opt/mtgb-routes
+RuntimeDirectory=mtgb-routes
+RuntimeDirectoryMode=0750
+LoadCredential=r2:/etc/mtgb-routes/r2
+ExecStart=/usr/bin/python3 -I -B /opt/mtgb-routes/routes.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+UMask=0027
+LimitCORE=0
+MemoryMax=128M
+TasksMax=8
+
+[Install]
+WantedBy=multi-user.target

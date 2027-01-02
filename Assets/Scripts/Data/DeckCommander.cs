@@ -44,6 +44,7 @@ public static class DeckCommander
     public static bool Select(DeckDefinition deck,CardDefinition card,IEnumerable<string> legal,bool partner,IEnumerable<string> partners,bool preferMain=false,char color='-')
     {
         if(deck==null||card==null||!IsFormat(deck.format)||legal?.Contains(card.PrintingKey,StringComparer.OrdinalIgnoreCase)!=true)return false;
+        if(DeckFormatLegality.ExcludesFromPool(card,deck.format,deck.banlist))return false;
         deck.commanders??=new List<DeckEntry>();
         if(deck.commanders.Any(e=>e.PrintingKey==card.PrintingKey))return false;
         if(partner && (deck.commanders.Count!=1||partners?.Contains(card.PrintingKey,StringComparer.OrdinalIgnoreCase)!=true))return false;

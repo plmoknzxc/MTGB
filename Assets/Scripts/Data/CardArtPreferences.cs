@@ -13,15 +13,17 @@ public static class CardArtPreferences
         bool allowed = false;
         foreach (var candidate in CardArtVersions.GetVersions(card))
             if (candidate.PrintingKey == version?.PrintingKey) { allowed = true; break; }
-        if (!allowed || !CardImageLibrary.TryLoadExact(version, 0, out _))
+        if (!allowed || !CardImageLibrary.TryLoadOfficial(version, 0, out _))
             throw new InvalidOperationException("请先下载这张牌的对应版本卡图。");
         PlayerPrefs.SetString(Key(card), version.PrintingKey);
         PlayerPrefs.Save();
+        CardImageLibrary.InvalidateDisplayedArtwork();
     }
 
     public static void Clear(CardDefinition card)
     {
         PlayerPrefs.DeleteKey(Key(card));
         PlayerPrefs.Save();
+        CardImageLibrary.InvalidateDisplayedArtwork();
     }
 }

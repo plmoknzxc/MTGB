@@ -204,6 +204,15 @@ public static class DeckKeywordGlossary
         if(string.IsNullOrWhiteSpace(rules))return found;
         language=language??GamePreferences.Language;
         string visible=VisibleRules(rules,card);
+        // Day and night can be referenced without a daybound/nightbound keyword.
+        // Restrict English hits to rules phrases so names such as Day of Judgment do not match.
+        if(Regex.IsMatch(visible,@"白昼|黑夜|昼になる|夜になる|昼でも夜でも|\b(?:becomes?|is|it's|neither|from|to) (?:day|night)\b",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant)){
+            found.Add(new Entry("Day and night","昼夜","昼と夜",
+                "The game starts as neither day nor night. At the start of a turn, check the previous active player's spells. If it was day, zero makes it night. If it was night, two or more make it day. Daybound and nightbound permanents transform to match.",
+                "游戏开始时既非白昼也非黑夜。进入昼夜循环后，每回合开始时检查上一回合的主动牌手施放了几个咒语。白昼时施放 0 个，转为黑夜。黑夜时施放至少 2 个，转为白昼。其余情况不变。昼形和夜形永久物随昼夜转化。",
+                "ゲーム開始時は昼でも夜でもありません。各ターンの開始時、直前のターンのアクティブ・プレイヤーが唱えた呪文が昼に０個なら夜に、夜に２個以上なら昼になります。日暮と夜明を持つパーマネントはそれに合わせて変身します。")
+                { Aliases=new[]{"白昼","黑夜","day","night","昼になる","夜になる","昼でも夜でも"} });
+        }
         var masked=visible.ToCharArray();
         foreach(Match match in Regex.Matches(visible,@"磨(?:掉)?(?:[一二三四五六七八九十百千万两零0-9Xx]+张牌|[一二三四五六七八九十百千万两零0-9Xx]+張牌|若干牌|等量的牌|等同于|两倍于|两倍的|其牌库数量|该数量|等量|你牌库顶的)"))
         {

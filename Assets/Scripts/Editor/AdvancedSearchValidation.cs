@@ -19,11 +19,59 @@ public static class AdvancedSearchValidation
             CardDefinition Find(string name) => cards.First(c => c.cardName == name && CardSearchMetadata.Get(c) is CardSearchMetadata.Entry m && (m.games&1)!=0 && (m.legalityMask&1)!=0);
             bool Match(AdvancedCardSearch query, CardDefinition card) => query.Compile(cards)(card);
             var counter = Find("Counterspell");
+            foreach (var comparison in new[] { (">", "4"), (">=", "34"), ("<", "2"), ("<=", "23"), ("=", "3"), ("!=", "24") })
+            {
+                var matchesValue = AdvancedCardSearch.Number(comparison.Item1 + "3");
+                Check(string.Concat(new[] { 2, 3, 4 }.Where(n => matchesValue(n))) == comparison.Item2,
+                    "Numeric comparison boundaries " + comparison.Item1);
+            }
+            var range = AdvancedCardSearch.Number(">=3&<5");
+            Check(!range(2) && range(3) && range(4) && !range(5), "AND includes only the half-open interval");
+            var unionNumbers = AdvancedCardSearch.Number("<=2|>=5&!=6");
+            Check(unionNumbers(2) && !unionNumbers(3) && unionNumbers(5) && !unionNumbers(6) && unionNumbers(7),
+                "AND binds more tightly than OR");
+            bool malformed = false;
+            try { AdvancedCardSearch.Number(">=3&"); } catch (FormatException) { malformed = true; }
+            Check(malformed, "A dangling connector must not match the entire pool");
+            Check(AdvancedSearchPanel.InsertComparison(">=3", 3, "&", out int pos)==">=3&" && pos==4
+                && AdvancedSearchPanel.InsertComparison(">=3&5", 5, "<", out pos)==">=3&<5" && pos==6
+                && AdvancedSearchPanel.InsertComparison(">=3&<5", 3, "|", out pos)==">=3|<5" && pos==4,
+                "Insert or change a connector without overwriting a neighboring condition");
             Check(new AdvancedCardSearch().Games==1,"Default platform is paper");
             Check(!new AdvancedCardSearch { Sort=2, Unique=true, Source=1 }.HasPrintingFilters,
                 "Ordering, merging or selecting a source does not implicitly filter by platform");
             Check(!new AdvancedCardSearch { Query="Elf", ColorMode=2, Sets=" , ； " }.HasSearchOptions
                 && new AdvancedCardSearch { Sets="ONE" }.HasSearchOptions,"Only effective advanced options mark the toolbar active");
+            var defaults = new AdvancedCardSearch();
+            Check(defaults.Unique && !defaults.HasSearchOptions && new AdvancedCardSearch { Unique=false }.HasSearchOptions,
+                "Merged reprints are the collection default, all printings is an explicit option");
+            var catacombs = cards.Where(c => c.cardName == "Onakke Catacomb").ToList();
+            var catacombKeys = catacombs.Select(c => c.PrintingKey).ToArray();
+            Check(catacombKeys.Contains("PC2/OPC228") && catacombKeys.Contains("PCA/OPCA58"), "Planechase reprints available");
+            var collapsed = catacombs.ToList();
+            defaults.Order(collapsed, "欧纳克墓穴");
+            Check(collapsed.Count == 1 && AdvancedCardSearch.CountCards(catacombs) == 1, "One result per rules name");
+            var byKey = catacombs.ToList();
+            defaults.Order(byKey, "pca/opca58");
+            Check(byKey.Single().PrintingKey == "PCA/OPCA58", "A printing-key search keeps the requested printing");
+            new AdvancedCardSearch { Unique=false }.Order(catacombs, "Onakke Catacomb");
+            Check(catacombs.Select(c => c.PrintingKey).OrderBy(k=>k).SequenceEqual(catacombKeys.OrderBy(k=>k)),
+                "Explicit all-printings mode retains each original printing");
+            var rank = new List<CardDefinition> {
+                new() { cardName="Anything", description="Onakke Catacomb" },
+                new() { cardName="Other Onakke Catacomb" },
+                new() { cardName="Onakke Catacomb Test" }, catacombs[0],catacombs[1] };
+            defaults.Order(rank, "Onakke Catacomb");
+            Check(rank.Select(c=>c.cardName).SequenceEqual(new[]{"Onakke Catacomb","Onakke Catacomb Test","Other Onakke Catacomb","Anything"}),
+                "Quick search orders exact name, prefix, substring, then rules-only hits");
+            var reverse=Find("Sink into Stupor");
+            var reverseMatches=new List<CardDefinition>{counter,reverse};
+            defaults.Order(reverseMatches, "Soporific Springs");
+            Check(reverseMatches.First()==reverse,"Reverse face exact name ranks before rules text");
+            var custom = new CardDefinition { customContent=true,cardName=counter.cardName };
+            var mixed = new List<CardDefinition> {counter,custom,counter};
+            defaults.Order(mixed);
+            Check(mixed.Count==2 && mixed.Contains(custom) && mixed.Contains(counter), "Same-name DIY remains separate");
             var eligible = cards.Where(new AdvancedCardSearch().Compile(cards)).ToList();
             var fetches = new[] {
                 ("白蓝", "Flooded Strand"), ("蓝黑", "Polluted Delta"), ("黑红", "Bloodstained Mire"),
@@ -93,6 +141,60 @@ public static class AdvancedSearchValidation
                 Check(official.All(c=>predicate(c)==(CardSearchMetadata.Get(c).games!=0&&(CardSearchMetadata.Get(c).legalityMask&allowed)!=0)),"Legality without format "+state);
             }
             var lotus=official.First(c=>c.PrintingKey=="2ED/233");
+            var deckFilter=new AdvancedCardSearch();
+            deckFilter.UseDeckFormat("commander",DeckFormatLegality.Current);
+            var inCommander=deckFilter.Compile(cards);
+            Check(deckFilter.Format==Array.IndexOf(DeckFormatLegality.Keys,"commander")+1 && inCommander(counter)
+                && !inCommander(lotus) && !official.Where(c=>CardSearchMetadata.Get(c).layout is "scheme" or "planar" or "vanguard").Any(inCommander),
+                "Deck format applies the Commander ban list and excludes variant decks");
+            deckFilter.UseDeckFormat("none",DeckFormatLegality.Current);
+            Check(!deckFilter.HasPrintingFilters,"No format clears the automatic format filter");
+            var byValue=new List<CardDefinition>{Find("Forest"),counter,Find("Lightning Bolt")};
+            defaults.Order(byValue,"unmatched rules query");
+            Check(byValue.Select(c=>c.cardName).SequenceEqual(new[]{"Counterspell","Lightning Bolt","Forest"}),
+                "Equal relevance orders blue before red, with lands last");
+            var dragon = official.Single(c=>c.PrintingKey=="TDM/377");
+            var regent = official.Single(c=>c.PrintingKey=="TDM/378");
+            var blackRegent = official.Single(c=>c.PrintingKey=="TDM/379");
+            Check(CardSearchMetadata.Get(dragon).manaValue==3 && CardSearchMetadata.Get(blackRegent).manaValue==4
+                && CardSearchMetadata.Get(regent).manaValue==6 && Match(new AdvancedCardSearch{Value="3"},dragon)
+                && !Match(new AdvancedCardSearch{Value="0"},dragon), "Reversible dragons use the matching face mana value for filtering");
+            var island = Find("Island");
+            var sample = new List<CardDefinition>{island,regent,counter,blackRegent,dragon};
+            defaults.Order(sample);
+            Check(sample.SequenceEqual(new[]{dragon,regent,counter,blackRegent,island}),"Default groups by color, creatures first even above cheaper instants");
+            var green = Find("Llanowar Elves");
+            var gold = Find("Lightning Helix");
+            var blue = Find("Snapcaster Mage");
+            var clear = Find("Sol Ring");
+            var red = Find("Lightning Bolt");
+            var grouped = new List<CardDefinition>{island,clear,green,red,dragon,gold,counter,blackRegent,regent,blue};
+            defaults.Order(grouped);
+            Check(grouped.SequenceEqual(new[]{dragon,blue,regent,counter,blackRegent,red,green,gold,clear,island}),
+                "WUBRG, multicolor, colorless, lands and mana value inside a color and type");
+            defaults.Order(sample,"Island");
+            Check(sample.First()==island,"Exact land name outranks other types in default search");
+            new AdvancedCardSearch{Sort=2}.Order(sample,"Marang River Regent");
+            Check(sample.SequenceEqual(new[]{island,counter,dragon,blackRegent,regent}),"Manual mana sort overrides relevance and type");
+            new AdvancedCardSearch{Sort=1}.Order(sample,"Marang River Regent");
+            Check(sample.SequenceEqual(sample.OrderBy(GamePreferences.CardName,StringComparer.CurrentCulture)),"Manual name sort overrides default groups");
+            new AdvancedCardSearch{Sort=3}.Order(sample,"Island");
+            Check(sample.SequenceEqual(sample.OrderByDescending(c=>CardSearchMetadata.Get(c).released)),"Manual date sort overrides relevance");
+            var both = Find("Ornithopter");
+            var artifact = Find("Sol Ring");
+            var anyTypes = new AdvancedCardSearch{Type="Creature Artifact",AnyType=true}.Compile(cards);
+            var allTypes = new AdvancedCardSearch{Type="Artifact Creature"}.Compile(cards);
+            Check(anyTypes(dragon)&&anyTypes(artifact)&&anyTypes(both)&&!anyTypes(counter)
+                && allTypes(both)&&!allTypes(artifact)&&!allTypes(dragon),"Type union and intersection differ for artifact creatures");
+            if(GamePreferences.Language=="zh-CN")
+            {
+                var union = new AdvancedCardSearch{Type="生物、神器",AnyType=true}.Compile(cards);
+                var intersection = new AdvancedCardSearch{Type="神器 生物"}.Compile(cards);
+                Check(union(artifact)&&union(dragon)&&!union(island)&&intersection(both)&&!intersection(dragon),
+                    "Chinese picker labels support both match modes");
+                Check(Match(new AdvancedCardSearch{Type="生物 龙"},dragon)&&Match(new AdvancedCardSearch{Type="地 海岛"},island)
+                    && !Match(new AdvancedCardSearch{Type="法术"},Find("Snapcaster Mage")),"Localized subtypes match and Wizard is not Sorcery");
+            }
             int vintage=Array.IndexOf(DeckFormatLegality.Keys,"vintage")+1;
             Check(Match(new AdvancedCardSearch{Format=vintage},lotus) && Match(new AdvancedCardSearch{Format=vintage,Status=1},lotus)
                 && !Match(new AdvancedCardSearch{Format=vintage,Status=2},lotus),"Restricted cards are playable in Vintage");
@@ -136,6 +238,11 @@ public static class AdvancedSearchValidation
                 Check(rejected, "Invalid input rejected before changing results");
             }
             var bolt = Find("Lightning Bolt"); var meta = CardSearchMetadata.Get(bolt);
+            var prepared = cards.First(c => c.PrintingKey == "SOS/113");
+            var spellMatches = new List<CardDefinition> { prepared, counter, bolt };
+            defaults.Order(spellMatches, "Lightning Bolt");
+            Check(spellMatches.SequenceEqual(new[] { bolt, prepared, counter }),
+                "An exact card name ranks above the same name on a prepared spell, then rules text");
             Check(Match(new AdvancedCardSearch { Rarity = Array.IndexOf(AdvancedCardSearch.Rarities, meta.rarity), Artist = meta.artist, Sets = meta.setName }, bolt), "Exact printing metadata");
             Check(!Match(new AdvancedCardSearch { From = "2100-01-01" }, bolt), "Release date filter");
             var onRelease = new AdvancedCardSearch { From="2023-02-10", To="2023-02-10", Sets="ONE", Rarity=3, Layout=1, Value="<=3" };

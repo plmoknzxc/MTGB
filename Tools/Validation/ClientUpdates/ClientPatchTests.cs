@@ -64,7 +64,7 @@ static class ClientPatchTests
         var stage=Directory.CreateDirectory(Path.Combine(installed,"stage")).FullName;
         await update.PrepareAsync(stage,roots,new Progress<string>(),CancellationToken.None,http);
         string payload=Path.Combine(stage,"payload");
-        if(!hosts.SequenceEqual(new[]{"github.com","39.96.209.123"}) ||
+        if(!hosts.SequenceEqual(new[]{"github.com","r2.example.test"}) ||
             File.Exists(Path.Combine(payload,"MTGB_Data/retired.txt")) || Directory.Exists(Path.Combine(payload,"Decks")) ||
             File.ReadAllText(Path.Combine(payload,assembly))!="new-assembly" ||
             File.ReadAllText(Path.Combine(payload,"MTGB_Data/new.txt"))!="added" ||

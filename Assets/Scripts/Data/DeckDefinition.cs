@@ -7,6 +7,8 @@ public sealed class DeckDefinition
     public string name = "New Deck";
     // Local file identity, never included in the network deck payload.
     [NonSerialized] public string sourcePath;
+    // Optional printing for local display and MTGB exports, outside the match payload.
+    [NonSerialized] public string coverKey = "";
     public string format = "standard";
     public int commanderBracket;
     public string commanderColors = "";
@@ -25,6 +27,20 @@ public sealed class DeckDefinition
     public DeckEntry companion;
     public List<DeckEntry> attractions = new List<DeckEntry>();
     public List<DeckEntry> contraptions = new List<DeckEntry>();
+
+    public DeckEntry FindCoverEntry()
+    {
+        if (string.IsNullOrEmpty(coverKey)) return null;
+        bool Matches(DeckEntry entry) => entry != null && entry.count > 0
+            && string.Equals(DeckCopyOrder.Key(entry), coverKey, StringComparison.OrdinalIgnoreCase);
+        return commanders?.Find(Matches) ?? cards?.Find(Matches) ?? sideboard?.Find(Matches);
+    }
+
+    internal void NormalizeCover()
+    {
+        DeckEntry cover = FindCoverEntry();
+        coverKey = cover == null ? "" : DeckCopyOrder.Key(cover);
+    }
 }
 
 public static class SpiresChoices

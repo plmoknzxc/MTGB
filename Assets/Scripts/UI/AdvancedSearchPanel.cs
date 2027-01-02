@@ -54,20 +54,20 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         MenuVisualTheme.StyleDeckScrollThumb(bar);
         Field(0, 0, "卡名", draft.Name, v => draft.Name = v);
         Field(1, 0, "效果文本", draft.Rules, v => draft.Rules = v);
-        Field(0, 1, "类别与副类别", draft.Type, v => draft.Type = v, false);
         Heading(1, 1, DeckCompanion.Text("牌组适配（可关闭）","Deck fit (optional)","デッキ適合（任意）"));
         ConstructionToggle("CommanderFit",DeckCompanion.Text("主将适配","Commander fit","統率者適合"),130,draft.CommanderFit,commanderAvailable,v=>draft.CommanderFit=v);
         ConstructionToggle("CompanionFit",DeckCompanion.Text("行侣适配","Companion fit","相棒適合"),390,draft.CompanionFit,companionAvailable,v=>draft.CompanionFit=v);
+        TypeField();
         ColorRow(0, 2, "颜色", draft.Colors, v => draft.Colors = v);
         ColorRow(1, 2, "颜色标识", draft.Identity, v => draft.Identity = v);
         string[] modes = { "包含任意所选颜色", "包含全部所选颜色", "恰好这些颜色", "仅使用所选颜色（含无色）" };
         Choice(0, 3, "颜色匹配", modes, draft.ColorMode, v => draft.ColorMode = v);
         Choice(1, 3, "颜色标识匹配", modes, draft.IdentityMode, v => draft.IdentityMode = v);
-        Field(0, 4, "法术力值（例如 <=3）", draft.Value, v => draft.Value = v);
+        NumberField(0, 4, "法术力值（例如 <=3）", draft.Value, v => draft.Value = v);
         Field(1, 4, "费用符号（例如 {U}{U}）", draft.Mana, v => draft.Mana = v, true);
-        Field(0, 5, "力量（例如 >=2）", draft.Power, v => draft.Power = v);
-        Field(1, 5, "防御力（例如 >=2）", draft.Toughness, v => draft.Toughness = v);
-        Field(0, 6, "忠诚度", draft.Loyalty, v => draft.Loyalty = v);
+        NumberField(0, 5, "力量（例如 >=2）", draft.Power, v => draft.Power = v);
+        NumberField(1, 5, "防御力（例如 >=2）", draft.Toughness, v => draft.Toughness = v);
+        NumberField(0, 6, "忠诚度", draft.Loyalty, v => draft.Loyalty = v);
         Choice(1, 6, "稀有度", new[] { "不限", "普通", "非普通", "稀有", "秘稀", "特殊", "奖励" }, draft.Rarity, v => draft.Rarity = v);
         var sets = Field(0, 7, "系列（可多选）", draft.Sets, v => draft.Sets = v);
         var setsRect=(RectTransform)sets.transform;setsRect.sizeDelta=new Vector2(328,52);setsRect.anchoredPosition+=new Vector2(-82,0);
@@ -82,7 +82,9 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         Choice(1, 9, "合法性", new[] { "合法", "限一", "禁止" }, draft.Status, v => draft.Status = v);
         Choice(0, 10, "卡牌版式", new[] { "不限", "普通版式", "转化双面", "模式双面", "历险", "连体", "倒转", "融合", "传纪", "职业" }, draft.Layout, v => draft.Layout = v);
         Choice(1, 10, "卡牌来源", new[] { "全部内容", "官方卡牌", "DIY 卡牌" }, draft.Source, v => draft.Source = v);
-        Choice(0, 11, "排序", new[] { "默认顺序", "卡名", "法术力值升序", "发行日期降序" }, draft.Sort, v => draft.Sort = v);
+        Choice(0, 11, "排序", new[] {
+            DeckCompanion.Text("默认（颜色、类别、法术力值）", "Default (color, type, mana value)", "既定（色、タイプ、マナ総量）"),
+            "卡名", "法术力值升序", "发行日期降序" }, draft.Sort, v => draft.Sort = v);
         Choice(1, 11, "重印版本", new[] { "显示全部版本", "每张卡只显示一个版本" }, draft.Unique ? 1 : 0, v => draft.Unique = v == 1);
         PlatformRow(12);
         message = ReplayWidgets.Label(panel, "正在读取筛选资料…", 0, -378, 1032, 42, 16);
@@ -119,6 +121,117 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
     }
     void Update() { if (Input.GetKeyDown(KeyCode.Escape)) { if(setPicker!=null){Destroy(setPicker);return;} if(!GetComponentsInChildren<SearchInsertionMenu>().Any(m => m.IsOpen)) Destroy(gameObject); } }
     static float X(int col) => col == 0 ? -260 : 260;
+    const float TypeAddWidth = 48, TypeControlHeight = 44;
+    void TypeField()
+    {
+        const float modeWidth = 92, gap = 8;
+        const float width = 492 - modeWidth - TypeAddWidth - 2 * gap;
+        var tags = new List<(string name, RectTransform rect)>();
+        var input = Field(0, 1, "类别与副类别", "", null, false);
+        // Pasting a list must not silently truncate the last term.
+        input.characterLimit = 0;
+        var box = (RectTransform)input.transform;
+        box.pivot = new Vector2(0, 1);
+        box.anchoredPosition = new Vector2(-506, -156);
+        var mode = Choice(0, 1, "类别匹配", new[] {
+            DeckCompanion.Text("全部", "All", "全て"), DeckCompanion.Text("任一", "Any", "任意")
+        }, draft.AnyType ? 1 : 0, v => draft.AnyType = v == 1, false);
+        var modeRect = (RectTransform)mode.transform;
+        modeRect.anchoredPosition = new Vector2(box.anchoredPosition.x + width + gap + modeWidth / 2, -182 + TypeControlHeight / 2);
+        modeRect.sizeDelta = new Vector2(modeWidth, TypeControlHeight);
+        mode.GetComponentInChildren<DropdownChevron>().SetCompactCaption(mode);
+        mode.captionText.GetComponent<PreferenceText>().SetBaseSize(16);
+        mode.itemText.GetComponent<PreferenceText>().SetBaseSize(16);
+
+        // Keep the rest of the form together when the selected tags wrap.
+        var fields = content;
+        var below = ReplayWidgets.Rect(fields, "BelowTypes", 0, 0, fields.sizeDelta.x, fields.sizeDelta.y);
+        below.anchorMin = below.anchorMax = below.pivot = new Vector2(.5f, 1);
+        content = below;
+        var menu = input.GetComponent<SearchInsertionMenu>();
+        menu.HasType = name => tags.Any(t => string.Equals(t.name, name, StringComparison.OrdinalIgnoreCase));
+        menu.AddType = name => { Add(name); Layout(); RevealLastRow(); };
+        input.onValueChanged.AddListener(_ => { Layout(); RevealLastRow(); });
+        input.onEndEdit.AddListener(text =>
+        {
+            if (string.IsNullOrWhiteSpace(text) || !input.isActiveAndEnabled) return;
+            Commit(text);
+            RevealLastRow();
+        });
+        read.Add(() =>
+        {
+            Commit(input.text);
+            draft.Type = string.Join(" ", tags.Select(t => t.name));
+        });
+        Commit(draft.Type);
+        Layout();
+
+        void Commit(string text)
+        {
+            if (string.IsNullOrEmpty(text) || !input.isActiveAndEnabled) return;
+            input.SetTextWithoutNotify("");
+            foreach (var term in AdvancedCardSearch.TypeTerms(text)) Add(term);
+            Layout();
+        }
+        void Add(string name)
+        {
+            if (menu.HasType(name)) return;
+            var tag = ReplayWidgets.Panel(box, "TypeTag_" + name, 0, 0, 0, 38, MenuVisualTheme.Raised);
+            tag.anchorMin = tag.anchorMax = tag.pivot = new Vector2(0, 1);
+            ObsidianArenaTheme.EnsureOutline(tag.GetComponent<Image>(), MenuVisualTheme.MistBlue, Vector2.one);
+            var label = ReplayWidgets.Label(tag, name, -14, 0, 0, 36, 18, TextAnchor.MiddleCenter);
+            label.GetComponent<PreferenceText>().Literal = true;
+            float w = Mathf.Min(width - 12, Mathf.Ceil(label.preferredWidth) + 46);
+            label.rectTransform.sizeDelta = new Vector2(w - 38, 36);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            float h = Mathf.Max(38, Mathf.Ceil(label.preferredHeight) + 4);
+            label.rectTransform.sizeDelta = new Vector2(w - 38, h);
+            tag.sizeDelta = new Vector2(w, h);
+            var remove = ReplayWidgets.Button(tag, "×", w / 2 - 17, 0, 34, () =>
+            {
+                tags.RemoveAll(t => t.rect == tag);
+                tag.gameObject.SetActive(false);
+                Destroy(tag.gameObject);
+                Layout();
+            });
+            remove.name = "RemoveType_" + name;
+            remove.image.color = Color.clear;
+            ((RectTransform)remove.transform).sizeDelta = new Vector2(34, 38);
+            remove.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(32, 36);
+            tags.Add((name, tag));
+        }
+        void Layout()
+        {
+            float x = 6, y = 0, rowHeight = 38;
+            foreach (var tag in tags)
+            {
+                if (x + tag.rect.sizeDelta.x > width - 6) { x = 6; y += rowHeight + 6; rowHeight = 38; }
+                tag.rect.anchoredPosition = new Vector2(x, -7 - y);
+                rowHeight = Mathf.Max(rowHeight, tag.rect.sizeDelta.y);
+                x += tag.rect.sizeDelta.x + 6;
+            }
+            // Don't reserve a blank row after the last tag. Expand while typing.
+            if (input.text.Length > 0 && width - x < 104) { x = 6; y += rowHeight + 6; rowHeight = 38; }
+            x = Mathf.Min(x, width - 14);
+            float extraHeight = y + rowHeight - 38;
+            box.sizeDelta = new Vector2(width, 52 + extraHeight);
+            var text = input.textComponent.rectTransform;
+            text.anchorMin = text.anchorMax = text.pivot = new Vector2(0, 1);
+            text.anchoredPosition = new Vector2(x + 4, -3 - y);
+            text.sizeDelta = new Vector2(width - x - 10, 46);
+            below.anchoredPosition = new Vector2(0, -extraHeight);
+            fields.sizeDelta = below.sizeDelta + new Vector2(0, extraHeight);
+        }
+        void RevealLastRow()
+        {
+            var scroll = fields.GetComponentInParent<ScrollRect>();
+            float bottom = box.rect.height - box.anchoredPosition.y;
+            float delta = bottom + 8 - scroll.viewport.rect.height - fields.anchoredPosition.y;
+            if (delta <= 0) return;
+            scroll.StopMovement();
+            fields.anchoredPosition += Vector2.up * delta;
+        }
+    }
     void ConstructionToggle(string name,string label,float x,bool selected,bool available,Action<bool> assign)
     {
         var toggle = FilterToggle(name, label, x, -182, 236, selected && available, available, literalLabel: true);
@@ -167,6 +280,102 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         label.rectTransform.anchorMin = label.rectTransform.anchorMax = new Vector2(.5f, 1);
         label.horizontalOverflow = HorizontalWrapMode.Overflow;
     }
+    static readonly string[] Comparisons = { ">", ">=", "<", "<=", "=", "!=", "&", "|" };
+    static bool Connector(char c) => c is '&' or '|' or '＆' or '｜';
+    static int ClauseStart(string text, int caret)
+    {
+        while (caret > 0 && !Connector(text[caret - 1])) caret--;
+        return caret;
+    }
+    static int NumberStart(string text, int start)
+    {
+        while (start < text.Length && (char.IsWhiteSpace(text[start]) || "><=!".IndexOf(text[start]) >= 0)) start++;
+        return start;
+    }
+    public static string InsertComparison(string text, int caret, string token, out int next)
+    {
+        caret = Mathf.Clamp(caret, 0, text.Length);
+        if (token is "&" or "|")
+        {
+            // A second click switches the connector instead of adding an empty condition.
+            if (caret > 0 && Connector(text[caret - 1])) caret--;
+            int end = caret < text.Length && Connector(text[caret]) ? caret + 1 : caret;
+            next = caret + 1;
+            return text.Substring(0, caret) + token + text.Substring(end);
+        }
+        int start = ClauseStart(text, caret);
+        int number = NumberStart(text, start);
+        next = start + token.Length + Math.Max(0, caret - number);
+        return text.Substring(0, start) + token + text.Substring(number);
+    }
+
+    void NumberField(int col, int row, string title, string value, Action<string> assign)
+    {
+        var input = Field(col, row, title, value, assign);
+        var box = (RectTransform)input.transform;
+        box.sizeDelta = new Vector2(328, 52);
+        box.anchoredPosition += new Vector2(-82, 0);
+        input.textComponent.rectTransform.sizeDelta = new Vector2(304, 46);
+
+        var labels = new[] {
+            DeckCompanion.Text("大于", "Greater", "より大きい"), DeckCompanion.Text("大于等于", "At least", "以上"),
+            DeckCompanion.Text("小于", "Less", "より小さい"), DeckCompanion.Text("小于等于", "At most", "以下"),
+            DeckCompanion.Text("等于", "Equal", "等しい"), DeckCompanion.Text("不等于", "Not equal", "等しくない"),
+            DeckCompanion.Text("且", "AND", "かつ"), DeckCompanion.Text("或", "OR", "または")
+        };
+        for (int i = 0; i < labels.Length; i++) labels[i] = Comparisons[i] + "  " + labels[i];
+        var menu = Choice(col, row, "Compare_" + title, labels, 0, null, false);
+        var rect = (RectTransform)menu.transform;
+        rect.anchoredPosition += new Vector2(170, 0);
+        rect.sizeDelta = new Vector2(152, 52);
+        // Keep the caption separate from Dropdown.RefreshShownValue on re-enable and rebind.
+        menu.captionText.gameObject.SetActive(false);
+        var caption = ReplayWidgets.Label(menu.transform, "插入", -6, 0, 112, 46, 18, TextAnchor.MiddleCenter);
+        MenuTypography.Use(caption, MenuTypography.Face.Control);
+        caption.color = MenuVisualTheme.ArchivePaper;
+        float rowHeight = menu.itemText.GetComponentInParent<Toggle>(true).GetComponent<RectTransform>().rect.height;
+        menu.template.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, rowHeight * labels.Length + 12);
+        menu.itemText.GetComponent<PreferenceText>().SetBaseSize(16);
+        menu.itemText.supportRichText = false;
+        int caret = input.text.Length;
+        input.onEndEdit.AddListener(text => caret = Mathf.Clamp(input.selectionFocusPosition, 0, text.Length));
+        input.onValueChanged.AddListener(text => caret = text.Length);
+        var placeholder = new Dropdown.OptionData();
+        ResetSelection();
+        menu.onValueChanged.AddListener(index =>
+        {
+            string changed = InsertComparison(input.text, caret, Comparisons[index], out int next);
+            input.SetTextWithoutNotify(changed);
+            caret = Math.Min(next, input.text.Length);
+            ResetSelection();
+            StartCoroutine(FocusNumber(input, caret));
+        });
+
+        void ResetSelection()
+        {
+            // uGUI clamps negative indices to zero and ignores repeat selections.
+            // Park the selection outside the visible commands, including when reusing the same operator.
+            menu.options.Add(placeholder);
+            menu.SetValueWithoutNotify(labels.Length);
+            menu.options.RemoveAt(labels.Length);
+        }
+    }
+
+    static System.Collections.IEnumerator FocusNumber(InputField input, int caret)
+    {
+        // Dropdown.Hide restores its own focus. Wait for InputField's select-all before moving the caret.
+        yield return null;
+        if (!input || !input.isActiveAndEnabled) yield break;
+        input.Select();
+        input.ActivateInputField();
+        yield return null;
+        if (input && input.isFocused)
+        {
+            input.selectionAnchorPosition = input.selectionFocusPosition = caret;
+            input.ForceLabelUpdate();
+        }
+    }
+
     InputField Field(int col, int row, string title, string value, Action<string> assign, bool? manaInsertion = null)
     {
         Heading(col, row, title);
@@ -178,17 +387,27 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         {
             rect.sizeDelta = new Vector2(328, 52); rect.anchoredPosition += new Vector2(-82, 0);
             input.textComponent.rectTransform.sizeDelta = new Vector2(304, 46);
-            var insert = ReplayWidgets.Button(content, "插入", X(col) + 170, -row * 112 - 70, 152, null);
+            float buttonWidth = manaInsertion.Value ? 152 : TypeAddWidth;
+            var insert = ReplayWidgets.Button(content, manaInsertion.Value ? "插入" : "＋", X(col) + 246 - buttonWidth / 2, -row * 112 - 70, buttonWidth, null);
             MenuVisualTheme.StyleDeckTool(insert);
             var insertRect = (RectTransform)insert.transform;
             insertRect.anchorMin = insertRect.anchorMax = new Vector2(.5f, 1);
-            var chevron = ReplayWidgets.Rect(insertRect, "Chevron", 60, 0, 14, 14);
-            chevron.gameObject.AddComponent<CanvasRenderer>();
-            chevron.gameObject.AddComponent<DropdownChevron>().color = MenuVisualTheme.ArchivePaper;
+            if (manaInsertion.Value)
+            {
+                var chevron = ReplayWidgets.Rect(insertRect, "Chevron", buttonWidth / 2 - 16, 0, 14, 14);
+                chevron.gameObject.AddComponent<CanvasRenderer>();
+                chevron.gameObject.AddComponent<DropdownChevron>().color = MenuVisualTheme.ArchivePaper;
+            }
+            else
+            {
+                insert.name = "AddType";
+                insertRect.sizeDelta = new Vector2(buttonWidth, TypeControlHeight);
+                insert.GetComponentInChildren<Text>().rectTransform.sizeDelta = insertRect.sizeDelta;
+            }
             var menu = input.gameObject.AddComponent<SearchInsertionMenu>();
             menu.Initialize(input, insert, transform, manaInsertion.Value);
         }
-        read.Add(() => assign(input.text.Trim()));
+        if (assign != null) read.Add(() => assign(input.text.Trim()));
         return input;
     }
     void OpenSets(InputField target)
@@ -213,8 +432,17 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
         var banlist=Instantiate(variant,content,false);
         banlist.name="Search_CommanderBanlist";
         banlist.ClearOptions();
-        banlist.AddOptions(CommanderFormatMenu.BanlistOptions.ToList());
-        banlist.SetValueWithoutNotify(draft.CommanderNoBanlist ? 1 : 0);
+        var lists=CommanderFormatMenu.BanlistOptions.ToList();
+        bool historical=DeckCommander.IsFormat(selected)&&draft.Banlist!=DeckFormatLegality.Current
+            && draft.Banlist!=DeckFormatLegality.Latest(selected);
+        if(historical)lists.Add(draft.Banlist);
+        banlist.AddOptions(lists);
+        banlist.SetValueWithoutNotify(draft.CommanderNoBanlist ? 1 : historical ? 2 : 0);
+        if(historical)variant.onValueChanged.AddListener(_=>{
+            banlist.SetValueWithoutNotify(0);
+            if(banlist.options.Count>2)banlist.options.RemoveAt(2);
+            banlist.RefreshShownValue();
+        });
         var c=(RectTransform)banlist.transform;
         b.anchoredPosition=new Vector2(X(0)+4,a.anchoredPosition.y);
         b.sizeDelta=new Vector2(132,b.sizeDelta.y);
@@ -234,12 +462,13 @@ public sealed class AdvancedSearchPanel : MonoBehaviour
             string variantKey=CommanderFormatMenu.Variants[variant.value];
             draft.Format=Array.IndexOf(DeckFormatLegality.Keys,CommanderFormatMenu.Format(familyKey,variantKey))+1;
             draft.CommanderNoBanlist=familyKey=="commander" && banlist.value==1;
+            if(familyKey!="commander" || banlist.value!=2)draft.Banlist=DeckFormatLegality.Current;
         });
     }
 
-    Dropdown Choice(int col, int row, string title, string[] options, int selected, Action<int> assign)
+    Dropdown Choice(int col, int row, string title, string[] options, int selected, Action<int> assign, bool showHeading = true)
     {
-        Heading(col, row, title);
+        if (showHeading) Heading(col, row, title);
         var dropdown = Instantiate(template, content, false);
         dropdown.gameObject.name = "Search_" + title; dropdown.gameObject.SetActive(true);
         dropdown.onValueChanged = new Dropdown.DropdownEvent();

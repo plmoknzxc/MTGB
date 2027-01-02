@@ -45,8 +45,25 @@ public static class SearchInsertionInteractionValidation
             Check(!menu.IsOpen, "Outside click must close menu");
             // Destroy is deferred; detach the closed popup so the next iteration finds the new one.
             popup.SetParent(null, false);
+            if (!mana && input.text.Length == 0)
+            {
+                // Exercise a fresh tag without removing any existing filter.
+                Button[] Tags() => input.GetComponentsInChildren<Button>()
+                    .Where(b => b.name.StartsWith("RemoveType_", StringComparison.Ordinal)).ToArray();
+                var before = Tags();
+                var term = Enum.GetNames(typeof(CardType)).FirstOrDefault(n => n != "None"
+                    && !before.Any(b => b.name == "RemoveType_" + CardTypeText.Term(n)));
+                if (term != null)
+                {
+                    menu.Insert(term);
+                    menu.Insert(term);
+                    Check(Tags().Length == before.Length + 1, "Repeated type must produce a single tag");
+                    Tags().Single(b => b.name == "RemoveType_" + CardTypeText.Term(term)).onClick.Invoke();
+                    Check(Tags().SequenceEqual(before), "Removing a tag must preserve the other selections");
+                }
+            }
         }
-        SessionState.SetString("SearchInsertion.Interaction", "PASS: footer order; mana/type scrollbar and list drag/release; interior/outside clicks");
+        SessionState.SetString("SearchInsertion.Interaction", "PASS: footer order, mana/type scrolling, popup dismissal, type tags");
     }
     static AdvancedSearchPanel FindPanel() => Resources.FindObjectsOfTypeAll<AdvancedSearchPanel>()
         .FirstOrDefault(p => p.gameObject.scene.IsValid() && p.gameObject.activeInHierarchy);

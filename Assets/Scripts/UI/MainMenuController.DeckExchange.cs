@@ -173,7 +173,8 @@ public sealed partial class MainMenuController
     RectTransform ExchangePanel(string title,Vector2 size)
     {
         CloseDeckExchange();
-        exchangeDialog=new GameObject("DeckExchange",typeof(RectTransform),typeof(UnityEngine.UI.Image));exchangeDialog.transform.SetParent(GetRootCanvas().transform,false);
+        var canvas=deckLibraryCanvas!=null?deckLibraryCanvas:GetRootCanvas();
+        exchangeDialog=new GameObject("DeckExchange",typeof(RectTransform),typeof(UnityEngine.UI.Image));exchangeDialog.transform.SetParent(canvas.transform,false);
         Stretch((RectTransform)exchangeDialog.transform,0,0,0,0);exchangeDialog.GetComponent<UnityEngine.UI.Image>().color=new Color(0,0,0,.78f);
         var panel=new GameObject("Panel",typeof(RectTransform),typeof(UnityEngine.UI.Image));panel.transform.SetParent(exchangeDialog.transform,false);
         Place((RectTransform)panel.transform,Vector2.zero,size);panel.GetComponent<UnityEngine.UI.Image>().color=MenuVisualTheme.ArchivePanel;
@@ -426,7 +427,9 @@ public sealed partial class MainMenuController
         return button;
     }
 
-    void ShowImportDeck()
+    void ShowImportDeck()=>OpenImportDialog(null);
+
+    void OpenImportDialog(Action cancelled)
     {
         var panel=ExchangePanel("导入卡组",new Vector2(900,660));
         StyleDeckDialog(panel);
@@ -489,7 +492,10 @@ public sealed partial class MainMenuController
                 if(errors!=null && generation==exchangeGeneration){errors.gameObject.SetActive(true);errors.text=e.Message;}
             }
         }
-        ExchangeButton(panel,"Cancel","取消",new Vector2(-330,-293),CloseDeckExchange);
+        ExchangeButton(panel,"Cancel","取消",new Vector2(-330,-293),()=>{
+            CloseDeckExchange();
+            cancelled?.Invoke();
+        });
         input.Select();input.ActivateInputField();
     }
     IEnumerator ParsePastedDeck(string text,TMPro.TMP_InputField errors,int generation)
@@ -510,6 +516,11 @@ public sealed partial class MainMenuController
     void ShowExportDeck()
     {
         if(currentDeck==null)return;
+        OpenDeckExport(CreateDeckExportSnapshot());
+    }
+
+    void OpenDeckExport(DeckDefinition deck)
+    {
         var panel=ExchangePanel("导出卡组",new Vector2(900,660));
         StyleDeckDialog(panel);
         var output=ExchangeScrollableInput(panel,"ExportText",new Vector2(0,-10),new Vector2(840,392),readOnly:true);
@@ -517,7 +528,6 @@ public sealed partial class MainMenuController
         bool valid=false;
         var copy=ExchangeButton(panel,"Copy","复制",new Vector2(330,-293),()=>{if(valid)GUIUtility.systemCopyBuffer=output.text;},primary:true);copy.interactable=false;
         ExchangeButton(panel,"Close","关闭",new Vector2(-330,-293),CloseDeckExchange);
-        var deck=currentDeck;
         var buttons=new List<Button>();
         var format=DeckTextExchange.Format.MTGB;
         bool image=false;

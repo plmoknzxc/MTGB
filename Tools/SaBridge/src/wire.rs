@@ -586,9 +586,17 @@ fn continuous_creature(g: &Game, id: ObjectId, view: &mut Value, attached: bool)
         view["currentColors"] = mask(&state.colors).into();
         view["hasColorBaseline"] = true.into();
     }
-    if state.abilities_removed {
+    if state.abilities_removed && view.get("originalRules").is_none() {
         view["originalRules"] = view["currentRules"].clone();
-        view["currentRules"] = "".into();
+        // A type-changing Aura may remove the printed text and grant a new
+        // mana ability in the same layer. Use the final grant, not the Aura name.
+        let tap_for_colorless = state.types.has(mtg_engine::card::CardType::Land)
+            && state.granted.iter().any(|grant| matches!(grant,
+                mtg_engine::card::activated::Granted::Mana(m)
+                    if m.amount == 1 && m.cost.tap && m.cost.parts.is_empty()
+                        && m.cost.mana == Default::default()
+                        && matches!(m.produce, mtg_engine::card::ManaProduce::Colorless)));
+        view["currentRules"] = if tap_for_colorless { "{T}: Add {C}." } else { "" }.into();
     }
     if attached && state.name != g.obj(id).card.name {
         view["originalName"] = g.obj(id).card.name.clone().into();
@@ -846,13 +854,17 @@ fn card(g: &Game, ids: &practice::Printings, c: &CardView, zone: &str) -> Value 
             keywords.push(key);
         }
     }
+    // Printed P/T remains available on unstationed Spacecraft, Vehicles and
+    // permanents that have lost Creature. Only the live type determines the lane.
+    let on_field = zone == "Battlefield" && g.obj(c.id).zone == mtg_engine::Zone::Battlefield;
+    let creature = if on_field { g.is_creature(c.id) } else { c.power.is_some() };
     let mut result = json!({"id":display.0+1, "name":c.name, "printingKey":if token.is_some(){""}else{ids.key(g, c.id)}, "zone":zone,
-        "ownerSeat":c.owner.0+1, "land":land, "creature":c.power.is_some(), "tapped":c.tapped,
+        "ownerSeat":c.owner.0+1, "land":land, "creature":creature, "tapped":c.tapped,
         "power":c.power.unwrap_or(0),"toughness":c.toughness.unwrap_or(0),"damage":c.damage,
         "manaCost":cost, "currentType":field("Types:"),"currentRules":aligned_rules.unwrap_or_else(|| field("Oracle:")),
         "keywords":keywords,
         "namedCards":if zone=="Battlefield" && !c.face_down {g.memory(c.id).map(|m|m.named.as_slice()).unwrap_or_default()}else{&[]},
-        "hasSicknessState":zone=="Battlefield" && c.power.is_some(),"summoningSick":zone=="Battlefield" && c.power.is_some() && g.summoning_sick_for_abilities(c.id),
+        "hasSicknessState":on_field && creature,"summoningSick":on_field && creature && g.summoning_sick_for_abilities(c.id),
         "attacking":defender.is_some(),"defenderKind":defender.map_or("player",|d|d.0),"defenderId":defender.map_or(0,|d|d.1),
         "blocking":!blocks.is_empty(),"blockedAttackerIds":blocks});
     if !c.face_down && matches!(zone, "Battlefield" | "Stack" | "Exile" | "Graveyard" | "Command") {
@@ -1029,7 +1041,6 @@ fn card(g: &Game, ids: &practice::Printings, c: &CardView, zone: &str) -> Value 
     if !counters.is_empty() {
         result["counters"] = counters.into();
     }
-    let on_field = zone == "Battlefield" && g.obj(c.id).zone == mtg_engine::Zone::Battlefield;
     if on_field {
         if !c.face_down {
             let o = g.obj(c.id);
@@ -1249,10 +1260,9 @@ fn card(g: &Game, ids: &practice::Printings, c: &CardView, zone: &str) -> Value 
         // The Adapter and Earl of Squirrel grant subtypes to tokens. Keep
         // those additions on the live face only, also for noncreature tokens.
         let token_types=on_field && c.token && live.subtypes!=base.subtypes;
-        let animated=on_field && live.has(CardType::Creature)
-            && ((!base.has(CardType::Creature) && (base.has(CardType::Artifact) || base.has(CardType::Planeswalker)))
-                || (live.has(CardType::Artifact) && !base.has(CardType::Artifact)));
-        if (manabond || both || token_types || animated) && live!=base {
+        let creature_changed=on_field && live.has(CardType::Creature)!=base.has(CardType::Creature);
+        let artifact_creature=on_field && creature && live.has(CardType::Artifact) && !base.has(CardType::Artifact);
+        if (manabond || both || token_types || creature_changed || artifact_creature) && live!=base {
             if result.get("originalType").is_none() {result["originalType"]=result["currentType"].clone();}
             result["currentType"]=live.supertypes.iter().map(|t|format!("{t:?}"))
                 .chain(live.types.iter().map(|t|format!("{t:?}")))
@@ -2481,7 +2491,9 @@ fn views(
                 if let Some(sources) = attached.get(&c.id) {
                     v["attachedByIds"] = json!(sources);
                 }
-                if !c.face_down && c.power.is_some() && g.is_creature(c.id) {
+                if !c.face_down && (g.is_creature(c.id)
+                    || g.obj(c.id).def.types.has(mtg_engine::card::CardType::Creature)
+                    || attached.contains_key(&c.id)) {
                     continuous_creature(g, c.id, &mut v, attached.contains_key(&c.id));
                 }
                 // The other seat sees the declaration only after it is submitted to SA.

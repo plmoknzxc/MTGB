@@ -43,6 +43,7 @@ public sealed partial class MainMenuController
     void RequestCommandZone(CardDefinition card,bool fromMain)
     {
         if(card==null||!IsCommandZoneEditor||currentDeck.commanders.Any(e=>e.PrintingKey==card.PrintingKey))return;
+        if(ExcludedFromPool(card)){SetStatus(CardPoolHint(card));return;}
         var existing=currentDeck.commanders.Where(e=>e.count>0).Select(e=>DeckRepository.ResolveCard(e,cards)).ToArray();
         bool legal=DeckEditorRules.CanCommand(card,currentDeck.format);
         bool partner=existing.Length==1&&DeckEditorRules.CanPartner(existing[0],card);
@@ -100,7 +101,8 @@ public sealed partial class MainMenuController
     {
         if(DeckCommander.Has(deck)||DeckRepository.GetTotalCount(deck,true)!=1)yield break;
         var entry=deck.sideboard.First(e=>e.count>0);
-        if(!DeckEditorRules.CanCommand(DeckRepository.ResolveCard(entry,cards),deck.format))yield break;
+        var card=DeckRepository.ResolveCard(entry,cards);
+        if(DeckFormatLegality.ExcludesFromPool(card,deck.format,deck.banlist) || !DeckEditorRules.CanCommand(card,deck.format))yield break;
         string key=entry.PrintingKey,format=deck.format;
         if(!DeckCommander.TryAdapt(deck,new[]{key}))yield break;
         bool savedMigration=false;

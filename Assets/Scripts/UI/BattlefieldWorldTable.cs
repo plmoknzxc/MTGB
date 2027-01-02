@@ -268,9 +268,14 @@ public sealed class BattlefieldWorldTable : BaseRaycaster
     {
         // Share ancestors only within this pass. A second sync in the same frame can follow a layout change.
         canvasStates.Clear();
+        bool hasAttached=false;
         for (int i = cards.Count - 1; i >= 0; i--) {
-            if (cards[i] == null) cards.RemoveAt(i); else cards[i].SyncPoseUsing(canvasStates);
+            if (cards[i] == null) cards.RemoveAt(i);
+            else if(cards[i].AuraHost!=null)hasAttached=true;
+            else cards[i].SyncPoseUsing(canvasStates);
         }
+        if(hasAttached)foreach(var card in cards)
+            if(card.AuraHost!=null)card.SyncPoseUsing(canvasStates);
     }
     public BattlefieldWorldCard Create(RectTransform anchor, RectTransform pose, BattlefieldCardPointer pointer)
     {
